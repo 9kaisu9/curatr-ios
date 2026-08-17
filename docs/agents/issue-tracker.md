@@ -2,8 +2,6 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
-> **Not yet initialised.** At the time this file was written, this directory was not a git repository and had no GitHub remote. Until `git init` has run and a remote has been added, `gh` commands will fail to infer the repo. If you hit that, say so and stop rather than guessing a repo name — don't fall back to writing issues as local files.
-
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
