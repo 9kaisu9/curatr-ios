@@ -28,9 +28,9 @@ _Avoid:_ "item", "record", "row".
 
 ## Voice Entry
 
-Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, populating Fields automatically. Stelli's core differentiator, and a metered (paid) feature.
+Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, *proposing* a value for each Field it can fill. The proposal is always confirmed by the user before it becomes an **Entry** — Voice Entry never writes silently. It only creates Entries; it never updates an existing one. Stelli's core differentiator, and a metered (paid) feature.
 
-_Avoid:_ "voice memo" (that's the raw recording), "dictation" (implies literal transcription into one field).
+_Avoid:_ "voice memo" (that's the raw recording), "dictation" (implies literal transcription into one field), "automatically" (there is always a confirmation step).
 
 ## Publishing
 
