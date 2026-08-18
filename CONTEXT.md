@@ -32,29 +32,43 @@ Creating an **Entry** from a spoken recording: the recording is transcribed and 
 
 _Avoid:_ "voice memo" (that's the raw recording), "dictation" (implies literal transcription into one field), "automatically" (there is always a confirmation step).
 
-## Publishing
+## Sharing
 
-Making a **List** available to other people to view, or to **Import**. One-way distribution — the audience does not modify the publisher's List. Serves the creator/influencer use case.
+Making a **List** accessible to people other than its owner. One mechanism with two independent dials, which can be combined on the same List:
 
-_Avoid:_ "sharing" — see the note below.
+- a **Share Link**, granting view **Permission** to anyone holding it;
+- **named grants** of a Permission to specific **Accounts**.
+
+_Avoid:_ naming the two dials as separate features — they are one capability. See the note on retired terms below.
+
+## Share Link
+
+A URL, also renderable as a QR code, granting **view** **Permission** on a **List** to whoever holds it. It carries an unguessable token rather than the List's identifier, so Lists cannot be discovered by guessing. Regenerating the token is the only way to revoke a Share Link, and revokes it for everyone at once.
+
+A Share Link resolves to a web page, so a recipient needs neither the Stelli app nor an **Account** to view the List. This is what serves the creator/influencer case.
+
+_Avoid:_ "public link" (a List with no Share Link is not private-by-exception, it is simply unshared), "invite" (that's a named grant).
+
+## Permission
+
+What a given party may do with a **List**:
+
+- **view** — read its **Entries**, and **Import** it.
+- **edit** — everything view allows, plus adding and changing Entries.
+
+The owner always holds both, and is additionally the only party who may change the **Schema**, manage Sharing, or delete the List. A Permission is held either by a named grant to an **Account**, or by holding the **Share Link** (which always grants view).
+
+_Avoid:_ "role", "access level".
 
 ## Importing
 
-Taking a **published** List and creating an independent copy under your own **Account**. The copy has no ongoing link to the original; edits to either do not affect the other.
+Taking a **List** you can view and creating an independent copy under your own **Account**. The copy has no ongoing link to the original; edits to either do not affect the other.
 
 _Avoid:_ "subscribing", "following" — both imply a live link, which Importing does not create.
 
-## Co-editing
-
-Two or more **Accounts** editing the *same* **List**, with changes converging across devices. Distinct from **Publishing** in both direction and cost: Publishing is one-way and read-only, Co-editing is multi-way and mutating.
-
-_Avoid:_ "sharing", "collaboration" as a bare term.
-
-> **On the word "sharing":** it was originally used for both Publishing and Co-editing, which hid a large difference in cost and semantics. It is not a canonical term — always say which one you mean.
-
 ## Account
 
-A Stelli user identity. Owns **Lists**, holds an **Entitlement**, and is the subject of **Publishing** and **Co-editing** permissions.
+A Stelli user identity. Owns **Lists**, holds an **Entitlement**, and is the subject of **Permission** grants.
 
 _Avoid:_ "user" when you mean the identity record; "profile".
 
@@ -63,3 +77,13 @@ _Avoid:_ "user" when you mean the identity record; "profile".
 What an **Account** is currently allowed to do — which quotas apply (Voice Entry usage, List count, Entry count) and whether a subscription is active. Authoritative on the server, never on the device.
 
 _Avoid:_ "subscription" (that's the payment relationship), "tier", "plan".
+
+---
+
+## Retired terms
+
+**Publishing** and **Co-editing** were once separate canonical terms — one-way distribution to an audience, and multi-way editing by several Accounts. They were held apart because the word "sharing" hid a large difference in cost and semantics between them.
+
+That difference no longer exists. Both turned out to be the same read path and the same write path, differing only in who is permitted to do what. They are therefore retired in favour of **Sharing** plus **Permission**: what was Publishing is a **Share Link**, and what was Co-editing is a **named grant** with **edit** Permission.
+
+Expect to meet both words in older issues and research notes. They mean the above.
