@@ -116,6 +116,26 @@ What an **Account** is currently allowed to do — which quotas apply (Voice Ent
 
 _Avoid:_ "subscription" (that's the payment relationship), "tier", "plan".
 
+## Report
+
+A claim, submitted by someone who can see an **Entry** or a **List**, that its content breaches Stelli's terms. It carries a category and the reporter's account of the problem.
+
+Anyone who can see the content may submit one — including the holder of a **Share Link**, who has no **Account**, and the owner of a **List** about an Entry someone else authored in it. A Report is never shown to the party it concerns, so reporting carries no risk of retaliation.
+
+Reporting is distinct from the remedy: a List owner who deletes an offending Entry has cleaned up their List, but has not told Stelli there is a person to deal with.
+
+Copyright claims are not Reports — they go to the published designated agent, because a valid claim must carry things a Report does not collect.
+
+_Avoid:_ "flag" (that is a state on content, not an act by a person), "complaint", "takedown" (that is a remedy, not a claim).
+
+## Quarantine
+
+A state an **Account** is placed in when a **Report** against it is upheld. It may still read the **Lists** it owns; it may not add or change **Entries**, Share anything, or grant **Permission**. Every **Share Link** on the Lists it owns stops resolving, and named grants that others hold on those Lists stop working — Quarantine stops the Account's content reaching anyone, whoever else could see it.
+
+Quarantine is reversible and is not deletion: the Account keeps everything it had, and is told which category of Report caused it, never the Report's text. **Entries** it authored inside other people's Lists are untouched, since those sit in a List someone else owns.
+
+_Avoid:_ "ban", "suspend" (both imply permanence), "block" (everywhere else that means one user blocking another, which Stelli does not have), "disable".
+
 ---
 
 ## Retired terms
