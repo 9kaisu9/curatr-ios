@@ -12,23 +12,61 @@ _Avoid:_ "collection", "category", "board".
 
 The set of **Fields** a user defines for a List, before adding Entries. Every Entry in a List conforms to its List's Schema.
 
+A Schema covers only what the user invents. An Entry's **Name**, **Main Photo** and **Rating** are not part of it — they belong to every Entry of every List, which is why the user is never asked to name them.
+
 _Avoid:_ "template", "form", "structure".
 
 ## Field
 
-One typed slot in a **Schema** — a name plus a **Field Type**. Field Types: Text, Number Range, Date, Boolean, Single-Select, Multi-Select, Media, Location.
+One typed slot in a **Schema** — a name, a **Field Type**, and whether it is required. Field Types: Text, Number, Date, Boolean, Single-Select, Multi-Select, Media.
+
+A Field's identity is independent of its name, so renaming one leaves every value it holds intact. A required Field must be filled before an **Entry** can be saved, whether the Entry is typed or spoken.
 
 _Avoid:_ "attribute", "property", "column".
 
+## Option
+
+One of the fixed choices offered by a Single-Select or Multi-Select **Field**, defined when the **Schema** is built and picked from when an **Entry** is created.
+
+An Option has an identity of its own, so renaming it changes what every Entry holding it displays. An Option in use is **retired** rather than deleted: it leaves the picker, so nothing new can select it, while Entries that already hold it keep showing it.
+
+_Avoid:_ "choice", "tag", "value" (a value is what an Entry holds; the Option is what it points at).
+
 ## Entry
 
-One record in a **List**, holding a value for some or all of its Schema's **Fields**. The thing a user adds when they visit a restaurant.
+One record in a **List**: a **Name**, optionally a **Main Photo** and a **Rating**, plus a value for some or all of its Schema's **Fields**. The thing a user adds when they visit a restaurant.
+
+Two Entries in the same List may share a Name — the same restaurant visited twice is two Entries.
 
 _Avoid:_ "item", "record", "row".
 
+## Name
+
+The label of an **Entry** — "Route 66 Steakhouse". Every Entry has one and it is always required. It belongs to the Entry itself rather than to the **Schema**, so it exists in every List without anyone defining it.
+
+_Avoid:_ "title", "label" as canonical terms; "name field" (it is not a **Field**).
+
+## Main Photo
+
+A single representative photo of an **Entry**, used wherever the Entry is shown in miniature. Always optional, and never required — a missing photo must never block an Entry from being recorded.
+
+It belongs to the Entry, not to a **Field**, so an Entry can carry one without its **List** having a Media Field at all.
+
+_Avoid:_ "thumbnail" (that is a rendering of it, not the thing), "cover image".
+
+## Rating
+
+The user's score for an **Entry**, from 0.0 to 10.0 to one decimal place. Zero is a real rating; an Entry with no opinion recorded is simply unrated, which is a distinct state.
+
+The scale is the same everywhere — it is not configurable per **List**, so ratings compare directly across Lists and read unambiguously to a stranger following a **Share Link**. A List either uses Ratings or does not, decided when it is created; a List that uses them may additionally require one on every Entry.
+
+Like **Name** and **Main Photo**, a Rating belongs to the Entry rather than the **Schema**. A user who wants to score something uses the Rating, never a Number **Field**.
+
+_Avoid:_ "score", "stars", "review".
+
 ## Voice Entry
 
-Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, *proposing* a value for each Field it can fill. The proposal is always confirmed by the user before it becomes an **Entry** — Voice Entry never writes silently. It only creates Entries; it never updates an existing one. Stelli's core differentiator, and a metered (paid) feature.
+Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, *proposing* a value for each Field it can fill. The proposal is always confirmed by the user before it becomes an **Entry** — Voice Entry never writes silently, and any required Field the speech left empty must be filled, by typing or by re-recording, before the Entry can be saved. It only creates Entries; it never updates an existing one. Stelli's core differentiator, and a metered (paid) feature.
 
 _Avoid:_ "voice memo" (that's the raw recording), "dictation" (implies literal transcription into one field), "automatically" (there is always a confirmation step).
 
@@ -86,4 +124,6 @@ _Avoid:_ "subscription" (that's the payment relationship), "tier", "plan".
 
 That difference no longer exists. Both turned out to be the same read path and the same write path, differing only in who is permitted to do what. They are therefore retired in favour of **Sharing** plus **Permission**: what was Publishing is a **Share Link**, and what was Co-editing is a **named grant** with **edit** Permission.
 
-Expect to meet both words in older issues and research notes. They mean the above.
+**Number Range** was the original name of the **Field Type** now called **Number**. The old name asserted that every numeric Field is bounded, which is false of price, calories and distance — bounds are optional configuration, not part of the type's identity. A **Rating** is not a Number and never was.
+
+Expect to meet all three words in older issues and research notes. They mean the above.
