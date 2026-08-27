@@ -112,9 +112,21 @@ _Avoid:_ "user" when you mean the identity record; "profile".
 
 ## Entitlement
 
-What an **Account** is currently allowed to do — which quotas apply (Voice Entry usage, List count, Entry count) and whether a subscription is active. Authoritative on the server, never on the device.
+What an **Account** is currently allowed to do: how many **Voice Entries** it may make this month, how many **Entries** it may hold, and whether a subscription is active. Authoritative on the server, never on the device.
 
-_Avoid:_ "subscription" (that's the payment relationship), "tier", "plan".
+Voice Entry is the one thing a subscription buys. An Account without one has no monthly allowance at all — only its **Trial Grant**. There is no limit on how many **Lists** an Account may create; the Entry ceiling exists to bound stored photos, not to sell anything, and is set high enough that ordinary use never meets it.
+
+An Entitlement's numbers belong to the Entitlement itself rather than to any released version of the app, so what an Account is allowed can change without it being told to update.
+
+_Avoid:_ "subscription" (that's the payment relationship), "tier", "plan", "quota" as a synonym for the whole thing (a quota is one dimension of an Entitlement).
+
+## Trial Grant
+
+A fixed number of **Voice Entries** given once to a new **Account**, so that someone can use the feature before deciding whether to pay for it. It is granted on sign-up, never refreshes, and is gone once spent.
+
+It is not a monthly allowance and does not behave like one: an Account holding only a Trial Grant is not on a smaller plan, it is on no plan.
+
+_Avoid:_ "free tier" (an Account without a subscription still has one — the Trial Grant is a one-off inside it), "trial" alone (that implies a period of time; this is a count), "credits".
 
 ## Report
 
