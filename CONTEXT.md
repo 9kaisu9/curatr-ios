@@ -10,17 +10,23 @@ _Avoid:_ "collection", "category", "board".
 
 ## Schema
 
-The set of **Fields** a user defines for a List, before adding Entries. Every Entry in a List conforms to its List's Schema.
+The set of **Fields** a user defines for a List, before adding Entries. Every **Entry** in a List is read through its List's Schema.
 
 A Schema covers only what the user invents. An Entry's **Name**, **Main Photo** and **Rating** are not part of it — they belong to every Entry of every List, which is why the user is never asked to name them.
 
-_Avoid:_ "template", "form", "structure".
+A Schema changes in place and has no versions. A change governs what can be entered next and never reaches backwards, so a List may hold Entries that today's Schema would not accept; they are shown as they were recorded, neither corrected nor flagged. Only the List's owner may change a Schema.
+
+_Avoid:_ "template", "form", "structure"; "migration", "schema version" (changing a Schema is editing data, not restructuring).
 
 ## Field
 
 One typed slot in a **Schema** — a name, a **Field Type**, and whether it is required. Field Types: Text, Number, Date, Boolean, Single-Select, Multi-Select, Media.
 
-A Field's identity is independent of its name, so renaming one leaves every value it holds intact. A required Field must be filled before an **Entry** can be saved, whether the Entry is typed or spoken.
+A Field's identity is independent of its name, so renaming one leaves every value it holds intact. A required Field must be filled before an **Entry** can be saved, whether the Entry is typed or spoken — including an Entry recorded before the Field was made required, which becomes complete the next time it is edited rather than being corrected in bulk.
+
+A Field's **Field Type** is fixed once chosen, with a single exception: a Single-Select may become a Multi-Select. That direction is a widening, so no Entry can lose anything to it. The reverse is not permitted, and neither is any other change of Type — to change one, delete the Field and add another.
+
+A **Number** Field may carry bounds. Bounds constrain what can be entered, never what is already stored: narrowing them leaves existing values untouched and still visible.
 
 _Avoid:_ "attribute", "property", "column".
 
@@ -29,6 +35,8 @@ _Avoid:_ "attribute", "property", "column".
 One of the fixed choices offered by a Single-Select or Multi-Select **Field**, defined when the **Schema** is built and picked from when an **Entry** is created.
 
 An Option has an identity of its own, so renaming it changes what every Entry holding it displays. An Option in use is **retired** rather than deleted: it leaves the picker, so nothing new can select it, while Entries that already hold it keep showing it.
+
+A retired Option can be brought back. If a live Option has taken its name in the meantime, the two are one label and become one Option — the restored Option absorbs it, and every Entry that held either shows the same thing afterwards. **Fields** do not merge this way: two Fields sharing a name may hold quite different things, so restoring one whose name is taken means renaming it first.
 
 _Avoid:_ "choice", "tag", "value" (a value is what an Entry holds; the Option is what it points at).
 
@@ -58,7 +66,7 @@ _Avoid:_ "thumbnail" (that is a rendering of it, not the thing), "cover image".
 
 The user's score for an **Entry**, from 0.0 to 10.0 to one decimal place. Zero is a real rating; an Entry with no opinion recorded is simply unrated, which is a distinct state.
 
-The scale is the same everywhere — it is not configurable per **List**, so ratings compare directly across Lists and read unambiguously to a stranger following a **Share Link**. A List either uses Ratings or does not, decided when it is created; a List that uses them may additionally require one on every Entry.
+The scale is the same everywhere — it is not configurable per **List**, so ratings compare directly across Lists and read unambiguously to a stranger following a **Share Link**. A List either uses Ratings or does not, and one that does may additionally require one on every Entry. Both are changeable later, and both follow the rule a **Schema** change follows: turning Ratings off hides them without discarding them, and requiring them leaves Entries already recorded unrated exactly as they are.
 
 Like **Name** and **Main Photo**, a Rating belongs to the Entry rather than the **Schema**. A user who wants to score something uses the Rating, never a Number **Field**.
 
