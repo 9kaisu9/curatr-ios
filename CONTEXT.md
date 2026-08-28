@@ -20,7 +20,7 @@ _Avoid:_ "template", "form", "structure"; "migration", "schema version" (changin
 
 ## Field
 
-One typed slot in a **Schema** — a name, a **Field Type**, and whether it is required. Field Types: Text, Number, Date, Boolean, Single-Select, Multi-Select, Media.
+One typed slot in a **Schema** — a name, a **Field Type**, and whether it is required. Field Types: Text, Number, Date, Boolean, Single-Select, Multi-Select, Photo.
 
 A Field's identity is independent of its name, so renaming one leaves every value it holds intact. A required Field must be filled before an **Entry** can be saved, whether the Entry is typed or spoken — including an Entry recorded before the Field was made required, which becomes complete the next time it is edited rather than being corrected in bulk.
 
@@ -40,6 +40,18 @@ A retired Option can be brought back. If a live Option has taken its name in the
 
 _Avoid:_ "choice", "tag", "value" (a value is what an Entry holds; the Option is what it points at).
 
+## Photo
+
+The **Field Type** that lets an **Entry** hold one or more photos — up to ten per Field — distinct from an Entry's single **Main Photo**.
+
+A Photo exists in Stelli only as one reduced version; the original captured by the phone is never stored or served. Removing a Photo, or the Entry it belongs to, removes it completely and immediately — unlike most of Stelli's data, a deleted Photo is never kept in a recoverable state, because leaving it behind would quietly break what **Share Link** revocation, **Quarantine**, and Account deletion each promise. See ADR-0006.
+
+A Photo is visible only to someone who currently has access to its List — the same rule that governs the rest of the Entry — so losing access to a List loses the Photo along with it, not just the record of it.
+
+If a Photo fails to upload, the **Entry** it belongs to still saves; only that Photo needs retrying, never the whole Entry.
+
+_Avoid:_ "Media" — see the note on retired terms below (video is not supported; a Photo is always a photo).
+
 ## Entry
 
 One record in a **List**: a **Name**, optionally a **Main Photo** and a **Rating**, plus a value for some or all of its Schema's **Fields**. The thing a user adds when they visit a restaurant.
@@ -58,7 +70,7 @@ _Avoid:_ "title", "label" as canonical terms; "name field" (it is not a **Field*
 
 A single representative photo of an **Entry**, used wherever the Entry is shown in miniature. Always optional, and never required — a missing photo must never block an Entry from being recorded.
 
-It belongs to the Entry, not to a **Field**, so an Entry can carry one without its **List** having a Media Field at all.
+It belongs to the Entry, not to a **Field**, so an Entry can carry one without its **List** having a **Photo** Field at all.
 
 _Avoid:_ "thumbnail" (that is a rendering of it, not the thing), "cover image".
 
@@ -185,4 +197,6 @@ That difference no longer exists. Both turned out to be the same read path and t
 
 **Link-only** was a third **Visibility** state, between Private and Public: a permanent Share Link existed, but the List stayed off the owner's Profile — serving a creator who wanted a link to hand out without it appearing in their portfolio. #15 retired it: designing the named-grant invitation flow found no case that needed a permanent link *without* Profile listing, and collapsing the two into one Public state removed a state nothing on the map actually used. That use case (permanent, unlisted link) is no longer possible; a List with a permanent link is now always listed.
 
-Expect to meet all five words in older issues and research notes. They mean the above.
+**Media** was the original name of the **Field Type** now called **Photo**. #21 ruled video out of v1 entirely rather than leaving it implied-but-deferred, so the general name overclaimed what the Field Type actually holds. If video is added later it is a new Field Type, not an expansion of this one.
+
+Expect to meet all six words in older issues and research notes. They mean the above.
