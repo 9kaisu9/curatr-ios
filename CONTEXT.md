@@ -137,6 +137,8 @@ What an **Account** is currently allowed to do: how many **Voice Entries** it ma
 
 Voice Entry is the one thing a subscription buys. An Account without one has no monthly allowance at all — only its **Trial Grant**. There is no limit on how many **Lists** an Account may create; the Entry ceiling exists to bound stored photos, not to sell anything, and is set high enough that ordinary use never meets it.
 
+Each dimension is charged to a different party. Voice Entry is charged to whoever speaks it — the Account invoking extraction, always, on any List it can edit. The Entry ceiling is charged to whichever Account owns the List, never to whoever adds the Entry — an edit grant-holder's writes count against the owner's Entitlement, not their own, and stop landing once the owner is at the ceiling, with no exemption for the grant-holder.
+
 An Entitlement's numbers belong to the Entitlement itself rather than to any released version of the app, so what an Account is allowed can change without it being told to update.
 
 _Avoid:_ "subscription" (that's the payment relationship), "tier", "plan", "quota" as a synonym for the whole thing (a quota is one dimension of an Entitlement).
