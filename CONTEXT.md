@@ -80,43 +80,51 @@ _Avoid:_ "voice memo" (that's the raw recording), "dictation" (implies literal t
 
 ## Sharing
 
-Making a **List** accessible to people other than its owner. One mechanism with two independent dials, which can be combined on the same List:
+Making a **List** accessible to people other than its owner, along two independent controls, both owner-only:
 
-- a **Share Link**, granting view **Permission** to anyone holding it;
-- **named grants** of a Permission to specific **Accounts**.
+- **Visibility** — Private, Link-only, or Public, each strictly wider than the last. Link-only issues a **Share Link**; Public additionally surfaces the List on the owner's **Profile**, and on the Profile of anyone holding an **edit** grant on it.
+- **named grants** of a **Permission** to specific **Accounts**, layered on top of whatever Visibility the owner has chosen.
 
-_Avoid:_ naming the two dials as separate features — they are one capability. See the note on retired terms below.
+_Avoid:_ treating Visibility and named grants as one dial — they answer different questions ("who can find this" versus "who can change this"). See the note on retired terms below.
 
 ## Share Link
 
-A URL, also renderable as a QR code, granting **view** **Permission** on a **List** to whoever holds it. It carries an unguessable token rather than the List's identifier, so Lists cannot be discovered by guessing. Regenerating the token is the only way to revoke a Share Link, and revokes it for everyone at once.
+A URL, also renderable as a QR code, issued while a List's Visibility is Link-only. It carries an unguessable token rather than the List's identifier, so a Link-only List cannot be discovered by guessing. Regenerating the token is the only way to revoke a Share Link, and revokes it for everyone at once.
 
-A Share Link resolves to a web page, so a recipient needs neither the Stelli app nor an **Account** to view the List. This is what serves the creator/influencer case.
+A Share Link resolves to a web page, so a recipient needs neither the Stelli app nor an **Account** to view the List. This serves the creator/influencer case for a List its owner does not want surfacing on their Profile.
 
-_Avoid:_ "public link" (a List with no Share Link is not private-by-exception, it is simply unshared), "invite" (that's a named grant).
+_Avoid:_ "public link" (that's a Public List, a different Visibility — see Sharing), "invite" (that's a named grant).
 
 ## Permission
 
 What a given party may do with a **List**:
 
-- **view** — read its **Entries**, and **Import** it.
+- **view** — read its **Entries**, and **Watch** it.
 - **edit** — everything view allows, plus adding and changing Entries.
 
-The owner always holds both, and is additionally the only party who may change the **Schema**, manage Sharing, or delete the List. A Permission is held either by a named grant to an **Account**, or by holding the **Share Link** (which always grants view).
+The owner always holds both, and is additionally the only party who may change the **Schema**, Visibility or Sharing grants, or delete the List. A Permission is held by a named grant to an **Account**, by holding a Link-only List's **Share Link** (always view), or by a List being Public (always view, no Share Link needed).
 
 _Avoid:_ "role", "access level".
 
-## Importing
+## Watch
 
-Taking a **List** you can view and creating an independent copy under your own **Account**. The copy has no ongoing link to the original; edits to either do not affect the other.
+Reaching a **List** you can view but do not own — via its **Share Link** or because it is Public — so it keeps appearing to you as the owner updates it. Watching creates no copy: nothing is duplicated, and it costs the watcher no storage or **Entitlement**.
 
-_Avoid:_ "subscribing", "following" — both imply a live link, which Importing does not create.
+If access ends — the owner revokes the Share Link, sets the List private, is **Quarantined**, or deletes their **Account** or the List — the List becomes a dead tile the watcher dismisses themselves, never a silent disappearance.
+
+_Avoid:_ "Import", "subscribe", "follow" (a person, not a List) — see the note on retired terms below.
+
+## Profile
+
+An **Account**'s public page. Shows its display name and every **List** it owns or holds an **edit** grant on that is currently Public. Reachable only by its address — the app has no in-app people search or directory of Accounts.
+
+_Avoid:_ "public account" — every Account has a Profile; what varies is which Lists are Public enough to appear on it.
 
 ## Account
 
-A Stelli user identity. Owns **Lists**, holds an **Entitlement**, and is the subject of **Permission** grants.
+A Stelli user identity. Owns **Lists**, holds an **Entitlement**, has a **Profile**, and is the subject of **Permission** grants.
 
-_Avoid:_ "user" when you mean the identity record; "profile".
+_Avoid:_ "user" when you mean the identity record.
 
 ## Entitlement
 
@@ -166,4 +174,6 @@ That difference no longer exists. Both turned out to be the same read path and t
 
 **Number Range** was the original name of the **Field Type** now called **Number**. The old name asserted that every numeric Field is bounded, which is false of price, calories and distance — bounds are optional configuration, not part of the type's identity. A **Rating** is not a Number and never was.
 
-Expect to meet all three words in older issues and research notes. They mean the above.
+**Importing** was the original name for taking a List you could view and creating an independent copy of it under your own Account. #14 replaced that behaviour with **Watch** — reaching another owner's List by reference, never copying it — because a live reference is what makes a **Profile** a meaningful portfolio (the owner's edits keep showing) and because a copy was never actually needed for the case Importing was meant to serve. A genuine copy remains a plausible future feature; if built, it is named **Copy**, not Import.
+
+Expect to meet all four words in older issues and research notes. They mean the above.
