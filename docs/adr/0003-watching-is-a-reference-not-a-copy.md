@@ -12,3 +12,4 @@
 - **#21's "what does Importing copy" question dissolves.** There is nothing to copy, so Media, Schema and cost questions raised there for the copy case no longer apply to Watch.
 - **A true copy is still a plausible future feature**, reserved under the name **Copy**, not Import — see `CONTEXT.md`'s Retired terms.
 - **Access-loss now needs a UX answer it didn't need before**: a dead tile the watcher dismisses themselves, with identical wording regardless of cause, so an Account's Quarantine status is never disclosed to its watchers.
+- **Refined by ADR-0004**: Watching a Public List is now identified to its owner, not anonymous; a Private List's path to Watching goes through a temporary, initially-anonymous link. The reference-not-copy semantics here are untouched.

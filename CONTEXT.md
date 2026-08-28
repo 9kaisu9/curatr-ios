@@ -82,18 +82,18 @@ _Avoid:_ "voice memo" (that's the raw recording), "dictation" (implies literal t
 
 Making a **List** accessible to people other than its owner, along two independent controls, both owner-only:
 
-- **Visibility** — Private, Link-only, or Public, each strictly wider than the last. Link-only issues a **Share Link**; Public additionally surfaces the List on the owner's **Profile**, and on the Profile of anyone holding an **edit** grant on it.
-- **named grants** of a **Permission** to specific **Accounts**, layered on top of whatever Visibility the owner has chosen.
+- **Visibility** — Private or Public. These aren't independently tunable: a Public List has a permanent **Share Link** *and* is surfaced on the owner's **Profile** (and on the Profile of anyone holding an **edit** grant on it) — the two always come together. A Private List has neither.
+- **named grants** of a **Permission** to specific **Accounts**, layered on top of whatever Visibility the owner has chosen — available on a List of either Visibility.
 
-_Avoid:_ treating Visibility and named grants as one dial — they answer different questions ("who can find this" versus "who can change this"). See the note on retired terms below.
+_Avoid:_ treating Visibility and named grants as one dial — they answer different questions ("who can find this" versus "who can change this"); "Link-only" — see the note on retired terms below.
 
 ## Share Link
 
-A URL, also renderable as a QR code, issued while a List's Visibility is Link-only. It carries an unguessable token rather than the List's identifier, so a Link-only List cannot be discovered by guessing. Regenerating the token is the only way to revoke a Share Link, and revokes it for everyone at once.
+A URL, also renderable as a QR code, that exists for as long as a List's Visibility is Public. It carries an unguessable token rather than the List's identifier, so it cannot be discovered by guessing. Regenerating the token is the only way to revoke it, and revokes it for everyone watching at once.
 
-A Share Link resolves to a web page, so a recipient needs neither the Stelli app nor an **Account** to view the List. This serves the creator/influencer case for a List its owner does not want surfacing on their Profile.
+A Share Link resolves to a web page, so a recipient needs neither the Stelli app nor an **Account** to view the List.
 
-_Avoid:_ "public link" (that's a Public List, a different Visibility — see Sharing), "invite" (that's a named grant).
+_Avoid:_ "public link" (redundant — a Share Link only ever exists on a Public List), "invite" (that's a grant-link — see Permission).
 
 ## Permission
 
@@ -102,17 +102,22 @@ What a given party may do with a **List**:
 - **view** — read its **Entries**, and **Watch** it.
 - **edit** — everything view allows, plus adding and changing Entries.
 
-The owner always holds both, and is additionally the only party who may change the **Schema**, Visibility or Sharing grants, or delete the List. A Permission is held by a named grant to an **Account**, by holding a Link-only List's **Share Link** (always view), or by a List being Public (always view, no Share Link needed).
+The owner always holds both, and is additionally the only party who may change the **Schema**, Visibility, or Sharing grants, or delete the List. A Permission is held one of two ways: by a named grant to a specific **Account**, or — view only — by a List simply being Public.
+
+A named grant is claimed via a **grant-link**: a single-use, expiring, bearer link the owner generates for one invitee, who must sign in to claim it (creating an **Account** first if they don't have one). This is the only way to grant anything on a Private List, and the only way to grant **edit** even on a Public one — view there needs no invitation at all.
 
 _Avoid:_ "role", "access level".
 
 ## Watch
 
-Reaching a **List** you can view but do not own — via its **Share Link** or because it is Public — so it keeps appearing to you as the owner updates it. Watching creates no copy: nothing is duplicated, and it costs the watcher no storage or **Entitlement**.
+Reaching a **List** you can view but do not own, so it keeps appearing to you as the owner updates it. Watching creates no copy: nothing is duplicated, and it costs the watcher no storage or **Entitlement**. Watching always requires an **Account** — it is what turns a view into something that persists.
 
-If access ends — the owner revokes the Share Link, sets the List private, is **Quarantined**, or deletes their **Account** or the List — the List becomes a dead tile the watcher dismisses themselves, never a silent disappearance.
+- On a **Public** List, anyone may Watch it directly, and the owner sees exactly who — by identity, not merely a count. There is no way to remove a single watcher; cutting off everyone at once means regenerating the Share Link.
+- On a **Private** List, the only way to view it at all is a temporary link the owner generates. Opening it is anonymous — no sign-in, no lasting record. Choosing to Watch instead requires signing in, and that turns the view into a permanent named **view** grant, appearing on the owner's membership list like any other grant.
 
-_Avoid:_ "Import", "subscribe", "follow" (a person, not a List) — see the note on retired terms below.
+If access ends — the owner revokes the Share Link, sets the List Private, removes a grant, is **Quarantined**, or deletes their **Account** or the List — the List becomes a dead tile the watcher dismisses themselves, never a silent disappearance.
+
+_Avoid:_ "Import", "subscribe", "follow" (a person, not a List), "block"/"remove a watcher" (considered and declined for Public Lists — see #15: an open Share Link can't be selectively revoked) — see the note on retired terms below.
 
 ## Profile
 
@@ -176,4 +181,6 @@ That difference no longer exists. Both turned out to be the same read path and t
 
 **Importing** was the original name for taking a List you could view and creating an independent copy of it under your own Account. #14 replaced that behaviour with **Watch** — reaching another owner's List by reference, never copying it — because a live reference is what makes a **Profile** a meaningful portfolio (the owner's edits keep showing) and because a copy was never actually needed for the case Importing was meant to serve. A genuine copy remains a plausible future feature; if built, it is named **Copy**, not Import.
 
-Expect to meet all four words in older issues and research notes. They mean the above.
+**Link-only** was a third **Visibility** state, between Private and Public: a permanent Share Link existed, but the List stayed off the owner's Profile — serving a creator who wanted a link to hand out without it appearing in their portfolio. #15 retired it: designing the named-grant invitation flow found no case that needed a permanent link *without* Profile listing, and collapsing the two into one Public state removed a state nothing on the map actually used. That use case (permanent, unlisted link) is no longer possible; a List with a permanent link is now always listed.
+
+Expect to meet all five words in older issues and research notes. They mean the above.
