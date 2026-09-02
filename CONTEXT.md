@@ -44,7 +44,7 @@ _Avoid:_ "choice", "tag", "value" (a value is what an Entry holds; the Option is
 
 The **Field Type** that lets an **Entry** hold one or more photos — up to ten per Field — distinct from an Entry's single **Main Photo**.
 
-A Photo exists in Stelli only as one reduced version; the original captured by the phone is never stored or served. Removing a Photo, or the Entry it belongs to, removes it completely and immediately — unlike most of Stelli's data, a deleted Photo is never kept in a recoverable state, because leaving it behind would quietly break what **Share Link** revocation, **Quarantine**, and Account deletion each promise. See ADR-0006.
+A Photo exists in Stelli only as one reduced version; the original captured by the phone is never stored or served. Removing a Photo, or the Entry it belongs to, removes it completely and immediately — unlike most of Stelli's data, a deleted Photo is never kept in a recoverable state, because leaving it behind would quietly break what **Share Link** revocation, **Quarantine**, and **Account Deletion** each promise. See ADR-0006.
 
 A Photo is visible only to someone who currently has access to its List — the same rule that governs the rest of the Entry — so losing access to a List loses the Photo along with it, not just the record of it.
 
@@ -88,6 +88,8 @@ _Avoid:_ "score", "stars", "review".
 
 Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, *proposing* a value for each Field it can fill. The proposal is always confirmed by the user before it becomes an **Entry** — Voice Entry never writes silently, and any required Field the speech left empty must be filled, by typing or by re-recording, before the Entry can be saved. It only creates Entries; it never updates an existing one. Stelli's core differentiator, and a metered (paid) feature.
 
+The recording itself is never retained — only its transcript, kept server-side until the Account is removed by **Account Deletion**.
+
 _Avoid:_ "voice memo" (that's the raw recording), "dictation" (implies literal transcription into one field), "automatically" (there is always a confirmation step).
 
 ## Sharing
@@ -127,7 +129,7 @@ Reaching a **List** you can view but do not own, so it keeps appearing to you as
 - On a **Public** List, anyone may Watch it directly, and the owner sees exactly who — by identity, not merely a count. There is no way to remove a single watcher; cutting off everyone at once means regenerating the Share Link.
 - On a **Private** List, the only way to view it at all is a temporary link the owner generates. Opening it is anonymous — no sign-in, no lasting record. Choosing to Watch instead requires signing in, and that turns the view into a permanent named **view** grant, appearing on the owner's membership list like any other grant.
 
-If access ends — the owner revokes the Share Link, sets the List Private, removes a grant, is **Quarantined**, or deletes their **Account** or the List — the List becomes a dead tile the watcher dismisses themselves, never a silent disappearance.
+If access ends — the owner revokes the Share Link, sets the List Private, removes a grant, is **Quarantined**, deletes the List, or their **Account** completes **Account Deletion** — the List becomes a dead tile the watcher dismisses themselves, never a silent disappearance.
 
 _Avoid:_ "Import", "subscribe", "follow" (a person, not a List), "block"/"remove a watcher" (considered and declined for Public Lists — see #15: an open Share Link can't be selectively revoked) — see the note on retired terms below.
 
@@ -139,7 +141,7 @@ _Avoid:_ "public account" — every Account has a Profile; what varies is which 
 
 ## Account
 
-A Stelli user identity. Owns **Lists**, holds an **Entitlement**, has a **Profile**, and is the subject of **Permission** grants.
+A Stelli user identity. Owns **Lists**, holds an **Entitlement**, has a **Profile**, is the subject of **Permission** grants, and can end itself via **Account Deletion**.
 
 _Avoid:_ "user" when you mean the identity record.
 
@@ -182,6 +184,16 @@ A state an **Account** is placed in when a **Report** against it is upheld. It m
 Quarantine is reversible and is not deletion: the Account keeps everything it had, and is told which category of Report caused it, never the Report's text. **Entries** it authored inside other people's Lists are untouched, since those sit in a List someone else owns.
 
 _Avoid:_ "ban", "suspend" (both imply permanence), "block" (everywhere else that means one user blocking another, which Stelli does not have), "disable".
+
+## Account Deletion
+
+The permanent removal of an **Account**, chosen by the Account itself rather than imposed by Stelli. Required to be available in-app by App Store review, and takes effect only after a 30-day grace period: until then the Account can undo it simply by returning.
+
+During the grace period the Account is inert in the same way **Quarantine** makes one inert — it cannot add or change **Entries**, Share anything, or grant **Permission** — but everything it already owns keeps working exactly as before, since nothing has actually been removed yet. When the window closes: every **List** the Account owns is deleted outright, whether or not anyone else holds a Permission grant on it — there is no transfer of ownership to a grant-holder. Entries the Account authored inside other people's Lists are untouched, since Stelli records no authorship on them. Voice Entry transcripts are the one exception to the 30 days: they are erased immediately, not held for the window, since there is no in-app way to undo their removal anyway.
+
+Account Deletion does not cancel an active App Store subscription — the Account is told to do that separately, since Stelli has no way to do it on the Account's behalf.
+
+_Avoid:_ conflating with **Quarantine** — Quarantine is imposed by Stelli and reversible only by Stelli; Account Deletion is chosen by the Account and reversible only by the Account itself, and becomes permanent once the window closes.
 
 ---
 
