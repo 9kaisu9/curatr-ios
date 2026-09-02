@@ -177,9 +177,9 @@ _Avoid:_ "free tier" (an Account without a subscription still has one — the Tr
 
 ## Report
 
-A claim, submitted by someone who can see an **Entry** or a **List**, that its content breaches Stelli's terms. It carries a category and the reporter's account of the problem.
+A claim, submitted by someone who can see an **Entry**, a **List**, or an **Account**'s **Profile**, that its content breaches Stelli's terms. It carries a category and the reporter's account of the problem.
 
-Anyone who can see the content may submit one — including the holder of a **Share Link**, who has no **Account**, and the owner of a **List** about an Entry someone else authored in it. A Report is never shown to the party it concerns, so reporting carries no risk of retaliation.
+Anyone who can see the content may submit one — including the holder of a **Share Link**, who has no **Account**, and the owner of a **List** about an Entry someone else authored in it. A Profile itself can also be the subject — a Report targeting an Account directly, with no List or Entry attached, for content on the Profile page itself (its display name or handle). A Report is never shown to the party it concerns, so reporting carries no risk of retaliation.
 
 Reporting is distinct from the remedy: a List owner who deletes an offending Entry has cleaned up their List, but has not told Stelli there is a person to deal with.
 
@@ -189,7 +189,9 @@ _Avoid:_ "flag" (that is a state on content, not an act by a person), "complaint
 
 ## Quarantine
 
-A state an **Account** is placed in when a **Report** against it is upheld. It may still read the **Lists** it owns; it may not add or change **Entries**, Share anything, or grant **Permission**. Every **Share Link** on the Lists it owns stops resolving, and named grants that others hold on those Lists stop working — Quarantine stops the Account's content reaching anyone, whoever else could see it.
+A state an **Account** is placed in when a **Report** against it is upheld. It may still read the **Lists** it owns; it may not add or change **Entries**, Share anything, or grant **Permission**. Every **List** it owns that was Public flips back to Private — which, per Sharing, ends its Share Link and drops it from the Account's **Profile** — and named grants that others hold on its Lists stop working. The Profile page itself stays reachable, showing whatever it would for an Account with no Public Lists — Quarantine stops the Account's content reaching anyone without disclosing that Quarantine is the reason.
+
+An operator can also apply the narrower, List-scoped version of this same action outside a full Quarantine — forcing a single Public List back to Private — as the moderation rung between removing one **Entry** and Quarantining the whole Account. It has no effect on an already-Private List, which has no persistent public link to sever; moderating one of those has nowhere to go but Quarantine. The owner is told, in a banner on that List: the Report category, never its text, plus the contact address — the same treatment Quarantine itself gives.
 
 Quarantine is reversible and is not deletion: the Account keeps everything it had, and is told which category of Report caused it, never the Report's text. **Entries** it authored inside other people's Lists are untouched, since those sit in a List someone else owns.
 
