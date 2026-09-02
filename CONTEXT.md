@@ -135,9 +135,17 @@ In-app, a Watcher's view of a List carries the same sorting, filtering and searc
 
 _Avoid:_ "Import", "subscribe", "follow" (a person, not a List), "block"/"remove a watcher" (considered and declined for Public Lists — see #15: an open Share Link can't be selectively revoked) — see the note on retired terms below.
 
+## Handle
+
+The `[a-z0-9_]{3,20}` slug that addresses an **Account**'s **Profile**, at `/@handle`. Auto-assigned at Account creation from the display name (lowercased, non-conforming characters stripped; a numeric suffix resolves a collision, a random handle covers a display name that yields nothing valid) and immutable afterward — no renames, no release-and-reclaim. Checked at assignment against a reserved-word list (route segments, operational addresses, the brand name) so a Handle can never shadow a real path on the Share Link domain.
+
+Squatting and lookalike impersonation are accepted, not solved: first-come-first-served, no dispute process.
+
+_Avoid:_ "username" (implies sign-in; a Handle is address-only — sign-in stays by verified email/OAuth per #6), "slug" once assigned (it's a Handle from then on).
+
 ## Profile
 
-An **Account**'s public page. Shows its display name and every **List** it owns or holds an **edit** grant on that is currently Public. Reachable only by its address — the app has no in-app people search or directory of Accounts.
+An **Account**'s public page. Shows its display name and every **List** it owns or holds an **edit** grant on that is currently Public. Reachable only at its **Handle**'s address (`/@handle`) — the app has no in-app people search or directory of Accounts.
 
 _Avoid:_ "public account" — every Account has a Profile; what varies is which Lists are Public enough to appear on it.
 
