@@ -131,6 +131,8 @@ Reaching a **List** you can view but do not own, so it keeps appearing to you as
 
 If access ends — the owner revokes the Share Link, sets the List Private, removes a grant, is **Quarantined**, deletes the List, or their **Account** completes **Account Deletion** — the List becomes a dead tile the watcher dismisses themselves, never a silent disappearance.
 
+In-app, a Watcher's view of a List carries the same sorting, filtering and search as the owner's own view (#22) — Watching narrows who owns the List, never what you can do with what you can see. The **Share Link** page is the one surface that doesn't: it always renders in one fixed order, with no controls at all.
+
 _Avoid:_ "Import", "subscribe", "follow" (a person, not a List), "block"/"remove a watcher" (considered and declined for Public Lists — see #15: an open Share Link can't be selectively revoked) — see the note on retired terms below.
 
 ## Profile
