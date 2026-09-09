@@ -26,6 +26,8 @@ A Field's identity is independent of its name, so renaming one leaves every valu
 
 A Field's **Field Type** is fixed once chosen, with a single exception: a Single-Select may become a Multi-Select. That direction is a widening, so no Entry can lose anything to it. The reverse is not permitted, and neither is any other change of Type — to change one, delete the Field and add another.
 
+Deleting a Field is soft, but unlike an **Option** it does not come back: once deleted, a Field and the values it held disappear from every view — the owner's, a grant-holder's, a Watcher's, the **Share Link** page — with no restore anywhere in the product. The row survives only for backend recovery, not as a user-facing undo.
+
 A **Number** Field may carry bounds. Bounds constrain what can be entered, never what is already stored: narrowing them leaves existing values untouched and still visible.
 
 _Avoid:_ "attribute", "property", "column".
