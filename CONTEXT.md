@@ -1,4 +1,4 @@
-# Stelli — Domain Glossary
+# Curatr — Domain Glossary
 
 The canonical vocabulary for this project. Use these terms exactly; avoid the listed synonyms.
 
@@ -44,7 +44,7 @@ _Avoid:_ "choice", "tag", "value" (a value is what an Entry holds; the Option is
 
 The **Field Type** that lets an **Entry** hold one or more photos — up to ten per Field — distinct from an Entry's single **Main Photo**.
 
-A Photo exists in Stelli only as one reduced version; the original captured by the phone is never stored or served. Removing a Photo, or the Entry it belongs to, removes it completely and immediately — unlike most of Stelli's data, a deleted Photo is never kept in a recoverable state, because leaving it behind would quietly break what **Share Link** revocation, **Quarantine**, and **Account Deletion** each promise. See ADR-0006.
+A Photo exists in Curatr only as one reduced version; the original captured by the phone is never stored or served. Removing a Photo, or the Entry it belongs to, removes it completely and immediately — unlike most of Curatr's data, a deleted Photo is never kept in a recoverable state, because leaving it behind would quietly break what **Share Link** revocation, **Quarantine**, and **Account Deletion** each promise. See ADR-0006.
 
 A Photo is visible only to someone who currently has access to its List — the same rule that governs the rest of the Entry — so losing access to a List loses the Photo along with it, not just the record of it.
 
@@ -86,7 +86,7 @@ _Avoid:_ "score", "stars", "review".
 
 ## Voice Entry
 
-Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, *proposing* a value for each Field it can fill. The proposal is always confirmed by the user before it becomes an **Entry** — Voice Entry never writes silently, and any required Field the speech left empty must be filled, by typing or by re-recording, before the Entry can be saved. It only creates Entries; it never updates an existing one. Stelli's core differentiator, and a metered (paid) feature.
+Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, *proposing* a value for each Field it can fill. The proposal is always confirmed by the user before it becomes an **Entry** — Voice Entry never writes silently, and any required Field the speech left empty must be filled, by typing or by re-recording, before the Entry can be saved. It only creates Entries; it never updates an existing one. Curatr's core differentiator, and a metered (paid) feature.
 
 The recording itself is never retained — only its transcript, kept server-side until the Account is removed by **Account Deletion**.
 
@@ -105,7 +105,7 @@ _Avoid:_ treating Visibility and named grants as one dial — they answer differ
 
 A URL, also renderable as a QR code, that exists for as long as a List's Visibility is Public. It carries an unguessable token rather than the List's identifier, so it cannot be discovered by guessing. Regenerating the token is the only way to revoke it, and revokes it for everyone watching at once.
 
-A Share Link resolves to a web page, so a recipient needs neither the Stelli app nor an **Account** to view the List.
+A Share Link resolves to a web page, so a recipient needs neither the Curatr app nor an **Account** to view the List.
 
 _Avoid:_ "public link" (redundant — a Share Link only ever exists on a Public List), "invite" (that's a grant-link — see Permission).
 
@@ -151,7 +151,7 @@ _Avoid:_ "public account" — every Account has a Profile; what varies is which 
 
 ## Account
 
-A Stelli user identity. Owns **Lists**, holds an **Entitlement**, has a **Profile**, is the subject of **Permission** grants, and can end itself via **Account Deletion**.
+A Curatr user identity. Owns **Lists**, holds an **Entitlement**, has a **Profile**, is the subject of **Permission** grants, and can end itself via **Account Deletion**.
 
 _Avoid:_ "user" when you mean the identity record.
 
@@ -177,11 +177,11 @@ _Avoid:_ "free tier" (an Account without a subscription still has one — the Tr
 
 ## Report
 
-A claim, submitted by someone who can see an **Entry**, a **List**, or an **Account**'s **Profile**, that its content breaches Stelli's terms. It carries a category and the reporter's account of the problem.
+A claim, submitted by someone who can see an **Entry**, a **List**, or an **Account**'s **Profile**, that its content breaches Curatr's terms. It carries a category and the reporter's account of the problem.
 
 Anyone who can see the content may submit one — including the holder of a **Share Link**, who has no **Account**, and the owner of a **List** about an Entry someone else authored in it. A Profile itself can also be the subject — a Report targeting an Account directly, with no List or Entry attached, for content on the Profile page itself (its display name or handle). A Report is never shown to the party it concerns, so reporting carries no risk of retaliation.
 
-Reporting is distinct from the remedy: a List owner who deletes an offending Entry has cleaned up their List, but has not told Stelli there is a person to deal with.
+Reporting is distinct from the remedy: a List owner who deletes an offending Entry has cleaned up their List, but has not told Curatr there is a person to deal with.
 
 Copyright claims are not Reports — they go to the published designated agent, because a valid claim must carry things a Report does not collect.
 
@@ -195,17 +195,17 @@ An operator can also apply the narrower, List-scoped version of this same action
 
 Quarantine is reversible and is not deletion: the Account keeps everything it had, and is told which category of Report caused it, never the Report's text. **Entries** it authored inside other people's Lists are untouched, since those sit in a List someone else owns.
 
-_Avoid:_ "ban", "suspend" (both imply permanence), "block" (everywhere else that means one user blocking another, which Stelli does not have), "disable".
+_Avoid:_ "ban", "suspend" (both imply permanence), "block" (everywhere else that means one user blocking another, which Curatr does not have), "disable".
 
 ## Account Deletion
 
-The permanent removal of an **Account**, chosen by the Account itself rather than imposed by Stelli. Required to be available in-app by App Store review, and takes effect only after a 30-day grace period: until then the Account can undo it simply by returning.
+The permanent removal of an **Account**, chosen by the Account itself rather than imposed by Curatr. Required to be available in-app by App Store review, and takes effect only after a 30-day grace period: until then the Account can undo it simply by returning.
 
-During the grace period the Account is inert in the same way **Quarantine** makes one inert — it cannot add or change **Entries**, Share anything, or grant **Permission** — but everything it already owns keeps working exactly as before, since nothing has actually been removed yet. When the window closes: every **List** the Account owns is deleted outright, whether or not anyone else holds a Permission grant on it — there is no transfer of ownership to a grant-holder. Entries the Account authored inside other people's Lists are untouched, since Stelli records no authorship on them. Voice Entry transcripts are the one exception to the 30 days: they are erased immediately, not held for the window, since there is no in-app way to undo their removal anyway.
+During the grace period the Account is inert in the same way **Quarantine** makes one inert — it cannot add or change **Entries**, Share anything, or grant **Permission** — but everything it already owns keeps working exactly as before, since nothing has actually been removed yet. When the window closes: every **List** the Account owns is deleted outright, whether or not anyone else holds a Permission grant on it — there is no transfer of ownership to a grant-holder. Entries the Account authored inside other people's Lists are untouched, since Curatr records no authorship on them. Voice Entry transcripts are the one exception to the 30 days: they are erased immediately, not held for the window, since there is no in-app way to undo their removal anyway.
 
-Account Deletion does not cancel an active App Store subscription — the Account is told to do that separately, since Stelli has no way to do it on the Account's behalf.
+Account Deletion does not cancel an active App Store subscription — the Account is told to do that separately, since Curatr has no way to do it on the Account's behalf.
 
-_Avoid:_ conflating with **Quarantine** — Quarantine is imposed by Stelli and reversible only by Stelli; Account Deletion is chosen by the Account and reversible only by the Account itself, and becomes permanent once the window closes.
+_Avoid:_ conflating with **Quarantine** — Quarantine is imposed by Curatr and reversible only by Curatr; Account Deletion is chosen by the Account and reversible only by the Account itself, and becomes permanent once the window closes.
 
 ---
 
@@ -223,4 +223,6 @@ That difference no longer exists. Both turned out to be the same read path and t
 
 **Media** was the original name of the **Field Type** now called **Photo**. #21 ruled video out of v1 entirely rather than leaving it implied-but-deferred, so the general name overclaimed what the Field Type actually holds. If video is added later it is a new Field Type, not an expansion of this one.
 
-Expect to meet all six words in older issues and research notes. They mean the above.
+**Stelli** was the product's name up through #33. It was coined from Star + Elephant — a rating scale of stars, plus an elephant for "never forgets." #4 broke the first half: **Rating** became a 0.0–10.0 scale, not stars, so half the name's own etymology stopped being true. A long naming session settled on **Curatr** instead — rooted in "curate" (which already contains "rate" as its own last four letters, C-U-**RATE**), made literally true by a planned favoriting feature (log everything, rate what matters, curate your favorites — the favoriting mechanic itself is still fog, not yet a ticket). The elephant half of the name's origin survives independently as the mascot concept, now unnamed; its visual design is deferred (Prototype ticket to follow).
+
+Expect to meet all seven words in older issues and research notes. They mean the above.
