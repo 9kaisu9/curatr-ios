@@ -2,11 +2,13 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// The compact icon selector shown inline next to the Name field, mirroring the RN reference's
+/// The compact image selector shown inline next to the Name field, mirroring the RN reference's
 /// `IconPicker` in `compact` mode: a label above a fixed 70×50 box showing the chosen icon/photo
-/// or a "+" placeholder. Tapping it offers a choice — take a photo, pick one from the library, or
-/// choose a curated symbol and color — rather than jumping straight into the symbol grid, since a
-/// List's visual identity (`ListIcon`) can now be either kind.
+/// or a "+" placeholder. Labelled "Image" rather than "Icon" — the label a List owner sees for
+/// this — since a List's visual identity (`ListIcon`) can now be a photo just as easily as a
+/// symbol, and "Icon" alone would misname half of what's on offer. Tapping the box offers a
+/// choice — take a photo, pick one from the library, or choose a curated symbol and colors —
+/// rather than jumping straight into the symbol grid.
 struct IconPickerCompactView: View {
     @Binding var icon: ListIcon?
 
@@ -19,7 +21,7 @@ struct IconPickerCompactView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            Text("Icon")
+            Text("Image")
                 .font(.muli(13, bold: true))
                 .foregroundStyle(CuratrColor.gray)
             Button {
@@ -27,7 +29,6 @@ struct IconPickerCompactView: View {
             } label: {
                 preview
                     .frame(width: 70, height: 50)
-                    .background(CuratrColor.white)
                     .overlay(
                         RoundedRectangle(cornerRadius: CuratrRadius.large)
                             .stroke(CuratrColor.border, lineWidth: 1)
@@ -36,7 +37,7 @@ struct IconPickerCompactView: View {
             }
             .buttonStyle(.curatr)
         }
-        .confirmationDialog("Choose an Icon", isPresented: $isChoiceDialogPresented, titleVisibility: .visible) {
+        .confirmationDialog("Choose an Image", isPresented: $isChoiceDialogPresented, titleVisibility: .visible) {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Button("Take Photo") { isCameraPresented = true }
             }
@@ -74,10 +75,12 @@ struct IconPickerCompactView: View {
     @ViewBuilder
     private var preview: some View {
         switch icon {
-        case let .symbol(name, color):
+        case let .symbol(name, iconColor, backgroundColor):
             Image(systemName: name)
                 .font(.system(size: 22))
-                .foregroundStyle(color.color)
+                .foregroundStyle(iconColor.color)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(backgroundColor.color)
         case let .photo(data):
             if let uiImage = UIImage(data: data) {
                 Image(uiImage: uiImage)
@@ -95,6 +98,8 @@ struct IconPickerCompactView: View {
         Image(systemName: "plus")
             .font(.system(size: 22))
             .foregroundStyle(CuratrColor.gray)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(CuratrColor.white)
     }
 
     private func loadPickedPhoto(_ item: PhotosPickerItem?) {

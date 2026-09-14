@@ -53,12 +53,12 @@ final class FakeSchemaRepositoryTests: XCTestCase {
     func testCreatePassesTheListIconThrough() async throws {
         let repository = FakeSchemaRepository()
         let draft = SchemaDraft()
-        let list = NewList(name: "Restaurants", icon: .symbol(name: "fork.knife", color: .orange))
+        let list = NewList(name: "Restaurants", icon: .symbol(name: "fork.knife", iconColor: .orange, backgroundColor: .teal))
 
         _ = try await repository.create(list: list, schema: draft)
 
         let createdLists = await repository.createdLists
-        XCTAssertEqual(createdLists[0].list.icon, .symbol(name: "fork.knife", color: .orange))
+        XCTAssertEqual(createdLists[0].list.icon, .symbol(name: "fork.knife", iconColor: .orange, backgroundColor: .teal))
     }
 
     func testCreatePassesAPhotoListIconThrough() async throws {

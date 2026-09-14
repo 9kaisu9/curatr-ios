@@ -1,25 +1,29 @@
 import SwiftUI
 
 /// The full icon-picker sheet, mirroring the RN reference's `IconPicker` modal: a header with a
-/// close button, a search field, a color-swatch row, and a grid of icon options. Curatr renders
-/// SF Symbols where the RN app renders Ionicons — the icon set is a curated equivalent, not a
-/// literal port, since the two platforms don't share a symbol library. Tapping a swatch previews
-/// that color on every symbol below without committing anything; tapping a symbol commits both
-/// at once (the symbol plus whichever color was last selected) and closes the sheet — color is
-/// configuration for the symbol you're about to pick, not a separate choice with its own commit.
+/// close button, a search field, two color-swatch rows (icon, then background), and a grid of
+/// icon options. Curatr renders SF Symbols where the RN app renders Ionicons — the icon set is a
+/// curated equivalent, not a literal port, since the two platforms don't share a symbol library.
+/// Tapping a swatch previews that color on every symbol below without committing anything;
+/// tapping a symbol commits all three at once (the symbol plus whichever icon/background colors
+/// were last selected) and closes the sheet — color is configuration for the symbol you're about
+/// to pick, not a separate choice with its own commit.
 struct IconPickerModalView: View {
     @Binding var selection: ListIcon?
 
     @Environment(\.dismiss) private var dismiss
     @State private var searchQuery = ""
-    @State private var selectedColor: ListIconColor
+    @State private var selectedIconColor: ListIconColor
+    @State private var selectedBackgroundColor: ListIconColor
 
     init(selection: Binding<ListIcon?>) {
         self._selection = selection
-        if case let .symbol(_, color) = selection.wrappedValue {
-            self._selectedColor = State(initialValue: color)
+        if case let .symbol(_, iconColor, backgroundColor) = selection.wrappedValue {
+            self._selectedIconColor = State(initialValue: iconColor)
+            self._selectedBackgroundColor = State(initialValue: backgroundColor)
         } else {
-            self._selectedColor = State(initialValue: .default)
+            self._selectedIconColor = State(initialValue: .defaultIconColor)
+            self._selectedBackgroundColor = State(initialValue: .defaultBackgroundColor)
         }
     }
 
@@ -49,7 +53,8 @@ struct IconPickerModalView: View {
         VStack(spacing: 0) {
             CuratrModalHeader(title: "Choose Icon", onClose: { dismiss() })
             searchField
-            colorRow
+            colorRow(title: "Icon Color", selection: $selectedIconColor)
+            colorRow(title: "Background Color", selection: $selectedBackgroundColor)
             divider
             if filteredOptions.isEmpty {
                 emptyState
@@ -68,22 +73,28 @@ struct IconPickerModalView: View {
 
     // MARK: Color
 
-    private var colorRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: CuratrSpacing.small) {
-                ForEach(ListIconColor.allCases) { color in
-                    colorSwatch(for: color)
+    private func colorRow(title: String, selection: Binding<ListIconColor>) -> some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+            Text(title)
+                .font(.muli(13, bold: true))
+                .foregroundStyle(CuratrColor.gray)
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: CuratrSpacing.small) {
+                    ForEach(ListIconColor.allCases) { color in
+                        colorSwatch(for: color, selection: selection)
+                    }
                 }
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
             }
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
         }
         .padding(.bottom, CuratrSpacing.medium)
     }
 
-    private func colorSwatch(for color: ListIconColor) -> some View {
-        let isSelected = selectedColor == color
+    private func colorSwatch(for color: ListIconColor, selection: Binding<ListIconColor>) -> some View {
+        let isSelected = selection.wrappedValue == color
         return Button {
-            selectedColor = color
+            selection.wrappedValue = color
         } label: {
             Circle()
                 .fill(color.color)
@@ -135,17 +146,17 @@ struct IconPickerModalView: View {
     private func iconButton(for icon: String) -> some View {
         let isSelected = selectedSymbolName == icon
         return Button {
-            selection = .symbol(name: icon, color: selectedColor)
+            selection = .symbol(name: icon, iconColor: selectedIconColor, backgroundColor: selectedBackgroundColor)
             dismiss()
         } label: {
             Image(systemName: icon)
                 .font(.system(size: 28))
-                .foregroundStyle(selectedColor.color)
+                .foregroundStyle(selectedIconColor.color)
                 .frame(width: 70, height: 70)
-                .background(isSelected ? CuratrColor.primary : CuratrColor.white)
+                .background(selectedBackgroundColor.color)
                 .overlay(
                     RoundedRectangle(cornerRadius: CuratrRadius.large)
-                        .stroke(isSelected ? CuratrColor.primaryActive : CuratrColor.border, lineWidth: isSelected ? 2 : 1)
+                        .stroke(isSelected ? CuratrColor.black : CuratrColor.border, lineWidth: isSelected ? 2 : 1)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         }
@@ -155,7 +166,7 @@ struct IconPickerModalView: View {
     /// The currently-selected symbol's name, or `nil` if nothing's selected yet or the current
     /// selection is a photo instead of a symbol.
     private var selectedSymbolName: String? {
-        if case let .symbol(name, _) = selection { return name }
+        if case let .symbol(name, _, _) = selection { return name }
         return nil
     }
 
