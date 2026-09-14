@@ -10,14 +10,13 @@ struct FieldsPageView: View {
     let onNext: () -> Void
 
     @State private var expandedFieldID: FieldDraft.ID?
+    @State private var showingPreview = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
             ScrollView {
                 VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-                    Text("Custom Fields")
-                        .font(.muli(20, bold: true))
-                        .foregroundStyle(CuratrColor.black)
+                    titleRow
                     Text("Add custom fields to track additional information for each entry.")
                         .font(.muli(14))
                         .foregroundStyle(CuratrColor.gray)
@@ -30,6 +29,23 @@ struct FieldsPageView: View {
             }
             .background(CuratrColor.background)
             CreateListPageActions(onBack: onBack, primaryTitle: "Next", primaryAction: onNext)
+        }
+        .sheet(isPresented: $showingPreview) {
+            EntryPreviewView(draft: draft)
+        }
+    }
+
+    /// The "Preview" button only appears once there's at least one Field to preview — an
+    /// empty Schema has nothing for the sheet to show beyond the fixed header.
+    private var titleRow: some View {
+        HStack {
+            Text("Custom Fields")
+                .font(.muli(20, bold: true))
+                .foregroundStyle(CuratrColor.black)
+            Spacer()
+            if !draft.fields.isEmpty {
+                CuratrPillButton(title: "Preview", filled: false) { showingPreview = true }
+            }
         }
     }
 

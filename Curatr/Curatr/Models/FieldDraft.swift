@@ -53,4 +53,36 @@ struct FieldDraft: Identifiable, Equatable, Sendable {
     var displayName: String {
         trimmedName.isEmpty ? "Field #\(position + 1)" : trimmedName
     }
+
+    /// A short caption describing how this Field will appear when adding an Entry — used by
+    /// `EntryPreviewView`. Mirrors `FieldType.pillLabel`'s pattern of the model owning its own
+    /// type-to-label mapping rather than a view switching over `FieldType`; unlike `pillLabel`,
+    /// this one needs the Field's own data (bounds, live Option names), not just its type.
+    var previewCaption: String {
+        switch type {
+        case .text:
+            return "Text field"
+        case .number:
+            let bounds = numberBoundsCaption
+            return bounds.isEmpty ? "Number" : "Number (\(bounds))"
+        case .date:
+            return "Date picker"
+        case .boolean:
+            return "Yes / No"
+        case .singleSelect, .multiSelect:
+            let liveOptionNames = options.filter { !$0.retired }.map(\.name).joined(separator: ", ")
+            return liveOptionNames.isEmpty ? "No options yet" : liveOptionNames
+        case .photo:
+            return "Up to 10 photos"
+        }
+    }
+
+    private var numberBoundsCaption: String {
+        switch (lowerBound, upperBound) {
+        case let (.some(lower), .some(upper)): "\(lower.formatted())–\(upper.formatted())"
+        case let (.some(lower), nil): "≥\(lower.formatted())"
+        case let (nil, .some(upper)): "≤\(upper.formatted())"
+        default: ""
+        }
+    }
 }

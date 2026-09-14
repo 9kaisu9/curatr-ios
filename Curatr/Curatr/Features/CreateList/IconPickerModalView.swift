@@ -34,8 +34,7 @@ struct IconPickerModalView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            divider
+            CuratrModalHeader(title: "Choose Icon", onClose: { dismiss() })
             searchField
             divider
             if filteredOptions.isEmpty {
@@ -51,33 +50,6 @@ struct IconPickerModalView: View {
         Rectangle()
             .fill(CuratrColor.border)
             .frame(height: 1)
-    }
-
-    private var header: some View {
-        HStack {
-            Color.clear.frame(width: 40, height: 40)
-            Spacer()
-            Text("Choose Icon")
-                .font(.muli(20, bold: true))
-                .foregroundStyle(CuratrColor.black)
-            Spacer()
-            closeButton
-        }
-        .padding(.horizontal, CuratrSpacing.screenHorizontal)
-        .padding(.top, CuratrSpacing.large)
-        .padding(.bottom, CuratrSpacing.medium)
-    }
-
-    private var closeButton: some View {
-        Button(action: { dismiss() }) {
-            Image(systemName: "xmark")
-                .foregroundStyle(CuratrColor.black)
-                .frame(width: 40, height: 40)
-                .background(CuratrColor.lightGray)
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(Circle())
-        }
-        .buttonStyle(.curatr)
     }
 
     private var searchField: some View {

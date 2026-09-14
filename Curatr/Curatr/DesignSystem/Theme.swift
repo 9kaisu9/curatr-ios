@@ -110,6 +110,47 @@ struct CuratrPillButton: View {
     }
 }
 
+/// A full-screen sheet's standard header: a centered title with a circular "×" close button on
+/// the right, balanced by an invisible 40×40 spacer on the left, with a 1px divider below —
+/// Curatr's one modal-header shape, shared by every sheet (the icon picker, the Entry preview)
+/// rather than each one reinventing it.
+struct CuratrModalHeader: View {
+    let title: String
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Color.clear.frame(width: 40, height: 40)
+                Spacer()
+                Text(title)
+                    .font(.muli(20, bold: true))
+                    .foregroundStyle(CuratrColor.black)
+                Spacer()
+                closeButton
+            }
+            .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            .padding(.top, CuratrSpacing.large)
+            .padding(.bottom, CuratrSpacing.medium)
+            Rectangle()
+                .fill(CuratrColor.border)
+                .frame(height: 1)
+        }
+    }
+
+    private var closeButton: some View {
+        Button(action: onClose) {
+            Image(systemName: "xmark")
+                .foregroundStyle(CuratrColor.black)
+                .frame(width: 40, height: 40)
+                .background(CuratrColor.lightGray)
+                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                .clipShape(Circle())
+        }
+        .buttonStyle(.curatr)
+    }
+}
+
 /// Curatr's pill text field: 50pt tall, fully rounded, white, black border.
 struct CuratrTextField: View {
     let placeholder: String
