@@ -1,0 +1,100 @@
+import SwiftUI
+
+/// Page 3 of the create-List flow: Private or Public, plus a summary recap of what's about to be
+/// created. Defaults to Private; per CONTEXT.md's Sharing entry, Public couples a permanent
+/// Share Link with a listing on the owner's Profile — the two always come together, never one
+/// without the other. Changeable later either way.
+struct VisibilityPageView: View {
+    @Binding var visibility: Visibility
+    let name: String
+    let fieldCount: Int
+    let ratingSummary: String
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: CuratrSpacing.large) {
+                Text("Privacy Settings")
+                    .font(.muli(20, bold: true))
+                    .foregroundStyle(CuratrColor.black)
+                    .multilineTextAlignment(.center)
+                Text("Choose who can see this List.")
+                    .font(.muli(14))
+                    .foregroundStyle(CuratrColor.gray)
+                    .multilineTextAlignment(.center)
+                VStack(spacing: CuratrSpacing.medium) {
+                    optionCard(
+                        icon: "lock.fill",
+                        title: "Private",
+                        description: "Only you can see this List.",
+                        value: .private
+                    )
+                    optionCard(
+                        icon: "globe",
+                        title: "Public",
+                        description: "Gets a permanent Share Link and appears on your Profile.",
+                        value: .public
+                    )
+                }
+                summaryCard
+            }
+            .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            .padding(.vertical, CuratrSpacing.section)
+        }
+        .background(CuratrColor.background)
+    }
+
+    private func optionCard(icon: String, title: String, description: String, value: Visibility) -> some View {
+        let isSelected = visibility == value
+        return Button {
+            visibility = value
+        } label: {
+            VStack(spacing: CuratrSpacing.small) {
+                Image(systemName: icon)
+                    .font(.system(size: 28))
+                    .foregroundStyle(isSelected ? CuratrColor.black : CuratrColor.gray)
+                Text(title)
+                    .font(.muli(16, bold: true))
+                    .foregroundStyle(isSelected ? CuratrColor.black : CuratrColor.gray)
+                Text(description)
+                    .font(.muli(13))
+                    .foregroundStyle(CuratrColor.gray)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(CuratrSpacing.cardPadding)
+            .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)
+            .overlay(
+                RoundedRectangle(cornerRadius: CuratrRadius.large)
+                    .stroke(isSelected ? CuratrColor.black : CuratrColor.border, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        }
+        .buttonStyle(.curatr)
+    }
+
+    private var summaryCard: some View {
+        CuratrCard {
+            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+                Text("List Summary")
+                    .font(.muli(16, bold: true))
+                    .foregroundStyle(CuratrColor.black)
+                summaryRow(label: "Name", value: name.isEmpty ? "Untitled" : name)
+                summaryRow(label: "Rating", value: ratingSummary)
+                summaryRow(label: "Fields", value: "\(fieldCount)")
+                summaryRow(label: "Visibility", value: visibility == .private ? "Private" : "Public")
+            }
+        }
+    }
+
+    private func summaryRow(label: String, value: String) -> some View {
+        HStack {
+            Text(label)
+                .font(.muli(14))
+                .foregroundStyle(CuratrColor.gray)
+            Spacer()
+            Text(value)
+                .font(.muli(14, bold: true))
+                .foregroundStyle(CuratrColor.black)
+        }
+    }
+}

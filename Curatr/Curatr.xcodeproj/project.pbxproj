@@ -26,8 +26,12 @@
 		C3A5BA31B8C4736C87769EAC /* Muli-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DE2E895E56842A27489876BE /* Muli-Bold.ttf */; };
 		CF6122C49F0F2EFD5E8C2DE1 /* FakeSchemaRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FAE1FD194CB89B90D14ED0C /* FakeSchemaRepository.swift */; };
 		F80C7EF0FF45C567685340BD /* FieldType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4821219BA6B4946367818074 /* FieldType.swift */; };
-		FEEFB773EBDC635485332499 /* NewSchemaBuilderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B3238A130D89B9B3D058BD1 /* NewSchemaBuilderView.swift */; };
 		80A3A7DC69094D9DAA8FFE2C /* RatingSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F537561F59564709B29BDE65 /* RatingSectionView.swift */; };
+		986E5B6E5CA14F1DB7C327DF /* Visibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = D95F0AB0752E494A864DACC9 /* Visibility.swift */; };
+		BB4BC11F93064237BEF8AB54 /* CreateListFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27B2C81754AC4D57A63D2CE2 /* CreateListFlowView.swift */; };
+		EC47F6112364484C9404A505 /* NameDetailsPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C681F9FC77464EB8CFC9D4 /* NameDetailsPageView.swift */; };
+		7CE29C1018E446408D436FB8 /* FieldsPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E12401AF9A9C481381C130D6 /* FieldsPageView.swift */; };
+		618951AF462344CE8EC45277 /* VisibilityPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC23406841EC4BC480B4E1C5 /* VisibilityPageView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -54,8 +58,12 @@
 		64E4FC273F21A06B3CD34A82 /* NewList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewList.swift; sourceTree = "<group>"; };
 		711AC813C37FF84972BE8FA5 /* ListID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListID.swift; sourceTree = "<group>"; };
 		7387DD9B87B1B182D9BB84F7 /* Curatr.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Curatr.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		7B3238A130D89B9B3D058BD1 /* NewSchemaBuilderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewSchemaBuilderView.swift; sourceTree = "<group>"; };
 		F537561F59564709B29BDE65 /* RatingSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingSectionView.swift; sourceTree = "<group>"; };
+		D95F0AB0752E494A864DACC9 /* Visibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Visibility.swift; sourceTree = "<group>"; };
+		27B2C81754AC4D57A63D2CE2 /* CreateListFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateListFlowView.swift; sourceTree = "<group>"; };
+		94C681F9FC77464EB8CFC9D4 /* NameDetailsPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameDetailsPageView.swift; sourceTree = "<group>"; };
+		E12401AF9A9C481381C130D6 /* FieldsPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldsPageView.swift; sourceTree = "<group>"; };
+		BC23406841EC4BC480B4E1C5 /* VisibilityPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisibilityPageView.swift; sourceTree = "<group>"; };
 		7DA7CB93DA036EBEE79158FC /* Muli-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Muli-Regular.ttf"; sourceTree = "<group>"; };
 		8FC203A63DABC93556393DBB /* CuratrButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrButtonStyle.swift; sourceTree = "<group>"; };
 		916FBE7A4BFA7224BD43398F /* SchemaRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaRepository.swift; sourceTree = "<group>"; };
@@ -137,6 +145,7 @@
 				64E4FC273F21A06B3CD34A82 /* NewList.swift */,
 				5322759170C51F76421B68FC /* SchemaDraft.swift */,
 				413716AF204C742963B62BAD /* SchemaDraftIssue.swift */,
+				D95F0AB0752E494A864DACC9 /* Visibility.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -145,15 +154,26 @@
 			isa = PBXGroup;
 			children = (
 				06E016523D2864234C758D1C /* FieldCardView.swift */,
-				7B3238A130D89B9B3D058BD1 /* NewSchemaBuilderView.swift */,
 				F537561F59564709B29BDE65 /* RatingSectionView.swift */,
 			);
 			path = SchemaBuilder;
 			sourceTree = "<group>";
 		};
+		0E0B66BC334440169B375A54 /* CreateList */ = {
+			isa = PBXGroup;
+			children = (
+				27B2C81754AC4D57A63D2CE2 /* CreateListFlowView.swift */,
+				94C681F9FC77464EB8CFC9D4 /* NameDetailsPageView.swift */,
+				E12401AF9A9C481381C130D6 /* FieldsPageView.swift */,
+				BC23406841EC4BC480B4E1C5 /* VisibilityPageView.swift */,
+			);
+			path = CreateList;
+			sourceTree = "<group>";
+		};
 		D927C2F7C49029B575E49C56 /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				0E0B66BC334440169B375A54 /* CreateList */,
 				AC360461C2CA41E4F006D0F6 /* SchemaBuilder */,
 			);
 			path = Features;
@@ -266,12 +286,16 @@
 				F80C7EF0FF45C567685340BD /* FieldType.swift in Sources */,
 				BC321B7EDFEF603A7F26B665 /* ListID.swift in Sources */,
 				88EE20E67E36371786A34306 /* NewList.swift in Sources */,
-				FEEFB773EBDC635485332499 /* NewSchemaBuilderView.swift in Sources */,
 				80A3A7DC69094D9DAA8FFE2C /* RatingSectionView.swift in Sources */,
 				636526939DC960BB3826CE3D /* SchemaDraft.swift in Sources */,
 				3FD75596E82A3CA667ADE804 /* SchemaDraftIssue.swift in Sources */,
 				3BA5BD5635FDC2B0EE782180 /* SchemaRepository.swift in Sources */,
 				AEC6DE00840E23B3A39156C5 /* Theme.swift in Sources */,
+				986E5B6E5CA14F1DB7C327DF /* Visibility.swift in Sources */,
+				BB4BC11F93064237BEF8AB54 /* CreateListFlowView.swift in Sources */,
+				EC47F6112364484C9404A505 /* NameDetailsPageView.swift in Sources */,
+				7CE29C1018E446408D436FB8 /* FieldsPageView.swift in Sources */,
+				618951AF462344CE8EC45277 /* VisibilityPageView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

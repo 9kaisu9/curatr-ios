@@ -82,6 +82,10 @@ extension View {
 struct CuratrPillButton: View {
     let title: String
     var filled: Bool = true
+    /// When true, the pill stretches to fill its container's width instead of hugging the
+    /// title — for a row of buttons (e.g. Back/Next) that must stay the same size as each
+    /// other's label changes, rather than resizing around whichever text is currently longest.
+    var fillWidth: Bool = false
     let action: () -> Void
 
     var body: some View {
@@ -90,6 +94,7 @@ struct CuratrPillButton: View {
                 .font(.muli(16, bold: true))
                 .foregroundStyle(CuratrColor.black)
                 .padding(.horizontal, CuratrSpacing.large)
+                .frame(maxWidth: fillWidth ? .infinity : nil)
                 .frame(height: 44)
                 .background(filled ? CuratrColor.primary : CuratrColor.white)
                 .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
