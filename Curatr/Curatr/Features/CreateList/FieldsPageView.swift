@@ -6,26 +6,31 @@ import SwiftUI
 /// names block save, deleting a Field removes it outright) lives on the draft itself.
 struct FieldsPageView: View {
     @Binding var draft: SchemaDraft
+    let onBack: () -> Void
+    let onNext: () -> Void
 
     @State private var expandedFieldID: FieldDraft.ID?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-                Text("Custom Fields")
-                    .font(.muli(20, bold: true))
-                    .foregroundStyle(CuratrColor.black)
-                Text("Add custom fields to track additional information for each entry.")
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.gray)
-                fieldList
-                addFieldButton
+        ZStack(alignment: .bottom) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: CuratrSpacing.large) {
+                    Text("Custom Fields")
+                        .font(.muli(20, bold: true))
+                        .foregroundStyle(CuratrColor.black)
+                    Text("Add custom fields to track additional information for each entry.")
+                        .font(.muli(14))
+                        .foregroundStyle(CuratrColor.gray)
+                    fieldList
+                    addFieldButton
+                }
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                .padding(.top, CuratrSpacing.section)
+                .padding(.bottom, CuratrSpacing.floatingControlsClearance)
             }
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.top, CuratrSpacing.section)
-            .padding(.bottom, CuratrSpacing.floatingControlsClearance)
+            .background(CuratrColor.background)
+            CreateListPageActions(onBack: onBack, primaryTitle: "Next", primaryAction: onNext)
         }
-        .background(CuratrColor.background)
     }
 
     private var fieldList: some View {

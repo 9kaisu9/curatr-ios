@@ -1,42 +1,46 @@
 import SwiftUI
 
-/// The Rating half of the Schema builder screen: an on/off pill toggle plus a "require it"
-/// checkbox that only appears once Rating is on. Rating is not a Field, so this renders as its
-/// own section rather than living in the Field list above it — but shares the same card border
-/// and active-pill color as every other control in the app (Field-Type pills, the Visibility
-/// picker), rather than a color identity of its own.
+/// The Rating half of page 1: a mini-header ("Rating") matching "List Name"/"Description
+/// (Optional)"'s label style, two On/Off buttons below it, and a "require it" checkbox that only
+/// appears once Rating is on. Rating is not a Field, so this lives here rather than in the Field
+/// list — but otherwise carries no visual identity of its own, sharing the same border and
+/// active-pill color as every other control in the app (Field-Type pills, the Visibility picker).
 struct RatingSectionView: View {
     @Binding var draft: SchemaDraft
 
     var body: some View {
-        CuratrCard {
-            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-                HStack {
-                    Text("Rating")
-                        .font(.muli(16, bold: true))
-                        .foregroundStyle(CuratrColor.black)
-                    Spacer()
-                    togglePill
+        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            Text("Rating")
+                .font(.muli(13, bold: true))
+                .foregroundStyle(CuratrColor.gray)
+            HStack(spacing: CuratrSpacing.medium) {
+                optionButton(title: "On", isSelected: draft.ratingEnabled) {
+                    draft.setRatingEnabled(true)
                 }
-                if draft.ratingEnabled {
-                    CuratrCheckbox(title: "Require a Rating on every Entry", isOn: requiredBinding)
+                optionButton(title: "Off", isSelected: !draft.ratingEnabled) {
+                    draft.setRatingEnabled(false)
                 }
             }
+            if draft.ratingEnabled {
+                CuratrCheckbox(title: "Require a Rating on every Entry", isOn: requiredBinding)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var togglePill: some View {
-        Button {
-            draft.setRatingEnabled(!draft.ratingEnabled)
-        } label: {
-            Text(draft.ratingEnabled ? "On" : "Off")
-                .font(.muli(13, bold: true))
+    private func optionButton(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.muli(14, bold: true))
                 .foregroundStyle(CuratrColor.black)
-                .padding(.horizontal, CuratrSpacing.medium)
-                .padding(.vertical, CuratrSpacing.small)
-                .frame(minWidth: 52)
-                .background(draft.ratingEnabled ? CuratrColor.primaryActive : CuratrColor.white)
-                .curatrPillShape()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, CuratrSpacing.medium)
+                .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: CuratrRadius.large)
+                        .stroke(isSelected ? CuratrColor.black : CuratrColor.border, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         }
         .buttonStyle(.curatr)
     }

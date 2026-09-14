@@ -8,38 +8,47 @@ struct NameDetailsPageView: View {
     @Binding var icon: String?
     @Binding var description: String
     @Binding var draft: SchemaDraft
+    let onNext: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-                Text("Name your List")
-                    .font(.muli(20, bold: true))
-                    .foregroundStyle(CuratrColor.black)
-                nameAndIconRow
-                descriptionField
-                RatingSectionView(draft: $draft)
+        ZStack(alignment: .bottom) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: CuratrSpacing.large) {
+                    Text("Basic Information")
+                        .font(.muli(20, bold: true))
+                        .foregroundStyle(CuratrColor.black)
+                    nameAndIconRow
+                    descriptionField
+                    RatingSectionView(draft: $draft)
+                }
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                .padding(.top, CuratrSpacing.section)
+                .padding(.bottom, CuratrSpacing.floatingControlsClearance)
             }
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.top, CuratrSpacing.section)
-            .padding(.bottom, CuratrSpacing.floatingControlsClearance)
+            .background(CuratrColor.background)
+            CreateListPageActions(onBack: nil, primaryTitle: "Next", primaryAction: onNext)
         }
-        .background(CuratrColor.background)
     }
 
     private var nameAndIconRow: some View {
         HStack(alignment: .bottom, spacing: CuratrSpacing.medium) {
-            CuratrTextField(placeholder: "List name", text: $name)
+            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+                Text("List Name")
+                    .font(.muli(13, bold: true))
+                    .foregroundStyle(CuratrColor.gray)
+                CuratrTextField(placeholder: "e.g. Favorite Restaurants", text: $name)
+            }
             IconPickerCompactView(icon: $icon)
         }
     }
 
     private var descriptionField: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            Text("Description")
+            Text("Description (Optional)")
                 .font(.muli(13, bold: true))
                 .foregroundStyle(CuratrColor.gray)
             CuratrCard {
-                TextField("Optional", text: $description, axis: .vertical)
+                TextField("What is this list for?", text: $description, axis: .vertical)
                     .font(.muli(14))
                     .lineLimit(3...6)
             }

@@ -12,7 +12,7 @@ struct IconPickerCompactView: View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Icon")
                 .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .foregroundStyle(CuratrColor.gray)
             Button {
                 isPickerPresented = true
             } label: {
