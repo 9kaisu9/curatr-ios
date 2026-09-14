@@ -6,6 +6,8 @@ The canonical vocabulary for this project. Use these terms exactly; avoid the li
 
 A user-created collection of **Entries**, governed by a **Schema**. The unit a user thinks in ("my restaurants list"). A List is owned by exactly one **Account**.
 
+A List may carry a description: free-form plain text, optional, with no length limit — unlike a **Field** name or an **Entry**'s **Name**, nothing reads it structurally, so nothing constrains its shape. A new List starts Private (see Sharing); Visibility is a setting the owner changes afterward, not a choice made at creation.
+
 _Avoid:_ "collection", "category", "board".
 
 ## Schema
