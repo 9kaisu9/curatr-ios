@@ -1,0 +1,63 @@
+import Foundation
+
+/// An in-memory, in-progress Schema: an ordered collection of Fields plus the List's Rating
+/// configuration. Pure Swift — no SwiftUI, no networking, no persistence. The one seam both the
+/// create-List and edit-List flows route through; every mutation Curatr can make to a Schema is
+/// expressed here, so the UI layer stays a thin renderer over it.
+struct SchemaDraft: Equatable, Sendable {
+    private(set) var fields: [FieldDraft]
+    var ratingEnabled: Bool
+    var ratingRequired: Bool
+
+    init(fields: [FieldDraft] = [], ratingEnabled: Bool = true, ratingRequired: Bool = false) {
+        self.fields = fields
+        self.ratingEnabled = ratingEnabled
+        self.ratingRequired = ratingRequired
+    }
+
+    /// Appends a new Field of the given type at the end of the Schema and returns its id.
+    @discardableResult
+    mutating func addField(type: FieldType) -> FieldDraft.ID {
+        let field = FieldDraft(type: type, position: fields.count)
+        fields.append(field)
+        return field.id
+    }
+
+    /// Replaces the Field matching `field.id` with `field`. No-op if the id isn't present.
+    mutating func updateField(_ field: FieldDraft) {
+        guard let index = fields.firstIndex(where: { $0.id == field.id }) else { return }
+        fields[index] = field
+    }
+
+    /// Removes a Field outright. Field soft-delete has no in-product restore, unlike an Option,
+    /// so there is no corresponding "undelete".
+    mutating func deleteField(_ id: FieldDraft.ID) {
+        fields.removeAll { $0.id == id }
+        renumberPositions()
+    }
+
+    /// Moves the Field at `sourceIndex` to `destinationIndex`, renumbering every Field's
+    /// `position` to match its new place in the array.
+    mutating func moveField(from sourceIndex: Int, to destinationIndex: Int) {
+        guard fields.indices.contains(sourceIndex) else { return }
+        let field = fields.remove(at: sourceIndex)
+        let clampedDestination = min(max(destinationIndex, 0), fields.count)
+        fields.insert(field, at: clampedDestination)
+        renumberPositions()
+    }
+
+    private mutating func renumberPositions() {
+        for index in fields.indices {
+            fields[index].position = index
+        }
+    }
+
+    /// Blocking issues that gate whether this draft is savable. Currently just a blank Field
+    /// name — every other rule (Select Fields needing a live Option, Type lock, and so on)
+    /// arrives with the tickets that add those behaviours.
+    func validate() -> [SchemaDraftIssue] {
+        fields
+            .filter { $0.trimmedName.isEmpty }
+            .map { .blankFieldName(fieldID: $0.id) }
+    }
+}
