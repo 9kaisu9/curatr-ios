@@ -1,14 +1,27 @@
 import SwiftUI
 
 /// The full icon-picker sheet, mirroring the RN reference's `IconPicker` modal: a header with a
-/// close button, a search field, and a grid of icon options. Curatr renders SF Symbols where the
-/// RN app renders Ionicons — the icon set is a curated equivalent, not a literal port, since the
-/// two platforms don't share a symbol library.
+/// close button, a search field, a color-swatch row, and a grid of icon options. Curatr renders
+/// SF Symbols where the RN app renders Ionicons — the icon set is a curated equivalent, not a
+/// literal port, since the two platforms don't share a symbol library. Tapping a swatch previews
+/// that color on every symbol below without committing anything; tapping a symbol commits both
+/// at once (the symbol plus whichever color was last selected) and closes the sheet — color is
+/// configuration for the symbol you're about to pick, not a separate choice with its own commit.
 struct IconPickerModalView: View {
-    @Binding var selectedIcon: String?
+    @Binding var selection: ListIcon?
 
     @Environment(\.dismiss) private var dismiss
     @State private var searchQuery = ""
+    @State private var selectedColor: ListIconColor
+
+    init(selection: Binding<ListIcon?>) {
+        self._selection = selection
+        if case let .symbol(_, color) = selection.wrappedValue {
+            self._selectedColor = State(initialValue: color)
+        } else {
+            self._selectedColor = State(initialValue: .default)
+        }
+    }
 
     /// A curated set of SF Symbols covering the same categories as the RN reference's
     /// `ICON_OPTIONS` (food, travel, entertainment, sports, home, nature, work, and so on) —
@@ -36,6 +49,7 @@ struct IconPickerModalView: View {
         VStack(spacing: 0) {
             CuratrModalHeader(title: "Choose Icon", onClose: { dismiss() })
             searchField
+            colorRow
             divider
             if filteredOptions.isEmpty {
                 emptyState
@@ -50,6 +64,33 @@ struct IconPickerModalView: View {
         Rectangle()
             .fill(CuratrColor.border)
             .frame(height: 1)
+    }
+
+    // MARK: Color
+
+    private var colorRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: CuratrSpacing.small) {
+                ForEach(ListIconColor.allCases) { color in
+                    colorSwatch(for: color)
+                }
+            }
+            .padding(.horizontal, CuratrSpacing.screenHorizontal)
+        }
+        .padding(.bottom, CuratrSpacing.medium)
+    }
+
+    private func colorSwatch(for color: ListIconColor) -> some View {
+        let isSelected = selectedColor == color
+        return Button {
+            selectedColor = color
+        } label: {
+            Circle()
+                .fill(color.color)
+                .frame(width: 32, height: 32)
+                .overlay(Circle().stroke(CuratrColor.border, lineWidth: isSelected ? 2 : 1))
+        }
+        .buttonStyle(.curatr)
     }
 
     private var searchField: some View {
@@ -92,14 +133,14 @@ struct IconPickerModalView: View {
     }
 
     private func iconButton(for icon: String) -> some View {
-        let isSelected = selectedIcon == icon
+        let isSelected = selectedSymbolName == icon
         return Button {
-            selectedIcon = icon
+            selection = .symbol(name: icon, color: selectedColor)
             dismiss()
         } label: {
             Image(systemName: icon)
                 .font(.system(size: 28))
-                .foregroundStyle(CuratrColor.black)
+                .foregroundStyle(selectedColor.color)
                 .frame(width: 70, height: 70)
                 .background(isSelected ? CuratrColor.primary : CuratrColor.white)
                 .overlay(
@@ -109,6 +150,13 @@ struct IconPickerModalView: View {
                 .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         }
         .buttonStyle(.curatr)
+    }
+
+    /// The currently-selected symbol's name, or `nil` if nothing's selected yet or the current
+    /// selection is a photo instead of a symbol.
+    private var selectedSymbolName: String? {
+        if case let .symbol(name, _) = selection { return name }
+        return nil
     }
 
     private var emptyState: some View {

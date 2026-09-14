@@ -8,7 +8,7 @@ struct NewList: Equatable, Sendable {
     var name: String
     var description: String = ""
     var visibility: Visibility = .private
-    /// An SF Symbol name, picked from `IconPickerModalView.options`. Optional — a List needs no
-    /// icon to be created; unset renders as a plain "+" placeholder wherever it's shown.
-    var icon: String?
+    /// Optional — a List needs no icon to be created; unset renders as a plain "+" placeholder
+    /// wherever it's shown.
+    var icon: ListIcon?
 }
