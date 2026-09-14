@@ -2,9 +2,9 @@ import SwiftUI
 
 /// The create-List flow: three swipeable pages — Name/description/Rating, Fields, then
 /// Visibility — presented as a sheet (a modal that pushes up from the bottom, iOS's default
-/// sheet behaviour). Swiping and the bottom pill button both drive the same `currentPage`; the
-/// dots below the pager track which page you're on. Ends in one `SchemaRepository.create` call,
-/// made here on the last page — no individual page ever talks to the repository.
+/// sheet behaviour). Swiping and the bottom Back/Next buttons both drive the same `currentPage`;
+/// the dots below the pager track which page you're on. Ends in one `SchemaRepository.create`
+/// call, made here on the last page — no individual page ever talks to the repository.
 struct CreateListFlowView: View {
     let repository: SchemaRepository
     var onSaved: (ListID) -> Void = { _ in }
@@ -23,23 +23,37 @@ struct CreateListFlowView: View {
 
     var body: some View {
         VStack(spacing: CuratrSpacing.large) {
-            closeButtonRow
+            header
             TabView(selection: $currentPage) {
                 NameDetailsPageView(name: $name, description: $description, draft: $draft)
                     .tag(0)
                 FieldsPageView(draft: $draft)
                     .tag(1)
-                VisibilityPageView(visibility: $visibility)
-                    .tag(2)
+                VisibilityPageView(
+                    visibility: $visibility,
+                    name: trimmedName,
+                    fieldCount: draft.fields.count,
+                    ratingSummary: ratingSummary
+                )
+                .tag(2)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             pageIndicator
-            CuratrPillButton(title: actionTitle, action: primaryAction)
-                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            actionRow
         }
         .padding(.top, CuratrSpacing.small)
         .padding(.bottom, CuratrSpacing.section)
         .background(CuratrColor.background)
+        .overlay(
+            UnevenRoundedRectangle(
+                topLeadingRadius: CuratrRadius.large,
+                bottomLeadingRadius: 0,
+                bottomTrailingRadius: 0,
+                topTrailingRadius: CuratrRadius.large
+            )
+            .stroke(CuratrColor.border, lineWidth: 1)
+        )
+        .presentationCornerRadius(CuratrRadius.large)
         .alert(
             "Couldn't save",
             isPresented: Binding(
@@ -53,16 +67,34 @@ struct CreateListFlowView: View {
         }
     }
 
-    private var closeButtonRow: some View {
-        HStack {
-            Spacer()
-            Button(action: { dismiss() }) {
-                Image(systemName: "xmark")
-                    .foregroundStyle(CuratrColor.gray)
+    private var header: some View {
+        VStack(spacing: CuratrSpacing.medium) {
+            HStack {
+                Color.clear.frame(width: 40, height: 40)
+                Spacer()
+                Text("Create List")
+                    .font(.muli(20, bold: true))
+                    .foregroundStyle(CuratrColor.black)
+                Spacer()
+                closeButton
             }
-            .buttonStyle(.curatr)
+            .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            Rectangle()
+                .fill(CuratrColor.border)
+                .frame(height: 1)
         }
-        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+    }
+
+    private var closeButton: some View {
+        Button(action: { dismiss() }) {
+            Image(systemName: "xmark")
+                .foregroundStyle(CuratrColor.black)
+                .frame(width: 40, height: 40)
+                .background(CuratrColor.primary)
+                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                .clipShape(Circle())
+        }
+        .buttonStyle(.curatr)
     }
 
     private var pageIndicator: some View {
@@ -75,17 +107,39 @@ struct CreateListFlowView: View {
         }
     }
 
+    private var isLastPage: Bool { currentPage == pageCount - 1 }
+
+    private var actionRow: some View {
+        HStack(spacing: CuratrSpacing.medium) {
+            if currentPage > 0 {
+                CuratrPillButton(title: "Back", filled: false, fillWidth: true, action: goBack)
+            }
+            CuratrPillButton(title: actionTitle, fillWidth: true, action: primaryAction)
+                .disabled(isLastPage && !canCreate)
+                .opacity(isLastPage && !canCreate ? 0.5 : 1)
+        }
+        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+    }
+
     private var actionTitle: String {
-        guard currentPage == pageCount - 1 else { return "Next" }
+        guard isLastPage else { return "Next" }
         return isSaving ? "Saving…" : "Create List"
     }
 
+    private var canCreate: Bool {
+        !trimmedName.isEmpty && draft.validate().isEmpty
+    }
+
     private func primaryAction() {
-        guard currentPage == pageCount - 1 else {
+        guard isLastPage else {
             withAnimation { currentPage += 1 }
             return
         }
         save()
+    }
+
+    private func goBack() {
+        withAnimation { currentPage -= 1 }
     }
 
     private var trimmedName: String {
@@ -96,8 +150,13 @@ struct CreateListFlowView: View {
         description.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var ratingSummary: String {
+        guard draft.ratingEnabled else { return "Off" }
+        return draft.ratingRequired ? "On, required" : "On"
+    }
+
     private func save() {
-        guard !trimmedName.isEmpty, draft.validate().isEmpty else { return }
+        guard canCreate else { return }
         isSaving = true
         Task {
             defer { isSaving = false }

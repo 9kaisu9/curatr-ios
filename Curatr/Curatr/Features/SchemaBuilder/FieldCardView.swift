@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// One Field in the builder's Field list: a name entry, a Field-Type pill row, that type's
-/// inline config (Number bounds, or a Select's Options editor), a Required checkbox, and a
-/// delete control — all inside a single expanding card. Collapsed, it shows just the display
-/// name.
+/// inline config (Number bounds, or a Select's Options editor), and a Required checkbox — all
+/// inside a single expanding card. The header carries the delete control (tapping it removes the
+/// Field immediately, no confirmation — nothing has been recorded against a brand-new,
+/// not-yet-saved List, so there's nothing a confirmation would be protecting) alongside the
+/// expand/collapse chevron. Collapsed, it shows just the display name.
 struct FieldCardView: View {
     @Binding var field: FieldDraft
     var isExpanded: Bool
@@ -40,17 +42,24 @@ struct FieldCardView: View {
     }
 
     private var header: some View {
-        Button(action: onToggleExpanded) {
-            HStack {
-                Text(field.displayName)
-                    .font(.muli(16, bold: true))
+        HStack {
+            Text(field.displayName)
+                .font(.muli(16, bold: true))
+                .foregroundStyle(CuratrColor.black)
+            Spacer()
+            Button(action: onDeleteRequested) {
+                Image(systemName: "trash")
                     .foregroundStyle(CuratrColor.black)
-                Spacer()
+            }
+            .buttonStyle(.curatr)
+            Button(action: onToggleExpanded) {
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                     .foregroundStyle(CuratrColor.gray)
             }
+            .buttonStyle(.curatr)
         }
-        .buttonStyle(.curatr)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onToggleExpanded)
     }
 
     private var expandedContent: some View {
@@ -64,12 +73,6 @@ struct FieldCardView: View {
                 optionsEditor
             }
             CuratrCheckbox(title: "Required field", isOn: $field.isRequired)
-            Button(action: onDeleteRequested) {
-                Text("Delete")
-                    .font(.muli(14, bold: true))
-                    .foregroundStyle(CuratrColor.error)
-            }
-            .buttonStyle(.curatr)
         }
     }
 
