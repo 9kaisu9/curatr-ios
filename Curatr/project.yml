@@ -1,0 +1,59 @@
+name: Curatr
+
+options:
+  bundleIdPrefix: io.curatr
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: NO
+    ENABLE_PREVIEWS: YES
+
+targets:
+  Curatr:
+    type: application
+    platform: iOS
+    sources:
+      - path: Curatr
+        excludes:
+          - "Info.plist"
+    info:
+      path: Curatr/Info.plist
+      properties:
+        UILaunchScreen: {}
+        UIAppFonts:
+          - Muli-Regular.ttf
+          - Muli-Bold.ttf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.curatr.Curatr
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+
+  CuratrTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: CuratrTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.curatr.CuratrTests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Curatr
+
+schemes:
+  Curatr:
+    build:
+      targets:
+        Curatr: all
+        CuratrTests: [test]
+    test:
+      targets:
+        - CuratrTests
+    run:
+      config: Debug
