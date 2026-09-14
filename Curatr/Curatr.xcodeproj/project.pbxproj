@@ -32,6 +32,8 @@
 		EC47F6112364484C9404A505 /* NameDetailsPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C681F9FC77464EB8CFC9D4 /* NameDetailsPageView.swift */; };
 		7CE29C1018E446408D436FB8 /* FieldsPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E12401AF9A9C481381C130D6 /* FieldsPageView.swift */; };
 		618951AF462344CE8EC45277 /* VisibilityPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC23406841EC4BC480B4E1C5 /* VisibilityPageView.swift */; };
+		15E832E0B5B94A428119D38D /* IconPickerCompactView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A729AEC909094B9DA831D993 /* IconPickerCompactView.swift */; };
+		6751E052A49848E08F33A710 /* IconPickerModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0FBA40F51FD4242B6957205 /* IconPickerModalView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -64,6 +66,8 @@
 		94C681F9FC77464EB8CFC9D4 /* NameDetailsPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameDetailsPageView.swift; sourceTree = "<group>"; };
 		E12401AF9A9C481381C130D6 /* FieldsPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldsPageView.swift; sourceTree = "<group>"; };
 		BC23406841EC4BC480B4E1C5 /* VisibilityPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisibilityPageView.swift; sourceTree = "<group>"; };
+		A729AEC909094B9DA831D993 /* IconPickerCompactView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconPickerCompactView.swift; sourceTree = "<group>"; };
+		F0FBA40F51FD4242B6957205 /* IconPickerModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconPickerModalView.swift; sourceTree = "<group>"; };
 		7DA7CB93DA036EBEE79158FC /* Muli-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Muli-Regular.ttf"; sourceTree = "<group>"; };
 		8FC203A63DABC93556393DBB /* CuratrButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrButtonStyle.swift; sourceTree = "<group>"; };
 		916FBE7A4BFA7224BD43398F /* SchemaRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaRepository.swift; sourceTree = "<group>"; };
@@ -166,6 +170,8 @@
 				94C681F9FC77464EB8CFC9D4 /* NameDetailsPageView.swift */,
 				E12401AF9A9C481381C130D6 /* FieldsPageView.swift */,
 				BC23406841EC4BC480B4E1C5 /* VisibilityPageView.swift */,
+				A729AEC909094B9DA831D993 /* IconPickerCompactView.swift */,
+				F0FBA40F51FD4242B6957205 /* IconPickerModalView.swift */,
 			);
 			path = CreateList;
 			sourceTree = "<group>";
@@ -296,6 +302,8 @@
 				EC47F6112364484C9404A505 /* NameDetailsPageView.swift in Sources */,
 				7CE29C1018E446408D436FB8 /* FieldsPageView.swift in Sources */,
 				618951AF462344CE8EC45277 /* VisibilityPageView.swift in Sources */,
+				15E832E0B5B94A428119D38D /* IconPickerCompactView.swift in Sources */,
+				6751E052A49848E08F33A710 /* IconPickerModalView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

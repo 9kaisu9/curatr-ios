@@ -50,6 +50,28 @@ final class FakeSchemaRepositoryTests: XCTestCase {
         XCTAssertEqual(createdLists[0].list.visibility, .public)
     }
 
+    func testCreatePassesTheListIconThrough() async throws {
+        let repository = FakeSchemaRepository()
+        let draft = SchemaDraft()
+        let list = NewList(name: "Restaurants", icon: "fork.knife")
+
+        _ = try await repository.create(list: list, schema: draft)
+
+        let createdLists = await repository.createdLists
+        XCTAssertEqual(createdLists[0].list.icon, "fork.knife")
+    }
+
+    func testCreateDefaultsToNoIcon() async throws {
+        let repository = FakeSchemaRepository()
+        let draft = SchemaDraft()
+        let list = NewList(name: "Restaurants")
+
+        _ = try await repository.create(list: list, schema: draft)
+
+        let createdLists = await repository.createdLists
+        XCTAssertNil(createdLists[0].list.icon)
+    }
+
     func testSaveRecordsTheSchemaAndListID() async throws {
         let repository = FakeSchemaRepository()
         let listID = ListID()

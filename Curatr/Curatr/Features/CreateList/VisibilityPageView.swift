@@ -12,15 +12,13 @@ struct VisibilityPageView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: CuratrSpacing.large) {
+            VStack(alignment: .leading, spacing: CuratrSpacing.large) {
                 Text("Privacy Settings")
                     .font(.muli(20, bold: true))
                     .foregroundStyle(CuratrColor.black)
-                    .multilineTextAlignment(.center)
                 Text("Choose who can see this List.")
                     .font(.muli(14))
                     .foregroundStyle(CuratrColor.gray)
-                    .multilineTextAlignment(.center)
                 VStack(spacing: CuratrSpacing.medium) {
                     optionCard(
                         icon: "lock.fill",
@@ -35,10 +33,12 @@ struct VisibilityPageView: View {
                         value: .public
                     )
                 }
+                .frame(maxWidth: .infinity)
                 summaryCard
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.vertical, CuratrSpacing.section)
+            .padding(.top, CuratrSpacing.section)
+            .padding(.bottom, CuratrSpacing.floatingControlsClearance)
         }
         .background(CuratrColor.background)
     }

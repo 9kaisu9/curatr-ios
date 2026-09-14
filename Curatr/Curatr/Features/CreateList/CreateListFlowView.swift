@@ -2,9 +2,13 @@ import SwiftUI
 
 /// The create-List flow: three swipeable pages — Name/description/Rating, Fields, then
 /// Visibility — presented as a sheet (a modal that pushes up from the bottom, iOS's default
-/// sheet behaviour). Swiping and the bottom Back/Next buttons both drive the same `currentPage`;
-/// the dots below the pager track which page you're on. Ends in one `SchemaRepository.create`
-/// call, made here on the last page — no individual page ever talks to the repository.
+/// sheet behaviour). The pager fills the full sheet height; the page dots and Back/Next/Create
+/// List buttons float above it as an overlay (mirroring the RN reference's absolutely-positioned
+/// footer) rather than taking their own layout row, so a tall page (many Fields) always scrolls
+/// fully behind them instead of squeezing the pager or clipping content. Each page reserves
+/// `CuratrSpacing.floatingControlsClearance` at its own bottom so nothing ends up hidden under
+/// the floating bar. Ends in one `SchemaRepository.create` call, made here on the last page — no
+/// individual page ever talks to the repository.
 struct CreateListFlowView: View {
     let repository: SchemaRepository
     var onSaved: (ListID) -> Void = { _ in }
@@ -12,6 +16,7 @@ struct CreateListFlowView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var name = ""
+    @State private var icon: String?
     @State private var description = ""
     @State private var draft = SchemaDraft()
     @State private var visibility: Visibility = .private
@@ -22,27 +27,26 @@ struct CreateListFlowView: View {
     private let pageCount = 3
 
     var body: some View {
-        VStack(spacing: CuratrSpacing.large) {
+        VStack(spacing: 0) {
             header
-            TabView(selection: $currentPage) {
-                NameDetailsPageView(name: $name, description: $description, draft: $draft)
-                    .tag(0)
-                FieldsPageView(draft: $draft)
-                    .tag(1)
-                VisibilityPageView(
-                    visibility: $visibility,
-                    name: trimmedName,
-                    fieldCount: draft.fields.count,
-                    ratingSummary: ratingSummary
-                )
-                .tag(2)
+            ZStack(alignment: .bottom) {
+                TabView(selection: $currentPage) {
+                    NameDetailsPageView(name: $name, icon: $icon, description: $description, draft: $draft)
+                        .tag(0)
+                    FieldsPageView(draft: $draft)
+                        .tag(1)
+                    VisibilityPageView(
+                        visibility: $visibility,
+                        name: trimmedName,
+                        fieldCount: draft.fields.count,
+                        ratingSummary: ratingSummary
+                    )
+                    .tag(2)
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                floatingControls
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            pageIndicator
-            actionRow
         }
-        .padding(.top, CuratrSpacing.small)
-        .padding(.bottom, CuratrSpacing.section)
         .background(CuratrColor.background)
         .overlay(
             UnevenRoundedRectangle(
@@ -68,21 +72,18 @@ struct CreateListFlowView: View {
     }
 
     private var header: some View {
-        VStack(spacing: CuratrSpacing.medium) {
-            HStack {
-                Color.clear.frame(width: 40, height: 40)
-                Spacer()
-                Text("Create List")
-                    .font(.muli(20, bold: true))
-                    .foregroundStyle(CuratrColor.black)
-                Spacer()
-                closeButton
-            }
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            Rectangle()
-                .fill(CuratrColor.border)
-                .frame(height: 1)
+        HStack {
+            Color.clear.frame(width: 40, height: 40)
+            Spacer()
+            Text("Create List")
+                .font(.muli(20, bold: true))
+                .foregroundStyle(CuratrColor.black)
+            Spacer()
+            closeButton
         }
+        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+        .padding(.top, CuratrSpacing.large)
+        .padding(.bottom, CuratrSpacing.medium)
     }
 
     private var closeButton: some View {
@@ -97,14 +98,27 @@ struct CreateListFlowView: View {
         .buttonStyle(.curatr)
     }
 
+    /// Floats above the pager rather than living in its layout row, per the RN reference's
+    /// absolutely-positioned `fixedStepIndicators` + `bottomActions`.
+    private var floatingControls: some View {
+        VStack(spacing: CuratrSpacing.medium) {
+            pageIndicator
+            actionRow
+        }
+        .padding(.top, CuratrSpacing.medium)
+        .padding(.bottom, CuratrSpacing.large)
+    }
+
     private var pageIndicator: some View {
         HStack(spacing: CuratrSpacing.small) {
             ForEach(0..<pageCount, id: \.self) { index in
-                Circle()
-                    .fill(index == currentPage ? CuratrColor.black : CuratrColor.lightGray)
-                    .frame(width: 8, height: 8)
+                Capsule()
+                    .fill(index == currentPage ? CuratrColor.primary : CuratrColor.lightGray)
+                    .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
+                    .frame(width: index == currentPage ? 24 : 10, height: 10)
             }
         }
+        .animation(.easeInOut(duration: 0.2), value: currentPage)
     }
 
     private var isLastPage: Bool { currentPage == pageCount - 1 }
@@ -161,7 +175,7 @@ struct CreateListFlowView: View {
         Task {
             defer { isSaving = false }
             do {
-                let list = NewList(name: trimmedName, description: trimmedDescription, visibility: visibility)
+                let list = NewList(name: trimmedName, description: trimmedDescription, visibility: visibility, icon: icon)
                 let listID = try await repository.create(list: list, schema: draft)
                 onSaved(listID)
                 dismiss()
