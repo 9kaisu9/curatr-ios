@@ -105,7 +105,7 @@ struct IconPickerModalView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         .padding(.horizontal, CuratrSpacing.screenHorizontal)
-        .padding(.bottom, CuratrSpacing.medium)
+        .padding(.vertical, CuratrSpacing.medium)
     }
 
     private var iconGrid: some View {
