@@ -27,6 +27,7 @@
 		CF6122C49F0F2EFD5E8C2DE1 /* FakeSchemaRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FAE1FD194CB89B90D14ED0C /* FakeSchemaRepository.swift */; };
 		F80C7EF0FF45C567685340BD /* FieldType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4821219BA6B4946367818074 /* FieldType.swift */; };
 		FEEFB773EBDC635485332499 /* NewSchemaBuilderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B3238A130D89B9B3D058BD1 /* NewSchemaBuilderView.swift */; };
+		80A3A7DC69094D9DAA8FFE2C /* RatingSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F537561F59564709B29BDE65 /* RatingSectionView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -54,6 +55,7 @@
 		711AC813C37FF84972BE8FA5 /* ListID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListID.swift; sourceTree = "<group>"; };
 		7387DD9B87B1B182D9BB84F7 /* Curatr.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Curatr.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B3238A130D89B9B3D058BD1 /* NewSchemaBuilderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewSchemaBuilderView.swift; sourceTree = "<group>"; };
+		F537561F59564709B29BDE65 /* RatingSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingSectionView.swift; sourceTree = "<group>"; };
 		7DA7CB93DA036EBEE79158FC /* Muli-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Muli-Regular.ttf"; sourceTree = "<group>"; };
 		8FC203A63DABC93556393DBB /* CuratrButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrButtonStyle.swift; sourceTree = "<group>"; };
 		916FBE7A4BFA7224BD43398F /* SchemaRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaRepository.swift; sourceTree = "<group>"; };
@@ -144,6 +146,7 @@
 			children = (
 				06E016523D2864234C758D1C /* FieldCardView.swift */,
 				7B3238A130D89B9B3D058BD1 /* NewSchemaBuilderView.swift */,
+				F537561F59564709B29BDE65 /* RatingSectionView.swift */,
 			);
 			path = SchemaBuilder;
 			sourceTree = "<group>";
@@ -264,6 +267,7 @@
 				BC321B7EDFEF603A7F26B665 /* ListID.swift in Sources */,
 				88EE20E67E36371786A34306 /* NewList.swift in Sources */,
 				FEEFB773EBDC635485332499 /* NewSchemaBuilderView.swift in Sources */,
+				80A3A7DC69094D9DAA8FFE2C /* RatingSectionView.swift in Sources */,
 				636526939DC960BB3826CE3D /* SchemaDraft.swift in Sources */,
 				3FD75596E82A3CA667ADE804 /* SchemaDraftIssue.swift in Sources */,
 				3BA5BD5635FDC2B0EE782180 /* SchemaRepository.swift in Sources */,

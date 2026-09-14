@@ -182,4 +182,51 @@ final class SchemaDraftTests: XCTestCase {
 
         XCTAssertTrue(draft.validate().isEmpty)
     }
+
+    func testRatingIsOnAndNotRequiredByDefault() {
+        let draft = SchemaDraft()
+
+        XCTAssertTrue(draft.ratingEnabled)
+        XCTAssertFalse(draft.ratingRequired)
+    }
+
+    func testSetRatingEnabledTogglesIt() {
+        var draft = SchemaDraft()
+
+        draft.setRatingEnabled(false)
+        XCTAssertFalse(draft.ratingEnabled)
+
+        draft.setRatingEnabled(true)
+        XCTAssertTrue(draft.ratingEnabled)
+    }
+
+    func testSetRatingRequiredTogglesIt() {
+        var draft = SchemaDraft()
+
+        draft.setRatingRequired(true)
+        XCTAssertTrue(draft.ratingRequired)
+
+        draft.setRatingRequired(false)
+        XCTAssertFalse(draft.ratingRequired)
+    }
+
+    func testDisablingRatingClearsRatingRequired() {
+        var draft = SchemaDraft()
+        draft.setRatingRequired(true)
+        XCTAssertTrue(draft.ratingRequired)
+
+        draft.setRatingEnabled(false)
+
+        XCTAssertFalse(draft.ratingEnabled)
+        XCTAssertFalse(draft.ratingRequired)
+    }
+
+    func testSetRatingRequiredIsANoOpWhileRatingIsOff() {
+        var draft = SchemaDraft()
+        draft.setRatingEnabled(false)
+
+        draft.setRatingRequired(true)
+
+        XCTAssertFalse(draft.ratingRequired)
+    }
 }

@@ -21,6 +21,9 @@ struct NewSchemaBuilderView: View {
                     blankPrompt
                 } else {
                     fieldList
+                }
+                RatingSectionView(draft: $draft)
+                if !draft.fields.isEmpty {
                     saveButton
                 }
             }
