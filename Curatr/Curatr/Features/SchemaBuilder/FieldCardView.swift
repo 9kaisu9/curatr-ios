@@ -11,6 +11,22 @@ struct FieldCardView: View {
     var onDeleteRequested: () -> Void
 
     @State private var newOptionName = ""
+    @State private var isRangeEnabled: Bool
+
+    init(
+        field: Binding<FieldDraft>,
+        isExpanded: Bool,
+        onToggleExpanded: @escaping () -> Void,
+        onDeleteRequested: @escaping () -> Void
+    ) {
+        self._field = field
+        self.isExpanded = isExpanded
+        self.onToggleExpanded = onToggleExpanded
+        self.onDeleteRequested = onDeleteRequested
+        _isRangeEnabled = State(
+            initialValue: field.wrappedValue.lowerBound != nil || field.wrappedValue.upperBound != nil
+        )
+    }
 
     var body: some View {
         CuratrCard {
@@ -80,8 +96,7 @@ struct FieldCardView: View {
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
                 .background(isActive ? CuratrColor.primaryActive : CuratrColor.white)
-                .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(Capsule())
+                .curatrPillShape()
         }
         .buttonStyle(.curatr)
     }
@@ -89,10 +104,30 @@ struct FieldCardView: View {
     // MARK: Number bounds
 
     private var boundsConfig: some View {
-        HStack(spacing: CuratrSpacing.medium) {
-            boundField(label: "Min", value: $field.lowerBound)
-            boundField(label: "Max", value: $field.upperBound)
+        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            CuratrCheckbox(title: "Set Min/Max", isOn: rangeEnabledBinding)
+            if isRangeEnabled {
+                HStack(spacing: CuratrSpacing.medium) {
+                    boundField(label: "Min", value: $field.lowerBound)
+                    boundField(label: "Max", value: $field.upperBound)
+                }
+            }
         }
+    }
+
+    /// Checking this shows the Min/Max inputs; unchecking hides them and clears both back to
+    /// unset, so a Field's bounds never linger invisibly once the owner turns the range off.
+    private var rangeEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { isRangeEnabled },
+            set: { isEnabled in
+                isRangeEnabled = isEnabled
+                if !isEnabled {
+                    field.lowerBound = nil
+                    field.upperBound = nil
+                }
+            }
+        )
     }
 
     private func boundField(label: String, value: Binding<Double?>) -> some View {
@@ -106,8 +141,7 @@ struct FieldCardView: View {
                 .padding(.horizontal, CuratrSpacing.small)
                 .frame(width: 64, height: 36)
                 .background(CuratrColor.white)
-                .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(Capsule())
+                .curatrPillShape()
         }
     }
 
@@ -141,8 +175,7 @@ struct FieldCardView: View {
             .padding(.horizontal, CuratrSpacing.medium)
             .padding(.vertical, CuratrSpacing.xs)
             .background(CuratrColor.primary)
-            .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(Capsule())
+            .curatrPillShape()
         }
         .buttonStyle(.curatr)
     }
@@ -152,6 +185,15 @@ struct FieldCardView: View {
         guard !trimmed.isEmpty else { return }
         field.options.append(FieldOptionDraft(name: trimmed))
         newOptionName = ""
+    }
+}
+
+/// The black-bordered capsule outline every pill/chip in this card shares — the type row's
+/// pills, an Option's chip, and a bound's number field all clip to this same shape.
+private extension View {
+    func curatrPillShape() -> some View {
+        overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
+            .clipShape(Capsule())
     }
 }
 
