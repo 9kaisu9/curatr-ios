@@ -1,21 +1,13 @@
 import SwiftUI
 
-/// The Schema builder reached from creating a brand-new List, after `NewListView` has collected
-/// the List's Name and description. Starts on a blank prompt; adding a Field expands it in
-/// place. The Rating section sits below the Field list always, since Rating is available whether
-/// or not the List has any Fields yet. A thin renderer over `SchemaDraft` — every rule it
-/// enforces (blank names block save, deleting a Field removes it outright) lives on the draft
-/// itself.
-struct NewSchemaBuilderView: View {
-    let list: NewList
-    let repository: SchemaRepository
-    var onSaved: (ListID) -> Void = { _ in }
+/// Page 2 of the create-List flow: the Field list. Starts on a blank prompt; adding a Field
+/// expands it in place. A thin renderer over `SchemaDraft` — every rule it enforces (blank names
+/// block save, deleting a Field removes it outright) lives on the draft itself.
+struct FieldsPageView: View {
+    @Binding var draft: SchemaDraft
 
-    @State private var draft = SchemaDraft()
     @State private var expandedFieldID: FieldDraft.ID?
     @State private var fieldPendingDeletion: FieldDraft?
-    @State private var isSaving = false
-    @State private var saveErrorMessage: String?
 
     var body: some View {
         ScrollView {
@@ -24,10 +16,6 @@ struct NewSchemaBuilderView: View {
                     fieldList
                 } else {
                     blankPrompt
-                }
-                RatingSectionView(draft: $draft)
-                if hasFields {
-                    saveButton
                 }
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
@@ -48,17 +36,6 @@ struct NewSchemaBuilderView: View {
             Button("Cancel", role: .cancel) {
                 fieldPendingDeletion = nil
             }
-        }
-        .alert(
-            "Couldn't save",
-            isPresented: Binding(
-                get: { saveErrorMessage != nil },
-                set: { if !$0 { saveErrorMessage = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) { saveErrorMessage = nil }
-        } message: {
-            Text(saveErrorMessage ?? "")
         }
     }
 
@@ -91,10 +68,6 @@ struct NewSchemaBuilderView: View {
         }
     }
 
-    private var saveButton: some View {
-        CuratrPillButton(title: isSaving ? "Saving…" : "Save", action: save)
-    }
-
     private var deleteConfirmationTitle: String {
         guard let field = fieldPendingDeletion else { return "" }
         return "Delete \(field.displayName)?"
@@ -121,19 +94,5 @@ struct NewSchemaBuilderView: View {
 
     private func toggleExpanded(_ id: FieldDraft.ID) {
         expandedFieldID = (expandedFieldID == id) ? nil : id
-    }
-
-    private func save() {
-        guard draft.validate().isEmpty else { return }
-        isSaving = true
-        Task {
-            defer { isSaving = false }
-            do {
-                let listID = try await repository.create(list: list, schema: draft)
-                onSaved(listID)
-            } catch {
-                saveErrorMessage = error.localizedDescription
-            }
-        }
     }
 }

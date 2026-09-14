@@ -28,6 +28,28 @@ final class FakeSchemaRepositoryTests: XCTestCase {
         XCTAssertEqual(createdLists[0].list.description, "Places I've eaten")
     }
 
+    func testCreateDefaultsToPrivateVisibility() async throws {
+        let repository = FakeSchemaRepository()
+        let draft = SchemaDraft()
+        let list = NewList(name: "Restaurants")
+
+        _ = try await repository.create(list: list, schema: draft)
+
+        let createdLists = await repository.createdLists
+        XCTAssertEqual(createdLists[0].list.visibility, .private)
+    }
+
+    func testCreatePassesTheListVisibilityThrough() async throws {
+        let repository = FakeSchemaRepository()
+        let draft = SchemaDraft()
+        let list = NewList(name: "Restaurants", visibility: .public)
+
+        _ = try await repository.create(list: list, schema: draft)
+
+        let createdLists = await repository.createdLists
+        XCTAssertEqual(createdLists[0].list.visibility, .public)
+    }
+
     func testSaveRecordsTheSchemaAndListID() async throws {
         let repository = FakeSchemaRepository()
         let listID = ListID()
