@@ -49,8 +49,11 @@ extension Color {
     }
 }
 
-/// A white, black-bordered, 25pt-radius card — Curatr's one container shape.
+/// A white, bordered, 25pt-radius card — Curatr's one container shape. Border defaults to
+/// `CuratrColor.border`; pass a different color for a section that needs its own accent (e.g.
+/// Rating's amber border, distinguishing it from a Field card).
 struct CuratrCard<Content: View>: View {
+    var borderColor: Color = CuratrColor.border
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -59,9 +62,18 @@ struct CuratrCard<Content: View>: View {
             .background(CuratrColor.white)
             .overlay(
                 RoundedRectangle(cornerRadius: CuratrRadius.large)
-                    .stroke(CuratrColor.border, lineWidth: 1)
+                    .stroke(borderColor, lineWidth: 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+    }
+}
+
+/// The black-bordered capsule outline every pill/chip in the app shares — a Field-Type pill, an
+/// Option's chip, a bound's number field, and the Rating on/off toggle all clip to this shape.
+extension View {
+    func curatrPillShape() -> some View {
+        overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
+            .clipShape(Capsule())
     }
 }
 

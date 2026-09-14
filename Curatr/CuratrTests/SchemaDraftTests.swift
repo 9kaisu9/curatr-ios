@@ -194,9 +194,11 @@ final class SchemaDraftTests: XCTestCase {
         var draft = SchemaDraft()
 
         draft.setRatingEnabled(false)
+
         XCTAssertFalse(draft.ratingEnabled)
 
         draft.setRatingEnabled(true)
+
         XCTAssertTrue(draft.ratingEnabled)
     }
 
@@ -204,9 +206,11 @@ final class SchemaDraftTests: XCTestCase {
         var draft = SchemaDraft()
 
         draft.setRatingRequired(true)
+
         XCTAssertTrue(draft.ratingRequired)
 
         draft.setRatingRequired(false)
+
         XCTAssertFalse(draft.ratingRequired)
     }
 

@@ -8,25 +8,20 @@ struct RatingSectionView: View {
     @Binding var draft: SchemaDraft
 
     var body: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-            HStack {
-                Text("Rating")
-                    .font(.muli(16, bold: true))
-                    .foregroundStyle(CuratrColor.black)
-                Spacer()
-                togglePill
-            }
-            if draft.ratingEnabled {
-                CuratrCheckbox(title: "Require a Rating on every Entry", isOn: requiredBinding)
+        CuratrCard(borderColor: CuratrColor.rating) {
+            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                HStack {
+                    Text("Rating")
+                        .font(.muli(16, bold: true))
+                        .foregroundStyle(CuratrColor.black)
+                    Spacer()
+                    togglePill
+                }
+                if draft.ratingEnabled {
+                    CuratrCheckbox(title: "Require a Rating on every Entry", isOn: requiredBinding)
+                }
             }
         }
-        .padding(CuratrSpacing.cardPadding)
-        .background(CuratrColor.white)
-        .overlay(
-            RoundedRectangle(cornerRadius: CuratrRadius.large)
-                .stroke(CuratrColor.rating, lineWidth: 2)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
     }
 
     private var togglePill: some View {
@@ -40,8 +35,7 @@ struct RatingSectionView: View {
                 .padding(.vertical, CuratrSpacing.small)
                 .frame(minWidth: 52)
                 .background(draft.ratingEnabled ? CuratrColor.rating : CuratrColor.white)
-                .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(Capsule())
+                .curatrPillShape()
         }
         .buttonStyle(.curatr)
     }

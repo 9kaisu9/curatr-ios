@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// The Schema builder reached from creating a brand-new List. Starts on a blank prompt; adding
-/// a Field expands it in place. A thin renderer over `SchemaDraft` — every rule it enforces
-/// (blank names block save, deleting a Field removes it outright) lives on the draft itself.
+/// a Field expands it in place. The Rating section sits below the Field list always, since
+/// Rating is available whether or not the List has any Fields yet. A thin renderer over
+/// `SchemaDraft` — every rule it enforces (blank names block save, deleting a Field removes it
+/// outright) lives on the draft itself.
 struct NewSchemaBuilderView: View {
     let listName: String
     let repository: SchemaRepository
@@ -17,13 +19,13 @@ struct NewSchemaBuilderView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: CuratrSpacing.large) {
-                if draft.fields.isEmpty {
-                    blankPrompt
-                } else {
+                if hasFields {
                     fieldList
+                } else {
+                    blankPrompt
                 }
                 RatingSectionView(draft: $draft)
-                if !draft.fields.isEmpty {
+                if hasFields {
                     saveButton
                 }
             }
@@ -58,6 +60,8 @@ struct NewSchemaBuilderView: View {
             Text(saveErrorMessage ?? "")
         }
     }
+
+    private var hasFields: Bool { !draft.fields.isEmpty }
 
     private var blankPrompt: some View {
         VStack(spacing: CuratrSpacing.large) {
