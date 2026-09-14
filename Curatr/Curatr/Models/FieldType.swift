@@ -16,4 +16,22 @@ enum FieldType: String, CaseIterable, Identifiable, Equatable, Codable, Sendable
 
     var needsOptions: Bool { self == .singleSelect || self == .multiSelect }
     var needsBounds: Bool { self == .number }
+
+    /// The Field-Type pill row's order, sourced verbatim from the shipped RN reference
+    /// (`create-list.tsx`'s `AnimatedFieldCard`) — distinct from this enum's own declaration
+    /// order above, which instead follows ADR-0001's fixed value-table layout.
+    static let pillOrder: [FieldType] = [.text, .number, .date, .singleSelect, .multiSelect, .boolean, .photo]
+
+    /// This type's label in the pill row, sourced verbatim from the same RN reference.
+    var pillLabel: String {
+        switch self {
+        case .text: "Text"
+        case .number: "Number"
+        case .date: "Date"
+        case .boolean: "Yes/No"
+        case .singleSelect: "Dropdown"
+        case .multiSelect: "Multi"
+        case .photo: "Photos"
+        }
+    }
 }

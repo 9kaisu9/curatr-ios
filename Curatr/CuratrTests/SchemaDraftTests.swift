@@ -82,4 +82,104 @@ final class SchemaDraftTests: XCTestCase {
 
         XCTAssertEqual(draft.validate(), [.blankFieldName(fieldID: id)])
     }
+
+    func testUpdateFieldChangesTypeThroughEveryCase() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .text)
+
+        for type in FieldType.allCases {
+            var field = draft.fields[0]
+            field.type = type
+            draft.updateField(field)
+
+            XCTAssertEqual(draft.fields.first(where: { $0.id == id })?.type, type)
+        }
+    }
+
+    func testNumberBoundsRoundTripThroughSchemaDraft() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .number)
+
+        var field = draft.fields[0]
+        field.lowerBound = 1
+        field.upperBound = 50
+        draft.updateField(field)
+
+        XCTAssertEqual(draft.fields.first(where: { $0.id == id })?.lowerBound, 1)
+        XCTAssertEqual(draft.fields.first(where: { $0.id == id })?.upperBound, 50)
+    }
+
+    func testNumberBoundsCanBothBeLeftBlank() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .number)
+
+        XCTAssertNil(draft.fields[0].lowerBound)
+        XCTAssertNil(draft.fields[0].upperBound)
+
+        var field = draft.fields[0]
+        field.lowerBound = 10
+        draft.updateField(field)
+        field = draft.fields[0]
+        field.lowerBound = nil
+        draft.updateField(field)
+
+        XCTAssertNil(draft.fields.first(where: { $0.id == id })?.lowerBound)
+        XCTAssertNil(draft.fields.first(where: { $0.id == id })?.upperBound)
+    }
+
+    func testAddingAndRemovingOptions() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .singleSelect)
+
+        var field = draft.fields[0]
+        let firstOption = FieldOptionDraft(name: "Italian")
+        let secondOption = FieldOptionDraft(name: "Thai")
+        field.options = [firstOption, secondOption]
+        draft.updateField(field)
+
+        XCTAssertEqual(draft.fields.first(where: { $0.id == id })?.options.map(\.name), ["Italian", "Thai"])
+
+        field = draft.fields[0]
+        field.options.removeAll { $0.id == firstOption.id }
+        draft.updateField(field)
+
+        XCTAssertEqual(draft.fields.first(where: { $0.id == id })?.options, [secondOption])
+    }
+
+    func testValidateBlocksASelectFieldWithZeroLiveOptions() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .singleSelect)
+        var field = draft.fields[0]
+        field.name = "Cuisine"
+        draft.updateField(field)
+
+        XCTAssertEqual(draft.validate(), [.noLiveOptions(fieldID: id)])
+
+        field = draft.fields[0]
+        field.options = [FieldOptionDraft(name: "Italian")]
+        draft.updateField(field)
+
+        XCTAssertTrue(draft.validate().isEmpty)
+    }
+
+    func testValidateBlocksAMultiSelectFieldWhereEveryOptionIsRetired() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .multiSelect)
+        var field = draft.fields[0]
+        field.name = "Tags"
+        field.options = [FieldOptionDraft(name: "Spicy", retired: true)]
+        draft.updateField(field)
+
+        XCTAssertEqual(draft.validate(), [.noLiveOptions(fieldID: id)])
+    }
+
+    func testValidateDoesNotApplyTheOptionsRuleToNonSelectTypes() {
+        var draft = SchemaDraft()
+        draft.addField(type: .text)
+        var field = draft.fields[0]
+        field.name = "Notes"
+        draft.updateField(field)
+
+        XCTAssertTrue(draft.validate().isEmpty)
+    }
 }
