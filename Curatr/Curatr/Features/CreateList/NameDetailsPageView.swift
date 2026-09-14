@@ -5,7 +5,7 @@ import SwiftUI
 /// page since Rating is not a Field (per CONTEXT.md), and reuses `RatingSectionView` unchanged.
 struct NameDetailsPageView: View {
     @Binding var name: String
-    @Binding var icon: String?
+    @Binding var icon: ListIcon?
     @Binding var description: String
     @Binding var draft: SchemaDraft
     let onNext: () -> Void

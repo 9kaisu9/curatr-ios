@@ -15,7 +15,7 @@ struct CreateListFlowView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var name = ""
-    @State private var icon: String?
+    @State private var icon: ListIcon?
     @State private var description = ""
     @State private var draft = SchemaDraft()
     @State private var visibility: Visibility = .private
