@@ -31,6 +31,10 @@ enum CuratrSpacing {
     static let section: CGFloat = 32
     static let cardPadding: CGFloat = 14
     static let screenHorizontal: CGFloat = 24
+    /// Bottom clearance a scrollable page must reserve so its last item never sits behind a
+    /// floating control bar (e.g. `CreateListFlowView`'s page dots + Back/Next), which overlays
+    /// content rather than taking its own layout row. Matches the RN reference's page padding.
+    static let floatingControlsClearance: CGFloat = 120
 }
 
 extension Font {
@@ -77,8 +81,10 @@ extension View {
     }
 }
 
-/// Fully-rounded pill button — Curatr's one button shape, filled or outline.
-/// Every tap gives the shared haptic-and-scale feedback via `CuratrButtonStyle`.
+/// Fully-rounded pill button — Curatr's one button shape, mirroring the shipped RN app's
+/// `Button` component's two variants: `filled` (RN's "primary" — black fill, white text, for the
+/// one emphasized action on a screen) or outline (RN's "secondary" default — white fill, black
+/// text). Every tap gives the shared haptic-and-scale feedback via `CuratrButtonStyle`.
 struct CuratrPillButton: View {
     let title: String
     var filled: Bool = true
@@ -92,11 +98,11 @@ struct CuratrPillButton: View {
         Button(action: action) {
             Text(title)
                 .font(.muli(16, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .foregroundStyle(filled ? CuratrColor.white : CuratrColor.black)
                 .padding(.horizontal, CuratrSpacing.large)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
                 .frame(height: 44)
-                .background(filled ? CuratrColor.primary : CuratrColor.white)
+                .background(filled ? CuratrColor.black : CuratrColor.white)
                 .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(Capsule())
         }

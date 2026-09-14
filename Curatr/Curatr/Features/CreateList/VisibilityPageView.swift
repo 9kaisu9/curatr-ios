@@ -9,38 +9,50 @@ struct VisibilityPageView: View {
     let name: String
     let fieldCount: Int
     let ratingSummary: String
+    let onBack: () -> Void
+    let onCreate: () -> Void
+    let isSaving: Bool
+    let canCreate: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: CuratrSpacing.large) {
-                Text("Privacy Settings")
-                    .font(.muli(20, bold: true))
-                    .foregroundStyle(CuratrColor.black)
-                    .multilineTextAlignment(.center)
-                Text("Choose who can see this List.")
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.gray)
-                    .multilineTextAlignment(.center)
-                VStack(spacing: CuratrSpacing.medium) {
-                    optionCard(
-                        icon: "lock.fill",
-                        title: "Private",
-                        description: "Only you can see this List.",
-                        value: .private
-                    )
-                    optionCard(
-                        icon: "globe",
-                        title: "Public",
-                        description: "Gets a permanent Share Link and appears on your Profile.",
-                        value: .public
-                    )
+        ZStack(alignment: .bottom) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: CuratrSpacing.large) {
+                    Text("Privacy Settings")
+                        .font(.muli(20, bold: true))
+                        .foregroundStyle(CuratrColor.black)
+                    Text("Choose who can see this List.")
+                        .font(.muli(14))
+                        .foregroundStyle(CuratrColor.gray)
+                    VStack(spacing: CuratrSpacing.medium) {
+                        optionCard(
+                            icon: "lock.fill",
+                            title: "Private",
+                            description: "Only you can see this List.",
+                            value: .private
+                        )
+                        optionCard(
+                            icon: "globe",
+                            title: "Public",
+                            description: "Gets a permanent Share Link and appears on your Profile.",
+                            value: .public
+                        )
+                    }
+                    .frame(maxWidth: .infinity)
+                    summaryCard
                 }
-                summaryCard
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                .padding(.top, CuratrSpacing.section)
+                .padding(.bottom, CuratrSpacing.floatingControlsClearance)
             }
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.vertical, CuratrSpacing.section)
+            .background(CuratrColor.background)
+            CreateListPageActions(
+                onBack: onBack,
+                primaryTitle: isSaving ? "Saving…" : "Create List",
+                primaryAction: onCreate,
+                primaryDisabled: !canCreate
+            )
         }
-        .background(CuratrColor.background)
     }
 
     private func optionCard(icon: String, title: String, description: String, value: Visibility) -> some View {

@@ -1,41 +1,35 @@
 import SwiftUI
 
-/// Page 2 of the create-List flow: the Field list. Starts on a blank prompt; adding a Field
-/// expands it in place. A thin renderer over `SchemaDraft` — every rule it enforces (blank names
-/// block save, deleting a Field removes it outright) lives on the draft itself.
+/// Page 2 of the create-List flow: the Field list. Always shows the title, subtitle, and any
+/// existing Fields, with a persistent "+ Add Custom Field" button below — matching the RN
+/// reference's structure. A thin renderer over `SchemaDraft` — every rule it enforces (blank
+/// names block save, deleting a Field removes it outright) lives on the draft itself.
 struct FieldsPageView: View {
     @Binding var draft: SchemaDraft
+    let onBack: () -> Void
+    let onNext: () -> Void
 
     @State private var expandedFieldID: FieldDraft.ID?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: CuratrSpacing.large) {
-                if hasFields {
+        ZStack(alignment: .bottom) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: CuratrSpacing.large) {
+                    Text("Custom Fields")
+                        .font(.muli(20, bold: true))
+                        .foregroundStyle(CuratrColor.black)
+                    Text("Add custom fields to track additional information for each entry.")
+                        .font(.muli(14))
+                        .foregroundStyle(CuratrColor.gray)
                     fieldList
-                } else {
-                    blankPrompt
+                    addFieldButton
                 }
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                .padding(.top, CuratrSpacing.section)
+                .padding(.bottom, CuratrSpacing.floatingControlsClearance)
             }
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.vertical, CuratrSpacing.section)
-        }
-        .background(CuratrColor.background)
-    }
-
-    private var hasFields: Bool { !draft.fields.isEmpty }
-
-    private var blankPrompt: some View {
-        VStack(spacing: CuratrSpacing.large) {
-            Text("What do you want to track?")
-                .font(.muli(20, bold: true))
-                .foregroundStyle(CuratrColor.black)
-                .multilineTextAlignment(.center)
-            Text("Every List starts with Name, a photo, and a Rating for free.")
-                .font(.muli(14))
-                .foregroundStyle(CuratrColor.gray)
-                .multilineTextAlignment(.center)
-            CuratrPillButton(title: "Add your first Field", action: addField)
+            .background(CuratrColor.background)
+            CreateListPageActions(onBack: onBack, primaryTitle: "Next", primaryAction: onNext)
         }
     }
 
@@ -49,8 +43,25 @@ struct FieldsPageView: View {
                     onDeleteRequested: { draft.deleteField(field.id) }
                 )
             }
-            CuratrPillButton(title: "Add another Field", filled: false, action: addField)
         }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var addFieldButton: some View {
+        Button(action: addField) {
+            Text("+ Add Custom Field")
+                .font(.muli(20))
+                .foregroundStyle(CuratrColor.gray)
+                .frame(maxWidth: .infinity)
+                .padding(CuratrSpacing.cardPadding)
+                .background(CuratrColor.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: CuratrRadius.large)
+                        .stroke(CuratrColor.border, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        }
+        .buttonStyle(.curatr)
     }
 
     private func binding(for field: FieldDraft) -> Binding<FieldDraft> {
