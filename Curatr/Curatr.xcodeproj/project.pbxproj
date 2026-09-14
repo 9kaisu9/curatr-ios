@@ -22,6 +22,7 @@
 		B7756451B80328931768B5AC /* FieldCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06E016523D2864234C758D1C /* FieldCardView.swift */; };
 		BC23969E7F87F6F01CC433A8 /* Muli-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7DA7CB93DA036EBEE79158FC /* Muli-Regular.ttf */; };
 		BC321B7EDFEF603A7F26B665 /* ListID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 711AC813C37FF84972BE8FA5 /* ListID.swift */; };
+		C07AAE586472F2DB75DA0178 /* FakeSchemaRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1C6E9433BEFF87A720D17E /* FakeSchemaRepositoryTests.swift */; };
 		C3A5BA31B8C4736C87769EAC /* Muli-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DE2E895E56842A27489876BE /* Muli-Bold.ttf */; };
 		CF6122C49F0F2EFD5E8C2DE1 /* FakeSchemaRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FAE1FD194CB89B90D14ED0C /* FakeSchemaRepository.swift */; };
 		F80C7EF0FF45C567685340BD /* FieldType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4821219BA6B4946367818074 /* FieldType.swift */; };
@@ -48,6 +49,7 @@
 		4821219BA6B4946367818074 /* FieldType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldType.swift; sourceTree = "<group>"; };
 		5322759170C51F76421B68FC /* SchemaDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaDraft.swift; sourceTree = "<group>"; };
 		5BFF0AF0046AD2D7FB608FB7 /* CuratrApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrApp.swift; sourceTree = "<group>"; };
+		5C1C6E9433BEFF87A720D17E /* FakeSchemaRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeSchemaRepositoryTests.swift; sourceTree = "<group>"; };
 		64E4FC273F21A06B3CD34A82 /* NewList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewList.swift; sourceTree = "<group>"; };
 		711AC813C37FF84972BE8FA5 /* ListID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListID.swift; sourceTree = "<group>"; };
 		7387DD9B87B1B182D9BB84F7 /* Curatr.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Curatr.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -66,6 +68,7 @@
 		027CF29650B9FD44A34B2BDF /* CuratrTests */ = {
 			isa = PBXGroup;
 			children = (
+				5C1C6E9433BEFF87A720D17E /* FakeSchemaRepositoryTests.swift */,
 				D641A2AE0F22EE3D5584C7BB /* SchemaDraftTests.swift */,
 			);
 			path = CuratrTests;
@@ -272,6 +275,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C07AAE586472F2DB75DA0178 /* FakeSchemaRepositoryTests.swift in Sources */,
 				082A907DEAE837059E081D14 /* SchemaDraftTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

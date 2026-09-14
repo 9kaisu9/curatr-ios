@@ -57,7 +57,7 @@ struct SchemaDraft: Equatable, Sendable {
     /// arrives with the tickets that add those behaviours.
     func validate() -> [SchemaDraftIssue] {
         fields
-            .filter { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .filter { $0.trimmedName.isEmpty }
             .map { .blankFieldName(fieldID: $0.id) }
     }
 }

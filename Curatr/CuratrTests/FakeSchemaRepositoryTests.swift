@@ -1,0 +1,33 @@
+import XCTest
+@testable import Curatr
+
+final class FakeSchemaRepositoryTests: XCTestCase {
+    func testCreateRecordsTheListAndSchemaAndReturnsAnID() async throws {
+        let repository = FakeSchemaRepository()
+        var draft = SchemaDraft()
+        draft.addField(type: .text)
+        let list = NewList(name: "Restaurants")
+
+        let listID = try await repository.create(list: list, schema: draft)
+
+        let createdLists = await repository.createdLists
+        XCTAssertEqual(createdLists.count, 1)
+        XCTAssertEqual(createdLists[0].list, list)
+        XCTAssertEqual(createdLists[0].schema, draft)
+        XCTAssertNotNil(listID)
+    }
+
+    func testSaveRecordsTheSchemaAndListID() async throws {
+        let repository = FakeSchemaRepository()
+        let listID = ListID()
+        var draft = SchemaDraft()
+        draft.addField(type: .text)
+
+        try await repository.save(schema: draft, for: listID)
+
+        let savedSchemas = await repository.savedSchemas
+        XCTAssertEqual(savedSchemas.count, 1)
+        XCTAssertEqual(savedSchemas[0].schema, draft)
+        XCTAssertEqual(savedSchemas[0].listID, listID)
+    }
+}

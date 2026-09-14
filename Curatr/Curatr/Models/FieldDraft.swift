@@ -43,4 +43,14 @@ struct FieldDraft: Identifiable, Equatable, Sendable {
         self.hasValues = hasValues
         self.missingCount = missingCount
     }
+
+    var trimmedName: String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The name shown wherever this Field is displayed: its own name once given one,
+    /// or "Field #N" (1-based on `position`) while it's still unnamed.
+    var displayName: String {
+        trimmedName.isEmpty ? "Field #\(position + 1)" : trimmedName
+    }
 }

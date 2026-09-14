@@ -8,12 +8,6 @@ struct FieldCardView: View {
     var onToggleExpanded: () -> Void
     var onDeleteRequested: () -> Void
 
-    private var displayName: String {
-        field.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? "Field #\(field.position + 1)"
-            : field.name
-    }
-
     var body: some View {
         CuratrCard {
             VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
@@ -28,7 +22,7 @@ struct FieldCardView: View {
     private var header: some View {
         Button(action: onToggleExpanded) {
             HStack {
-                Text(displayName)
+                Text(field.displayName)
                     .font(.muli(16, bold: true))
                     .foregroundStyle(CuratrColor.black)
                 Spacer()

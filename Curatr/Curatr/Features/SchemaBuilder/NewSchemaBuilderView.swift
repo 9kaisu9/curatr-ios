@@ -89,8 +89,7 @@ struct NewSchemaBuilderView: View {
 
     private var deleteConfirmationTitle: String {
         guard let field = fieldPendingDeletion else { return "" }
-        let name = field.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return "Delete \(name.isEmpty ? "Field #\(field.position + 1)" : name)?"
+        return "Delete \(field.displayName)?"
     }
 
     private var isDeleteConfirmationPresented: Binding<Bool> {
