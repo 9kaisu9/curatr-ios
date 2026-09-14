@@ -86,6 +86,10 @@ struct IconPickerModalView: View {
                     }
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                // Centers the row when every swatch fits without scrolling — a plain HStack in
+                // a ScrollView hugs the leading edge instead, leaving a lopsided gap on the
+                // trailing side. Still scrolls normally once the row is wider than the screen.
+                .frame(maxWidth: .infinity)
             }
         }
         .padding(.bottom, CuratrSpacing.medium)
