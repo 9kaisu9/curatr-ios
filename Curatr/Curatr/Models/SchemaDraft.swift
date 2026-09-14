@@ -6,8 +6,8 @@ import Foundation
 /// expressed here, so the UI layer stays a thin renderer over it.
 struct SchemaDraft: Equatable, Sendable {
     private(set) var fields: [FieldDraft]
-    var ratingEnabled: Bool
-    var ratingRequired: Bool
+    private(set) var ratingEnabled: Bool
+    private(set) var ratingRequired: Bool
 
     init(fields: [FieldDraft] = [], ratingEnabled: Bool = true, ratingRequired: Bool = false) {
         self.fields = fields
@@ -50,6 +50,21 @@ struct SchemaDraft: Equatable, Sendable {
         for index in fields.indices {
             fields[index].position = index
         }
+    }
+
+    /// Turns this List's Rating on or off. Turning it off also clears `ratingRequired` — can't
+    /// require something that's off.
+    mutating func setRatingEnabled(_ isEnabled: Bool) {
+        ratingEnabled = isEnabled
+        if !isEnabled {
+            ratingRequired = false
+        }
+    }
+
+    /// Requires (or stops requiring) a Rating on every Entry. No-op while Rating itself is off.
+    mutating func setRatingRequired(_ isRequired: Bool) {
+        guard ratingEnabled else { return }
+        ratingRequired = isRequired
     }
 
     /// Blocking issues that gate whether this draft is savable: a blank Field name, or a

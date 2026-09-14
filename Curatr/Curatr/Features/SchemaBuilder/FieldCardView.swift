@@ -188,15 +188,6 @@ struct FieldCardView: View {
     }
 }
 
-/// The black-bordered capsule outline every pill/chip in this card shares — the type row's
-/// pills, an Option's chip, and a bound's number field all clip to this same shape.
-private extension View {
-    func curatrPillShape() -> some View {
-        overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(Capsule())
-    }
-}
-
 /// Minimal wrapping row layout so option chips flow onto multiple lines instead of clipping
 /// or forcing horizontal scroll.
 private struct ChipFlowLayout: Layout {
