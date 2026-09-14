@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// The Schema builder reached from creating a brand-new List. Starts on a blank prompt; adding
-/// a Field expands it in place. The Rating section sits below the Field list always, since
-/// Rating is available whether or not the List has any Fields yet. A thin renderer over
-/// `SchemaDraft` — every rule it enforces (blank names block save, deleting a Field removes it
-/// outright) lives on the draft itself.
+/// The Schema builder reached from creating a brand-new List, after `NewListView` has collected
+/// the List's Name and description. Starts on a blank prompt; adding a Field expands it in
+/// place. The Rating section sits below the Field list always, since Rating is available whether
+/// or not the List has any Fields yet. A thin renderer over `SchemaDraft` — every rule it
+/// enforces (blank names block save, deleting a Field removes it outright) lives on the draft
+/// itself.
 struct NewSchemaBuilderView: View {
-    let listName: String
+    let list: NewList
     let repository: SchemaRepository
     var onSaved: (ListID) -> Void = { _ in }
 
@@ -128,7 +129,7 @@ struct NewSchemaBuilderView: View {
         Task {
             defer { isSaving = false }
             do {
-                let listID = try await repository.create(list: NewList(name: listName), schema: draft)
+                let listID = try await repository.create(list: list, schema: draft)
                 onSaved(listID)
             } catch {
                 saveErrorMessage = error.localizedDescription

@@ -4,9 +4,10 @@ import SwiftUI
 struct CuratrApp: App {
     var body: some Scene {
         WindowGroup {
-            // Placeholder entry point until the real create-List flow (which collects the
-            // List's own name before reaching the builder) exists.
-            NewSchemaBuilderView(listName: "Untitled List", repository: FakeSchemaRepository())
+            // Placeholder entry point until real navigation (a List browser to create from) exists.
+            NavigationStack {
+                NewListView(repository: FakeSchemaRepository())
+            }
         }
     }
 }

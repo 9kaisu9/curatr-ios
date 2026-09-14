@@ -17,6 +17,17 @@ final class FakeSchemaRepositoryTests: XCTestCase {
         XCTAssertNotNil(listID)
     }
 
+    func testCreatePassesTheListDescriptionThrough() async throws {
+        let repository = FakeSchemaRepository()
+        let draft = SchemaDraft()
+        let list = NewList(name: "Restaurants", description: "Places I've eaten")
+
+        _ = try await repository.create(list: list, schema: draft)
+
+        let createdLists = await repository.createdLists
+        XCTAssertEqual(createdLists[0].list.description, "Places I've eaten")
+    }
+
     func testSaveRecordsTheSchemaAndListID() async throws {
         let repository = FakeSchemaRepository()
         let listID = ListID()
