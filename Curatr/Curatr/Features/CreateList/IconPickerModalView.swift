@@ -35,7 +35,9 @@ struct IconPickerModalView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            divider
             searchField
+            divider
             if filteredOptions.isEmpty {
                 emptyState
             } else {
@@ -43,6 +45,12 @@ struct IconPickerModalView: View {
             }
         }
         .background(CuratrColor.background)
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(CuratrColor.border)
+            .frame(height: 1)
     }
 
     private var header: some View {
