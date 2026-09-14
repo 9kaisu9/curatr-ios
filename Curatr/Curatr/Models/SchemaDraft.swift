@@ -52,12 +52,19 @@ struct SchemaDraft: Equatable, Sendable {
         }
     }
 
-    /// Blocking issues that gate whether this draft is savable. Currently just a blank Field
-    /// name — every other rule (Select Fields needing a live Option, Type lock, and so on)
-    /// arrives with the tickets that add those behaviours.
+    /// Blocking issues that gate whether this draft is savable: a blank Field name, or a
+    /// Single-Select/Multi-Select Field with zero live Options. Every other rule (Type lock and
+    /// so on) arrives with the tickets that add those behaviours.
     func validate() -> [SchemaDraftIssue] {
-        fields
-            .filter { $0.trimmedName.isEmpty }
-            .map { .blankFieldName(fieldID: $0.id) }
+        var issues: [SchemaDraftIssue] = []
+        for field in fields {
+            if field.trimmedName.isEmpty {
+                issues.append(.blankFieldName(fieldID: field.id))
+            }
+            if field.type.needsOptions && field.options.allSatisfy(\.retired) {
+                issues.append(.noLiveOptions(fieldID: field.id))
+            }
+        }
+        return issues
     }
 }
