@@ -20,7 +20,6 @@
 		AEC6DE00840E23B3A39156C5 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3209194A5BB36C4C756DD3D0 /* Theme.swift */; };
 		B3CA752F1DC24931BA4C0CA3 /* FieldDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = C406FF46EBF42C028FFF5E54 /* FieldDraft.swift */; };
 		B7756451B80328931768B5AC /* FieldCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06E016523D2864234C758D1C /* FieldCardView.swift */; };
-		DE702CC6B3B561EF115F0958 /* EntryPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FF0A3346A245DCFAE07E9D7 /* EntryPreviewView.swift */; };
 		BC23969E7F87F6F01CC433A8 /* Muli-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7DA7CB93DA036EBEE79158FC /* Muli-Regular.ttf */; };
 		BC321B7EDFEF603A7F26B665 /* ListID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 711AC813C37FF84972BE8FA5 /* ListID.swift */; };
 		C07AAE586472F2DB75DA0178 /* FakeSchemaRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1C6E9433BEFF87A720D17E /* FakeSchemaRepositoryTests.swift */; };
@@ -50,7 +49,6 @@
 
 /* Begin PBXFileReference section */
 		06E016523D2864234C758D1C /* FieldCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldCardView.swift; sourceTree = "<group>"; };
-		2FF0A3346A245DCFAE07E9D7 /* EntryPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryPreviewView.swift; sourceTree = "<group>"; };
 		101CF06E2ECB36855A1A2AD7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3209194A5BB36C4C756DD3D0 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		3FAE1FD194CB89B90D14ED0C /* FakeSchemaRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeSchemaRepository.swift; sourceTree = "<group>"; };
@@ -162,7 +160,6 @@
 			isa = PBXGroup;
 			children = (
 				06E016523D2864234C758D1C /* FieldCardView.swift */,
-				2FF0A3346A245DCFAE07E9D7 /* EntryPreviewView.swift */,
 				F537561F59564709B29BDE65 /* RatingSectionView.swift */,
 			);
 			path = SchemaBuilder;
@@ -293,7 +290,6 @@
 				71C9AD402450A88111A63A29 /* CuratrCheckbox.swift in Sources */,
 				CF6122C49F0F2EFD5E8C2DE1 /* FakeSchemaRepository.swift in Sources */,
 				B7756451B80328931768B5AC /* FieldCardView.swift in Sources */,
-				DE702CC6B3B561EF115F0958 /* EntryPreviewView.swift in Sources */,
 				B3CA752F1DC24931BA4C0CA3 /* FieldDraft.swift in Sources */,
 				74B7F2EB6C5FC47E2B00F393 /* FieldOptionDraft.swift in Sources */,
 				F80C7EF0FF45C567685340BD /* FieldType.swift in Sources */,

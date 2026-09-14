@@ -9,14 +9,17 @@ struct FieldsPageView: View {
     let onBack: () -> Void
     let onNext: () -> Void
 
-    @State private var expandedFieldID: FieldDraft.ID?
-    @State private var showingPreview = false
+    /// Every currently-expanded Field's id — a `Set`, not a single optional, so more than one
+    /// card can be open at once; collapsing one never forces another shut.
+    @State private var expandedFieldIDs: Set<FieldDraft.ID> = []
 
     var body: some View {
         ZStack(alignment: .bottom) {
             ScrollView {
                 VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-                    titleRow
+                    Text("Custom Fields")
+                        .font(.muli(20, bold: true))
+                        .foregroundStyle(CuratrColor.black)
                     Text("Add custom fields to track additional information for each entry.")
                         .font(.muli(14))
                         .foregroundStyle(CuratrColor.gray)
@@ -30,23 +33,6 @@ struct FieldsPageView: View {
             .background(CuratrColor.background)
             CreateListPageActions(onBack: onBack, primaryTitle: "Next", primaryAction: onNext)
         }
-        .sheet(isPresented: $showingPreview) {
-            EntryPreviewView(draft: draft)
-        }
-    }
-
-    /// The "Preview" button only appears once there's at least one Field to preview — an
-    /// empty Schema has nothing for the sheet to show beyond the fixed header.
-    private var titleRow: some View {
-        HStack {
-            Text("Custom Fields")
-                .font(.muli(20, bold: true))
-                .foregroundStyle(CuratrColor.black)
-            Spacer()
-            if !draft.fields.isEmpty {
-                CuratrPillButton(title: "Preview", filled: false) { showingPreview = true }
-            }
-        }
     }
 
     private var fieldList: some View {
@@ -54,7 +40,7 @@ struct FieldsPageView: View {
             ForEach(draft.fields) { field in
                 FieldCardView(
                     field: binding(for: field),
-                    isExpanded: expandedFieldID == field.id,
+                    isExpanded: expandedFieldIDs.contains(field.id),
                     onToggleExpanded: { toggleExpanded(field.id) },
                     onDeleteRequested: { draft.deleteField(field.id) }
                 )
@@ -89,10 +75,14 @@ struct FieldsPageView: View {
 
     private func addField() {
         let id = draft.addField(type: .text)
-        expandedFieldID = id
+        expandedFieldIDs.insert(id)
     }
 
     private func toggleExpanded(_ id: FieldDraft.ID) {
-        expandedFieldID = (expandedFieldID == id) ? nil : id
+        if expandedFieldIDs.contains(id) {
+            expandedFieldIDs.remove(id)
+        } else {
+            expandedFieldIDs.insert(id)
+        }
     }
 }

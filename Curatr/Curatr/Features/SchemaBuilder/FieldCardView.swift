@@ -5,7 +5,10 @@ import SwiftUI
 /// inside a single expanding card. The header carries the delete control (tapping it removes the
 /// Field immediately, no confirmation — nothing has been recorded against a brand-new,
 /// not-yet-saved List, so there's nothing a confirmation would be protecting) alongside the
-/// expand/collapse chevron. Collapsed, it shows just the display name.
+/// expand/collapse chevron. Collapsed, it shows the display name plus the current Field Type as
+/// a pill (the same pill styling as the expanded type row's active selection) to the left of the
+/// trash icon, so the type stays visible without opening the card. More than one card can be
+/// expanded at once — this view has no opinion on that; it just renders whatever `isExpanded` it's given.
 struct FieldCardView: View {
     @Binding var field: FieldDraft
     var isExpanded: Bool
@@ -47,6 +50,9 @@ struct FieldCardView: View {
                 .font(.muli(16, bold: true))
                 .foregroundStyle(CuratrColor.black)
             Spacer()
+            if !isExpanded {
+                typePillLabel(field.type, isActive: true)
+            }
             Button(action: onDeleteRequested) {
                 Image(systemName: "trash")
                     .foregroundStyle(CuratrColor.black)
@@ -89,19 +95,24 @@ struct FieldCardView: View {
     }
 
     private func typePill(for type: FieldType) -> some View {
-        let isActive = field.type == type
-        return Button {
+        Button {
             field.type = type
         } label: {
-            Text(type.pillLabel)
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.black)
-                .padding(.horizontal, CuratrSpacing.medium)
-                .padding(.vertical, CuratrSpacing.small)
-                .background(isActive ? CuratrColor.primaryActive : CuratrColor.white)
-                .curatrPillShape()
+            typePillLabel(type, isActive: field.type == type)
         }
         .buttonStyle(.curatr)
+    }
+
+    /// The pill's visual chrome alone, shared by the tappable type row above and the
+    /// collapsed header's read-only display of the current type.
+    private func typePillLabel(_ type: FieldType, isActive: Bool) -> some View {
+        Text(type.pillLabel)
+            .font(.muli(13, bold: true))
+            .foregroundStyle(CuratrColor.black)
+            .padding(.horizontal, CuratrSpacing.medium)
+            .padding(.vertical, CuratrSpacing.small)
+            .background(isActive ? CuratrColor.primaryActive : CuratrColor.white)
+            .curatrPillShape()
     }
 
     // MARK: Number bounds

@@ -112,8 +112,8 @@ struct CuratrPillButton: View {
 
 /// A full-screen sheet's standard header: a centered title with a circular "×" close button on
 /// the right, balanced by an invisible 40×40 spacer on the left, with a 1px divider below —
-/// Curatr's one modal-header shape, shared by every sheet (the icon picker, the Entry preview)
-/// rather than each one reinventing it.
+/// Curatr's one modal-header shape, shared by every full-screen sheet rather than each one
+/// reinventing it.
 struct CuratrModalHeader: View {
     let title: String
     let onClose: () -> Void
