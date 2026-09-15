@@ -13,7 +13,7 @@
 		636526939DC960BB3826CE3D /* SchemaDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5322759170C51F76421B68FC /* SchemaDraft.swift */; };
 		71C9AD402450A88111A63A29 /* CuratrCheckbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCB1C9DE57AEE4F2793EFF00 /* CuratrCheckbox.swift */; };
 		74B7F2EB6C5FC47E2B00F393 /* FieldOptionDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFDD92FB3BEE5F133623CC12 /* FieldOptionDraft.swift */; };
-		88EE20E67E36371786A34306 /* NewList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64E4FC273F21A06B3CD34A82 /* NewList.swift */; };
+		88EE20E67E36371786A34306 /* ListDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64E4FC273F21A06B3CD34A82 /* ListDetails.swift */; };
 		DD14A9A64689DF5186C1F406 /* ListIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945B06559AB8DB3829817D37 /* ListIcon.swift */; };
 		BBD31C05086703688ADC5875 /* ListIconColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E6517C6A79E727820749208 /* ListIconColor.swift */; };
 		940C1AC1AA22F42DAF6BAB18 /* CuratrButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FC203A63DABC93556393DBB /* CuratrButtonStyle.swift */; };
@@ -38,6 +38,10 @@
 		678E957FDF3EABC43A0E398B /* CameraCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BBB366C028B067F96AC62F /* CameraCaptureView.swift */; };
 		6751E052A49848E08F33A710 /* IconPickerModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0FBA40F51FD4242B6957205 /* IconPickerModalView.swift */; };
 		1CCC70911DDE460896ACFF67 /* CreateListPageActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10E0FBB76AFE41378EA8AF22 /* CreateListPageActions.swift */; };
+		C2C27A97F5384492B92A8A32 /* EditListFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7487F696DCEC41CCAD4DC457 /* EditListFixtures.swift */; };
+		68A8F81D58FB43C4ABE29037 /* SchemaFieldListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CD369B4B9D48249F0AC84F /* SchemaFieldListView.swift */; };
+		CA0612060DF64547B0407D71 /* EditListFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2598DD2E1E47439B8186BDE8 /* EditListFlowView.swift */; };
+		64D6326D55FE413D97201964 /* ListFlowChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 423BA72D7D354BDBA247166A /* ListFlowChrome.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -61,7 +65,7 @@
 		5322759170C51F76421B68FC /* SchemaDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaDraft.swift; sourceTree = "<group>"; };
 		5BFF0AF0046AD2D7FB608FB7 /* CuratrApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrApp.swift; sourceTree = "<group>"; };
 		5C1C6E9433BEFF87A720D17E /* FakeSchemaRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeSchemaRepositoryTests.swift; sourceTree = "<group>"; };
-		64E4FC273F21A06B3CD34A82 /* NewList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewList.swift; sourceTree = "<group>"; };
+		64E4FC273F21A06B3CD34A82 /* ListDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListDetails.swift; sourceTree = "<group>"; };
 		945B06559AB8DB3829817D37 /* ListIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListIcon.swift; sourceTree = "<group>"; };
 		0E6517C6A79E727820749208 /* ListIconColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListIconColor.swift; sourceTree = "<group>"; };
 		711AC813C37FF84972BE8FA5 /* ListID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListID.swift; sourceTree = "<group>"; };
@@ -84,6 +88,10 @@
 		C406FF46EBF42C028FFF5E54 /* FieldDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldDraft.swift; sourceTree = "<group>"; };
 		D641A2AE0F22EE3D5584C7BB /* SchemaDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaDraftTests.swift; sourceTree = "<group>"; };
 		DE2E895E56842A27489876BE /* Muli-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Muli-Bold.ttf"; sourceTree = "<group>"; };
+		7487F696DCEC41CCAD4DC457 /* EditListFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditListFixtures.swift; sourceTree = "<group>"; };
+		33CD369B4B9D48249F0AC84F /* SchemaFieldListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaFieldListView.swift; sourceTree = "<group>"; };
+		2598DD2E1E47439B8186BDE8 /* EditListFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditListFlowView.swift; sourceTree = "<group>"; };
+		423BA72D7D354BDBA247166A /* ListFlowChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListFlowChrome.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -156,7 +164,7 @@
 				711AC813C37FF84972BE8FA5 /* ListID.swift */,
 				945B06559AB8DB3829817D37 /* ListIcon.swift */,
 				0E6517C6A79E727820749208 /* ListIconColor.swift */,
-				64E4FC273F21A06B3CD34A82 /* NewList.swift */,
+				64E4FC273F21A06B3CD34A82 /* ListDetails.swift */,
 				5322759170C51F76421B68FC /* SchemaDraft.swift */,
 				413716AF204C742963B62BAD /* SchemaDraftIssue.swift */,
 				D95F0AB0752E494A864DACC9 /* Visibility.swift */,
@@ -169,6 +177,7 @@
 			children = (
 				06E016523D2864234C758D1C /* FieldCardView.swift */,
 				F537561F59564709B29BDE65 /* RatingSectionView.swift */,
+				33CD369B4B9D48249F0AC84F /* SchemaFieldListView.swift */,
 			);
 			path = SchemaBuilder;
 			sourceTree = "<group>";
@@ -184,6 +193,8 @@
 				F0FBA40F51FD4242B6957205 /* IconPickerModalView.swift */,
 				B9BBB366C028B067F96AC62F /* CameraCaptureView.swift */,
 				10E0FBB76AFE41378EA8AF22 /* CreateListPageActions.swift */,
+				2598DD2E1E47439B8186BDE8 /* EditListFlowView.swift */,
+				423BA72D7D354BDBA247166A /* ListFlowChrome.swift */,
 			);
 			path = CreateList;
 			sourceTree = "<group>";
@@ -202,6 +213,7 @@
 			children = (
 				3FAE1FD194CB89B90D14ED0C /* FakeSchemaRepository.swift */,
 				916FBE7A4BFA7224BD43398F /* SchemaRepository.swift */,
+				7487F696DCEC41CCAD4DC457 /* EditListFixtures.swift */,
 			);
 			path = Data;
 			sourceTree = "<group>";
@@ -303,7 +315,7 @@
 				74B7F2EB6C5FC47E2B00F393 /* FieldOptionDraft.swift in Sources */,
 				F80C7EF0FF45C567685340BD /* FieldType.swift in Sources */,
 				BC321B7EDFEF603A7F26B665 /* ListID.swift in Sources */,
-				88EE20E67E36371786A34306 /* NewList.swift in Sources */,
+				88EE20E67E36371786A34306 /* ListDetails.swift in Sources */,
 				DD14A9A64689DF5186C1F406 /* ListIcon.swift in Sources */,
 				BBD31C05086703688ADC5875 /* ListIconColor.swift in Sources */,
 				80A3A7DC69094D9DAA8FFE2C /* RatingSectionView.swift in Sources */,
@@ -320,6 +332,10 @@
 				678E957FDF3EABC43A0E398B /* CameraCaptureView.swift in Sources */,
 				6751E052A49848E08F33A710 /* IconPickerModalView.swift in Sources */,
 				1CCC70911DDE460896ACFF67 /* CreateListPageActions.swift in Sources */,
+				C2C27A97F5384492B92A8A32 /* EditListFixtures.swift in Sources */,
+				68A8F81D58FB43C4ABE29037 /* SchemaFieldListView.swift in Sources */,
+				CA0612060DF64547B0407D71 /* EditListFlowView.swift in Sources */,
+				64D6326D55FE413D97201964 /* ListFlowChrome.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

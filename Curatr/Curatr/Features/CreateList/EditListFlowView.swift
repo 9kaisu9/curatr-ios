@@ -1,0 +1,162 @@
+import SwiftUI
+
+/// Editing an existing List: the same three-page wizard as `CreateListFlowView` — Name/
+/// description/icon/Rating, Fields, Visibility — reusing its exact page components and chrome.
+/// Pre-filled by `SchemaRepository.loadListDetails` and `load`, and saved back through
+/// `saveListDetails` and `save` independently: per ADR-0008, a List's identity and its Schema are
+/// edited alongside each other in one screen but remain separate concepts, so both saves are
+/// always attempted and either can fail without the other being silently skipped. Every edit-time
+/// Schema rule — the Type lock, the Multi-Select widen shortcut — lives on
+/// `SchemaDraft`/`FieldDraft` themselves; this view only loads, renders and saves.
+struct EditListFlowView: View {
+    let listID: ListID
+    let repository: SchemaRepository
+    var onSaved: () -> Void = {}
+
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var name = ""
+    @State private var icon: ListIcon?
+    @State private var description = ""
+    @State private var draft = SchemaDraft()
+    @State private var visibility: Visibility = .private
+    @State private var currentPage = 0
+    @State private var isLoaded = false
+    @State private var isSaving = false
+    @State private var loadErrorMessage: String?
+    @State private var saveErrorMessage: String?
+
+    private let pageCount = 3
+
+    var body: some View {
+        VStack(spacing: 0) {
+            CuratrModalHeader(title: "Edit List", onClose: { dismiss() }, closeButtonBackground: CuratrColor.primary)
+            if isLoaded {
+                loadedBody
+            } else {
+                Spacer()
+                ProgressView()
+                Spacer()
+            }
+        }
+        .background(CuratrColor.background)
+        .overlay(TopRoundedBorder(radius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
+        .presentationCornerRadius(CuratrRadius.large)
+        .task { await load() }
+        .alert(
+            "Couldn't load List",
+            isPresented: Binding(get: { loadErrorMessage != nil }, set: { if !$0 { loadErrorMessage = nil } })
+        ) {
+            Button("OK", role: .cancel) { dismiss() }
+        } message: {
+            Text(loadErrorMessage ?? "")
+        }
+        .alert(
+            "Couldn't save",
+            isPresented: Binding(get: { saveErrorMessage != nil }, set: { if !$0 { saveErrorMessage = nil } })
+        ) {
+            Button("OK", role: .cancel) { saveErrorMessage = nil }
+        } message: {
+            Text(saveErrorMessage ?? "")
+        }
+    }
+
+    private var loadedBody: some View {
+        ZStack(alignment: .bottom) {
+            TabView(selection: $currentPage) {
+                NameDetailsPageView(
+                    name: $name,
+                    icon: $icon,
+                    description: $description,
+                    draft: $draft,
+                    onNext: goNext
+                )
+                .tag(0)
+                FieldsPageView(draft: $draft, onBack: goBack, onNext: goNext)
+                    .tag(1)
+                VisibilityPageView(
+                    visibility: $visibility,
+                    name: trimmedName,
+                    fieldCount: draft.fields.count,
+                    ratingSummary: ratingSummary,
+                    onBack: goBack,
+                    actionTitle: isSaving ? "Saving…" : "Save",
+                    onSubmit: save,
+                    canSubmit: canSave
+                )
+                .tag(2)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            ListFlowPageIndicator(pageCount: pageCount, currentPage: currentPage)
+                .padding(.bottom, CreateListPageActions.height + CuratrSpacing.small)
+        }
+    }
+
+    private var canSave: Bool {
+        !trimmedName.isEmpty && draft.validate().isEmpty
+    }
+
+    private func goNext() {
+        withAnimation { currentPage += 1 }
+    }
+
+    private func goBack() {
+        withAnimation { currentPage -= 1 }
+    }
+
+    private var trimmedName: String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var trimmedDescription: String {
+        description.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var ratingSummary: String {
+        guard draft.ratingEnabled else { return "Off" }
+        return draft.ratingRequired ? "On, required" : "On"
+    }
+
+    private func load() async {
+        do {
+            let details = try await repository.loadListDetails(listID: listID)
+            let schema = try await repository.load(listID: listID)
+            name = details.name
+            icon = details.icon
+            description = details.description
+            visibility = details.visibility
+            draft = schema
+            isLoaded = true
+        } catch {
+            loadErrorMessage = error.localizedDescription
+        }
+    }
+
+    /// Both saves are always attempted, independently of one another (ADR-0008) — a failure in
+    /// one is reported without skipping the other.
+    private func save() {
+        guard canSave else { return }
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            let details = ListDetails(name: trimmedName, description: trimmedDescription, visibility: visibility, icon: icon)
+            var firstError: Error?
+            do {
+                try await repository.saveListDetails(details, for: listID)
+            } catch {
+                firstError = error
+            }
+            do {
+                try await repository.save(schema: draft, for: listID)
+            } catch {
+                firstError = firstError ?? error
+            }
+            if let firstError {
+                saveErrorMessage = firstError.localizedDescription
+            } else {
+                onSaved()
+                dismiss()
+            }
+        }
+    }
+}

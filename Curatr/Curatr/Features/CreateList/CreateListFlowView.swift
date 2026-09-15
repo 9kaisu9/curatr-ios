@@ -27,7 +27,7 @@ struct CreateListFlowView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            CuratrModalHeader(title: "Create List", onClose: { dismiss() }, closeButtonBackground: CuratrColor.primary)
             ZStack(alignment: .bottom) {
                 TabView(selection: $currentPage) {
                     NameDetailsPageView(
@@ -46,14 +46,14 @@ struct CreateListFlowView: View {
                         fieldCount: draft.fields.count,
                         ratingSummary: ratingSummary,
                         onBack: goBack,
-                        onCreate: save,
-                        isSaving: isSaving,
-                        canCreate: canCreate
+                        actionTitle: isSaving ? "Saving…" : "Create List",
+                        onSubmit: save,
+                        canSubmit: canCreate
                     )
                     .tag(2)
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                pageIndicator
+                ListFlowPageIndicator(pageCount: pageCount, currentPage: currentPage)
                     .padding(.bottom, CreateListPageActions.height + CuratrSpacing.small)
             }
         }
@@ -71,49 +71,6 @@ struct CreateListFlowView: View {
         } message: {
             Text(saveErrorMessage ?? "")
         }
-    }
-
-    private var header: some View {
-        VStack(spacing: CuratrSpacing.medium) {
-            HStack {
-                Color.clear.frame(width: 40, height: 40)
-                Spacer()
-                Text("Create List")
-                    .font(.muli(20, bold: true))
-                    .foregroundStyle(CuratrColor.black)
-                Spacer()
-                closeButton
-            }
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            Rectangle()
-                .fill(CuratrColor.border)
-                .frame(height: 1)
-        }
-        .padding(.top, CuratrSpacing.large)
-    }
-
-    private var closeButton: some View {
-        Button(action: { dismiss() }) {
-            Image(systemName: "xmark")
-                .foregroundStyle(CuratrColor.black)
-                .frame(width: 40, height: 40)
-                .background(CuratrColor.primary)
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(Circle())
-        }
-        .buttonStyle(.curatr)
-    }
-
-    private var pageIndicator: some View {
-        HStack(spacing: CuratrSpacing.small) {
-            ForEach(0..<pageCount, id: \.self) { index in
-                Capsule()
-                    .fill(index == currentPage ? CuratrColor.primary : CuratrColor.lightGray)
-                    .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-                    .frame(width: index == currentPage ? 24 : 10, height: 10)
-            }
-        }
-        .animation(.easeInOut(duration: 0.2), value: currentPage)
     }
 
     private var canCreate: Bool {
@@ -147,7 +104,7 @@ struct CreateListFlowView: View {
         Task {
             defer { isSaving = false }
             do {
-                let list = NewList(name: trimmedName, description: trimmedDescription, visibility: visibility, icon: icon)
+                let list = ListDetails(name: trimmedName, description: trimmedDescription, visibility: visibility, icon: icon)
                 let listID = try await repository.create(list: list, schema: draft)
                 onSaved(listID)
                 dismiss()
@@ -155,35 +112,5 @@ struct CreateListFlowView: View {
                 saveErrorMessage = error.localizedDescription
             }
         }
-    }
-}
-
-/// A rounded-rectangle outline missing its bottom edge — used for the modal's border, which
-/// shouldn't draw a line across the sheet's bottom (it doesn't separate anything; the sheet ends
-/// there).
-private struct TopRoundedBorder: Shape {
-    var radius: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + radius))
-        path.addArc(
-            center: CGPoint(x: rect.minX + radius, y: rect.minY + radius),
-            radius: radius,
-            startAngle: .degrees(180),
-            endAngle: .degrees(270),
-            clockwise: false
-        )
-        path.addLine(to: CGPoint(x: rect.maxX - radius, y: rect.minY))
-        path.addArc(
-            center: CGPoint(x: rect.maxX - radius, y: rect.minY + radius),
-            radius: radius,
-            startAngle: .degrees(270),
-            endAngle: .degrees(0),
-            clockwise: false
-        )
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        return path
     }
 }
