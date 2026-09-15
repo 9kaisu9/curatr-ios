@@ -14,9 +14,9 @@ _Avoid:_ "collection", "category", "board".
 
 ## Schema
 
-The set of **Fields** a user defines for a List, before adding Entries. Every **Entry** in a List is read through its List's Schema.
+The set of **Fields** a user defines for a List, together with whether the List uses a **Rating** and requires one on every Entry — decided before adding Entries. Every **Entry** in a List is read through its List's Schema.
 
-A Schema covers only what the user invents. An Entry's **Name**, **Main Photo** and **Rating** are not part of it — they belong to every Entry of every List, which is why the user is never asked to name them.
+A Schema covers what the user invents for a List: its Fields, and whether Ratings are switched on. An Entry's **Name**, **Main Photo**, and its own Rating value are not part of it — they belong to every Entry of every List, which is why the user is never asked to name them.
 
 A Schema changes in place and has no versions. A change governs what can be entered next and never reaches backwards, so a List may hold Entries that today's Schema would not accept; they are shown as they were recorded, neither corrected nor flagged. Only the List's owner may change a Schema.
 
@@ -34,7 +34,7 @@ Deleting a Field is soft, but unlike an **Option** it does not come back: once d
 
 A **Number** Field may carry bounds. Bounds constrain what can be entered, never what is already stored: narrowing them leaves existing values untouched and still visible.
 
-_Avoid:_ "attribute", "property", "column".
+_Avoid:_ "attribute", "property", "column". _Also seen as:_ "custom field" in UI copy, contrasting it with the Name/Main Photo/Rating that come with every List for free — that phrasing is fine at the UI layer, but "Field" alone is already exactly this and is the only term used in code and docs.
 
 ## Option
 
@@ -84,9 +84,9 @@ _Avoid:_ "thumbnail" (that is a rendering of it, not the thing), "cover image".
 
 The user's score for an **Entry**, from 0.0 to 10.0 to one decimal place. Zero is a real rating; an Entry with no opinion recorded is simply unrated, which is a distinct state.
 
-The scale is the same everywhere — it is not configurable per **List**, so ratings compare directly across Lists and read unambiguously to a stranger following a **Share Link**. A List either uses Ratings or does not, and one that does may additionally require one on every Entry. Both are changeable later, and both follow the rule a **Schema** change follows: turning Ratings off hides them without discarding them, and requiring them leaves Entries already recorded unrated exactly as they are.
+The scale is the same everywhere — it is not configurable per **List**, so ratings compare directly across Lists and read unambiguously to a stranger following a **Share Link**. A List either uses Ratings or does not, and one that does may additionally require one on every Entry: both switches are part of the List's **Schema**, following the same non-destructive-change rule — turning Ratings off hides them without discarding them, and requiring them leaves Entries already recorded unrated exactly as they are.
 
-Like **Name** and **Main Photo**, a Rating belongs to the Entry rather than the **Schema**. A user who wants to score something uses the Rating, never a Number **Field**.
+Like **Name** and **Main Photo**, a Rating's own value belongs to the Entry rather than the **Schema** — only whether Ratings are used at all is Schema's concern. A user who wants to score something uses the Rating, never a Number **Field**.
 
 _Avoid:_ "score", "stars", "review".
 
