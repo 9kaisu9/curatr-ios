@@ -97,4 +97,26 @@ final class FakeSchemaRepositoryTests: XCTestCase {
         XCTAssertEqual(savedSchemas[0].schema, draft)
         XCTAssertEqual(savedSchemas[0].listID, listID)
     }
+
+    func testLoadReturnsTheSeededFixtureSchema() async throws {
+        let listID = ListID()
+        let fixture = SchemaFixtures.editingExistingSchema
+        let repository = FakeSchemaRepository(schemasByListID: [listID: fixture])
+
+        let loaded = try await repository.load(listID: listID)
+
+        XCTAssertEqual(loaded, fixture)
+        XCTAssertTrue(loaded.fields.contains { $0.hasValues })
+    }
+
+    func testLoadThrowsForAnUnknownListID() async throws {
+        let repository = FakeSchemaRepository()
+
+        do {
+            _ = try await repository.load(listID: ListID())
+            XCTFail("Expected load to throw for an unseeded List id")
+        } catch SchemaRepositoryError.listNotFound {
+            // expected
+        }
+    }
 }

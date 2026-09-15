@@ -23,10 +23,26 @@ struct SchemaDraft: Equatable, Sendable {
         return field.id
     }
 
-    /// Replaces the Field matching `field.id` with `field`. No-op if the id isn't present.
+    /// Replaces the Field matching `field.id` with `field`. No-op if the id isn't present. Once a
+    /// Field has values (`hasValues == true`), its Type is locked: an incoming Type change is
+    /// dropped and every other change in the same call still applies — `widenToMultiSelect(_:)`
+    /// is the only method that can move a Field's Type past that point.
     mutating func updateField(_ field: FieldDraft) {
         guard let index = fields.firstIndex(where: { $0.id == field.id }) else { return }
-        fields[index] = field
+        var updated = field
+        if fields[index].hasValues {
+            updated.type = fields[index].type
+        }
+        fields[index] = updated
+    }
+
+    /// Widens a Single-Select Field to Multi-Select — the one Type change CONTEXT.md's Field
+    /// entry permits once a Field already has values, since no Entry can lose anything to it.
+    /// No-op for any Field that isn't currently Single-Select.
+    mutating func widenToMultiSelect(_ id: FieldDraft.ID) {
+        guard let index = fields.firstIndex(where: { $0.id == id }) else { return }
+        guard fields[index].type == .singleSelect else { return }
+        fields[index].type = .multiSelect
     }
 
     /// Removes a Field outright. Field soft-delete has no in-product restore, unlike an Option,

@@ -8,4 +8,15 @@ protocol SchemaRepository: Sendable {
 
     /// Saves changes to an existing List's Schema.
     func save(schema: SchemaDraft, for listID: ListID) async throws
+
+    /// Loads an existing List's Schema, pre-filled with its Fields', Options' and Rating's
+    /// current state — including the load-time-only metadata (`hasValues`, `inUse`,
+    /// `missingCount`) a real conformance would compute from that List's Entries.
+    func load(listID: ListID) async throws -> SchemaDraft
+}
+
+/// Errors a `SchemaRepository` conformance can throw.
+enum SchemaRepositoryError: Error {
+    /// `load` was asked for a List id it has no Schema for.
+    case listNotFound
 }

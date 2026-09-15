@@ -14,24 +14,32 @@ struct FieldCardView: View {
     var isExpanded: Bool
     var onToggleExpanded: () -> Void
     var onDeleteRequested: () -> Void
+    /// Widens a locked Single-Select Field to Multi-Select — routed to `SchemaDraft.widenToMultiSelect(_:)`
+    /// by the caller, since that's the only method allowed to move a Field's Type once it has values.
+    var onWidenToMultiSelect: () -> Void = {}
 
     @State private var newOptionName = ""
     @State private var isRangeEnabled: Bool
+    @State private var showsTypeLockedAlert = false
 
     init(
         field: Binding<FieldDraft>,
         isExpanded: Bool,
         onToggleExpanded: @escaping () -> Void,
-        onDeleteRequested: @escaping () -> Void
+        onDeleteRequested: @escaping () -> Void,
+        onWidenToMultiSelect: @escaping () -> Void = {}
     ) {
         self._field = field
         self.isExpanded = isExpanded
         self.onToggleExpanded = onToggleExpanded
         self.onDeleteRequested = onDeleteRequested
+        self.onWidenToMultiSelect = onWidenToMultiSelect
         _isRangeEnabled = State(
             initialValue: field.wrappedValue.lowerBound != nil || field.wrappedValue.upperBound != nil
         )
     }
+
+    private var isTypeLocked: Bool { field.hasValues }
 
     var body: some View {
         CuratrCard {
@@ -41,6 +49,14 @@ struct FieldCardView: View {
                     expandedContent
                 }
             }
+        }
+        .alert("This Field's Type is locked", isPresented: $showsTypeLockedAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(
+                "\(field.displayName) already holds values, so its Type can't change. "
+                    + "To use a different Type, delete this Field and add a new one — existing values stay on the old Field."
+            )
         }
     }
 
@@ -72,6 +88,9 @@ struct FieldCardView: View {
         VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
             CuratrTextField(placeholder: "Field name", text: $field.name)
             typeRow
+            if isTypeLocked && field.type == .singleSelect {
+                widenToMultiButton
+            }
             if field.type.needsBounds {
                 boundsConfig
             }
@@ -95,10 +114,31 @@ struct FieldCardView: View {
     }
 
     private func typePill(for type: FieldType) -> some View {
-        Button {
-            field.type = type
+        let isLockedOut = isTypeLocked && type != field.type
+        return Button {
+            if isLockedOut {
+                showsTypeLockedAlert = true
+            } else {
+                field.type = type
+            }
         } label: {
             typePillLabel(type, isActive: field.type == type)
+                .opacity(isLockedOut ? 0.4 : 1)
+        }
+        .buttonStyle(.curatr)
+    }
+
+    /// The one way out of a locked Type without going through the (also locked) picker: widening
+    /// a Single-Select Field with values to Multi-Select, the sole permitted Type change.
+    private var widenToMultiButton: some View {
+        Button(action: onWidenToMultiSelect) {
+            Text("→ Multi")
+                .font(.muli(13, bold: true))
+                .foregroundStyle(CuratrColor.black)
+                .padding(.horizontal, CuratrSpacing.medium)
+                .padding(.vertical, CuratrSpacing.small)
+                .background(CuratrColor.white)
+                .curatrPillShape()
         }
         .buttonStyle(.curatr)
     }

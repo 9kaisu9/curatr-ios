@@ -233,4 +233,76 @@ final class SchemaDraftTests: XCTestCase {
 
         XCTAssertFalse(draft.ratingRequired)
     }
+
+    // MARK: Type lock
+
+    func testUpdateFieldRejectsEveryTypeChangeOnceFieldHasValues() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .text)
+        var field = draft.fields[0]
+        field.hasValues = true
+        draft.updateField(field)
+
+        for type in FieldType.allCases where type != .text {
+            var attempt = draft.fields[0]
+            attempt.type = type
+            draft.updateField(attempt)
+
+            XCTAssertEqual(draft.fields.first(where: { $0.id == id })?.type, .text)
+        }
+    }
+
+    func testUpdateFieldStillAppliesOtherChangesWhenTypeChangeIsRejected() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .text)
+        var field = draft.fields[0]
+        field.hasValues = true
+        draft.updateField(field)
+
+        field = draft.fields[0]
+        field.name = "Author"
+        field.type = .number
+        field.isRequired = true
+        draft.updateField(field)
+
+        let updated = draft.fields.first(where: { $0.id == id })
+        XCTAssertEqual(updated?.type, .text)
+        XCTAssertEqual(updated?.name, "Author")
+        XCTAssertTrue(updated?.isRequired ?? false)
+    }
+
+    func testUpdateFieldAllowsTypeChangesWhileFieldHasNoValues() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .text)
+
+        var field = draft.fields[0]
+        field.type = .number
+        draft.updateField(field)
+
+        XCTAssertEqual(draft.fields.first(where: { $0.id == id })?.type, .number)
+    }
+
+    func testWidenToMultiSelectChangesSingleSelectToMultiSelect() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .singleSelect)
+        var field = draft.fields[0]
+        field.hasValues = true
+        draft.updateField(field)
+
+        draft.widenToMultiSelect(id)
+
+        XCTAssertEqual(draft.fields.first(where: { $0.id == id })?.type, .multiSelect)
+    }
+
+    func testWidenToMultiSelectIsANoOpForNonSingleSelectFields() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .text)
+        var field = draft.fields[0]
+        field.hasValues = true
+        draft.updateField(field)
+
+        draft.widenToMultiSelect(id)
+
+        XCTAssertEqual(draft.fields.first(where: { $0.id == id })?.type, .text)
+    }
 }
