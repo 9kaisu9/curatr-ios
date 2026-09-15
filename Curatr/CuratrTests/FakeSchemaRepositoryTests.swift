@@ -6,7 +6,7 @@ final class FakeSchemaRepositoryTests: XCTestCase {
         let repository = FakeSchemaRepository()
         var draft = SchemaDraft()
         draft.addField(type: .text)
-        let list = NewList(name: "Restaurants")
+        let list = ListDetails(name: "Restaurants")
 
         let listID = try await repository.create(list: list, schema: draft)
 
@@ -20,7 +20,7 @@ final class FakeSchemaRepositoryTests: XCTestCase {
     func testCreatePassesTheListDescriptionThrough() async throws {
         let repository = FakeSchemaRepository()
         let draft = SchemaDraft()
-        let list = NewList(name: "Restaurants", description: "Places I've eaten")
+        let list = ListDetails(name: "Restaurants", description: "Places I've eaten")
 
         _ = try await repository.create(list: list, schema: draft)
 
@@ -31,7 +31,7 @@ final class FakeSchemaRepositoryTests: XCTestCase {
     func testCreateDefaultsToPrivateVisibility() async throws {
         let repository = FakeSchemaRepository()
         let draft = SchemaDraft()
-        let list = NewList(name: "Restaurants")
+        let list = ListDetails(name: "Restaurants")
 
         _ = try await repository.create(list: list, schema: draft)
 
@@ -42,7 +42,7 @@ final class FakeSchemaRepositoryTests: XCTestCase {
     func testCreatePassesTheListVisibilityThrough() async throws {
         let repository = FakeSchemaRepository()
         let draft = SchemaDraft()
-        let list = NewList(name: "Restaurants", visibility: .public)
+        let list = ListDetails(name: "Restaurants", visibility: .public)
 
         _ = try await repository.create(list: list, schema: draft)
 
@@ -53,7 +53,7 @@ final class FakeSchemaRepositoryTests: XCTestCase {
     func testCreatePassesTheListIconThrough() async throws {
         let repository = FakeSchemaRepository()
         let draft = SchemaDraft()
-        let list = NewList(name: "Restaurants", icon: .symbol(name: "fork.knife", iconColor: .orange, backgroundColor: .teal))
+        let list = ListDetails(name: "Restaurants", icon: .symbol(name: "fork.knife", iconColor: .orange, backgroundColor: .teal))
 
         _ = try await repository.create(list: list, schema: draft)
 
@@ -65,7 +65,7 @@ final class FakeSchemaRepositoryTests: XCTestCase {
         let repository = FakeSchemaRepository()
         let draft = SchemaDraft()
         let photoData = Data([0x01, 0x02, 0x03])
-        let list = NewList(name: "Restaurants", icon: .photo(photoData))
+        let list = ListDetails(name: "Restaurants", icon: .photo(photoData))
 
         _ = try await repository.create(list: list, schema: draft)
 
@@ -76,7 +76,7 @@ final class FakeSchemaRepositoryTests: XCTestCase {
     func testCreateDefaultsToNoIcon() async throws {
         let repository = FakeSchemaRepository()
         let draft = SchemaDraft()
-        let list = NewList(name: "Restaurants")
+        let list = ListDetails(name: "Restaurants")
 
         _ = try await repository.create(list: list, schema: draft)
 
@@ -100,7 +100,7 @@ final class FakeSchemaRepositoryTests: XCTestCase {
 
     func testLoadReturnsTheSeededFixtureSchema() async throws {
         let listID = ListID()
-        let fixture = SchemaFixtures.editingExistingSchema
+        let fixture = EditListFixtures.editingExistingSchema
         let repository = FakeSchemaRepository(schemasByListID: [listID: fixture])
 
         let loaded = try await repository.load(listID: listID)
@@ -118,5 +118,96 @@ final class FakeSchemaRepositoryTests: XCTestCase {
         } catch SchemaRepositoryError.listNotFound {
             // expected
         }
+    }
+
+    func testLoadListDetailsReturnsTheSeededFixture() async throws {
+        let listID = ListID()
+        let fixture = EditListFixtures.editingExistingListDetails
+        let repository = FakeSchemaRepository(listDetailsByListID: [listID: fixture])
+
+        let loaded = try await repository.loadListDetails(listID: listID)
+
+        XCTAssertEqual(loaded, fixture)
+    }
+
+    func testLoadListDetailsThrowsForAnUnknownListID() async throws {
+        let repository = FakeSchemaRepository()
+
+        do {
+            _ = try await repository.loadListDetails(listID: ListID())
+            XCTFail("Expected loadListDetails to throw for an unseeded List id")
+        } catch SchemaRepositoryError.listNotFound {
+            // expected
+        }
+    }
+
+    func testSaveListDetailsRecordsTheDetailsAndListID() async throws {
+        let repository = FakeSchemaRepository()
+        let listID = ListID()
+        let details = ListDetails(name: "Restaurants", description: "Places I've eaten", visibility: .public)
+
+        try await repository.saveListDetails(details, for: listID)
+
+        let saved = await repository.savedListDetails
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertEqual(saved[0].details, details)
+        XCTAssertEqual(saved[0].listID, listID)
+    }
+
+    func testSaveListDetailsFailingDoesNotPreventSaveFromSucceeding() async throws {
+        struct StubError: Error {}
+        let repository = FakeSchemaRepository(saveListDetailsError: StubError())
+        let listID = ListID()
+        var draft = SchemaDraft()
+        draft.addField(type: .text)
+
+        do {
+            try await repository.saveListDetails(ListDetails(name: "Restaurants"), for: listID)
+            XCTFail("Expected saveListDetails to throw")
+        } catch is StubError {
+            // expected
+        }
+        try await repository.save(schema: draft, for: listID)
+
+        let savedListDetails = await repository.savedListDetails
+        let savedSchemas = await repository.savedSchemas
+        XCTAssertTrue(savedListDetails.isEmpty)
+        XCTAssertEqual(savedSchemas.count, 1)
+    }
+
+    func testSaveFailingDoesNotPreventSaveListDetailsFromSucceeding() async throws {
+        struct StubError: Error {}
+        let repository = FakeSchemaRepository(saveError: StubError())
+        let listID = ListID()
+        let details = ListDetails(name: "Restaurants")
+
+        do {
+            try await repository.save(schema: SchemaDraft(), for: listID)
+            XCTFail("Expected save to throw")
+        } catch is StubError {
+            // expected
+        }
+        try await repository.saveListDetails(details, for: listID)
+
+        let savedSchemas = await repository.savedSchemas
+        let savedListDetails = await repository.savedListDetails
+        XCTAssertTrue(savedSchemas.isEmpty)
+        XCTAssertEqual(savedListDetails.count, 1)
+    }
+
+    func testLoadListDetailsAndLoadAreSeededIndependently() async throws {
+        let listID = ListID()
+        let schemaFixture = EditListFixtures.editingExistingSchema
+        let detailsFixture = EditListFixtures.editingExistingListDetails
+        let repository = FakeSchemaRepository(
+            schemasByListID: [listID: schemaFixture],
+            listDetailsByListID: [listID: detailsFixture]
+        )
+
+        let schema = try await repository.load(listID: listID)
+        let details = try await repository.loadListDetails(listID: listID)
+
+        XCTAssertEqual(schema, schemaFixture)
+        XCTAssertEqual(details, detailsFixture)
     }
 }

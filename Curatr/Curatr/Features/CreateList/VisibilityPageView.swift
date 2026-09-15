@@ -1,18 +1,19 @@
 import SwiftUI
 
-/// Page 3 of the create-List flow: Private or Public, plus a summary recap of what's about to be
-/// created. Defaults to Private; per CONTEXT.md's Sharing entry, Public couples a permanent
-/// Share Link with a listing on the owner's Profile — the two always come together, never one
-/// without the other. Changeable later either way.
+/// The last page of a multi-page List flow (create or edit): Private or Public, plus a summary
+/// recap of what's about to be saved. Defaults to Private; per CONTEXT.md's Sharing entry, Public
+/// couples a permanent Share Link with a listing on the owner's Profile — the two always come
+/// together, never one without the other. Changeable later either way. `actionTitle` and
+/// `onSubmit` are caller-supplied so the same page serves "Create List" and "Save" alike.
 struct VisibilityPageView: View {
     @Binding var visibility: Visibility
     let name: String
     let fieldCount: Int
     let ratingSummary: String
     let onBack: () -> Void
-    let onCreate: () -> Void
-    let isSaving: Bool
-    let canCreate: Bool
+    let actionTitle: String
+    let onSubmit: () -> Void
+    let canSubmit: Bool
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -48,9 +49,9 @@ struct VisibilityPageView: View {
             .background(CuratrColor.background)
             CreateListPageActions(
                 onBack: onBack,
-                primaryTitle: isSaving ? "Saving…" : "Create List",
-                primaryAction: onCreate,
-                primaryDisabled: !canCreate
+                primaryTitle: actionTitle,
+                primaryAction: onSubmit,
+                primaryDisabled: !canSubmit
             )
         }
     }

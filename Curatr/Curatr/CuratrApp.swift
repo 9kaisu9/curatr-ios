@@ -10,13 +10,14 @@ struct CuratrApp: App {
 }
 
 /// Placeholder entry point until a real List browser exists. Its one job today is giving the
-/// create-List and edit-Schema flows somewhere to be presented from, as the bottom-sheet modals
+/// create-List and edit-List flows somewhere to be presented from, as the bottom-sheet modals
 /// they're designed to be.
 private struct RootPlaceholderView: View {
     @State private var isCreatingList = false
     @State private var isEditingList = false
     @State private var editingRepository = FakeSchemaRepository(
-        schemasByListID: [Self.editingListID: SchemaFixtures.editingExistingSchema]
+        schemasByListID: [Self.editingListID: EditListFixtures.editingExistingSchema],
+        listDetailsByListID: [Self.editingListID: EditListFixtures.editingExistingListDetails]
     )
 
     private static let editingListID = ListID()
@@ -32,7 +33,7 @@ private struct RootPlaceholderView: View {
             CreateListFlowView(repository: FakeSchemaRepository())
         }
         .sheet(isPresented: $isEditingList) {
-            EditSchemaFlowView(listID: Self.editingListID, repository: editingRepository)
+            EditListFlowView(listID: Self.editingListID, repository: editingRepository)
         }
     }
 }

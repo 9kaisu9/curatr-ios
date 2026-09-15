@@ -1,9 +1,19 @@
 import Foundation
 
-/// Fixture `SchemaDraft`s standing in for what a real `SchemaRepository.load` would compute from
-/// a List's Entries — used by tests and, until a real List browser exists, by `CuratrApp` to
-/// drive the edit flow in the Simulator.
-enum SchemaFixtures {
+/// Fixtures standing in for what a real `SchemaRepository` conformance would compute from a
+/// List's own row and its Entries — used by tests and, until a real List browser exists, by
+/// `CuratrApp` to drive the edit flow in the Simulator.
+enum EditListFixtures {
+    /// The identity of the same List `editingExistingSchema` belongs to — kept separate per
+    /// ADR-0008, loaded and saved through its own repository calls.
+    static var editingExistingListDetails: ListDetails {
+        ListDetails(
+            name: "Books I've Read",
+            description: "Everything since I started keeping track.",
+            visibility: .private
+        )
+    }
+
     /// A Schema belonging to a List that already has Entries: an Author Field locked by values
     /// already recorded against it, a Genre Field also locked but offering the "-> Multi" widen
     /// shortcut, and a Notes Field nothing has written a value into yet — so it stays freely
