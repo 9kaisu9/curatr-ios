@@ -354,6 +354,118 @@ final class SchemaDraftTests: XCTestCase {
         XCTAssertTrue(draft.fields.isEmpty)
     }
 
+    // MARK: Option retire/restore/merge (ticket #45)
+
+    func testNewlyAddedOptionIsNeverInUseAndDeletesOutrightWhenRemoved() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .singleSelect)
+        var field = draft.fields[0]
+        let option = FieldOptionDraft(name: "Fiction")
+        field.options = [option]
+        draft.updateField(field)
+
+        XCTAssertFalse(draft.fields.first(where: { $0.id == id })?.options.first?.inUse ?? true)
+
+        field = draft.fields[0]
+        field.options.removeAll { $0.id == option.id }
+        draft.updateField(field)
+
+        XCTAssertTrue(draft.fields.first(where: { $0.id == id })?.options.isEmpty ?? false)
+    }
+
+    func testRetireOptionSetsRetiredTrueAndKeepsItOnTheField() {
+        var draft = SchemaDraft()
+        let fieldID = draft.addField(type: .singleSelect)
+        var field = draft.fields[0]
+        let option = FieldOptionDraft(name: "Fiction", inUse: true)
+        field.options = [option]
+        draft.updateField(field)
+
+        draft.retireOption(option.id)
+
+        let updated = draft.fields.first(where: { $0.id == fieldID })?.options.first
+        XCTAssertEqual(updated?.id, option.id)
+        XCTAssertTrue(updated?.retired ?? false)
+    }
+
+    func testRetireOptionIsANoOpForAnUnknownID() {
+        var draft = SchemaDraft()
+        draft.addField(type: .singleSelect)
+        var field = draft.fields[0]
+        field.options = [FieldOptionDraft(name: "Fiction", inUse: true)]
+        draft.updateField(field)
+
+        draft.retireOption(UUID())
+
+        XCTAssertFalse(draft.fields[0].options[0].retired)
+    }
+
+    func testRestoreOptionUnretiresItWhenNoNameCollisionExists() {
+        var draft = SchemaDraft()
+        let fieldID = draft.addField(type: .singleSelect)
+        var field = draft.fields[0]
+        let option = FieldOptionDraft(name: "Fiction", retired: true, inUse: true)
+        field.options = [option]
+        draft.updateField(field)
+
+        draft.restoreOption(option.id)
+
+        let updated = draft.fields.first(where: { $0.id == fieldID })?.options.first
+        XCTAssertEqual(updated?.id, option.id)
+        XCTAssertFalse(updated?.retired ?? true)
+    }
+
+    func testRestoreOptionMergesWithALiveTwinAndDedupes() {
+        var draft = SchemaDraft()
+        let fieldID = draft.addField(type: .singleSelect)
+        var field = draft.fields[0]
+        let retiredOption = FieldOptionDraft(name: "Fiction", retired: true, inUse: true)
+        let liveTwin = FieldOptionDraft(name: "Fiction", retired: false, inUse: false)
+        field.options = [retiredOption, liveTwin]
+        draft.updateField(field)
+
+        draft.restoreOption(retiredOption.id)
+
+        let options = draft.fields.first(where: { $0.id == fieldID })?.options ?? []
+        XCTAssertEqual(options.map(\.name), ["Fiction"])
+        XCTAssertEqual(options.first?.id, retiredOption.id)
+        XCTAssertFalse(options.first?.retired ?? true)
+        XCTAssertTrue(options.first?.inUse ?? false)
+    }
+
+    func testRestoreOptionMergeOnAMultiSelectFieldDedupesTheDoubleHoldingCase() {
+        var draft = SchemaDraft()
+        let fieldID = draft.addField(type: .multiSelect)
+        var field = draft.fields[0]
+        let retiredOption = FieldOptionDraft(name: "Spicy", retired: true, inUse: true)
+        let liveTwin = FieldOptionDraft(name: "Spicy", retired: false, inUse: true)
+        field.options = [retiredOption, liveTwin]
+        draft.updateField(field)
+
+        draft.restoreOption(retiredOption.id)
+
+        let options = draft.fields.first(where: { $0.id == fieldID })?.options ?? []
+        XCTAssertEqual(options.count, 1)
+        XCTAssertEqual(options.first?.id, retiredOption.id)
+        XCTAssertTrue(options.first?.inUse ?? false)
+    }
+
+    func testRestoreOptionDoesNotMergeWithARetiredTwinOfTheSameName() {
+        var draft = SchemaDraft()
+        let fieldID = draft.addField(type: .singleSelect)
+        var field = draft.fields[0]
+        let retiredOption = FieldOptionDraft(name: "Fiction", retired: true, inUse: true)
+        let otherRetiredOption = FieldOptionDraft(name: "Fiction", retired: true, inUse: false)
+        field.options = [retiredOption, otherRetiredOption]
+        draft.updateField(field)
+
+        draft.restoreOption(retiredOption.id)
+
+        let options = draft.fields.first(where: { $0.id == fieldID })?.options ?? []
+        XCTAssertEqual(options.count, 2)
+        XCTAssertTrue(options.contains { $0.id == otherRetiredOption.id && $0.retired })
+    }
+
     func testNarrowingBoundsOnAFieldWithValuesNeverMutatesOrRejects() {
         var draft = SchemaDraft()
         let id = draft.addField(type: .number)
