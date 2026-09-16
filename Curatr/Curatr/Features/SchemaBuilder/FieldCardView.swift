@@ -21,6 +21,9 @@ struct FieldCardView: View {
     @State private var newOptionName = ""
     @State private var isRangeEnabled: Bool
     @State private var showsTypeLockedAlert = false
+    /// Tracks only this session's off-to-on transitions of Required, so re-opening a Field
+    /// that was already Required at load never resurfaces `missingValuesNote` from a stale count.
+    @State private var showsMissingValuesNote = false
 
     init(
         field: Binding<FieldDraft>,
@@ -97,8 +100,31 @@ struct FieldCardView: View {
             if field.type.needsOptions {
                 optionsEditor
             }
-            CuratrCheckbox(title: "Required field", isOn: $field.isRequired)
+            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+                CuratrCheckbox(title: "Required field", isOn: requiredBinding)
+                if showsMissingValuesNote, let note = field.missingValuesNote {
+                    Text(note)
+                        .font(.muli(13))
+                        .foregroundStyle(CuratrColor.gray)
+                }
+            }
         }
+    }
+
+    /// Wraps `field.isRequired` to notice an off-to-on flip and, only then, decide whether
+    /// `missingValuesNote` should appear — the toggle itself always applies regardless.
+    private var requiredBinding: Binding<Bool> {
+        Binding(
+            get: { field.isRequired },
+            set: { newValue in
+                if newValue && !field.isRequired {
+                    showsMissingValuesNote = field.missingValuesNote != nil
+                } else if !newValue {
+                    showsMissingValuesNote = false
+                }
+                field.isRequired = newValue
+            }
+        )
     }
 
     // MARK: Field Type
