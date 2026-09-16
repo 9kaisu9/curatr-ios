@@ -20,10 +20,7 @@ struct SingleSelectFieldValueControl: View {
     }
 
     private func pill(for option: FieldOptionDraft) -> some View {
-        let isSelected: Bool = {
-            if case let .singleSelect(id) = value { return id == option.id }
-            return false
-        }()
+        let isSelected = value?.singleSelectID == option.id
         return Button {
             value = .singleSelect(option.id)
         } label: {

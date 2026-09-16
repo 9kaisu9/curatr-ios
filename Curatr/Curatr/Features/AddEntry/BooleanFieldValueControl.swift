@@ -13,8 +13,7 @@ struct BooleanFieldValueControl: View {
     }
 
     private func isSelected(_ bool: Bool) -> Bool {
-        if case let .boolean(current) = value { return current == bool }
-        return false
+        value?.boolean == bool
     }
 
     private func pill(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {

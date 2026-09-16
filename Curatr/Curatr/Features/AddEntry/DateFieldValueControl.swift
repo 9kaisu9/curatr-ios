@@ -36,18 +36,11 @@ struct DateFieldValueControl: View {
     }
 
     private var displayText: String {
-        if case let .date(date) = value {
-            return date.formatted(date: .abbreviated, time: .omitted)
-        }
-        return "Set a date"
+        value?.date?.formatted(date: .abbreviated, time: .omitted) ?? "Set a date"
     }
 
     private func toggle() {
-        if case let .date(date) = value {
-            pendingDate = date
-        } else {
-            pendingDate = Date()
-        }
+        pendingDate = value?.date ?? Date()
         isExpanded.toggle()
     }
 

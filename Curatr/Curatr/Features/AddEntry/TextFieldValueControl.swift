@@ -12,10 +12,7 @@ struct TextFieldValueControl: View {
 
     private var textBinding: Binding<String> {
         Binding(
-            get: {
-                if case let .text(text) = value { return text }
-                return ""
-            },
+            get: { value?.text ?? "" },
             set: { newValue in
                 value = newValue.isEmpty ? nil : .text(newValue)
             }

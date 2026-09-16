@@ -13,3 +13,29 @@ enum FieldValue: Equatable, Sendable {
     case multiSelect([FieldOptionDraft.ID])
     case photo(Data?)
 }
+
+extension FieldValue {
+    var text: String? {
+        if case let .text(text) = self { text } else { nil }
+    }
+
+    var number: Double? {
+        if case let .number(number) = self { number } else { nil }
+    }
+
+    var date: Date? {
+        if case let .date(date) = self { date } else { nil }
+    }
+
+    var boolean: Bool? {
+        if case let .boolean(boolean) = self { boolean } else { nil }
+    }
+
+    var singleSelectID: FieldOptionDraft.ID? {
+        if case let .singleSelect(id) = self { id } else { nil }
+    }
+
+    var multiSelectIDs: [FieldOptionDraft.ID]? {
+        if case let .multiSelect(ids) = self { ids } else { nil }
+    }
+}

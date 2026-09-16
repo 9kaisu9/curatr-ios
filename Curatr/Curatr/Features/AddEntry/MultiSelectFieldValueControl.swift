@@ -9,8 +9,7 @@ struct MultiSelectFieldValueControl: View {
     private var liveOptions: [FieldOptionDraft] { options.filter { !$0.retired } }
 
     private var selectedIDs: [FieldOptionDraft.ID] {
-        if case let .multiSelect(ids) = value { return ids }
-        return []
+        value?.multiSelectIDs ?? []
     }
 
     var body: some View {

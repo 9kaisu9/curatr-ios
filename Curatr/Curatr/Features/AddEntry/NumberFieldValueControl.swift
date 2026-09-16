@@ -21,10 +21,7 @@ struct NumberFieldValueControl: View {
 
     private var numberBinding: Binding<Double?> {
         Binding(
-            get: {
-                if case let .number(number) = value { return number }
-                return nil
-            },
+            get: { value?.number },
             set: { newValue in
                 guard let newValue else {
                     value = nil
