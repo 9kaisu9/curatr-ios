@@ -23,7 +23,9 @@ struct SchemaFieldListView: View {
                     isExpanded: expandedFieldIDs.contains(field.id),
                     onToggleExpanded: { toggleExpanded(field.id) },
                     onDeleteRequested: { draft.deleteField(field.id) },
-                    onWidenToMultiSelect: { draft.widenToMultiSelect(field.id) }
+                    onWidenToMultiSelect: { draft.widenToMultiSelect(field.id) },
+                    onRetireOption: { draft.retireOption($0) },
+                    onRestoreOption: { draft.restoreOption($0) }
                 )
             }
         }

@@ -62,4 +62,11 @@ struct FieldDraft: Identifiable, Equatable, Sendable {
         let subject = missingCount == 1 ? "1 Entry has" : "\(missingCount) Entries have"
         return "\(subject) no \(displayName). They'll need one the next time they're edited."
     }
+
+    /// The index of a live (non-retired) Option named `name` on this Field, other than `excluding`
+    /// — the collision `SchemaDraft.restoreOption(_:)` merges into, and what a restore confirmation
+    /// checks for before asking. `nil` when no such Option exists.
+    func liveOptionIndex(named name: String, excluding id: FieldOptionDraft.ID) -> Int? {
+        options.firstIndex { $0.id != id && $0.name == name && !$0.retired }
+    }
 }

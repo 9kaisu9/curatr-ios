@@ -52,6 +52,36 @@ struct SchemaDraft: Equatable, Sendable {
         renumberPositions()
     }
 
+    /// Retires the Option matching `id`: sets `retired = true`, so it leaves the picker offered to
+    /// new Entries while staying visible (struck-through) in the builder — the Entries that already
+    /// hold it are untouched. Used instead of deleting an in-use Option outright; an Option that
+    /// isn't in use deletes outright instead, with no SchemaDraft method involved. No-op if no
+    /// Option with that id is present on any Field.
+    mutating func retireOption(_ id: FieldOptionDraft.ID) {
+        guard let (fieldIndex, optionIndex) = locateOption(id) else { return }
+        fields[fieldIndex].options[optionIndex].retired = true
+    }
+
+    /// Un-retires the Option matching `id`. If a live (non-retired) Option has since taken its
+    /// name, this merges instead: the restored Option absorbs that live twin — the twin is dropped
+    /// from the Field and the restored Option's `inUse` reflects either having held Entries, since
+    /// both now point at the one restored Option. No-op if no Option with that id is present on any
+    /// Field.
+    mutating func restoreOption(_ id: FieldOptionDraft.ID) {
+        guard let (fieldIndex, optionIndex) = locateOption(id) else { return }
+
+        var restored = fields[fieldIndex].options[optionIndex]
+        restored.retired = false
+
+        if let collisionIndex = fields[fieldIndex].liveOptionIndex(named: restored.name, excluding: id) {
+            restored.inUse = restored.inUse || fields[fieldIndex].options[collisionIndex].inUse
+            fields[fieldIndex].options.remove(at: collisionIndex)
+        }
+
+        guard let updatedIndex = fields[fieldIndex].options.firstIndex(where: { $0.id == id }) else { return }
+        fields[fieldIndex].options[updatedIndex] = restored
+    }
+
     /// Moves the Field at `sourceIndex` to `destinationIndex`, renumbering every Field's
     /// `position` to match its new place in the array.
     mutating func moveField(from sourceIndex: Int, to destinationIndex: Int) {
@@ -66,6 +96,15 @@ struct SchemaDraft: Equatable, Sendable {
         for index in fields.indices {
             fields[index].position = index
         }
+    }
+
+    /// Finds the Field holding the Option matching `id`, and that Option's index within it.
+    /// `nil` if no Field's `options` contains it.
+    private func locateOption(_ id: FieldOptionDraft.ID) -> (fieldIndex: Int, optionIndex: Int)? {
+        guard let fieldIndex = fields.firstIndex(where: { field in field.options.contains { $0.id == id } }),
+            let optionIndex = fields[fieldIndex].options.firstIndex(where: { $0.id == id })
+        else { return nil }
+        return (fieldIndex, optionIndex)
     }
 
     /// Turns this List's Rating on or off. Turning it off also clears `ratingRequired` — can't

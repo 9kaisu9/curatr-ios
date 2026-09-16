@@ -11,6 +11,13 @@ import SwiftUI
 /// type row's active selection) to the left of the trash icon, so the type stays visible without
 /// opening the card. More than one card can be expanded at once — this view has no opinion on
 /// that; it just renders whatever `isExpanded` it's given.
+///
+/// An Option's chip has no confirmation of its own on the live side: tapping an in-use Option
+/// retires it immediately (struck-through, still shown, restorable), and tapping one that's never
+/// been used — always true of one added during the current editing session — deletes it outright,
+/// also immediately. Tapping a retired Option's chip restores it, immediately as well, unless a
+/// live Option has since taken its name, in which case this confirms first, naming the merge
+/// that's about to happen.
 struct FieldCardView: View {
     @Binding var field: FieldDraft
     var isExpanded: Bool
@@ -19,11 +26,20 @@ struct FieldCardView: View {
     /// Widens a locked Single-Select Field to Multi-Select — routed to `SchemaDraft.widenToMultiSelect(_:)`
     /// by the caller, since that's the only method allowed to move a Field's Type once it has values.
     var onWidenToMultiSelect: () -> Void = {}
+    /// Retires an in-use Option — routed to `SchemaDraft.retireOption(_:)` by the caller, since
+    /// retire-vs-delete-outright is a `SchemaDraft` decision this view only triggers.
+    var onRetireOption: (FieldOptionDraft.ID) -> Void = { _ in }
+    /// Un-retires an Option, merging it with any live twin that has since taken its name — routed
+    /// to `SchemaDraft.restoreOption(_:)` by the caller.
+    var onRestoreOption: (FieldOptionDraft.ID) -> Void = { _ in }
 
     @State private var newOptionName = ""
     @State private var isRangeEnabled: Bool
     @State private var showsTypeLockedAlert = false
     @State private var showsDeleteConfirmation = false
+    /// The retired Option a tap on its chip is asking to restore, pending confirmation that its
+    /// restore will merge it with the live twin that has since taken its name.
+    @State private var optionPendingRestoreMergeConfirmation: FieldOptionDraft?
     /// Tracks only this session's off-to-on transitions of Required, so re-opening a Field
     /// that was already Required at load never resurfaces `missingValuesNote` from a stale count.
     @State private var showsMissingValuesNote = false
@@ -36,13 +52,17 @@ struct FieldCardView: View {
         isExpanded: Bool,
         onToggleExpanded: @escaping () -> Void,
         onDeleteRequested: @escaping () -> Void,
-        onWidenToMultiSelect: @escaping () -> Void = {}
+        onWidenToMultiSelect: @escaping () -> Void = {},
+        onRetireOption: @escaping (FieldOptionDraft.ID) -> Void = { _ in },
+        onRestoreOption: @escaping (FieldOptionDraft.ID) -> Void = { _ in }
     ) {
         self._field = field
         self.isExpanded = isExpanded
         self.onToggleExpanded = onToggleExpanded
         self.onDeleteRequested = onDeleteRequested
         self.onWidenToMultiSelect = onWidenToMultiSelect
+        self.onRetireOption = onRetireOption
+        self.onRestoreOption = onRestoreOption
         _isRangeEnabled = State(
             initialValue: field.wrappedValue.lowerBound != nil || field.wrappedValue.upperBound != nil
         )
@@ -76,6 +96,29 @@ struct FieldCardView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(deleteConfirmationMessage)
+        }
+        .confirmationDialog(
+            "Merge with the current \(optionPendingRestoreMergeConfirmation?.name ?? "")?",
+            isPresented: Binding(
+                get: { optionPendingRestoreMergeConfirmation != nil },
+                set: { isPresented in
+                    if !isPresented { optionPendingRestoreMergeConfirmation = nil }
+                }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Merge", role: .destructive) {
+                if let option = optionPendingRestoreMergeConfirmation {
+                    onRestoreOption(option.id)
+                }
+                optionPendingRestoreMergeConfirmation = nil
+            }
+            Button("Cancel", role: .cancel) { optionPendingRestoreMergeConfirmation = nil }
+        } message: {
+            Text(
+                "Another Option named \(optionPendingRestoreMergeConfirmation?.name ?? "") has been added since. "
+                    + "Restoring will merge the two — every Entry that holds either will show the same Option."
+            )
         }
     }
 
@@ -313,14 +356,25 @@ struct FieldCardView: View {
         }
     }
 
+    /// A retired Option stays visible (struck-through) with a restore control; a live Option shows
+    /// its usual delete control, which retires it if it's in use by any Entry, or deletes it
+    /// outright otherwise — an Option added this session is never in use, so it always takes the
+    /// outright-delete path. Neither needs confirmation: retiring is reversible and non-destructive.
     private func optionChip(for option: FieldOptionDraft) -> some View {
         Button {
-            field.options.removeAll { $0.id == option.id }
+            if option.retired {
+                requestRestore(option)
+            } else if option.inUse {
+                onRetireOption(option.id)
+            } else {
+                field.options.removeAll { $0.id == option.id }
+            }
         } label: {
             HStack(spacing: CuratrSpacing.xs) {
                 Text(option.name)
                     .font(.muli(13, bold: true))
-                Image(systemName: "xmark.circle.fill")
+                    .strikethrough(option.retired)
+                Image(systemName: option.retired ? "arrow.uturn.backward.circle.fill" : "xmark.circle.fill")
                     .font(.caption)
             }
             .foregroundStyle(CuratrColor.black)
@@ -328,8 +382,19 @@ struct FieldCardView: View {
             .padding(.vertical, CuratrSpacing.xs)
             .background(CuratrColor.primary)
             .curatrPillShape()
+            .opacity(option.retired ? 0.5 : 1)
         }
         .buttonStyle(.curatr)
+    }
+
+    /// Restores `option` immediately unless a live Option has since taken its name, in which case
+    /// this asks for confirmation first, naming the merge that's about to happen.
+    private func requestRestore(_ option: FieldOptionDraft) {
+        if field.liveOptionIndex(named: option.name, excluding: option.id) != nil {
+            optionPendingRestoreMergeConfirmation = option
+        } else {
+            onRestoreOption(option.id)
+        }
     }
 
     private func addOption() {
