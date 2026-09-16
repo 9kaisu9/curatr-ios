@@ -2,13 +2,15 @@ import SwiftUI
 
 /// One Field in the builder's Field list: a name entry, a Field-Type pill row, that type's
 /// inline config (Number bounds, or a Select's Options editor), and a Required checkbox — all
-/// inside a single expanding card. The header carries the delete control (tapping it removes the
-/// Field immediately, no confirmation — nothing has been recorded against a brand-new,
-/// not-yet-saved List, so there's nothing a confirmation would be protecting) alongside the
-/// expand/collapse chevron. Collapsed, it shows the display name plus the current Field Type as
-/// a pill (the same pill styling as the expanded type row's active selection) to the left of the
-/// trash icon, so the type stays visible without opening the card. More than one card can be
-/// expanded at once — this view has no opinion on that; it just renders whatever `isExpanded` it's given.
+/// inside a single expanding card. The header carries the delete control alongside the
+/// expand/collapse chevron: tapping it always confirms first, naming the Field; once `hasValues`
+/// is true the confirmation's copy expands to say the Field disappears from the List and from new
+/// Entries, that Entries which already hold a value keep it, and that the action can't be undone
+/// in the app — Field soft-delete has no in-product restore, unlike an Option. Collapsed, it shows
+/// the display name plus the current Field Type as a pill (the same pill styling as the expanded
+/// type row's active selection) to the left of the trash icon, so the type stays visible without
+/// opening the card. More than one card can be expanded at once — this view has no opinion on
+/// that; it just renders whatever `isExpanded` it's given.
 struct FieldCardView: View {
     @Binding var field: FieldDraft
     var isExpanded: Bool
@@ -21,9 +23,13 @@ struct FieldCardView: View {
     @State private var newOptionName = ""
     @State private var isRangeEnabled: Bool
     @State private var showsTypeLockedAlert = false
+    @State private var showsDeleteConfirmation = false
     /// Tracks only this session's off-to-on transitions of Required, so re-opening a Field
     /// that was already Required at load never resurfaces `missingValuesNote` from a stale count.
     @State private var showsMissingValuesNote = false
+    /// Tracks only this session's narrowing edits to Min/Max, so a bound that was already tight
+    /// at load never resurfaces the narrowing note before the owner has touched it.
+    @State private var showsBoundsNarrowingNote = false
 
     init(
         field: Binding<FieldDraft>,
@@ -61,6 +67,29 @@ struct FieldCardView: View {
                     + "To use a different Type, delete this Field and add a new one — existing values stay on the old Field."
             )
         }
+        .confirmationDialog(
+            "Delete \(field.displayName)?",
+            isPresented: $showsDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive, action: onDeleteRequested)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(deleteConfirmationMessage)
+        }
+    }
+
+    /// The delete confirmation's body copy: a plain one-liner naming the Field once it has never
+    /// held a value, or — once `hasValues` is true — the fuller warning spelling out that the
+    /// Field disappears from the List and from new Entries, that Entries which already have a
+    /// value here keep it, and that the deletion can't be undone in the app.
+    private var deleteConfirmationMessage: String {
+        guard field.hasValues else {
+            return "This removes \(field.displayName) from your Schema."
+        }
+        return "\(field.displayName) will disappear from this List and from new Entries. "
+            + "Entries that already have a value here will keep it. "
+            + "This can't be undone in the app."
     }
 
     private var header: some View {
@@ -72,7 +101,7 @@ struct FieldCardView: View {
             if !isExpanded {
                 typePillLabel(field.type, isActive: true)
             }
-            Button(action: onDeleteRequested) {
+            Button(action: { showsDeleteConfirmation = true }) {
                 Image(systemName: "trash")
                     .foregroundStyle(CuratrColor.black)
             }
@@ -188,11 +217,54 @@ struct FieldCardView: View {
             CuratrCheckbox(title: "Set Min/Max", isOn: rangeEnabledBinding)
             if isRangeEnabled {
                 HStack(spacing: CuratrSpacing.medium) {
-                    boundField(label: "Min", value: $field.lowerBound)
-                    boundField(label: "Max", value: $field.upperBound)
+                    boundField(label: "Min", value: lowerBoundBinding)
+                    boundField(label: "Max", value: upperBoundBinding)
                 }
             }
+            if showsBoundsNarrowingNote {
+                Text(
+                    "Narrowing Min/Max won't touch values already saved — "
+                        + "they'll stay visible even if now out of range."
+                )
+                .font(.muli(13))
+                .foregroundStyle(CuratrColor.gray)
+            }
         }
+    }
+
+    /// Wraps `field.lowerBound`, flagging the narrowing note whenever `hasValues` is true and the
+    /// edit raises the floor (or introduces one where none existed) — the change itself always
+    /// applies regardless, since `SchemaDraft` performs no validation against existing data here.
+    private var lowerBoundBinding: Binding<Double?> {
+        Binding(
+            get: { field.lowerBound },
+            set: { newValue in
+                if field.hasValues, isNarrowing(from: field.lowerBound, to: newValue, narrowerIsHigher: true) {
+                    showsBoundsNarrowingNote = true
+                }
+                field.lowerBound = newValue
+            }
+        )
+    }
+
+    /// The `upperBound` counterpart to `lowerBoundBinding`: flags narrowing when the edit lowers
+    /// the ceiling (or introduces one where none existed).
+    private var upperBoundBinding: Binding<Double?> {
+        Binding(
+            get: { field.upperBound },
+            set: { newValue in
+                if field.hasValues, isNarrowing(from: field.upperBound, to: newValue, narrowerIsHigher: false) {
+                    showsBoundsNarrowingNote = true
+                }
+                field.upperBound = newValue
+            }
+        )
+    }
+
+    private func isNarrowing(from oldValue: Double?, to newValue: Double?, narrowerIsHigher: Bool) -> Bool {
+        guard let newValue else { return false }
+        guard let oldValue else { return true }
+        return narrowerIsHigher ? newValue > oldValue : newValue < oldValue
     }
 
     /// Checking this shows the Min/Max inputs; unchecking hides them and clears both back to

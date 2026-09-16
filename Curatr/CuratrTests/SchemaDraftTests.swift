@@ -329,4 +329,47 @@ final class SchemaDraftTests: XCTestCase {
 
         XCTAssertEqual(draft.fields.first(where: { $0.id == id })?.type, .text)
     }
+
+    // MARK: Field delete + bounds narrowing (ticket #44)
+
+    func testDeleteFieldWithNoValuesRemovesItOutrightWithNoResidualState() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .text)
+        XCTAssertFalse(draft.fields[0].hasValues)
+
+        draft.deleteField(id)
+
+        XCTAssertTrue(draft.fields.isEmpty)
+    }
+
+    func testDeleteFieldWithValuesRemovesItOutrightWithNoResidualState() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .text)
+        var field = draft.fields[0]
+        field.hasValues = true
+        draft.updateField(field)
+
+        draft.deleteField(id)
+
+        XCTAssertTrue(draft.fields.isEmpty)
+    }
+
+    func testNarrowingBoundsOnAFieldWithValuesNeverMutatesOrRejects() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .number)
+        var field = draft.fields[0]
+        field.hasValues = true
+        field.lowerBound = 0
+        field.upperBound = 100
+        draft.updateField(field)
+
+        field = draft.fields[0]
+        field.lowerBound = 40
+        field.upperBound = 60
+        draft.updateField(field)
+
+        let updated = draft.fields.first(where: { $0.id == id })
+        XCTAssertEqual(updated?.lowerBound, 40)
+        XCTAssertEqual(updated?.upperBound, 60)
+    }
 }
