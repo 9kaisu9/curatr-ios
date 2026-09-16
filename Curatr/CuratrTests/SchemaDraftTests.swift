@@ -36,6 +36,30 @@ final class SchemaDraftTests: XCTestCase {
         XCTAssertTrue(draft.fields[0].isRequired)
     }
 
+    func testUpdateFieldNeverBlocksRequiringAFieldWithNoMissingValues() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .text)
+        var field = draft.fields[0]
+        field.missingCount = 0
+
+        field.isRequired = true
+        draft.updateField(field)
+
+        XCTAssertTrue(draft.fields.first(where: { $0.id == id })?.isRequired ?? false)
+    }
+
+    func testUpdateFieldNeverBlocksRequiringAFieldWithMissingValues() {
+        var draft = SchemaDraft()
+        let id = draft.addField(type: .text)
+        var field = draft.fields[0]
+        field.missingCount = 5
+
+        field.isRequired = true
+        draft.updateField(field)
+
+        XCTAssertTrue(draft.fields.first(where: { $0.id == id })?.isRequired ?? false)
+    }
+
     func testDeleteFieldRemovesItAndRenumbersPositions() {
         var draft = SchemaDraft()
         let firstID = draft.addField(type: .text)

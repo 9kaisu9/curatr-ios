@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		082A907DEAE837059E081D14 /* SchemaDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D641A2AE0F22EE3D5584C7BB /* SchemaDraftTests.swift */; };
+		08730524843C03604A6BA536 /* FieldDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 633F1E545F7B0971F2BA76DF /* FieldDraftTests.swift */; };
 		3BA5BD5635FDC2B0EE782180 /* SchemaRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 916FBE7A4BFA7224BD43398F /* SchemaRepository.swift */; };
 		3FD75596E82A3CA667ADE804 /* SchemaDraftIssue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413716AF204C742963B62BAD /* SchemaDraftIssue.swift */; };
 		636526939DC960BB3826CE3D /* SchemaDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5322759170C51F76421B68FC /* SchemaDraft.swift */; };
@@ -87,6 +88,7 @@
 		BCB1C9DE57AEE4F2793EFF00 /* CuratrCheckbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrCheckbox.swift; sourceTree = "<group>"; };
 		C406FF46EBF42C028FFF5E54 /* FieldDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldDraft.swift; sourceTree = "<group>"; };
 		D641A2AE0F22EE3D5584C7BB /* SchemaDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaDraftTests.swift; sourceTree = "<group>"; };
+		633F1E545F7B0971F2BA76DF /* FieldDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldDraftTests.swift; sourceTree = "<group>"; };
 		DE2E895E56842A27489876BE /* Muli-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Muli-Bold.ttf"; sourceTree = "<group>"; };
 		7487F696DCEC41CCAD4DC457 /* EditListFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditListFixtures.swift; sourceTree = "<group>"; };
 		33CD369B4B9D48249F0AC84F /* SchemaFieldListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaFieldListView.swift; sourceTree = "<group>"; };
@@ -100,6 +102,7 @@
 			children = (
 				5C1C6E9433BEFF87A720D17E /* FakeSchemaRepositoryTests.swift */,
 				D641A2AE0F22EE3D5584C7BB /* SchemaDraftTests.swift */,
+				633F1E545F7B0971F2BA76DF /* FieldDraftTests.swift */,
 			);
 			path = CuratrTests;
 			sourceTree = "<group>";
@@ -345,6 +348,7 @@
 			files = (
 				C07AAE586472F2DB75DA0178 /* FakeSchemaRepositoryTests.swift in Sources */,
 				082A907DEAE837059E081D14 /* SchemaDraftTests.swift in Sources */,
+				08730524843C03604A6BA536 /* FieldDraftTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

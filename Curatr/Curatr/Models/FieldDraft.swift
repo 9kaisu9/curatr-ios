@@ -53,4 +53,13 @@ struct FieldDraft: Identifiable, Equatable, Sendable {
     var displayName: String {
         trimmedName.isEmpty ? "Field #\(position + 1)" : trimmedName
     }
+
+    /// The non-blocking note the builder shows when this Field has just been marked Required in
+    /// the current editing session, naming how many Entries currently have no value here — `nil`
+    /// when there's nothing to say. Informative only: it never gates the Required toggle itself.
+    var missingValuesNote: String? {
+        guard missingCount > 0 else { return nil }
+        let subject = missingCount == 1 ? "1 Entry has" : "\(missingCount) Entries have"
+        return "\(subject) no \(displayName). They'll need one the next time they're edited."
+    }
 }

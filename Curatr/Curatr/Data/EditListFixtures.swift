@@ -17,7 +17,9 @@ enum EditListFixtures {
     /// A Schema belonging to a List that already has Entries: an Author Field locked by values
     /// already recorded against it, a Genre Field also locked but offering the "-> Multi" widen
     /// shortcut, and a Notes Field nothing has written a value into yet — so it stays freely
-    /// editable even though the rest of the Schema isn't new.
+    /// editable even though the rest of the Schema isn't new. Notes also carries a `missingCount`
+    /// of 4, matching its `hasValues == false`, so marking it Required in the builder demonstrates
+    /// the missing-value note from ticket #46.
     static var editingExistingSchema: SchemaDraft {
         var draft = SchemaDraft(ratingEnabled: true, ratingRequired: false)
 
@@ -43,6 +45,7 @@ enum EditListFixtures {
         let notesID = draft.addField(type: .text)
         var notes = draft.fields.first { $0.id == notesID }!
         notes.name = "Notes"
+        notes.missingCount = 4
         draft.updateField(notes)
 
         return draft
