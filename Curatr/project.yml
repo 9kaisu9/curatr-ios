@@ -27,6 +27,9 @@ targets:
         UIAppFonts:
           - Muli-Regular.ttf
           - Muli-Bold.ttf
+        NSCameraUsageDescription: "Curatr uses your camera to let you take a photo for a List's icon."
+        NSMicrophoneUsageDescription: "Curatr uses your microphone to record a Voice Entry."
+        NSSpeechRecognitionUsageDescription: "Curatr uses speech recognition to transcribe a Voice Entry."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.curatr.Curatr
