@@ -15,6 +15,7 @@
 		120C44AAC5788788880A19CF /* FakeEntryExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FC849D56BE13ED98BCCD2B6 /* FakeEntryExtractor.swift */; };
 		22260950F6800D334B331DD6 /* SingleSelectFieldValueControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5A5BA844E152A1CFEC4FEF /* SingleSelectFieldValueControl.swift */; };
 		23B3D201C6B0EE558B859EE1 /* PhotoPlaceholderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24AE94EAAE22FDBE00A484C9 /* PhotoPlaceholderView.swift */; };
+		23E41ACA3BC6B9BC25C23749 /* FieldLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3296D013058ADC6A4BDF4E7 /* FieldLabel.swift */; };
 		285FBD2047A38759993F8C17 /* IconPickerCompactView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8729414F2C82D2763A90D209 /* IconPickerCompactView.swift */; };
 		29BF7BE8BCA735613649EE12 /* IconPickerModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B0A1622DCCB8DA97FE2BA1 /* IconPickerModalView.swift */; };
 		341B2092508B398C2B264DE9 /* CreateListPageActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C09132B88EDF109156641C /* CreateListPageActions.swift */; };
@@ -40,6 +41,7 @@
 		761E8B5867EE180E81C61B5C /* VoiceEntryRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFB259944DD8909C740EEB54 /* VoiceEntryRecorder.swift */; };
 		766D3EB420904ACDB5B12B29 /* EntryDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AA226F02EB58CA571BFBC35 /* EntryDraft.swift */; };
 		7FDA8F7198B918FCD43D9AC9 /* ListIconColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 842539D8A00D4A241F1D23B6 /* ListIconColor.swift */; };
+		8197593DAD77DD8E89099966 /* BoundedDecimalField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A00540BAEE27EF5F837AACB /* BoundedDecimalField.swift */; };
 		8353A7CB205E6958F8528152 /* ListFlowChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70954FE737055C3455DF4326 /* ListFlowChrome.swift */; };
 		8599482A37A5CE80C5673279 /* MultiSelectFieldValueControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BE8D019CBFB8297A946D87C /* MultiSelectFieldValueControl.swift */; };
 		940C1AC1AA22F42DAF6BAB18 /* CuratrButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FC203A63DABC93556393DBB /* CuratrButtonStyle.swift */; };
@@ -127,6 +129,7 @@
 		8FC203A63DABC93556393DBB /* CuratrButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrButtonStyle.swift; sourceTree = "<group>"; };
 		916FBE7A4BFA7224BD43398F /* SchemaRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaRepository.swift; sourceTree = "<group>"; };
 		92149CB0AAC26C4EF20E1625 /* TextFieldValueControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextFieldValueControl.swift; sourceTree = "<group>"; };
+		9A00540BAEE27EF5F837AACB /* BoundedDecimalField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoundedDecimalField.swift; sourceTree = "<group>"; };
 		AE9FC683F1CE51863C3A4247 /* FieldsPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldsPageView.swift; sourceTree = "<group>"; };
 		AF08D6E5DF5DEE8311A26AC6 /* ListIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListIcon.swift; sourceTree = "<group>"; };
 		AFB259944DD8909C740EEB54 /* VoiceEntryRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceEntryRecorder.swift; sourceTree = "<group>"; };
@@ -137,6 +140,7 @@
 		BCB1C9DE57AEE4F2793EFF00 /* CuratrCheckbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrCheckbox.swift; sourceTree = "<group>"; };
 		C127CDDB7D6754334C1372D9 /* EntryDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryDraftTests.swift; sourceTree = "<group>"; };
 		C2B8300DB9410C667A07270F /* CameraCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraCaptureView.swift; sourceTree = "<group>"; };
+		C3296D013058ADC6A4BDF4E7 /* FieldLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldLabel.swift; sourceTree = "<group>"; };
 		C406FF46EBF42C028FFF5E54 /* FieldDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldDraft.swift; sourceTree = "<group>"; };
 		CAB8BD3A5E064FA02544C629 /* FieldValueDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldValueDraftTests.swift; sourceTree = "<group>"; };
 		CB155546DF52E8D5E2C1C01F /* FieldValueDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldValueDraft.swift; sourceTree = "<group>"; };
@@ -259,7 +263,9 @@
 			children = (
 				FC1948DB9CBC8899DC59AF85 /* AddEntryView.swift */,
 				B1EBE5465ADF29B2862C7941 /* BooleanFieldValueControl.swift */,
+				9A00540BAEE27EF5F837AACB /* BoundedDecimalField.swift */,
 				5D3F54F4F34C0D3A02E844F9 /* DateFieldValueControl.swift */,
+				C3296D013058ADC6A4BDF4E7 /* FieldLabel.swift */,
 				5C626224DA1ECB493EA7D90F /* FieldValueRowView.swift */,
 				3BE8D019CBFB8297A946D87C /* MultiSelectFieldValueControl.swift */,
 				1CF1150633FB3BF953825F5C /* NumberFieldValueControl.swift */,
@@ -407,6 +413,7 @@
 				989BD2226024C868C0CA5996 /* AddEntryFixtures.swift in Sources */,
 				FB639F5AF984D4232EB3815D /* AddEntryView.swift in Sources */,
 				D22B622ED09EECE5ADB3296A /* BooleanFieldValueControl.swift in Sources */,
+				8197593DAD77DD8E89099966 /* BoundedDecimalField.swift in Sources */,
 				BEDF9D176DF540CEB938CBE6 /* CameraCaptureView.swift in Sources */,
 				E7F03DCCC22B36F1E0FCC2D2 /* CreateListFlowView.swift in Sources */,
 				341B2092508B398C2B264DE9 /* CreateListPageActions.swift in Sources */,
@@ -426,6 +433,7 @@
 				CF6122C49F0F2EFD5E8C2DE1 /* FakeSchemaRepository.swift in Sources */,
 				B7756451B80328931768B5AC /* FieldCardView.swift in Sources */,
 				B3CA752F1DC24931BA4C0CA3 /* FieldDraft.swift in Sources */,
+				23E41ACA3BC6B9BC25C23749 /* FieldLabel.swift in Sources */,
 				74B7F2EB6C5FC47E2B00F393 /* FieldOptionDraft.swift in Sources */,
 				F80C7EF0FF45C567685340BD /* FieldType.swift in Sources */,
 				C53644F692074C71318F8193 /* FieldValue.swift in Sources */,

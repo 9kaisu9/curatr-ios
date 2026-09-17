@@ -9,37 +9,13 @@ struct NumberFieldValueControl: View {
     let upperBound: Double?
 
     var body: some View {
-        TextField("Number", value: numberBinding, format: .number)
-            .keyboardType(.decimalPad)
-            .font(.muli(14))
-            .padding(.horizontal, CuratrSpacing.medium)
-            .frame(height: 50)
-            .background(CuratrColor.white)
-            .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(Capsule())
+        BoundedDecimalField(value: numberBinding, lowerBound: lowerBound, upperBound: upperBound, fractionLength: nil)
     }
 
     private var numberBinding: Binding<Double?> {
         Binding(
             get: { value?.number },
-            set: { newValue in
-                guard let newValue else {
-                    value = nil
-                    return
-                }
-                value = .number(clamped(newValue))
-            }
+            set: { newValue in value = newValue.map(FieldValue.number) }
         )
-    }
-
-    private func clamped(_ number: Double) -> Double {
-        var result = number
-        if let lowerBound {
-            result = max(result, lowerBound)
-        }
-        if let upperBound {
-            result = min(result, upperBound)
-        }
-        return result
     }
 }

@@ -10,9 +10,7 @@ struct FieldValueRowView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            Text(field.displayName)
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.gray)
+            FieldLabel(text: field.displayName, isRequired: field.isRequired)
             control
             if isProposed {
                 ProposedByVoiceLabel()
@@ -37,7 +35,7 @@ struct FieldValueRowView: View {
         case .multiSelect:
             MultiSelectFieldValueControl(value: $value, options: field.options)
         case .photo:
-            PhotoPlaceholderView(label: field.displayName)
+            PhotoPlaceholderView()
         }
     }
 }

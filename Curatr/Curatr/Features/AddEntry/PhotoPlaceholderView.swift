@@ -1,25 +1,28 @@
 import SwiftUI
 
-/// The inert placeholder Main Photo and any Photo Field render as: honestly labelled as not yet
-/// available rather than silently omitted (story 16), since real capture is Photo's own unbuilt
-/// surface.
+/// The inert placeholder Main Photo and any Photo Field render as: a square photo tile — the same
+/// shape `IconPickerCompactView` uses for a List's own image — rather than a pill, so it reads as
+/// a photo control and not a text field. Honestly labelled as not yet available (story 16) rather
+/// than silently omitted, since real capture is Photo's own unbuilt surface.
 struct PhotoPlaceholderView: View {
-    var label: String = "Photo"
-
     var body: some View {
-        HStack(spacing: CuratrSpacing.small) {
-            Image(systemName: "photo")
+        VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+            ZStack {
+                RoundedRectangle(cornerRadius: CuratrRadius.large)
+                    .fill(CuratrColor.white)
+                Image(systemName: "photo")
+                    .font(.system(size: 22))
+                    .foregroundStyle(CuratrColor.gray)
+            }
+            .frame(width: 70, height: 50)
+            .overlay(
+                RoundedRectangle(cornerRadius: CuratrRadius.large)
+                    .stroke(CuratrColor.border, lineWidth: 1)
+            )
+            Text("Not available yet")
+                .font(.muli(11))
                 .foregroundStyle(CuratrColor.gray)
-            Text("\(label) isn't available yet")
-                .font(.muli(13))
-                .foregroundStyle(CuratrColor.gray)
-            Spacer()
         }
-        .padding(.horizontal, CuratrSpacing.medium)
-        .frame(height: 50)
-        .background(CuratrColor.white)
-        .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-        .clipShape(Capsule())
         .opacity(0.6)
         .disabled(true)
     }

@@ -44,8 +44,7 @@ struct AddEntryView: View {
                         if VoiceEntryLocale.isSupported(.current) {
                             recordRow
                         }
-                        nameField
-                        mainPhotoField
+                        nameAndMainPhotoRow
                         if schema.ratingEnabled {
                             ratingField
                         }
@@ -62,7 +61,12 @@ struct AddEntryView: View {
                     .padding(.bottom, CuratrSpacing.floatingControlsClearance)
                 }
                 .background(CuratrColor.background)
-                saveRow
+                CreateListPageActions(
+                    onBack: nil,
+                    primaryTitle: isSaving ? "Saving…" : "Save",
+                    primaryAction: save,
+                    primaryDisabled: !canSave
+                )
             }
         }
         .background(CuratrColor.background)
@@ -105,38 +109,30 @@ struct AddEntryView: View {
         .buttonStyle(.curatr)
     }
 
-    private var nameField: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            Text("Name")
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.gray)
-            CuratrTextField(placeholder: "e.g. Padella", text: nameBinding)
-            if entry.nameWasProposedByVoice {
-                ProposedByVoiceLabel(text: "Proposed by Voice Entry — worth double-checking")
+    /// Name and Main Photo side by side, mirroring `NameDetailsPageView`'s own Name-plus-Image row.
+    private var nameAndMainPhotoRow: some View {
+        HStack(alignment: .bottom, spacing: CuratrSpacing.medium) {
+            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+                FieldLabel(text: "Name", isRequired: true)
+                CuratrTextField(placeholder: "e.g. Padella", text: nameBinding)
+                if entry.nameWasProposedByVoice {
+                    ProposedByVoiceLabel(text: "Proposed by Voice Entry — worth double-checking")
+                }
+            }
+            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+                FieldLabel(text: "Main Photo")
+                PhotoPlaceholderView()
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var nameBinding: Binding<String> {
         Binding(get: { entry.name }, set: { entry.setName($0) })
     }
 
-    private var mainPhotoField: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            Text("Main Photo")
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.gray)
-            PhotoPlaceholderView(label: "Main Photo")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private var ratingField: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            Text("Rating")
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.gray)
+            FieldLabel(text: "Rating", isRequired: schema.ratingRequired)
             RatingFieldControl(rating: ratingBinding)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -157,44 +153,11 @@ struct AddEntryView: View {
 
     // MARK: Save
 
-    private var saveRow: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            if let blockingMessage {
-                Text(blockingMessage)
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.gray)
-                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            }
-            CuratrPillButton(title: isSaving ? "Saving…" : "Save", fillWidth: true, action: save)
-                .disabled(!canSave)
-                .opacity(canSave ? 1 : 0.5)
-                .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                .padding(.bottom, CuratrSpacing.large)
-        }
-        .padding(.top, CuratrSpacing.medium)
-        .background(CuratrColor.background)
-    }
-
-    private var issues: [EntryDraftIssue] {
-        entry.validate(against: schema)
-    }
-
+    /// Save is blocked only by `EntryDraft.validate(against:)`'s two rules — a required field's
+    /// red star (`FieldLabel`) tells you why up front, so no separate "is required" copy is needed
+    /// once Save itself is disabled.
     private var canSave: Bool {
-        issues.isEmpty
-    }
-
-    /// Names which Field is blocking Save (story 17) — never anything about how its value arrived.
-    private var blockingMessage: String? {
-        guard let issue = issues.first else { return nil }
-        switch issue {
-        case .blankName:
-            return "Name can't be blank."
-        case .missingRating:
-            return "Rating is required."
-        case .missingRequiredField(let fieldID):
-            let name = schema.fields.first { $0.id == fieldID }?.displayName ?? "This field"
-            return "\(name) is required."
-        }
+        entry.validate(against: schema).isEmpty
     }
 
     private func save() {
