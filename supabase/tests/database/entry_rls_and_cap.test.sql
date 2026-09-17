@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap;
 
-select plan(8);
+select plan(14);
 
 -- Fixture accounts/list/field, independent of supabase/seed.sql so this suite is
 -- self-contained and safe to run against a freshly migrated (unseeded) database.
@@ -67,6 +67,61 @@ select throws_ok(
     '42501',
     null,
     'a different account cannot insert a field_value on someone else''s Entry'
+);
+
+reset role;
+
+-- UPDATE: the owner can change their own Entry and field_value; a different account's
+-- update matches no rows at all (RLS filters via USING, so this isn't an error -- it's a
+-- no-op), and never changes the data.
+set role authenticated;
+set request.jwt.claims to '{"sub":"99999999-9999-9999-9999-999999999901","role":"authenticated"}';
+
+select lives_ok(
+    $$ update entry set name = 'Owner Entry (edited)' where id = '99999999-9999-9999-9999-999999999930' $$,
+    'owner can update their own Entry'
+);
+
+select is(
+    (select name from entry where id = '99999999-9999-9999-9999-999999999930'),
+    'Owner Entry (edited)',
+    'the owner''s update actually took effect'
+);
+
+select lives_ok(
+    $$ update field_value set text_value = 'updated value'
+       where entry_id = '99999999-9999-9999-9999-999999999930'
+         and field_id = '99999999-9999-9999-9999-999999999920' $$,
+    'owner can update a field_value on their own Entry'
+);
+
+reset role;
+
+set role authenticated;
+set request.jwt.claims to '{"sub":"99999999-9999-9999-9999-999999999902","role":"authenticated"}';
+
+select is_empty(
+    $$ update entry set name = 'Hacked' where id = '99999999-9999-9999-9999-999999999930' returning 1 $$,
+    'a different account''s update matches no rows on someone else''s Entry'
+);
+
+select is_empty(
+    $$ update field_value set text_value = 'hacked'
+       where entry_id = '99999999-9999-9999-9999-999999999930'
+         and field_id = '99999999-9999-9999-9999-999999999920'
+       returning 1 $$,
+    'a different account''s update matches no rows on someone else''s field_value'
+);
+
+reset role;
+
+set role authenticated;
+set request.jwt.claims to '{"sub":"99999999-9999-9999-9999-999999999901","role":"authenticated"}';
+
+select is(
+    (select name from entry where id = '99999999-9999-9999-9999-999999999930'),
+    'Owner Entry (edited)',
+    'the intruder''s update did not change the Entry'
 );
 
 reset role;

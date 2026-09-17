@@ -9,6 +9,10 @@ create table app_config (
 
 insert into app_config (id) values (true);
 
+-- No policies: locked to service_role/direct SQL. No client should read or write the cap
+-- directly -- check_entry_cap() below reads it as security definer.
+alter table app_config enable row level security;
+
 -- A rejected insert must surface to the client as something #65's SupabaseEntryRepository
 -- can distinguish from a generic network/server failure. SQLSTATE 'CT001' (a Curatr-specific
 -- class, not one of Postgres's reserved classes) plus this exact message are the contract
