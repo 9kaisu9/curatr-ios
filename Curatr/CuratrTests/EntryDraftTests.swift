@@ -1,0 +1,216 @@
+import XCTest
+@testable import Curatr
+
+final class EntryDraftTests: XCTestCase {
+    func testInitFromSchemaCreatesOneUnsetFieldValuePerFieldInOrder() {
+        var schema = SchemaDraft()
+        let firstID = schema.addField(type: .text)
+        let secondID = schema.addField(type: .number)
+
+        let draft = EntryDraft(schema: schema)
+
+        XCTAssertEqual(draft.fieldValues.map(\.fieldID), [firstID, secondID])
+        XCTAssertTrue(draft.fieldValues.allSatisfy { $0.value == nil })
+        XCTAssertEqual(draft.name, "")
+        XCTAssertNil(draft.rating)
+    }
+
+    func testSetNameSetsTheName() {
+        var draft = EntryDraft()
+
+        draft.setName("Route 66 Steakhouse")
+
+        XCTAssertEqual(draft.name, "Route 66 Steakhouse")
+    }
+
+    func testSetNameClearsNameWasProposedByVoice() {
+        var draft = EntryDraft()
+        draft.setProposedName("Padello")
+        XCTAssertTrue(draft.nameWasProposedByVoice)
+
+        draft.setName("Padella")
+
+        XCTAssertFalse(draft.nameWasProposedByVoice)
+    }
+
+    func testSetProposedNameFlagsItProposed() {
+        var draft = EntryDraft()
+
+        draft.setProposedName("Padello")
+
+        XCTAssertEqual(draft.name, "Padello")
+        XCTAssertTrue(draft.nameWasProposedByVoice)
+    }
+
+    func testSetFieldValueClearsWasProposedByVoiceOnThatValueOnly() {
+        var schema = SchemaDraft()
+        let firstID = schema.addField(type: .text)
+        let secondID = schema.addField(type: .text)
+        var draft = EntryDraft(schema: schema)
+        draft.setProposedFieldValue(.text("Fiction"), for: firstID)
+        draft.setProposedFieldValue(.text("Also proposed"), for: secondID)
+
+        draft.setFieldValue(.text("Corrected"), for: firstID)
+
+        XCTAssertFalse(draft.fieldValue(for: firstID)?.wasProposedByVoice ?? true)
+        XCTAssertTrue(draft.fieldValue(for: secondID)?.wasProposedByVoice ?? false)
+    }
+
+    func testSetFieldValueIsANoOpForAnUnknownFieldID() {
+        var draft = EntryDraft()
+
+        draft.setFieldValue(.text("Orphan"), for: FieldDraft.ID())
+
+        XCTAssertTrue(draft.fieldValues.isEmpty)
+    }
+
+    // MARK: validate — Name
+
+    func testValidateBlocksABlankName() {
+        let draft = EntryDraft()
+
+        XCTAssertEqual(draft.validate(against: SchemaDraft()), [.blankName])
+    }
+
+    func testValidateTreatsWhitespaceOnlyNameAsBlank() {
+        var draft = EntryDraft()
+        draft.setName("   ")
+
+        XCTAssertEqual(draft.validate(against: SchemaDraft()), [.blankName])
+    }
+
+    func testValidatePassesWithATrimmedName() {
+        var draft = EntryDraft()
+        draft.setName("Route 66 Steakhouse")
+
+        XCTAssertTrue(draft.validate(against: SchemaDraft()).isEmpty)
+    }
+
+    // MARK: validate — Rating
+
+    func testValidateBlocksAMissingRatingWhenTheSchemaRequiresOne() {
+        var schema = SchemaDraft()
+        schema.setRatingEnabled(true)
+        schema.setRatingRequired(true)
+        var draft = EntryDraft()
+        draft.setName("Padella")
+
+        XCTAssertEqual(draft.validate(against: schema), [.missingRating])
+    }
+
+    func testValidatePassesWhenRatingRequiredAndSet() {
+        var schema = SchemaDraft()
+        schema.setRatingEnabled(true)
+        schema.setRatingRequired(true)
+        var draft = EntryDraft()
+        draft.setName("Padella")
+        draft.setRating(8.5)
+
+        XCTAssertTrue(draft.validate(against: schema).isEmpty)
+    }
+
+    func testValidateNeverBlocksOnRatingWhenNotRequired() {
+        var schema = SchemaDraft()
+        schema.setRatingEnabled(true)
+        schema.setRatingRequired(false)
+        var draft = EntryDraft()
+        draft.setName("Padella")
+
+        XCTAssertTrue(draft.validate(against: schema).isEmpty)
+    }
+
+    // MARK: validate — Required Fields
+
+    func testValidateBlocksARequiredFieldWithNoValue() {
+        var schema = SchemaDraft()
+        let fieldID = schema.addField(type: .text)
+        var field = schema.fields[0]
+        field.isRequired = true
+        schema.updateField(field)
+        var draft = EntryDraft(schema: schema)
+        draft.setName("Padella")
+
+        XCTAssertEqual(draft.validate(against: schema), [.missingRequiredField(fieldID: fieldID)])
+    }
+
+    func testValidatePassesWhenARequiredFieldHasAValue() {
+        var schema = SchemaDraft()
+        let fieldID = schema.addField(type: .text)
+        var field = schema.fields[0]
+        field.isRequired = true
+        schema.updateField(field)
+        var draft = EntryDraft(schema: schema)
+        draft.setName("Padella")
+        draft.setFieldValue(.text("Great pasta"), for: fieldID)
+
+        XCTAssertTrue(draft.validate(against: schema).isEmpty)
+    }
+
+    func testValidateNeverBlocksOnANonRequiredFieldWithNoValue() {
+        var schema = SchemaDraft()
+        schema.addField(type: .text)
+        var draft = EntryDraft(schema: schema)
+        draft.setName("Padella")
+
+        XCTAssertTrue(draft.validate(against: schema).isEmpty)
+    }
+
+    func testValidateReportsEveryMissingRequiredFieldAtOnce() {
+        var schema = SchemaDraft()
+        let firstID = schema.addField(type: .text)
+        var first = schema.fields[0]
+        first.isRequired = true
+        schema.updateField(first)
+        let secondID = schema.addField(type: .number)
+        var second = schema.fields[1]
+        second.isRequired = true
+        schema.updateField(second)
+        var draft = EntryDraft(schema: schema)
+        draft.setName("Padella")
+
+        XCTAssertEqual(
+            Set(draft.validate(against: schema)),
+            Set([.missingRequiredField(fieldID: firstID), .missingRequiredField(fieldID: secondID)])
+        )
+    }
+
+    // MARK: Voice parity — no separate validation path
+
+    func testARequiredFieldStillMissingAfterVoiceIsBlockedTheSameWayAsTyped() {
+        var schema = SchemaDraft()
+        let fieldID = schema.addField(type: .text)
+        var field = schema.fields[0]
+        field.isRequired = true
+        schema.updateField(field)
+
+        var typed = EntryDraft(schema: schema)
+        typed.setName("Padella")
+
+        var proposed = EntryDraft(schema: schema)
+        proposed.setProposedName("Padella")
+        // Extraction found nothing to say for this Field, leaving it exactly as blank as if the
+        // user had typed nothing — no separate "unmentioned" state.
+        XCTAssertNil(proposed.fieldValue(for: fieldID)?.value)
+
+        XCTAssertEqual(typed.validate(against: schema), proposed.validate(against: schema))
+    }
+
+    func testAHandBuiltEntryAndOneSimulatingExtractionValidateIdenticallyOnceValuesMatch() {
+        var schema = SchemaDraft()
+        let fieldID = schema.addField(type: .text)
+        var field = schema.fields[0]
+        field.isRequired = true
+        schema.updateField(field)
+
+        var typed = EntryDraft(schema: schema)
+        typed.setName("Padella")
+        typed.setFieldValue(.text("Great pasta"), for: fieldID)
+
+        var fromExtraction = EntryDraft(schema: schema)
+        fromExtraction.setProposedName("Padella")
+        fromExtraction.setProposedFieldValue(.text("Great pasta"), for: fieldID)
+
+        XCTAssertEqual(typed.validate(against: schema), fromExtraction.validate(against: schema))
+        XCTAssertTrue(typed.validate(against: schema).isEmpty)
+    }
+}

@@ -15,10 +15,13 @@ struct CuratrApp: App {
 private struct RootPlaceholderView: View {
     @State private var isCreatingList = false
     @State private var isEditingList = false
+    @State private var isAddingEntry = false
     @State private var editingRepository = FakeSchemaRepository(
         schemasByListID: [Self.editingListID: EditListFixtures.editingExistingSchema],
         listDetailsByListID: [Self.editingListID: EditListFixtures.editingExistingListDetails]
     )
+    @State private var entryRepository = FakeEntryRepository()
+    private let entryExtractor = FakeEntryExtractor()
 
     private static let editingListID = ListID()
 
@@ -26,6 +29,7 @@ private struct RootPlaceholderView: View {
         VStack(spacing: CuratrSpacing.medium) {
             CuratrPillButton(title: "New List", action: { isCreatingList = true })
             CuratrPillButton(title: "Edit Existing List", filled: false, action: { isEditingList = true })
+            CuratrPillButton(title: "Add Entry", filled: false, action: { isAddingEntry = true })
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(CuratrColor.background)
@@ -34,6 +38,14 @@ private struct RootPlaceholderView: View {
         }
         .sheet(isPresented: $isEditingList) {
             EditListFlowView(listID: Self.editingListID, repository: editingRepository)
+        }
+        .sheet(isPresented: $isAddingEntry) {
+            AddEntryView(
+                listID: AddEntryFixtures.listID,
+                schema: AddEntryFixtures.schema,
+                entryRepository: entryRepository,
+                entryExtractor: entryExtractor
+            )
         }
     }
 }

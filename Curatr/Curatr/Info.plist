@@ -20,6 +20,10 @@
 	<string>1</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Curatr uses your camera to let you take a photo for a List's icon.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Curatr uses your microphone to record a Voice Entry.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Curatr uses speech recognition to transcribe a Voice Entry.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Muli-Regular.ttf</string>
