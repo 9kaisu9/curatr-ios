@@ -13,10 +13,11 @@ final class AuthSessionStore {
     private(set) var signInFailure: SignInWithAppleFailure?
 
     private let client: SupabaseClient
+    private var authStateTask: Task<Void, Never>?
 
     init(client: SupabaseClient) {
         self.client = client
-        Task { @MainActor [weak self] in
+        authStateTask = Task { @MainActor [weak self] in
             guard let self else { return }
             for await (_, session) in await client.auth.authStateChanges {
                 self.accountSession = session.map(Self.accountSession(for:))
@@ -47,4 +48,16 @@ final class AuthSessionStore {
     private static func accountSession(for session: Session) -> AccountSession {
         AccountSession(accountID: AccountID(rawValue: session.user.id), accessToken: session.accessToken)
     }
+
+    #if DEBUG
+    /// Bypasses Sign in with Apple entirely — for local development on a personal (unpaid) Apple
+    /// Developer team, which can't provision the `com.apple.developer.applesignin` entitlement at
+    /// all, so the real flow can never succeed there. Never compiled into a Release build. Cancels
+    /// the live `authStateChanges` listener first so a later Supabase auth event can't overwrite
+    /// the stub session back to `nil`.
+    func skipSignInForDebugPreview() {
+        authStateTask?.cancel()
+        accountSession = AccountSession(accountID: AccountID(rawValue: UUID()), accessToken: "debug-preview")
+    }
+    #endif
 }

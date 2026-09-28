@@ -486,6 +486,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					ED6D4DF6E2629152934C564B = {
+						DevelopmentTeam = 7Z98QB2JNZ;
+					};
 				};
 			};
 			buildConfigurationList = B4326B8C2DCBFD2328373EAE /* Build configuration list for PBXProject "Curatr" */;
@@ -684,6 +687,7 @@
 				CODE_SIGN_ENTITLEMENTS = Curatr/Curatr.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7Z98QB2JNZ;
 				INFOPLIST_FILE = Curatr/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -755,7 +759,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) REAL_BACKEND";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG REAL_BACKEND";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 			};
@@ -942,6 +946,7 @@
 				CODE_SIGN_ENTITLEMENTS = Curatr/Curatr.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7Z98QB2JNZ;
 				INFOPLIST_FILE = Curatr/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -978,6 +983,7 @@
 				CODE_SIGN_ENTITLEMENTS = Curatr/Curatr.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7Z98QB2JNZ;
 				INFOPLIST_FILE = Curatr/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
