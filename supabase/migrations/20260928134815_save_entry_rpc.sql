@@ -6,10 +6,17 @@
 -- function adds no privilege a caller didn't already have.
 --
 -- Retry-safety: EntryDraft.id is minted on-device, so `p_entry_id` is stable across a retried
--- save after a lost reply. `on conflict (id) do nothing` makes the entry insert itself a no-op on
--- retry; `inserted_id is null` then short-circuits before touching field_value at all, since the
--- first (successful) attempt already committed both inserts together. A retry can therefore never
--- produce a duplicate Entry or duplicate field_value rows.
+-- save after a lost reply. The `exists` check below short-circuits a retry before it ever
+-- attempts the entry insert at all -- deliberately, not just as an optimization:
+-- entry_cap_before_insert (#63) is a BEFORE INSERT FOR EACH ROW trigger, and Postgres fires a
+-- BEFORE ROW trigger for every candidate row before ON CONFLICT is resolved, whether or not the
+-- row ends up inserted. A bare `on conflict (id) do nothing` therefore still runs the cap count on
+-- a retry, and a retry landing exactly at the cap would spuriously raise entry_cap_reached for a
+-- save that already succeeded. Checking existence first avoids ever reaching the trigger on that
+-- (expected, sequential) retry path. `on conflict (id) do nothing returning id` stays underneath
+-- as a safety net for the narrow concurrent-race case the `exists` check can't close (two calls
+-- for the same never-yet-inserted id, arriving close enough together that both see `exists` as
+-- false) -- a real duplicate Entry still can't result either way.
 create or replace function save_entry(
     p_entry_id uuid,
     p_list_id uuid,
@@ -24,6 +31,10 @@ as $$
 declare
     inserted_id uuid;
 begin
+    if exists (select 1 from entry where id = p_entry_id) then
+        return;
+    end if;
+
     insert into entry (id, list_id, name, rating)
     values (p_entry_id, p_list_id, p_name, p_rating)
     on conflict (id) do nothing

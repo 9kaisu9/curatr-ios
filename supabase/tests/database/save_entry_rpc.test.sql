@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap;
 
-select plan(9);
+select plan(10);
 
 insert into auth.users (instance_id, id, aud, role, email)
 values
@@ -22,8 +22,8 @@ values
 
 insert into field_option (id, field_id)
 values
-    ('99999999-9999-9999-9999-999999999921', '99999999-9999-9999-9999-999999999921'),
-    ('99999999-9999-9999-9999-999999999922', '99999999-9999-9999-9999-999999999921');
+    ('99999999-9999-9999-9999-999999999940', '99999999-9999-9999-9999-999999999921'),
+    ('99999999-9999-9999-9999-999999999941', '99999999-9999-9999-9999-999999999921');
 
 set role authenticated;
 set request.jwt.claims to '{"sub":"99999999-9999-9999-9999-999999999901","role":"authenticated"}';
@@ -36,8 +36,8 @@ select lives_ok(
         8.5,
         '[
             {"field_id": "99999999-9999-9999-9999-999999999920", "text_value": "hello"},
-            {"field_id": "99999999-9999-9999-9999-999999999921", "field_option_id": "99999999-9999-9999-9999-999999999921"},
-            {"field_id": "99999999-9999-9999-9999-999999999921", "field_option_id": "99999999-9999-9999-9999-999999999922"}
+            {"field_id": "99999999-9999-9999-9999-999999999921", "field_option_id": "99999999-9999-9999-9999-999999999940"},
+            {"field_id": "99999999-9999-9999-9999-999999999921", "field_option_id": "99999999-9999-9999-9999-999999999941"}
         ]'::jsonb
     ) $$,
     'the owner can call save_entry for their own List'
@@ -126,6 +126,21 @@ select is(
     (select count(*)::int from entry where list_id = '99999999-9999-9999-9999-999999999910'),
     1,
     'the over-cap attempt left no partial entry row behind'
+);
+
+-- Retrying the Entry that's already sitting exactly at the cap must stay a safe no-op, not
+-- spuriously trip entry_cap_reached -- the regression `save_entry`'s `exists` short-circuit
+-- guards against: a bare `on conflict (id) do nothing` still runs the BEFORE INSERT cap trigger
+-- for the doomed-to-be-skipped row.
+select lives_ok(
+    $$ select save_entry(
+        '99999999-9999-9999-9999-999999999930'::uuid,
+        '99999999-9999-9999-9999-999999999910'::uuid,
+        'Owner Entry',
+        1.0,
+        '[]'::jsonb
+    ) $$,
+    'retrying an already-saved Entry sitting at the cap does not spuriously trip entry_cap_reached'
 );
 
 reset role;
