@@ -318,9 +318,13 @@ max_frequency = "5s"
 # Use an external OAuth provider. The full list of providers are: `apple`, `azure`, `bitbucket`,
 # `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
 # `twitter`, `x`, `slack`, `spotify`, `workos`, `zoom`.
+# #64: native Sign in with Apple only (no web/Services-ID flow), so `client_id` is the app's own
+# bundle id -- the `aud` claim `ASAuthorizationAppleIDCredential.identityToken` carries -- rather
+# than a Services ID. `secret` is unused by the id_token grant this app calls but GoTrue still
+# wants the key present; set SUPABASE_AUTH_EXTERNAL_APPLE_SECRET to any non-empty value locally.
 [auth.external.apple]
-enabled = false
-client_id = ""
+enabled = true
+client_id = "io.curatr.Curatr"
 # DO NOT commit your OAuth provider secret to git. Use environment variable substitution instead:
 secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
 # Overrides the default auth callback URL derived from auth.external_url.

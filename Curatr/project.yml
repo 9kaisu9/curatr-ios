@@ -12,6 +12,11 @@ settings:
     GENERATE_INFOPLIST_FILE: NO
     ENABLE_PREVIEWS: YES
 
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift.git
+    from: 2.0.0
+
 targets:
   Curatr:
     type: application
@@ -20,6 +25,10 @@ targets:
       - path: Curatr
         excludes:
           - "Info.plist"
+          - "Curatr.entitlements"
+    dependencies:
+      - package: Supabase
+        product: Supabase
     info:
       path: Curatr/Info.plist
       properties:
@@ -36,6 +45,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_ENTITLEMENTS: Curatr/Curatr.entitlements
 
   CuratrTests:
     type: bundle.unit-test
