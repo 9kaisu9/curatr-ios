@@ -6,8 +6,8 @@ struct CuratrApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if authSessionStore.accountSession != nil {
-                RootPlaceholderView()
+            if let accountSession = authSessionStore.accountSession {
+                RootPlaceholderView(accountSession: accountSession)
             } else {
                 SignInView(store: authSessionStore)
             }
@@ -26,10 +26,29 @@ private struct RootPlaceholderView: View {
         schemasByListID: [Self.editingListID: EditListFixtures.editingExistingSchema],
         listDetailsByListID: [Self.editingListID: EditListFixtures.editingExistingListDetails]
     )
-    @State private var entryRepository = FakeEntryRepository()
+    /// Real against Postgres in the `REAL_BACKEND` build configuration (see the `Curatr (Real
+    /// Backend)` scheme); fake everywhere else, per #65's acceptance criteria — Simulator/UI work
+    /// defaults to the fake.
+    @State private var entryRepository: EntryRepository
+    /// Matches `entryRepository`: the seeded test List's fixed ids under `REAL_BACKEND` (a real
+    /// save needs Field ids that exist in Postgres), `AddEntryFixtures`'s ones otherwise.
+    private let addEntryListID: ListID
+    private let addEntrySchema: SchemaDraft
     private let entryExtractor = FakeEntryExtractor()
 
     private static let editingListID = ListID()
+
+    init(accountSession: AccountSession) {
+        #if REAL_BACKEND
+        _entryRepository = State(initialValue: SupabaseEntryRepository(accountSession: accountSession))
+        addEntryListID = SeededEntryFixtures.listID
+        addEntrySchema = SeededEntryFixtures.schema
+        #else
+        _entryRepository = State(initialValue: FakeEntryRepository())
+        addEntryListID = AddEntryFixtures.listID
+        addEntrySchema = AddEntryFixtures.schema
+        #endif
+    }
 
     var body: some View {
         VStack(spacing: CuratrSpacing.medium) {
@@ -47,8 +66,8 @@ private struct RootPlaceholderView: View {
         }
         .sheet(isPresented: $isAddingEntry) {
             AddEntryView(
-                listID: AddEntryFixtures.listID,
-                schema: AddEntryFixtures.schema,
+                listID: addEntryListID,
+                schema: addEntrySchema,
                 entryRepository: entryRepository,
                 entryExtractor: entryExtractor
             )

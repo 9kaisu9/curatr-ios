@@ -6,11 +6,22 @@ options:
     iOS: "26.0"
   createIntermediateGroups: true
 
+configs:
+  Debug: debug
+  Debug Real Backend: debug
+  Release: release
+
 settings:
   base:
     SWIFT_VERSION: "5.0"
     GENERATE_INFOPLIST_FILE: NO
     ENABLE_PREVIEWS: YES
+  configs:
+    # #65's build-configuration switch: `CuratrApp` builds against `SupabaseEntryRepository`
+    # instead of `FakeEntryRepository` only under this flag. Debug/Release (Simulator/UI work,
+    # App Store builds) stay on the fake by default.
+    Debug Real Backend:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) REAL_BACKEND"
 
 packages:
   Supabase:
@@ -59,6 +70,23 @@ targets:
     dependencies:
       - target: Curatr
 
+  # #65: a real (disposable, test-only) Supabase project only — `supabase start` +
+  # `supabase db reset` locally — never part of the default fast unit-test run. Its own scheme
+  # below, kept out of the `Curatr` scheme's `test` action entirely.
+  CuratrIntegrationTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: CuratrIntegrationTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.curatr.CuratrIntegrationTests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Curatr
+      - package: Supabase
+        product: Supabase
+
 schemes:
   Curatr:
     build:
@@ -68,5 +96,23 @@ schemes:
     test:
       targets:
         - CuratrTests
+    run:
+      config: Debug
+
+  Curatr Real Backend:
+    build:
+      targets:
+        Curatr: all
+    run:
+      config: Debug Real Backend
+
+  CuratrIntegrationTests:
+    build:
+      targets:
+        Curatr: all
+        CuratrIntegrationTests: [test]
+    test:
+      targets:
+        - CuratrIntegrationTests
     run:
       config: Debug
