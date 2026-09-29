@@ -1,0 +1,77 @@
+// Validates the incoming HTTP request body against #67's `{transcript, schema}` contract, before
+// any quota check or model call is attempted -- a malformed request should never spend a Voice
+// Entry allowance or reach Claude at all.
+import { FIELD_TYPES } from "./schema.ts";
+import type { FieldSchema, FieldType, ListSchema } from "./types.ts";
+
+export type ParsedExtractRequest =
+  | { ok: true; value: { transcript: string; schema: ListSchema } }
+  | { ok: false; message: string };
+
+function parseField(value: unknown, index: number): FieldSchema | string {
+  if (typeof value !== "object" || value === null) {
+    return `schema.fields[${index}] must be an object`;
+  }
+  const { id, name, type, options } = value as Record<string, unknown>;
+
+  if (typeof id !== "string" || id.length === 0) {
+    return `schema.fields[${index}].id must be a non-empty string`;
+  }
+  if (typeof name !== "string") {
+    return `schema.fields[${index}].name must be a string`;
+  }
+  if (typeof type !== "string" || !FIELD_TYPES.includes(type as FieldType)) {
+    return `schema.fields[${index}].type must be one of ${
+      FIELD_TYPES.join(", ")
+    }`;
+  }
+  if (options !== undefined) {
+    if (
+      !Array.isArray(options) ||
+      !options.every((option) => typeof option === "string")
+    ) {
+      return `schema.fields[${index}].options must be an array of strings`;
+    }
+  }
+
+  return {
+    id,
+    name,
+    type: type as FieldType,
+    options: options as string[] | undefined,
+  };
+}
+
+/** Parses and validates a request body into `{transcript, schema}` -- returns a discriminated
+ * result rather than throwing, so `handler.ts` can turn a failure straight into a 400 response. */
+export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
+  if (typeof body !== "object" || body === null) {
+    return { ok: false, message: "request body must be a JSON object" };
+  }
+
+  const { transcript, schema } = body as Record<string, unknown>;
+
+  if (typeof transcript !== "string" || transcript.trim().length === 0) {
+    return { ok: false, message: "transcript must be a non-empty string" };
+  }
+
+  if (typeof schema !== "object" || schema === null) {
+    return { ok: false, message: "schema must be an object" };
+  }
+
+  const { fields } = schema as Record<string, unknown>;
+  if (!Array.isArray(fields)) {
+    return { ok: false, message: "schema.fields must be an array" };
+  }
+
+  const parsedFields: FieldSchema[] = [];
+  for (let index = 0; index < fields.length; index++) {
+    const parsed = parseField(fields[index], index);
+    if (typeof parsed === "string") {
+      return { ok: false, message: parsed };
+    }
+    parsedFields.push(parsed);
+  }
+
+  return { ok: true, value: { transcript, schema: { fields: parsedFields } } };
+}
