@@ -1,0 +1,80 @@
+import AuthenticationServices
+import SwiftUI
+
+/// Gates every other screen until there's an `AccountSession` — Sign in with Apple only, per #6,
+/// with no email/OAuth/anonymous fallback. The raw nonce lives only as long as one request/response
+/// round trip: minted in `onRequest`, hashed for Apple, then handed to `store.signIn` unhashed in
+/// `onCompletion` so Supabase can verify it against the identity token's own nonce claim.
+struct SignInView: View {
+    let store: AuthSessionStore
+
+    @State private var currentNonce: String?
+
+    var body: some View {
+        VStack(spacing: CuratrSpacing.section) {
+            Spacer()
+            VStack(spacing: CuratrSpacing.small) {
+                Text("Curatr")
+                    .font(.muli(28, bold: true))
+                    .foregroundStyle(CuratrColor.black)
+                Text("Sign in to start recording Entries.")
+                    .font(.muli(14))
+                    .foregroundStyle(CuratrColor.gray)
+            }
+            SignInWithAppleButton(.signIn, onRequest: configure, onCompletion: handle)
+                .signInWithAppleButtonStyle(.black)
+                .frame(height: 50)
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            if let message = store.signInFailure?.message {
+                Text(message)
+                    .font(.muli(13))
+                    .foregroundStyle(CuratrColor.error)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            }
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(CuratrColor.background)
+    }
+
+    private func configure(_ request: ASAuthorizationAppleIDRequest) {
+        let nonce = AppleSignInNonce.randomNonceString()
+        currentNonce = nonce
+        // Apple returns fullName/email only on this Account's very first authorization ever —
+        // there's no way to ask again later. Requesting both now, even though this ticket has
+        // nowhere yet to store them, keeps that one-time answer from being lost before a later
+        // ticket (Handle/display-name assignment) needs it.
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = AppleSignInNonce.sha256(nonce)
+    }
+
+    private func handle(_ result: Result<ASAuthorization, Error>) {
+        switch result {
+        case .success(let authorization):
+            guard let nonce = currentNonce else {
+                store.recordSignInFailure(SignInError.missingRequestNonce)
+                return
+            }
+            guard
+                let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                let idToken = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) })
+            else {
+                store.recordSignInFailure(SignInError.missingIdentityToken)
+                return
+            }
+            Task { await store.signIn(idToken: idToken, rawNonce: nonce) }
+        case .failure(let error):
+            store.recordSignInFailure(error)
+        }
+    }
+}
+
+private enum SignInError: Error {
+    /// Apple returned a credential with no usable identity token — never observed in practice,
+    /// but `credential.identityToken` is optional, so there's a failure path to report.
+    case missingIdentityToken
+    /// `onCompletion` fired without a preceding `onRequest` on this view instance — never
+    /// observed in practice, but reported rather than left as a silent stuck state.
+    case missingRequestNonce
+}

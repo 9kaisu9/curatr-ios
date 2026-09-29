@@ -2,9 +2,15 @@ import SwiftUI
 
 @main
 struct CuratrApp: App {
+    @State private var authSessionStore = AuthSessionStore(client: SupabaseConfig.client)
+
     var body: some Scene {
         WindowGroup {
-            RootPlaceholderView()
+            if authSessionStore.accountSession != nil {
+                RootPlaceholderView()
+            } else {
+                SignInView(store: authSessionStore)
+            }
         }
     }
 }
