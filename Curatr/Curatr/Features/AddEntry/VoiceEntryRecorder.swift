@@ -108,7 +108,11 @@ final class VoiceEntryRecorder {
             state = .idle
             return entry
         } catch {
-            state = .failed(message: error.localizedDescription, canRetryExtraction: true)
+            // A quota-exhausted allowance won't change on retry until it resets, so "Retry"
+            // isn't offered for it — every other failure (network/server/refusal) is retried
+            // from the transcript already captured, per #68's acceptance criteria.
+            let canRetry = (error as? EntryExtractorError) != .quotaExhausted
+            state = .failed(message: error.localizedDescription, canRetryExtraction: canRetry)
             return nil
         }
     }
