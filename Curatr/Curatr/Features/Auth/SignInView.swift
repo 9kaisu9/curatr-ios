@@ -32,6 +32,16 @@ struct SignInView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
             }
+            #if DEBUG
+            // A personal (unpaid) Apple Developer team can't provision Sign in with Apple at
+            // all, so the button above can never succeed there. Debug-only escape hatch — never
+            // compiled into a Release build.
+            Button("Continue without signing in (DEBUG)") {
+                store.skipSignInForDebugPreview()
+            }
+            .font(.muli(13))
+            .foregroundStyle(CuratrColor.gray)
+            #endif
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
