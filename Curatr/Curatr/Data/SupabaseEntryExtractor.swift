@@ -1,0 +1,185 @@
+import Foundation
+import Supabase
+
+/// The real `EntryExtractor`: calls the deployed `extract-entry` Edge Function (#67) with the
+/// final transcript and the List's Schema, and turns its proposal into an `EntryDraft` with every
+/// proposed value flagged `wasProposedByVoice` — per #68. A Field the transcript genuinely didn't
+/// mention comes back `null` and is left exactly as blank, with no third "proposed but empty"
+/// state: only a value extraction actually filled gets `setProposedFieldValue`. Requires an
+/// `AccountSession` to construct, exactly like `SupabaseEntryRepository`, so it authenticates
+/// independently of `SupabaseConfig.client`'s own live session.
+actor SupabaseEntryExtractor: EntryExtractor {
+    private let client: SupabaseClient
+
+    init(accountSession: AccountSession) {
+        client = SupabaseClient(
+            supabaseURL: SupabaseConfig.url,
+            supabaseKey: SupabaseConfig.anonKey,
+            options: SupabaseClientOptions(auth: .init(accessToken: { accountSession.accessToken }))
+        )
+    }
+
+    func extract(transcript: String, schema: SchemaDraft) async throws -> EntryDraft {
+        let body = ExtractRequestBody(transcript: transcript, schema: ExtractRequestSchema(schema: schema))
+        let response: ExtractResponse
+        do {
+            response = try await client.functions.invoke("extract-entry", options: FunctionInvokeOptions(body: body))
+        } catch {
+            throw EntryExtractorError.classify(error)
+        }
+        return Self.entryDraft(from: response, schema: schema)
+    }
+
+    /// Builds the proposed `EntryDraft`: `response.name` (if any) becomes the proposed Name, and
+    /// each Field in `schema` gets a proposed value only where `response.fieldValues` actually
+    /// carries one for it — everything else is left exactly as `EntryDraft(schema:)` starts it,
+    /// i.e. blank and unproposed.
+    static func entryDraft(from response: ExtractResponse, schema: SchemaDraft) -> EntryDraft {
+        var entry = EntryDraft(schema: schema)
+        if let name = response.name {
+            entry.setProposedName(name)
+        }
+        for field in schema.fields {
+            guard let value = fieldValue(for: field, raw: response.fieldValues[field.id.uuidString]) else { continue }
+            entry.setProposedFieldValue(value, for: field.id)
+        }
+        return entry
+    }
+
+    /// Maps one extracted JSON value onto `field`'s `FieldValue`, or `nil` when the transcript
+    /// didn't mention it (`raw` missing/`.null`) — or, defensively, when `raw`'s shape doesn't
+    /// match what `field.type` expects (shouldn't happen given the Edge Function's `strict`-mode
+    /// schema, but treated the same as "nothing to propose" rather than crashing).
+    static func fieldValue(for field: FieldDraft, raw: ExtractedFieldValue?) -> FieldValue? {
+        switch (field.type, raw) {
+        case (_, nil), (_, .null):
+            return nil
+        case let (.text, .string(text)):
+            return .text(text)
+        case let (.number, .number(number)):
+            return .number(number)
+        case let (.date, .string(dateString)):
+            guard let date = dateOnlyFormatter.date(from: dateString) else { return nil }
+            return .date(date)
+        case let (.boolean, .boolean(boolean)):
+            return .boolean(boolean)
+        case let (.singleSelect, .string(name)):
+            guard let optionID = liveOptionID(named: name, in: field.options) else { return nil }
+            return .singleSelect(optionID)
+        case let (.multiSelect, .stringArray(names)):
+            let optionIDs = names.compactMap { liveOptionID(named: $0, in: field.options) }
+            return optionIDs.isEmpty ? nil : .multiSelect(optionIDs)
+        default:
+            return nil
+        }
+    }
+
+    /// The id of the live (non-retired) Option named `name` on `options` — a retired Option's name
+    /// was never offered to the model (`ExtractRequestField` omits it), so a match here always
+    /// means the model chose from what it was actually given.
+    private static func liveOptionID(named name: String, in options: [FieldOptionDraft]) -> FieldOptionDraft.ID? {
+        options.first { !$0.retired && $0.name == name }?.id
+    }
+
+    private static let dateOnlyFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .iso8601)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+}
+
+// MARK: - Request
+
+/// `extract-entry`'s request body, matching `supabase/functions/extract-entry/request.ts`'s
+/// `{transcript, schema}` contract verbatim.
+struct ExtractRequestBody: Encodable, Sendable {
+    let transcript: String
+    let schema: ExtractRequestSchema
+}
+
+struct ExtractRequestSchema: Encodable, Sendable {
+    let fields: [ExtractRequestField]
+
+    /// Every Field but Photo — Photo has no working capture yet and so nothing for extraction to
+    /// propose, matching the Edge Function's own `extractableFields` filter.
+    init(schema: SchemaDraft) {
+        fields = schema.fields.filter { $0.type != .photo }.map(ExtractRequestField.init)
+    }
+}
+
+struct ExtractRequestField: Encodable, Sendable {
+    let id: String
+    let name: String
+    let type: String
+    /// Live (non-retired) Option names only, in picker order — a retired Option is never offered
+    /// to the model as something it could propose. `nil` (omitted entirely) for a Field Type that
+    /// doesn't take Options.
+    let options: [String]?
+
+    init(field: FieldDraft) {
+        id = field.id.uuidString
+        name = field.name
+        type = Self.serverType(for: field.type)
+        options = field.type.needsOptions ? field.options.filter { !$0.retired }.map(\.name) : nil
+    }
+
+    /// `request.ts`'s `FieldType` uses `snake_case`; the client's own `FieldType` enum uses
+    /// `camelCase` raw values, so the two need an explicit mapping rather than `rawValue`.
+    private static func serverType(for type: FieldType) -> String {
+        switch type {
+        case .text: "text"
+        case .number: "number"
+        case .date: "date"
+        case .boolean: "boolean"
+        case .singleSelect: "single_select"
+        case .multiSelect: "multi_select"
+        case .photo: "photo"
+        }
+    }
+}
+
+// MARK: - Response
+
+/// `extract-entry`'s success response: `{name, field_values}`, matching
+/// `supabase/functions/extract-entry/types.ts`'s `ExtractionProposal` verbatim.
+struct ExtractResponse: Decodable, Sendable {
+    let name: String?
+    /// Keyed by `ExtractRequestField.id` (a Field's `id.uuidString`) — one entry per Field sent in
+    /// the request, per the Edge Function's null-in-required contract.
+    let fieldValues: [String: ExtractedFieldValue]
+
+    enum CodingKeys: String, CodingKey {
+        case name
+        case fieldValues = "field_values"
+    }
+}
+
+/// One raw `field_values` entry: shape depends on the Field Type that produced it, so this decodes
+/// whichever JSON value actually arrived rather than assuming one.
+enum ExtractedFieldValue: Decodable, Sendable {
+    case string(String)
+    case number(Double)
+    case boolean(Bool)
+    case stringArray([String])
+    case null
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .null
+        } else if let boolValue = try? container.decode(Bool.self) {
+            self = .boolean(boolValue)
+        } else if let numberValue = try? container.decode(Double.self) {
+            self = .number(numberValue)
+        } else if let stringValue = try? container.decode(String.self) {
+            self = .string(stringValue)
+        } else if let arrayValue = try? container.decode([String].self) {
+            self = .stringArray(arrayValue)
+        } else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unsupported extraction field value")
+        }
+    }
+}

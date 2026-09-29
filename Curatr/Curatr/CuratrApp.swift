@@ -34,7 +34,9 @@ private struct RootPlaceholderView: View {
     /// save needs Field ids that exist in Postgres), `AddEntryFixtures`'s ones otherwise.
     private let addEntryListID: ListID
     private let addEntrySchema: SchemaDraft
-    private let entryExtractor = FakeEntryExtractor()
+    /// Real against the deployed extraction Edge Function under `REAL_BACKEND`, matching
+    /// `entryRepository`'s own split; fake everywhere else.
+    private let entryExtractor: EntryExtractor
     private let accountSession: AccountSession
     /// Real against Postgres under `REAL_BACKEND`, so a consent decision actually follows the
     /// Account across devices; fake everywhere else, matching `entryRepository`'s own split.
@@ -46,11 +48,13 @@ private struct RootPlaceholderView: View {
         self.accountSession = accountSession
         #if REAL_BACKEND
         _entryRepository = State(initialValue: SupabaseEntryRepository(accountSession: accountSession))
+        entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
         consentStore = SupabaseVoiceEntryConsentStore(accountSession: accountSession)
         addEntryListID = SeededEntryFixtures.listID
         addEntrySchema = SeededEntryFixtures.schema
         #else
         _entryRepository = State(initialValue: FakeEntryRepository())
+        entryExtractor = FakeEntryExtractor()
         consentStore = FakeVoiceEntryConsentStore()
         addEntryListID = AddEntryFixtures.listID
         addEntrySchema = AddEntryFixtures.schema
