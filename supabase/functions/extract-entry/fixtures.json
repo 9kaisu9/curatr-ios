@@ -1,0 +1,61 @@
+[
+  {
+    "description": "one Field of each non-Photo Type, transcript mentions every one",
+    "transcript": "This little trattoria in the old town served the best Italian food I've had in years -- I'd absolutely go back, first visited on March 3rd 2026, and I'd put the price around 45 dollars.",
+    "schema": {
+      "fields": [
+        {
+          "id": "cuisine",
+          "name": "Cuisine",
+          "type": "single_select",
+          "options": ["Italian", "Thai", "Mexican"]
+        },
+        {
+          "id": "vibe",
+          "name": "Vibe",
+          "type": "multi_select",
+          "options": ["Cozy", "Loud", "Romantic"]
+        },
+        { "id": "price", "name": "Price (USD)", "type": "number" },
+        { "id": "visited", "name": "First Visited", "type": "date" },
+        { "id": "would_return", "name": "Would Return", "type": "boolean" },
+        { "id": "notes", "name": "Notes", "type": "text" }
+      ]
+    }
+  },
+  {
+    "description": "transcript mentions nothing Schema-relevant -- every Field must come back null, never omitted",
+    "transcript": "Um, I'm not really sure what to say about this one.",
+    "schema": {
+      "fields": [
+        {
+          "id": "cuisine",
+          "name": "Cuisine",
+          "type": "single_select",
+          "options": ["Italian", "Thai", "Mexican"]
+        },
+        { "id": "price", "name": "Price (USD)", "type": "number" },
+        { "id": "would_return", "name": "Would Return", "type": "boolean" }
+      ]
+    }
+  },
+  {
+    "description": "a List with no Fields at all -- only the Name should ever be proposed",
+    "transcript": "Best ramen shop in the neighborhood, tiny counter, six seats.",
+    "schema": { "fields": [] }
+  },
+  {
+    "description": "a Single-Select Field where the transcript names an option that isn't offered -- must come back null, never an invented option",
+    "transcript": "Honestly it tasted more Korean than anything else.",
+    "schema": {
+      "fields": [
+        {
+          "id": "cuisine",
+          "name": "Cuisine",
+          "type": "single_select",
+          "options": ["Italian", "Thai", "Mexican"]
+        }
+      ]
+    }
+  }
+]

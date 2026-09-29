@@ -1,0 +1,157 @@
+// deno-lint-ignore-file no-explicit-any -- these tests probe the built JSON Schema's shape, which
+// is intentionally typed as Record<string, unknown> outside tests (see schema.ts's doc comment).
+import { assertEquals, assertThrows } from "jsr:@std/assert@1";
+import {
+  buildExtractionJsonSchema,
+  buildSchemaDescription,
+  EXTRACTION_SYSTEM_INSTRUCTIONS,
+  parseExtractionText,
+} from "./schema.ts";
+import type { ListSchema } from "./types.ts";
+
+const SAMPLE_SCHEMA: ListSchema = {
+  fields: [
+    { id: "f-text", name: "Notes", type: "text" },
+    { id: "f-number", name: "Price", type: "number" },
+    { id: "f-date", name: "Visited", type: "date" },
+    { id: "f-boolean", name: "Would Return", type: "boolean" },
+    {
+      id: "f-single",
+      name: "Cuisine",
+      type: "single_select",
+      options: ["Italian", "Thai"],
+    },
+    {
+      id: "f-multi",
+      name: "Tags",
+      type: "multi_select",
+      options: ["Cozy", "Loud"],
+    },
+    { id: "f-photo", name: "Photos", type: "photo" },
+  ],
+};
+
+Deno.test("buildExtractionJsonSchema excludes Photo Fields entirely", () => {
+  const { jsonSchema, fieldIds } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+  assertEquals(fieldIds.includes("f-photo"), false);
+  const fieldValueProperties =
+    (jsonSchema as any).properties.field_values.properties;
+  assertEquals("f-photo" in fieldValueProperties, false);
+});
+
+Deno.test("buildExtractionJsonSchema marks every non-Photo Field required but nullable (null-in-required)", () => {
+  const { jsonSchema, fieldIds } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+  const fieldValues = (jsonSchema as any).properties.field_values;
+  assertEquals(fieldValues.required.sort(), fieldIds.sort());
+  assertEquals(fieldValues.additionalProperties, false);
+  for (const id of fieldIds) {
+    const property = fieldValues.properties[id];
+    assertEquals(Array.isArray(property.anyOf), true);
+    assertEquals(
+      property.anyOf.some((branch: any) => branch.type === "null"),
+      true,
+    );
+  }
+});
+
+Deno.test("buildExtractionJsonSchema top-level requires name and field_values, forbids extras", () => {
+  const { jsonSchema } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+  const schema = jsonSchema as any;
+  assertEquals(schema.required.sort(), ["field_values", "name"]);
+  assertEquals(schema.additionalProperties, false);
+  assertEquals(
+    schema.properties.name.anyOf.some((b: any) => b.type === "null"),
+    true,
+  );
+});
+
+Deno.test("buildExtractionJsonSchema renders a Single-Select Field as a nullable enum of its options", () => {
+  const { jsonSchema } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+  const property =
+    (jsonSchema as any).properties.field_values.properties["f-single"];
+  const stringBranch = property.anyOf.find((b: any) => b.type === "string");
+  assertEquals(stringBranch.enum, ["Italian", "Thai"]);
+});
+
+Deno.test("buildExtractionJsonSchema renders a Multi-Select Field as a nullable array of its options", () => {
+  const { jsonSchema } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+  const property =
+    (jsonSchema as any).properties.field_values.properties["f-multi"];
+  const arrayBranch = property.anyOf.find((b: any) => b.type === "array");
+  assertEquals(arrayBranch.items.enum, ["Cozy", "Loud"]);
+});
+
+Deno.test("buildExtractionJsonSchema renders a Date Field with the date format", () => {
+  const { jsonSchema } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+  const property =
+    (jsonSchema as any).properties.field_values.properties["f-date"];
+  const stringBranch = property.anyOf.find((b: any) => b.type === "string");
+  assertEquals(stringBranch.format, "date");
+});
+
+Deno.test("buildSchemaDescription names every non-Photo Field by id, name, and type", () => {
+  const description = buildSchemaDescription(SAMPLE_SCHEMA);
+  assertEquals(description.includes("f-text"), true);
+  assertEquals(description.includes("Notes"), true);
+  assertEquals(description.includes("f-photo"), false);
+});
+
+Deno.test("buildSchemaDescription lists a Single-Select Field's options for the model to choose from", () => {
+  const description = buildSchemaDescription(SAMPLE_SCHEMA);
+  assertEquals(description.includes("Italian"), true);
+  assertEquals(description.includes("Thai"), true);
+});
+
+Deno.test("parseExtractionText accepts a schema-conformant response with every Field left null", () => {
+  const { fieldIds } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+  const raw = JSON.stringify({
+    name: null,
+    field_values: Object.fromEntries(fieldIds.map((id) => [id, null])),
+  });
+  const proposal = parseExtractionText(raw, fieldIds);
+  assertEquals(proposal.name, null);
+  for (const id of fieldIds) {
+    assertEquals(proposal.fieldValues[id], null);
+  }
+});
+
+Deno.test("parseExtractionText carries through a proposed name and mixed Field values", () => {
+  const { fieldIds } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+  const raw = JSON.stringify({
+    name: "Trattoria Roma",
+    field_values: {
+      "f-text": null,
+      "f-number": 42,
+      "f-date": "2026-09-29",
+      "f-boolean": true,
+      "f-single": "Italian",
+      "f-multi": ["Cozy"],
+    },
+  });
+  const proposal = parseExtractionText(raw, fieldIds);
+  assertEquals(proposal.name, "Trattoria Roma");
+  assertEquals(proposal.fieldValues["f-number"], 42);
+  assertEquals(proposal.fieldValues["f-single"], "Italian");
+  assertEquals(proposal.fieldValues["f-multi"], ["Cozy"]);
+});
+
+Deno.test("parseExtractionText rejects non-JSON text", () => {
+  assertThrows(() => parseExtractionText("not json", []));
+});
+
+Deno.test("parseExtractionText rejects a response missing a required Field key", () => {
+  const raw = JSON.stringify({ name: null, field_values: {} });
+  assertThrows(() => parseExtractionText(raw, ["f-text"]));
+});
+
+Deno.test("parseExtractionText rejects a response shaped as an array", () => {
+  assertThrows(() => parseExtractionText("[]", []));
+});
+
+Deno.test("EXTRACTION_SYSTEM_INSTRUCTIONS is frozen text with no per-call interpolation", () => {
+  assertEquals(typeof EXTRACTION_SYSTEM_INSTRUCTIONS, "string");
+  assertEquals(EXTRACTION_SYSTEM_INSTRUCTIONS.includes("null"), true);
+  // Byte-identical across calls is what makes it cacheable -- guard against an accidental
+  // timestamp/UUID creeping in and silently invalidating the cache (see shared/prompt-caching.md).
+  assertEquals(EXTRACTION_SYSTEM_INSTRUCTIONS.includes("${"), false);
+});

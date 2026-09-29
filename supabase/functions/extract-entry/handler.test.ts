@@ -1,0 +1,132 @@
+// deno-lint-ignore-file require-await -- fakeDeps's default no-ops satisfy an async interface
+// (ExtractDeps) with nothing to await; each test overrides only the fields it cares about.
+import { assertEquals } from "jsr:@std/assert@1";
+import { type ExtractDeps, handleExtractRequest } from "./handler.ts";
+import type { ExtractionResult, ListSchema } from "./types.ts";
+
+const VALID_BODY = {
+  transcript: "A cozy Italian place.",
+  schema: { fields: [] },
+};
+
+function fakeDeps(overrides: Partial<ExtractDeps> = {}): ExtractDeps & {
+  recordedUsageFor: string[];
+  extractCalls: { transcript: string; schema: ListSchema }[];
+} {
+  const recordedUsageFor: string[] = [];
+  const extractCalls: { transcript: string; schema: ListSchema }[] = [];
+  return {
+    getAccountId: async () => "account-1",
+    getTrialGrant: async () => 20,
+    countUsage: async () => 0,
+    recordUsage: async (accountId: string) => {
+      recordedUsageFor.push(accountId);
+    },
+    callExtraction: async (args) => {
+      extractCalls.push(args);
+      return { outcome: "success", name: "Trattoria Roma", fieldValues: {} };
+    },
+    recordedUsageFor,
+    extractCalls,
+    ...overrides,
+  };
+}
+
+function postRequest(body: unknown, authHeader = "Bearer token"): Request {
+  return new Request("https://example.com/extract-entry", {
+    method: "POST",
+    headers: { Authorization: authHeader, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+Deno.test("rejects a non-POST request without touching any dependency", async () => {
+  const deps = fakeDeps();
+  const response = await handleExtractRequest(
+    new Request("https://example.com/extract-entry", { method: "GET" }),
+    deps,
+  );
+  assertEquals(response.status, 405);
+  assertEquals(deps.extractCalls.length, 0);
+});
+
+Deno.test("rejects a request with no resolvable Account before reading the body", async () => {
+  const deps = fakeDeps({ getAccountId: async () => null });
+  const response = await handleExtractRequest(postRequest(VALID_BODY), deps);
+  assertEquals(response.status, 401);
+  assertEquals((await response.json()).error, "unauthorized");
+  assertEquals(deps.extractCalls.length, 0);
+});
+
+Deno.test("rejects a non-JSON body as a 400, never reaching the quota check", async () => {
+  const deps = fakeDeps();
+  const request = new Request("https://example.com/extract-entry", {
+    method: "POST",
+    headers: { Authorization: "Bearer token" },
+    body: "not json",
+  });
+  const response = await handleExtractRequest(request, deps);
+  assertEquals(response.status, 400);
+  assertEquals(deps.extractCalls.length, 0);
+});
+
+Deno.test("rejects a body that fails schema validation as a 400", async () => {
+  const deps = fakeDeps();
+  const response = await handleExtractRequest(
+    postRequest({ transcript: "" }),
+    deps,
+  );
+  assertEquals(response.status, 400);
+  assertEquals(deps.extractCalls.length, 0);
+});
+
+Deno.test("an exhausted allowance returns 402 with no model call and no usage recorded", async () => {
+  const deps = fakeDeps({
+    getTrialGrant: async () => 20,
+    countUsage: async () => 20,
+  });
+  const response = await handleExtractRequest(postRequest(VALID_BODY), deps);
+  assertEquals(response.status, 402);
+  assertEquals((await response.json()).error, "quota_exhausted");
+  assertEquals(deps.extractCalls.length, 0);
+  assertEquals(deps.recordedUsageFor.length, 0);
+});
+
+Deno.test("allowance remaining calls extraction and a successful proposal is returned as 200", async () => {
+  const deps = fakeDeps({
+    getTrialGrant: async () => 20,
+    countUsage: async () => 19,
+  });
+  const response = await handleExtractRequest(postRequest(VALID_BODY), deps);
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.name, "Trattoria Roma");
+  assertEquals(deps.extractCalls.length, 1);
+});
+
+Deno.test("a successful extraction records exactly one usage row for the calling Account", async () => {
+  const deps = fakeDeps();
+  await handleExtractRequest(postRequest(VALID_BODY), deps);
+  assertEquals(deps.recordedUsageFor, ["account-1"]);
+});
+
+Deno.test("a refused extraction returns 502 and records no usage", async () => {
+  const result: ExtractionResult = { outcome: "refused" };
+  const deps = fakeDeps({ callExtraction: async () => result });
+  const response = await handleExtractRequest(postRequest(VALID_BODY), deps);
+  assertEquals(response.status, 502);
+  assertEquals((await response.json()).error, "extraction_refused");
+  assertEquals(deps.recordedUsageFor.length, 0);
+});
+
+Deno.test("a genuine extraction failure returns 502 and records no usage", async () => {
+  const result: ExtractionResult = {
+    outcome: "error",
+    message: "upstream timed out",
+  };
+  const deps = fakeDeps({ callExtraction: async () => result });
+  const response = await handleExtractRequest(postRequest(VALID_BODY), deps);
+  assertEquals(response.status, 502);
+  assertEquals((await response.json()).error, "extraction_failed");
+  assertEquals(deps.recordedUsageFor.length, 0);
+});
