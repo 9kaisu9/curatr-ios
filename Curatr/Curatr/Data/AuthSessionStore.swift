@@ -55,9 +55,17 @@ final class AuthSessionStore {
     /// all, so the real flow can never succeed there. Never compiled into a Release build. Cancels
     /// the live `authStateChanges` listener first so a later Supabase auth event can't overwrite
     /// the stub session back to `nil`.
+    ///
+    /// Signs in as `SeededEntryFixtures.ownerAccountID` specifically, with a JWT `LocalDevJWT`
+    /// signs against the local Supabase stack's own dev secret — not a random id — so this lines
+    /// up with `supabase/seed.sql`'s test List and a `REAL_BACKEND` save actually succeeds, rather
+    /// than failing RLS as some account that owns nothing.
     func skipSignInForDebugPreview() {
         authStateTask?.cancel()
-        accountSession = AccountSession(accountID: AccountID(rawValue: UUID()), accessToken: "debug-preview")
+        accountSession = AccountSession(
+            accountID: AccountID(rawValue: SeededEntryFixtures.ownerAccountID),
+            accessToken: LocalDevJWT.accessToken(for: SeededEntryFixtures.ownerAccountID)
+        )
     }
     #endif
 }

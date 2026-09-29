@@ -6,13 +6,16 @@ import Foundation
 /// `SupabaseEntryRepository` save needs `listID`/Field ids that actually exist in Postgres.
 ///
 /// Manual verification caveat: `supabase/seed.sql`'s List is owned by a fixed seeded Account
-/// (`11111111-1111-1111-1111-111111111111`), not whichever real Apple ID signs in on-device. RLS
-/// only lets that List's actual owner write to it, so trying this against a real Sign in with
-/// Apple session needs `list.account_id` updated to match the signed-in Account's real id first —
-/// `select id from auth.users;` after signing in once, then `update list set account_id = '<id>'
-/// where id = '33333333-3333-3333-3333-333333333333';` against the local Postgres instance.
+/// (`ownerAccountID`), not whichever real Apple ID signs in on-device. RLS only lets that List's
+/// actual owner write to it — `AuthSessionStore.skipSignInForDebugPreview()` signs in as exactly
+/// this Account for that reason, so `REAL_BACKEND` + the DEBUG sign-in bypass line up out of the
+/// box. A real Sign in with Apple session, by contrast, gets a fresh Supabase-assigned id that
+/// won't match, and needs `list.account_id` updated by hand against the local Postgres instance
+/// first: `select id from auth.users;` after signing in once, then `update list set account_id =
+/// '<id>' where id = '33333333-3333-3333-3333-333333333333';`.
 enum SeededEntryFixtures {
     static let listID = ListID(rawValue: UUID(uuidString: "33333333-3333-3333-3333-333333333333")!)
+    static let ownerAccountID = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
 
     static let schema = SchemaDraft(
         fields: [
