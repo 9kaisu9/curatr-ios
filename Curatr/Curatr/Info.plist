@@ -24,6 +24,10 @@
 	<string>Curatr uses your microphone to record a Voice Entry.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Curatr uses speech recognition to transcribe a Voice Entry.</string>
+	<key>SupabaseAnonKey</key>
+	<string>$(CURATR_SUPABASE_ANON_KEY)</string>
+	<key>SupabaseURL</key>
+	<string>$(CURATR_SUPABASE_URL)</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Muli-Regular.ttf</string>

@@ -52,6 +52,11 @@ targets:
         NSCameraUsageDescription: "Curatr uses your camera to let you take a photo for a List's icon."
         NSMicrophoneUsageDescription: "Curatr uses your microphone to record a Voice Entry."
         NSSpeechRecognitionUsageDescription: "Curatr uses speech recognition to transcribe a Voice Entry."
+        # Empty unless overridden on the build command line, in which case `SupabaseConfig` falls
+        # back to its local `supabase start` defaults. This is how a build points at a deployed
+        # project without editing committed source or committing that project's key.
+        SupabaseURL: $(CURATR_SUPABASE_URL)
+        SupabaseAnonKey: $(CURATR_SUPABASE_ANON_KEY)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.curatr.Curatr
@@ -66,13 +71,20 @@ targets:
         # Sign in with Apple (Curatr.entitlements) is listed per-config, not in `base`, because
         # Apple restricts that capability to the paid Developer Program: with it in `base`, a free
         # Personal Team couldn't sign ANY on-device build, which blocked device testing outright
-        # (#60). `SignInView`/`AuthSessionStore` still compile under plain Debug — what makes Debug
-        # safe without the entitlement is `AuthSessionStore.skipSignInForDebugPreview()`, which is
-        # how Add Entry stays reachable there. The trade: Sign in with Apple itself can only be
-        # exercised on the configs below, so #62's manual sign-in verification needs one of those
-        # (and so a paid team). A new config added here gets NO entitlement until listed.
-        Debug Real Backend:
-          CODE_SIGN_ENTITLEMENTS: Curatr/Curatr.entitlements
+        # (#60).
+        #
+        # Only Release declares it, because only Release actually depends on it: the DEBUG
+        # configs reach a session without Apple at all, via
+        # `AuthSessionStore.skipSignInForDebugPreview()` (offline, local stack) or
+        # `signIn(email:password:)` against `supabase/seed.sql`'s Account (a real password grant,
+        # so a deployed project too). Release compiles both of those out, leaving Sign in with
+        # Apple as its only way in.
+        #
+        # The trade: Sign in with Apple itself can't be exercised on any DEBUG config, so #62's
+        # manual sign-in verification has to run against Release (and so needs a paid team). Add
+        # the entitlement back to a DEBUG config to test that flow once enrolled — one line, but
+        # it makes that config unsignable on a free team again. A new config added here gets NO
+        # entitlement until listed.
         Release:
           CODE_SIGN_ENTITLEMENTS: Curatr/Curatr.entitlements
 

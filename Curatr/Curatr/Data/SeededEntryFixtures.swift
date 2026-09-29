@@ -7,15 +7,27 @@ import Foundation
 ///
 /// Manual verification caveat: `supabase/seed.sql`'s List is owned by a fixed seeded Account
 /// (`ownerAccountID`), not whichever real Apple ID signs in on-device. RLS only lets that List's
-/// actual owner write to it — `AuthSessionStore.skipSignInForDebugPreview()` signs in as exactly
-/// this Account for that reason, so `REAL_BACKEND` + the DEBUG sign-in bypass line up out of the
-/// box. A real Sign in with Apple session, by contrast, gets a fresh Supabase-assigned id that
-/// won't match, and needs `list.account_id` updated by hand against the local Postgres instance
-/// first: `select id from auth.users;` after signing in once, then `update list set account_id =
-/// '<id>' where id = '33333333-3333-3333-3333-333333333333';`.
+/// actual owner write to it, so the session has to *be* that Account. Two DEBUG paths arrive there
+/// without hand-editing `list.account_id`:
+///
+/// - `AuthSessionStore.skipSignInForDebugPreview()` mints a `LocalDevJWT` offline. No network, but
+///   only the local `supabase start` stack accepts it.
+/// - `AuthSessionStore.signIn(email:password:)` with `ownerEmail`/`ownerPassword` below. A real
+///   password grant, so it works against a deployed project too — which is what lets a physical
+///   device reach a real backend without the Sign in with Apple entitlement (#75).
+///
+/// A real Sign in with Apple session, by contrast, gets a fresh Supabase-assigned id that won't
+/// match, and still needs `list.account_id` repointed at it by hand.
 enum SeededEntryFixtures {
     static let listID = ListID(rawValue: UUID(uuidString: "33333333-3333-3333-3333-333333333333")!)
     static let ownerAccountID = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
+
+    #if DEBUG
+    /// Credentials `supabase/seed.sql` gives `ownerAccountID`. Not a secret in any meaningful
+    /// sense — they only ever unlock seeded test data — but DEBUG-only so they can't ship.
+    static let ownerEmail = "owner@example.com"
+    static let ownerPassword = "curatr-local-dev"
+    #endif
 
     static let schema = SchemaDraft(
         fields: [

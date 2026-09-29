@@ -50,11 +50,36 @@ final class AuthSessionStore {
     }
 
     #if DEBUG
+    /// Why a failed debug sign-in doesn't reuse `signInFailure`: that type's copy names Sign in
+    /// with Apple specifically, and this path never touches it. The raw error is deliberate — the
+    /// audience is a developer pointing a build at a backend, who needs to see what the server
+    /// actually said.
+    private(set) var debugSignInFailureMessage: String?
+
+    /// Signs in with an email/password Account — `SeededEntryFixtures.ownerEmail` and friends are
+    /// seeded by `supabase/seed.sql`. Unlike `skipSignInForDebugPreview()` this is a real password
+    /// grant, so the session comes back signed by whichever project `SupabaseConfig` points at,
+    /// deployed ones included. That's what lets a physical device reach a real backend on an unpaid
+    /// Apple team: no Sign in with Apple call means no entitlement to provision (#75).
+    ///
+    /// No listener juggling needed — `authStateChanges` delivers this session like any other.
+    func signIn(email: String, password: String) async {
+        debugSignInFailureMessage = nil
+        do {
+            _ = try await client.auth.signIn(email: email, password: password)
+        } catch {
+            debugSignInFailureMessage = error.localizedDescription
+        }
+    }
+
     /// Bypasses Sign in with Apple entirely — for local development on a personal (unpaid) Apple
     /// Developer team, which can't provision the `com.apple.developer.applesignin` entitlement at
     /// all, so the real flow can never succeed there. Never compiled into a Release build. Cancels
     /// the live `authStateChanges` listener first so a later Supabase auth event can't overwrite
     /// the stub session back to `nil`.
+    ///
+    /// Offline, so it only works against the local stack `LocalDevJWT` signs for — reach a deployed
+    /// project with `signIn(email:password:)` instead.
     ///
     /// Signs in as `SeededEntryFixtures.ownerAccountID` specifically, with a JWT `LocalDevJWT`
     /// signs against the local Supabase stack's own dev secret — not a random id — so this lines

@@ -34,13 +34,35 @@ struct SignInView: View {
             }
             #if DEBUG
             // A personal (unpaid) Apple Developer team can't provision Sign in with Apple at
-            // all, so the button above can never succeed there. Debug-only escape hatch — never
-            // compiled into a Release build.
+            // all, so the button above can never succeed there. Debug-only escape hatches — never
+            // compiled into a Release build. Both land on the Account that owns
+            // `supabase/seed.sql`'s List, so a REAL_BACKEND save passes RLS.
+            //
+            // Offline, local stack only:
             Button("Continue without signing in (DEBUG)") {
                 store.skipSignInForDebugPreview()
             }
             .font(.muli(13))
             .foregroundStyle(CuratrColor.gray)
+            // A real password grant, so it also works against a deployed project — the path a
+            // physical device needs when Sign in with Apple isn't provisionable (#75):
+            Button("Sign in as seeded test Account (DEBUG)") {
+                Task {
+                    await store.signIn(
+                        email: SeededEntryFixtures.ownerEmail,
+                        password: SeededEntryFixtures.ownerPassword
+                    )
+                }
+            }
+            .font(.muli(13))
+            .foregroundStyle(CuratrColor.gray)
+            if let message = store.debugSignInFailureMessage {
+                Text(message)
+                    .font(.muli(12))
+                    .foregroundStyle(CuratrColor.error)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            }
             #endif
             Spacer()
         }
