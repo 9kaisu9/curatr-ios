@@ -35,16 +35,23 @@ private struct RootPlaceholderView: View {
     private let addEntryListID: ListID
     private let addEntrySchema: SchemaDraft
     private let entryExtractor = FakeEntryExtractor()
+    private let accountSession: AccountSession
+    /// Real against Postgres under `REAL_BACKEND`, so a consent decision actually follows the
+    /// Account across devices; fake everywhere else, matching `entryRepository`'s own split.
+    private let consentStore: VoiceEntryConsentStore
 
     private static let editingListID = ListID()
 
     init(accountSession: AccountSession) {
+        self.accountSession = accountSession
         #if REAL_BACKEND
         _entryRepository = State(initialValue: SupabaseEntryRepository(accountSession: accountSession))
+        consentStore = SupabaseVoiceEntryConsentStore(accountSession: accountSession)
         addEntryListID = SeededEntryFixtures.listID
         addEntrySchema = SeededEntryFixtures.schema
         #else
         _entryRepository = State(initialValue: FakeEntryRepository())
+        consentStore = FakeVoiceEntryConsentStore()
         addEntryListID = AddEntryFixtures.listID
         addEntrySchema = AddEntryFixtures.schema
         #endif
@@ -69,7 +76,9 @@ private struct RootPlaceholderView: View {
                 listID: addEntryListID,
                 schema: addEntrySchema,
                 entryRepository: entryRepository,
-                entryExtractor: entryExtractor
+                entryExtractor: entryExtractor,
+                accountSession: accountSession,
+                consentStore: consentStore
             )
         }
     }
