@@ -58,11 +58,23 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
-        CODE_SIGN_ENTITLEMENTS: Curatr/Curatr.entitlements
         # Committed (not a secret — a Team ID grants nothing by itself) so `xcodegen generate`
         # stops wiping the signing Team picked in Xcode's Signing & Capabilities tab, which isn't
         # otherwise persisted anywhere project.yml can see.
         DEVELOPMENT_TEAM: 7Z98QB2JNZ
+      configs:
+        # Sign in with Apple (Curatr.entitlements) is listed per-config, not in `base`, because
+        # Apple restricts that capability to the paid Developer Program: with it in `base`, a free
+        # Personal Team couldn't sign ANY on-device build, which blocked device testing outright
+        # (#60). `SignInView`/`AuthSessionStore` still compile under plain Debug — what makes Debug
+        # safe without the entitlement is `AuthSessionStore.skipSignInForDebugPreview()`, which is
+        # how Add Entry stays reachable there. The trade: Sign in with Apple itself can only be
+        # exercised on the configs below, so #62's manual sign-in verification needs one of those
+        # (and so a paid team). A new config added here gets NO entitlement until listed.
+        Debug Real Backend:
+          CODE_SIGN_ENTITLEMENTS: Curatr/Curatr.entitlements
+        Release:
+          CODE_SIGN_ENTITLEMENTS: Curatr/Curatr.entitlements
 
   CuratrTests:
     type: bundle.unit-test

@@ -24,6 +24,11 @@ final class VoiceEntryRecorder {
         case failed(message: String, canRetryExtraction: Bool)
     }
 
+    /// Shown when the microphone and the transcriber can't be reconciled onto a common audio
+    /// format — nothing the user can act on, so it doesn't pretend otherwise.
+    private static let audioSetupFailureMessage =
+        "Curatr couldn't set up audio for a Voice Entry on this device."
+
     private(set) var state: State = .idle
 
     private var transcriber: SpeechTranscriber?
@@ -42,7 +47,7 @@ final class VoiceEntryRecorder {
         finalizedTranscript = ""
         lastTranscript = ""
 
-        let transcriber = SpeechTranscriber(locale: .current, preset: .progressiveTranscription)
+        let transcriber = SpeechTranscriber(locale: VoiceEntryLocale.deviceSpokenLocale, preset: .progressiveTranscription)
         self.transcriber = transcriber
 
         do {
@@ -60,13 +65,48 @@ final class VoiceEntryRecorder {
             let analyzer = SpeechAnalyzer(modules: [transcriber])
             self.analyzer = analyzer
 
+            let inputNode = audioEngine.inputNode
+            // The microphone's native format (typically 48kHz float) isn't one the transcriber
+            // accepts: feeding those buffers in raw trips an internal precondition inside
+            // `SpeechRecognizerWorker.preRunRecognition()` instead of throwing. The tap itself must
+            // stay on the hardware format — `installTapOnBus` raises if handed anything else — so
+            // each buffer is converted to the analyzer's format on the way through. Every step here
+            // fails closed rather than falling back to the hardware format, since that fallback is
+            // the crash.
+            let hardwareFormat = inputNode.outputFormat(forBus: 0)
+            guard let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(
+                compatibleWith: [transcriber],
+                considering: hardwareFormat
+            ) else {
+                state = .failed(message: Self.audioSetupFailureMessage, canRetryExtraction: false)
+                return
+            }
+
+            /// `nil` means the microphone already delivers the analyzer's format — nothing to
+            /// convert. A converter that can't be built is a failure, never a pass-through.
+            let converter: AVAudioConverter?
+            if analyzerFormat == hardwareFormat {
+                converter = nil
+            } else if let built = AVAudioConverter(from: hardwareFormat, to: analyzerFormat) {
+                converter = built
+            } else {
+                state = .failed(message: Self.audioSetupFailureMessage, canRetryExtraction: false)
+                return
+            }
+
+            try await analyzer.prepareToAnalyze(in: analyzerFormat)
+
             let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
             inputContinuation = continuation
 
-            let inputNode = audioEngine.inputNode
-            let format = inputNode.outputFormat(forBus: 0)
-            inputNode.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
-                continuation.yield(AnalyzerInput(buffer: buffer))
+            inputNode.installTap(onBus: 0, bufferSize: 4096, format: hardwareFormat) { buffer, _ in
+                guard let converter else {
+                    continuation.yield(AnalyzerInput(buffer: buffer))
+                    return
+                }
+                if let converted = convertBuffer(buffer, using: converter) {
+                    continuation.yield(AnalyzerInput(buffer: converted))
+                }
             }
             try audioEngine.start()
 
@@ -168,4 +208,38 @@ final class VoiceEntryRecorder {
             }
         }
     }
+}
+
+/// Free function, not a method: the audio tap block that calls this runs on a realtime audio
+/// thread, where `VoiceEntryRecorder`'s `@MainActor` isolation doesn't apply.
+///
+/// The output buffer is allocated per call rather than allocated once and reused. Reuse would avoid
+/// allocating on the realtime thread, but the buffer is handed to `SpeechAnalyzer` through an
+/// `AsyncStream` and may still be being read when the next callback lands — a data race in place of
+/// a glitch.
+private func convertBuffer(
+    _ buffer: AVAudioPCMBuffer,
+    using converter: AVAudioConverter
+) -> AVAudioPCMBuffer? {
+    let format = converter.outputFormat
+    let ratio = format.sampleRate / buffer.format.sampleRate
+    let capacity = AVAudioFrameCount((Double(buffer.frameLength) * ratio).rounded(.up))
+    guard capacity > 0, let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else {
+        return nil
+    }
+
+    var provided = false
+    var conversionError: NSError?
+    let status = converter.convert(to: output, error: &conversionError) { _, inputStatus in
+        if provided {
+            inputStatus.pointee = .noDataNow
+            return nil
+        }
+        provided = true
+        inputStatus.pointee = .haveData
+        return buffer
+    }
+
+    guard status != .error, conversionError == nil, output.frameLength > 0 else { return nil }
+    return output
 }

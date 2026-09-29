@@ -1,8 +1,10 @@
 import Foundation
 
-/// Whether the device's current locale is one `SpeechTranscriber` supports — the one
-/// client-decidable gate gating the Add Entry record control, computed with no `SpeechTranscriber`
-/// instance and no device I/O so it's a plain, unit-testable function.
+/// Whether the locale the user actually speaks is one `SpeechTranscriber` supports — the one
+/// client-decidable gate gating the Add Entry record control. Every decision here is a plain
+/// function of its arguments, needing no `SpeechTranscriber` instance and no device I/O, so it's
+/// unit-testable directly; the two `…OnThisDevice`/`device…` members are thin wrappers that read
+/// the ambient environment and delegate straight to them.
 enum VoiceEntryLocale {
     /// The 30 locales `SpeechTranscriber` supports, per #17's bake-off. No Dutch, Polish, or
     /// Nordic languages.
@@ -26,5 +28,32 @@ enum VoiceEntryLocale {
         guard let language = locale.language.languageCode?.identifier else { return false }
         guard let region = locale.region?.identifier else { return false }
         return supportedIdentifiers.contains("\(language)_\(region)")
+    }
+
+    /// The locale Voice Entry support should be judged against: the language from
+    /// `preferredLanguages`, the region from `current`.
+    ///
+    /// The language deliberately does *not* come from `current`. For an app with no localization
+    /// matching the user's preferred language, `Locale.current` resolves to whichever language the
+    /// app's UI fell back to (English, for Curatr today) while still carrying the user's real
+    /// region — giving `en_DE` for a German speaker in Germany, which `isSupported` then rejects
+    /// for the wrong reason. The region, by contrast, is correct in `current` and frequently absent
+    /// from a preferred-language tag, which is often bare (`"de"` rather than `"de-DE"`).
+    static func spokenLocale(preferredLanguages: [String], current: Locale) -> Locale {
+        guard let preferred = preferredLanguages.first else { return current }
+        let preferredLocale = Locale(identifier: preferred)
+        guard let language = preferredLocale.language.languageCode?.identifier else { return current }
+        guard let region = (preferredLocale.region ?? current.region)?.identifier else { return preferredLocale }
+        return Locale(identifier: "\(language)_\(region)")
+    }
+
+    /// `spokenLocale` for the environment this device is actually running in.
+    static var deviceSpokenLocale: Locale {
+        spokenLocale(preferredLanguages: Locale.preferredLanguages, current: .current)
+    }
+
+    /// The gate itself, as the record control and the recorder both need it.
+    static var isSupportedOnThisDevice: Bool {
+        isSupported(deviceSpokenLocale)
     }
 }

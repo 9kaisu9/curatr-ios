@@ -52,7 +52,7 @@ struct AddEntryView: View {
             ZStack(alignment: .bottom) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-                        if VoiceEntryLocale.isSupported(.current), voiceEntryConsent == .accepted {
+                        if VoiceEntryLocale.isSupportedOnThisDevice, voiceEntryConsent == .accepted {
                             recordRow
                         }
                         nameAndMainPhotoRow
@@ -120,7 +120,7 @@ struct AddEntryView: View {
     /// record control is ever shown. An Account that already decided (either way) never sees it
     /// again — `voiceEntryConsent` reflects that decision straight away instead.
     private func loadVoiceEntryConsent() async {
-        guard VoiceEntryLocale.isSupported(.current) else { return }
+        guard VoiceEntryLocale.isSupportedOnThisDevice else { return }
         do {
             let status = try await consentStore.status(for: accountSession.accountID)
             voiceEntryConsent = status
