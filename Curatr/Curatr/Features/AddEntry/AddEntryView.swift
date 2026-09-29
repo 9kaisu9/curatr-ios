@@ -10,6 +10,8 @@ struct AddEntryView: View {
     let schema: SchemaDraft
     let entryRepository: EntryRepository
     let entryExtractor: EntryExtractor
+    let accountSession: AccountSession
+    let consentStore: VoiceEntryConsentStore
     var onSaved: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
@@ -19,18 +21,27 @@ struct AddEntryView: View {
     @State private var saveErrorMessage: String?
     @State private var recorder = VoiceEntryRecorder()
     @State private var isRecording = false
+    /// `nil` until `loadVoiceEntryConsent()` resolves, or if it fails outright — either way the
+    /// record control stays hidden (fail closed) rather than risk offering it un-consented.
+    @State private var voiceEntryConsent: VoiceEntryConsentStatus?
+    @State private var isPresentingConsent = false
+    @State private var consentErrorMessage: String?
 
     init(
         listID: ListID,
         schema: SchemaDraft,
         entryRepository: EntryRepository,
         entryExtractor: EntryExtractor,
+        accountSession: AccountSession,
+        consentStore: VoiceEntryConsentStore,
         onSaved: @escaping () -> Void = {}
     ) {
         self.listID = listID
         self.schema = schema
         self.entryRepository = entryRepository
         self.entryExtractor = entryExtractor
+        self.accountSession = accountSession
+        self.consentStore = consentStore
         self.onSaved = onSaved
         self._entry = State(initialValue: EntryDraft(schema: schema))
     }
@@ -41,7 +52,7 @@ struct AddEntryView: View {
             ZStack(alignment: .bottom) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-                        if VoiceEntryLocale.isSupported(.current) {
+                        if VoiceEntryLocale.isSupported(.current), voiceEntryConsent == .accepted {
                             recordRow
                         }
                         nameAndMainPhotoRow
@@ -72,6 +83,7 @@ struct AddEntryView: View {
         .background(CuratrColor.background)
         .overlay(TopRoundedBorder(radius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .presentationCornerRadius(CuratrRadius.large)
+        .task { await loadVoiceEntryConsent() }
         .sheet(isPresented: $isRecording) {
             VoiceEntryRecordingView(
                 recorder: recorder,
@@ -80,6 +92,9 @@ struct AddEntryView: View {
                 onProposed: { proposed in entry = proposed }
             )
         }
+        .sheet(isPresented: $isPresentingConsent) {
+            VoiceEntryConsentView(onDecision: handleConsentDecision)
+        }
         .alert(
             "Couldn't save",
             isPresented: Binding(get: { saveErrorMessage != nil }, set: { if !$0 { saveErrorMessage = nil } })
@@ -87,6 +102,46 @@ struct AddEntryView: View {
             Button("OK", role: .cancel) { saveErrorMessage = nil }
         } message: {
             Text(saveErrorMessage ?? "")
+        }
+        .alert(
+            "Couldn't save your choice",
+            isPresented: Binding(get: { consentErrorMessage != nil }, set: { if !$0 { consentErrorMessage = nil } })
+        ) {
+            Button("OK", role: .cancel) { consentErrorMessage = nil }
+        } message: {
+            Text(consentErrorMessage ?? "")
+        }
+    }
+
+    // MARK: Voice Entry consent
+
+    /// The first time an Account with no persisted decision opens Add Entry on a
+    /// `SpeechTranscriber`-supported locale, this presents `VoiceEntryConsentView` before the
+    /// record control is ever shown. An Account that already decided (either way) never sees it
+    /// again — `voiceEntryConsent` reflects that decision straight away instead.
+    private func loadVoiceEntryConsent() async {
+        guard VoiceEntryLocale.isSupported(.current) else { return }
+        do {
+            let status = try await consentStore.status(for: accountSession.accountID)
+            voiceEntryConsent = status
+            isPresentingConsent = status == nil
+        } catch {
+            // Fail closed: leave voiceEntryConsent nil and the sheet unpresented, so a network
+            // hiccup hides the record control this visit rather than risk offering it (or
+            // re-prompting) on an unknown consent status.
+        }
+    }
+
+    private func handleConsentDecision(_ accepted: Bool) {
+        let status: VoiceEntryConsentStatus = accepted ? .accepted : .declined
+        Task {
+            do {
+                try await consentStore.recordDecision(status, for: accountSession.accountID)
+                voiceEntryConsent = status
+                isPresentingConsent = false
+            } catch {
+                consentErrorMessage = error.localizedDescription
+            }
         }
     }
 
