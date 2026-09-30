@@ -6,11 +6,19 @@ struct CuratrApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if let accountSession = authSessionStore.accountSession {
-                RootPlaceholderView(accountSession: accountSession)
-            } else {
-                SignInView(store: authSessionStore)
+            Group {
+                if let accountSession = authSessionStore.accountSession {
+                    RootPlaceholderView(accountSession: accountSession)
+                } else {
+                    SignInView(store: authSessionStore)
+                }
             }
+            // `CuratrColor` is a single fixed palette — a cream ground, white fields, black
+            // borders — with no dark counterpart designed for it. Left adaptive, only the colors
+            // SwiftUI supplies by default would flip, so on a device in Dark Mode black text
+            // became white text on a still-white field and vanished. Pinning the scheme keeps
+            // what's drawn and what's inherited in agreement until a dark palette actually exists.
+            .preferredColorScheme(.light)
         }
     }
 }
