@@ -1,0 +1,32 @@
+// Which Supabase project a build talks to. Committed and read by every configuration
+// (see `project.yml`'s `configFiles`), so pointing a build at the deployed project is a one-time
+// edit here rather than an `xcodebuild` argument someone has to remember (#79).
+//
+// Neither value is a secret. The anon key is a publishable key: it ships inside every copy of the
+// app regardless, and what it can reach is decided by RLS policies on the server, not by keeping
+// the key quiet. The service-role key is the secret one, and it belongs nowhere near this file.
+//
+// Leave both blank and:
+//
+// - a DEBUG build (`Debug`, `Debug Real Backend`) falls back to the local `supabase start` stack,
+//   which is what Simulator work wants;
+// - a `Release` build traps at launch with a message naming these settings, rather than shipping a
+//   data layer quietly pointed at a `127.0.0.1` that, on a device, is the phone itself.
+//
+// So filling these in is what a TestFlight or App Store build is waiting on.
+
+// An xcconfig starts a comment at `//` even in the middle of a value, so a URL typed literally
+// here truncates to `https:` — silently, with no warning from anything. `$(SLASH)$(SLASH)` is the
+// standard way around it. Write the URL as:
+//
+//     CURATR_SUPABASE_URL = https:$(SLASH)$(SLASH)<project-ref>.supabase.co
+//
+// A truncated value is caught rather than shipped: `SupabaseConfig` requires a scheme *and* a host,
+// so `https:` fails the same way a blank does. On the `xcodebuild` command line there's no comment
+// rule and the URL is written normally.
+SLASH = /
+
+CURATR_SUPABASE_URL =
+
+// That project's anon / publishable key (Project Settings → API).
+CURATR_SUPABASE_ANON_KEY =
