@@ -7,8 +7,10 @@ const VALID_BODY = { audio_base64: btoa("audio-bytes"), mime_type: "audio/mp4" }
 
 function fakeDeps(overrides: Partial<TranscribeDeps> = {}): TranscribeDeps & {
   transcribeCalls: { audioBytes: Uint8Array; mimeType: string }[];
+  savedTranscripts: { accountId: string; transcript: string }[];
 } {
   const transcribeCalls: { audioBytes: Uint8Array; mimeType: string }[] = [];
+  const savedTranscripts: { accountId: string; transcript: string }[] = [];
   return {
     getAccountId: async () => "account-1",
     getTrialGrant: async () => 20,
@@ -17,7 +19,11 @@ function fakeDeps(overrides: Partial<TranscribeDeps> = {}): TranscribeDeps & {
       transcribeCalls.push(args);
       return { outcome: "success", transcript: "A cozy Italian place." };
     },
+    saveTranscript: async (accountId, transcript) => {
+      savedTranscripts.push({ accountId, transcript });
+    },
     transcribeCalls,
+    savedTranscripts,
     ...overrides,
   };
 }
@@ -96,4 +102,53 @@ Deno.test("surfaces a transcription error as a 502", async () => {
   const response = await handleTranscribeRequest(postRequest(VALID_BODY), deps);
   assertEquals(response.status, 502);
   assertEquals((await response.json()).error, "transcription_failed");
+});
+
+Deno.test("persists a successful transcript against the calling Account", async () => {
+  const deps = fakeDeps();
+  await handleTranscribeRequest(postRequest(VALID_BODY), deps);
+  assertEquals(deps.savedTranscripts, [
+    { accountId: "account-1", transcript: "A cozy Italian place." },
+  ]);
+});
+
+Deno.test("persists no transcript when transcription fails", async () => {
+  const deps = fakeDeps({
+    callTranscription: async () => ({ outcome: "error", message: "boom" }),
+  });
+  await handleTranscribeRequest(postRequest(VALID_BODY), deps);
+  assertEquals(deps.savedTranscripts.length, 0);
+});
+
+Deno.test("persists no transcript for a refused request", async () => {
+  const unauthorized = fakeDeps({ getAccountId: async () => null });
+  await handleTranscribeRequest(postRequest(VALID_BODY), unauthorized);
+  assertEquals(unauthorized.savedTranscripts.length, 0);
+
+  const exhausted = fakeDeps({ getTrialGrant: async () => 5, countUsage: async () => 5 });
+  await handleTranscribeRequest(postRequest(VALID_BODY), exhausted);
+  assertEquals(exhausted.savedTranscripts.length, 0);
+
+  const malformed = fakeDeps();
+  await handleTranscribeRequest(postRequest({ mime_type: "audio/mp4" }), malformed);
+  assertEquals(malformed.savedTranscripts.length, 0);
+});
+
+Deno.test("persists nothing when a success carries no actual speech", async () => {
+  const deps = fakeDeps({
+    callTranscription: async () => ({ outcome: "success", transcript: "   " }),
+  });
+  const response = await handleTranscribeRequest(postRequest(VALID_BODY), deps);
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).transcript, "   ");
+  assertEquals(deps.savedTranscripts.length, 0);
+});
+
+Deno.test("still returns the transcript when persisting it fails", async () => {
+  const deps = fakeDeps({
+    saveTranscript: () => Promise.reject(new Error("insert failed")),
+  });
+  const response = await handleTranscribeRequest(postRequest(VALID_BODY), deps);
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).transcript, "A cozy Italian place.");
 });

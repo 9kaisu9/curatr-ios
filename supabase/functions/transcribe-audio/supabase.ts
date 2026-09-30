@@ -3,7 +3,8 @@
 // own copy rather than a cross-function import, since each Edge Function is deployed
 // independently and isn't guaranteed to see a sibling function's source at build time. No
 // `recordUsage` here: this function only reads the allowance to gate itself, it never decrements
-// it (see handler.ts's own doc comment for why).
+// it (see handler.ts's own doc comment for why). `makeSaveTranscript` is this file's one write,
+// and has no counterpart in extract-entry.
 import {
   createClient,
   type SupabaseClient,
@@ -39,6 +40,22 @@ export function makeGetTrialGrant(
       );
     }
     return data.voice_entry_trial_grant as number;
+  };
+}
+
+export function makeSaveTranscript(
+  admin: SupabaseClient,
+): TranscribeDeps["saveTranscript"] {
+  return async (accountId, transcript) => {
+    // service_role, like every other write here: `voice_entry_transcript` carries no insert policy
+    // at all, so this function is structurally the only thing that can add a row (see the
+    // migration's own comment).
+    const { error } = await admin
+      .from("voice_entry_transcript")
+      .insert({ account_id: accountId, transcript });
+    if (error) {
+      throw new Error(`failed to insert voice_entry_transcript: ${error.message}`);
+    }
   };
 }
 

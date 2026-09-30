@@ -16,6 +16,10 @@ export interface TranscribeDeps {
   callTranscription(
     args: { audioBytes: Uint8Array; mimeType: string },
   ): Promise<TranscriptionResult>;
+  /** Stores one transcript against the Account that authored it, per #5's "the transcript is kept
+   * server-side until Account Deletion". May throw -- the handler treats a failure here as
+   * non-fatal (see `handleTranscribeRequest`). */
+  saveTranscript(accountId: string, transcript: string): Promise<void>;
 }
 
 function jsonResponse(status: number, body: Record<string, unknown>): Response {
@@ -23,6 +27,38 @@ function jsonResponse(status: number, body: Record<string, unknown>): Response {
     status,
     headers: { "content-type": "application/json" },
   });
+}
+
+/**
+ * Stores a successful transcript, and only a successful one -- a refused request (no Account, no
+ * allowance, malformed body) and a failed transcription never reach here, so neither leaves
+ * anything behind for Account Deletion to erase.
+ *
+ * Two deliberate choices:
+ *
+ * - A transcript with no actual speech in it (AssemblyAI answers "completed" with empty text for
+ *   silence) is dropped rather than stored. It is still returned to the caller, which shows the
+ *   user an empty transcript and lets them retry; there is nothing in it worth keeping, and
+ *   nothing a user would expect Account Deletion to have to erase.
+ * - A storage failure does not fail the request. The user's Voice Entry is mid-flight and the
+ *   transcript is already in hand; turning a good transcription into an error would cost them the
+ *   recording (which is never retained) and, in the extraction step that follows, an allowance.
+ *   The failure is logged for the function's own logs instead. This is deliberately the opposite
+ *   of how `extract-entry` treats its own service_role write: a failed `recordUsage` there does
+ *   fail the request, because a silently-undercounted allowance is a billing problem, whereas a
+ *   lost transcript costs a user nothing they can see.
+ */
+async function persistTranscript(
+  saveTranscript: TranscribeDeps["saveTranscript"],
+  accountId: string,
+  transcript: string,
+): Promise<void> {
+  if (transcript.trim().length === 0) return;
+  try {
+    await saveTranscript(accountId, transcript);
+  } catch (error) {
+    console.error("failed to persist Voice Entry transcript", error);
+  }
 }
 
 /**
@@ -76,6 +112,7 @@ export async function handleTranscribeRequest(
 
   switch (result.outcome) {
     case "success":
+      await persistTranscript(deps.saveTranscript, accountId, result.transcript);
       return jsonResponse(200, { transcript: result.transcript });
     case "error":
       return jsonResponse(502, {

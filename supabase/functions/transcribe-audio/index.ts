@@ -4,13 +4,19 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { handleTranscribeRequest } from "./handler.ts";
 import { makeCallTranscription } from "./assemblyai.ts";
-import { makeCountUsage, makeGetAccountId, makeGetTrialGrant } from "./supabase.ts";
+import {
+  makeCountUsage,
+  makeGetAccountId,
+  makeGetTrialGrant,
+  makeSaveTranscript,
+} from "./supabase.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-// service_role: the only client allowed to touch app_config/voice_entry_usage directly (see
+// service_role: the only client allowed to touch app_config/voice_entry_usage/
+// voice_entry_transcript directly (see
 // extract-entry/supabase.ts's own comment on the same convention).
 const admin = createClient(supabaseUrl, serviceRoleKey);
 
@@ -23,5 +29,6 @@ Deno.serve((req) =>
     getTrialGrant: makeGetTrialGrant(admin),
     countUsage: makeCountUsage(admin),
     callTranscription: makeCallTranscription(assemblyAiApiKey),
+    saveTranscript: makeSaveTranscript(admin),
   })
 );
