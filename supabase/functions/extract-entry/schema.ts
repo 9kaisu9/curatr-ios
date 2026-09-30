@@ -80,19 +80,34 @@ export function buildExtractionJsonSchema(
   }
   const fieldIds = fields.map((field) => field.id);
 
+  const topProperties: Record<string, unknown> = {
+    name: nullable({ type: "string" }),
+    field_values: {
+      type: "object",
+      properties,
+      required: fieldIds,
+      additionalProperties: false,
+    },
+  };
+  const required = ["name", "field_values"];
+  // Omitted entirely (not just left nullable) when this List has no Rating -- the model gets no
+  // slot to fill rather than a slot it's told to always leave null, matching how Photo Fields are
+  // never in `properties` at all either.
+  if (schema.ratingEnabled) {
+    // No `minimum`/`maximum` here -- Anthropic's structured-output schema explicitly doesn't
+    // support numerical constraints (a 400 the API itself rejects the whole request for, not a
+    // per-field validation issue). The 0-10 scale is enforced only by prose, in
+    // `EXTRACTION_SYSTEM_INSTRUCTIONS` -- the same unenforced-in-schema treatment a plain Number
+    // Field's `lowerBound`/`upperBound` already gets in `fieldValueSchema`.
+    topProperties.rating = nullable({ type: "number" });
+    required.push("rating");
+  }
+
   return {
     jsonSchema: {
       type: "object",
-      properties: {
-        name: nullable({ type: "string" }),
-        field_values: {
-          type: "object",
-          properties,
-          required: fieldIds,
-          additionalProperties: false,
-        },
-      },
-      required: ["name", "field_values"],
+      properties: topProperties,
+      required,
       additionalProperties: false,
     },
     fieldIds,
@@ -111,8 +126,9 @@ Rules:
 - For a Single-Select Field, choose exactly one option from the list given for that Field, or null if none was mentioned. Never invent an option that isn't listed.
 - For a Multi-Select Field, return an array of every listed option the transcript mentioned, or null if none was mentioned.
 - For a numeric Field, return the value only if a number was explicitly stated. Never round, clamp, guess a range's midpoint, or otherwise estimate.
-- For a date Field, return an ISO 8601 date (YYYY-MM-DD) only if a specific date was stated.
+- For a date Field, return an ISO 8601 date (YYYY-MM-DD) if the transcript states either an explicit date ("March 3rd 2026") or a relative one ("yesterday", "last Tuesday", "this morning") -- resolve a relative expression against the reference date given at the start of the user message. Return null only if neither was stated; never guess a date from context alone.
 - The Entry's Name is the thing being entered -- typically the first proper noun or subject of the sentence (e.g. a restaurant, book, or place name). Propose it even when nothing else in the transcript maps to a Field.
+- If asked for a Rating, return it only when the speaker states an explicit rating (e.g. "eight out of ten", "4 out of 5 stars", "a solid seven"). This List's Rating is always on a 0-10 scale: convert an explicitly stated rating given on a different scale onto 0-10 proportionally (e.g. "4 out of 5" becomes 8), but never infer a Rating from general sentiment alone ("it was amazing" is not a Rating on its own), and never round beyond one decimal place.
 - Respond with nothing but the JSON object the response format requires -- no commentary before or after it.`;
 
 /** The Schema-derived prefix named in #18/#67: byte-identical across every Voice Entry for a
@@ -151,10 +167,15 @@ export function parseExtractionText(
     throw new Error("extraction response was not a JSON object");
   }
 
-  const { name, field_values: fieldValues } = parsed as Record<string, unknown>;
+  const { name, rating, field_values: fieldValues } = parsed as Record<string, unknown>;
 
   if (name !== null && typeof name !== "string") {
     throw new Error("extraction response's name was neither a string nor null");
+  }
+  // `rating` is absent entirely from a response for a List with Rating off (see
+  // `buildExtractionJsonSchema`) -- treated the same as an explicit null, never an error.
+  if (rating !== undefined && rating !== null && typeof rating !== "number") {
+    throw new Error("extraction response's rating was neither a number nor null");
   }
   if (
     typeof fieldValues !== "object" || fieldValues === null ||
@@ -170,5 +191,9 @@ export function parseExtractionText(
     }
   }
 
-  return { name, fieldValues: fieldValuesRecord };
+  return {
+    name,
+    rating: (rating as number | null | undefined) ?? null,
+    fieldValues: fieldValuesRecord,
+  };
 }

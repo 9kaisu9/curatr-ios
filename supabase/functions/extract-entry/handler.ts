@@ -16,7 +16,7 @@ export interface ExtractDeps {
   /** Records one successful extraction against the ledger. Called only on `outcome: "success"`. */
   recordUsage(accountId: string): Promise<void>;
   callExtraction(
-    args: { transcript: string; schema: ListSchema },
+    args: { transcript: string; schema: ListSchema; currentDate: string },
   ): Promise<ExtractionResult>;
 }
 
@@ -78,6 +78,7 @@ export async function handleExtractRequest(
   const result = await deps.callExtraction({
     transcript: parsed.value.transcript,
     schema: parsed.value.schema,
+    currentDate: parsed.value.currentDate,
   });
 
   switch (result.outcome) {
@@ -86,6 +87,7 @@ export async function handleExtractRequest(
       await deps.recordUsage(accountId);
       return jsonResponse(200, {
         name: result.name,
+        rating: result.rating,
         field_values: result.fieldValues,
       });
     }

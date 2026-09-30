@@ -4,8 +4,13 @@
 import { FIELD_TYPES } from "./schema.ts";
 import type { FieldSchema, FieldType, ListSchema } from "./types.ts";
 
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 export type ParsedExtractRequest =
-  | { ok: true; value: { transcript: string; schema: ListSchema } }
+  | {
+    ok: true;
+    value: { transcript: string; schema: ListSchema; currentDate: string };
+  }
   | { ok: false; message: string };
 
 function parseField(value: unknown, index: number): FieldSchema | string {
@@ -49,19 +54,34 @@ export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
     return { ok: false, message: "request body must be a JSON object" };
   }
 
-  const { transcript, schema } = body as Record<string, unknown>;
+  const { transcript, schema, current_date: currentDate } = body as Record<
+    string,
+    unknown
+  >;
 
   if (typeof transcript !== "string" || transcript.trim().length === 0) {
     return { ok: false, message: "transcript must be a non-empty string" };
+  }
+
+  // The device's own local calendar day at recording time -- resolves relative expressions
+  // ("yesterday") against wherever the speaker actually is, not this function's server timezone.
+  if (typeof currentDate !== "string" || !ISO_DATE_PATTERN.test(currentDate)) {
+    return {
+      ok: false,
+      message: "current_date must be an ISO 8601 date string (YYYY-MM-DD)",
+    };
   }
 
   if (typeof schema !== "object" || schema === null) {
     return { ok: false, message: "schema must be an object" };
   }
 
-  const { fields } = schema as Record<string, unknown>;
+  const { fields, rating_enabled: ratingEnabled } = schema as Record<string, unknown>;
   if (!Array.isArray(fields)) {
     return { ok: false, message: "schema.fields must be an array" };
+  }
+  if (typeof ratingEnabled !== "boolean") {
+    return { ok: false, message: "schema.rating_enabled must be a boolean" };
   }
 
   const parsedFields: FieldSchema[] = [];
@@ -73,5 +93,12 @@ export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
     parsedFields.push(parsed);
   }
 
-  return { ok: true, value: { transcript, schema: { fields: parsedFields } } };
+  return {
+    ok: true,
+    value: {
+      transcript,
+      schema: { fields: parsedFields, ratingEnabled },
+      currentDate,
+    },
+  };
 }

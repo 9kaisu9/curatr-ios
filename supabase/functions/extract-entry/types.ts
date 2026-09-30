@@ -20,11 +20,18 @@ export interface FieldSchema {
 
 export interface ListSchema {
   fields: FieldSchema[];
+  /** Whether this List's Entries carry a Rating at all -- independent of `fields`, since Rating is
+   * a fixed per-Entry attribute every List either has or doesn't, never a user-defined Field. */
+  ratingEnabled: boolean;
 }
 
 /** A successfully parsed and schema-validated extraction proposal. */
 export interface ExtractionProposal {
   name: string | null;
+  /** `null` whenever the transcript didn't state one, or whenever `ListSchema.ratingEnabled` was
+   * false (the model was never asked, so there's nothing to carry through). On Curatr's own 0-10
+   * scale, per `RatingFieldControl`. */
+  rating: number | null;
   /** Keyed by `FieldSchema.id`, one entry per non-Photo Field in the List's Schema. */
   fieldValues: Record<string, unknown>;
 }
