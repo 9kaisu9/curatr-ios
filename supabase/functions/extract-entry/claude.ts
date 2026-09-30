@@ -19,9 +19,9 @@ const MAX_TOKENS = 4096;
 export function makeCallExtraction(
   client: Anthropic,
 ): (
-  args: { transcript: string; schema: ListSchema },
+  args: { transcript: string; schema: ListSchema; currentDate: string },
 ) => Promise<ExtractionResult> {
-  return async ({ transcript, schema }) => {
+  return async ({ transcript, schema, currentDate }) => {
     const { jsonSchema, fieldIds } = buildExtractionJsonSchema(schema);
 
     let response;
@@ -55,7 +55,13 @@ export function makeCallExtraction(
         output_config: {
           format: { type: "json_schema", schema: jsonSchema },
         },
-        messages: [{ role: "user", content: transcript }],
+        // `currentDate` varies every day, so it can't live in either cached system block above --
+        // it goes in the per-call user message instead, labeled separately from the transcript so
+        // the model doesn't mistake it for something the speaker said (e.g. as the Entry's Name).
+        messages: [{
+          role: "user",
+          content: `Reference date (today): ${currentDate}\n\nTranscript: ${transcript}`,
+        }],
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

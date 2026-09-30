@@ -55,6 +55,29 @@ final class SupabaseEntryExtractorTests: XCTestCase {
         XCTAssertEqual(requestSchema.fields.map(\.type), ["text"])
     }
 
+    func testRequestBodyEncodesCurrentDateAsSnakeCase() throws {
+        let body = ExtractRequestBody(
+            transcript: "hello",
+            currentDate: "2026-09-30",
+            schema: ExtractRequestSchema(schema: SchemaDraft())
+        )
+
+        let data = try JSONEncoder().encode(body)
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        XCTAssertEqual(json["current_date"] as? String, "2026-09-30")
+    }
+
+    func testRequestSchemaCarriesTheListsRatingEnabledFlag() {
+        var enabled = SchemaDraft()
+        enabled.setRatingEnabled(true)
+        var disabled = SchemaDraft()
+        disabled.setRatingEnabled(false)
+
+        XCTAssertTrue(ExtractRequestSchema(schema: enabled).ratingEnabled)
+        XCTAssertFalse(ExtractRequestSchema(schema: disabled).ratingEnabled)
+    }
+
     // MARK: Response — Name
 
     func testEntryDraftSetsTheProposedNameWhenPresent() {
@@ -73,6 +96,24 @@ final class SupabaseEntryExtractorTests: XCTestCase {
 
         XCTAssertEqual(entry.name, "")
         XCTAssertFalse(entry.nameWasProposedByVoice)
+    }
+
+    // MARK: Response — Rating
+
+    func testEntryDraftSetsTheRatingWhenPresent() {
+        let response = ExtractResponse(name: nil, rating: 8, fieldValues: [:])
+
+        let entry = SupabaseEntryExtractor.entryDraft(from: response, schema: SchemaDraft())
+
+        XCTAssertEqual(entry.rating, 8)
+    }
+
+    func testEntryDraftLeavesRatingNilWhenAbsent() {
+        let response = ExtractResponse(name: nil, fieldValues: [:])
+
+        let entry = SupabaseEntryExtractor.entryDraft(from: response, schema: SchemaDraft())
+
+        XCTAssertNil(entry.rating)
     }
 
     // MARK: Response — Field values

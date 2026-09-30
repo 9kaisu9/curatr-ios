@@ -16,12 +16,21 @@
 // (pair with FUNCTION_URL=http://127.0.0.1:54321/functions/v1/extract-entry and a real
 // ANTHROPIC_API_KEY set via `supabase secrets set` before `supabase functions serve`.)
 import { buildExtractionJsonSchema } from "./schema.ts";
-import type { FieldSchema, ListSchema } from "./types.ts";
+import type { FieldSchema } from "./types.ts";
+
+/** The wire shape a fixture's `schema` is sent as -- snake_case, matching `request.ts`'s actual
+ * HTTP contract, not `types.ts`'s internal camelCase `ListSchema` (what `parseExtractRequestBody`
+ * turns this into server-side). Fixtures go over real HTTP in `verifyFixture`, so they must match
+ * the wire contract exactly, not the server's internal shape. */
+interface FixtureSchema {
+  fields: FieldSchema[];
+  rating_enabled: boolean;
+}
 
 interface Fixture {
   description: string;
   transcript: string;
-  schema: ListSchema;
+  schema: FixtureSchema;
 }
 
 function typeError(field: FieldSchema, value: unknown): string | null {
@@ -69,7 +78,10 @@ async function verifyFixture(
   fixture: Fixture,
 ): Promise<string[]> {
   const problems: string[] = [];
-  const { fieldIds } = buildExtractionJsonSchema(fixture.schema);
+  const { fieldIds } = buildExtractionJsonSchema({
+    fields: fixture.schema.fields,
+    ratingEnabled: fixture.schema.rating_enabled,
+  });
 
   const response = await fetch(functionUrl, {
     method: "POST",
@@ -79,6 +91,9 @@ async function verifyFixture(
     },
     body: JSON.stringify({
       transcript: fixture.transcript,
+      // Computed at run time, not stored in the fixture -- a hardcoded date would go stale, and
+      // relative-date fixtures ("yesterday") need this to actually be today.
+      current_date: new Date().toISOString().slice(0, 10),
       schema: fixture.schema,
     }),
   });
@@ -95,6 +110,22 @@ async function verifyFixture(
   if (body.name !== null && typeof body.name !== "string") {
     problems.push(
       `name: expected string or null, got ${JSON.stringify(body.name)}`,
+    );
+  }
+
+  if (
+    fixture.schema.rating_enabled &&
+    body.rating !== null && typeof body.rating !== "number"
+  ) {
+    problems.push(
+      `rating: expected number or null, got ${JSON.stringify(body.rating)}`,
+    );
+  }
+  if (!fixture.schema.rating_enabled && body.rating !== null) {
+    problems.push(
+      `rating: Rating is off for this List, expected null, got ${
+        JSON.stringify(body.rating)
+      }`,
     );
   }
 

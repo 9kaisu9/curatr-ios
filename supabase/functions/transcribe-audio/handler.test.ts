@@ -1,0 +1,99 @@
+// deno-lint-ignore-file require-await -- fakeDeps's default no-ops satisfy an async interface
+// (TranscribeDeps) with nothing to await; each test overrides only the fields it cares about.
+import { assertEquals } from "jsr:@std/assert@1";
+import { handleTranscribeRequest, type TranscribeDeps } from "./handler.ts";
+
+const VALID_BODY = { audio_base64: btoa("audio-bytes"), mime_type: "audio/mp4" };
+
+function fakeDeps(overrides: Partial<TranscribeDeps> = {}): TranscribeDeps & {
+  transcribeCalls: { audioBytes: Uint8Array; mimeType: string }[];
+} {
+  const transcribeCalls: { audioBytes: Uint8Array; mimeType: string }[] = [];
+  return {
+    getAccountId: async () => "account-1",
+    getTrialGrant: async () => 20,
+    countUsage: async () => 0,
+    callTranscription: async (args) => {
+      transcribeCalls.push(args);
+      return { outcome: "success", transcript: "A cozy Italian place." };
+    },
+    transcribeCalls,
+    ...overrides,
+  };
+}
+
+function postRequest(body: unknown, authHeader = "Bearer token"): Request {
+  return new Request("https://example.com/transcribe-audio", {
+    method: "POST",
+    headers: { Authorization: authHeader, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+Deno.test("rejects a non-POST request without touching any dependency", async () => {
+  const deps = fakeDeps();
+  const response = await handleTranscribeRequest(
+    new Request("https://example.com/transcribe-audio", { method: "GET" }),
+    deps,
+  );
+  assertEquals(response.status, 405);
+  assertEquals(deps.transcribeCalls.length, 0);
+});
+
+Deno.test("rejects a request with no resolvable Account before reading the body", async () => {
+  const deps = fakeDeps({ getAccountId: async () => null });
+  const response = await handleTranscribeRequest(postRequest(VALID_BODY), deps);
+  assertEquals(response.status, 401);
+  assertEquals((await response.json()).error, "unauthorized");
+  assertEquals(deps.transcribeCalls.length, 0);
+});
+
+Deno.test("rejects a malformed JSON body", async () => {
+  const deps = fakeDeps();
+  const request = new Request("https://example.com/transcribe-audio", {
+    method: "POST",
+    headers: { Authorization: "Bearer token" },
+    body: "not json",
+  });
+  const response = await handleTranscribeRequest(request, deps);
+  assertEquals(response.status, 400);
+  assertEquals(deps.transcribeCalls.length, 0);
+});
+
+Deno.test("rejects an invalid body without calling transcription", async () => {
+  const deps = fakeDeps();
+  const response = await handleTranscribeRequest(
+    postRequest({ mime_type: "audio/mp4" }),
+    deps,
+  );
+  assertEquals(response.status, 400);
+  assertEquals(deps.transcribeCalls.length, 0);
+});
+
+Deno.test("rejects a request from an Account with no allowance left, without calling transcription", async () => {
+  const deps = fakeDeps({ getTrialGrant: async () => 5, countUsage: async () => 5 });
+  const response = await handleTranscribeRequest(postRequest(VALID_BODY), deps);
+  assertEquals(response.status, 402);
+  assertEquals((await response.json()).error, "quota_exhausted");
+  assertEquals(deps.transcribeCalls.length, 0);
+});
+
+Deno.test("returns the transcript on success", async () => {
+  const deps = fakeDeps();
+  const response = await handleTranscribeRequest(postRequest(VALID_BODY), deps);
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).transcript, "A cozy Italian place.");
+  assertEquals(deps.transcribeCalls.length, 1);
+});
+
+Deno.test("surfaces a transcription error as a 502", async () => {
+  const deps = fakeDeps({
+    callTranscription: async () => ({
+      outcome: "error",
+      message: "AssemblyAI upload failed",
+    }),
+  });
+  const response = await handleTranscribeRequest(postRequest(VALID_BODY), deps);
+  assertEquals(response.status, 502);
+  assertEquals((await response.json()).error, "transcription_failed");
+});

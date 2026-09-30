@@ -29,6 +29,7 @@ const SAMPLE_SCHEMA: ListSchema = {
     },
     { id: "f-photo", name: "Photos", type: "photo" },
   ],
+  ratingEnabled: false,
 };
 
 Deno.test("buildExtractionJsonSchema excludes Photo Fields entirely", () => {
@@ -61,6 +62,28 @@ Deno.test("buildExtractionJsonSchema top-level requires name and field_values, f
   assertEquals(schema.additionalProperties, false);
   assertEquals(
     schema.properties.name.anyOf.some((b: any) => b.type === "null"),
+    true,
+  );
+});
+
+Deno.test("buildExtractionJsonSchema omits rating entirely when the List has no Rating", () => {
+  const { jsonSchema } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+  const schema = jsonSchema as any;
+  assertEquals("rating" in schema.properties, false);
+  assertEquals(schema.required.includes("rating"), false);
+});
+
+Deno.test("buildExtractionJsonSchema adds a nullable rating property when the List has a Rating", () => {
+  const { jsonSchema } = buildExtractionJsonSchema({ ...SAMPLE_SCHEMA, ratingEnabled: true });
+  const schema = jsonSchema as any;
+  assertEquals(schema.required.includes("rating"), true);
+  // No minimum/maximum: Anthropic's structured-output schema doesn't support numerical
+  // constraints -- see schema.ts's comment on this. The 0-10 scale is enforced by prose only.
+  const numberBranch = schema.properties.rating.anyOf.find((b: any) => b.type === "number");
+  assertEquals("minimum" in numberBranch, false);
+  assertEquals("maximum" in numberBranch, false);
+  assertEquals(
+    schema.properties.rating.anyOf.some((b: any) => b.type === "null"),
     true,
   );
 });
@@ -110,15 +133,17 @@ Deno.test("parseExtractionText accepts a schema-conformant response with every F
   });
   const proposal = parseExtractionText(raw, fieldIds);
   assertEquals(proposal.name, null);
+  assertEquals(proposal.rating, null);
   for (const id of fieldIds) {
     assertEquals(proposal.fieldValues[id], null);
   }
 });
 
-Deno.test("parseExtractionText carries through a proposed name and mixed Field values", () => {
-  const { fieldIds } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+Deno.test("parseExtractionText carries through a proposed name, rating, and mixed Field values", () => {
+  const { fieldIds } = buildExtractionJsonSchema({ ...SAMPLE_SCHEMA, ratingEnabled: true });
   const raw = JSON.stringify({
     name: "Trattoria Roma",
+    rating: 8,
     field_values: {
       "f-text": null,
       "f-number": 42,
@@ -130,9 +155,30 @@ Deno.test("parseExtractionText carries through a proposed name and mixed Field v
   });
   const proposal = parseExtractionText(raw, fieldIds);
   assertEquals(proposal.name, "Trattoria Roma");
+  assertEquals(proposal.rating, 8);
   assertEquals(proposal.fieldValues["f-number"], 42);
   assertEquals(proposal.fieldValues["f-single"], "Italian");
   assertEquals(proposal.fieldValues["f-multi"], ["Cozy"]);
+});
+
+Deno.test("parseExtractionText defaults rating to null when the response omits it (Rating off)", () => {
+  const { fieldIds } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+  const raw = JSON.stringify({
+    name: null,
+    field_values: Object.fromEntries(fieldIds.map((id) => [id, null])),
+  });
+  const proposal = parseExtractionText(raw, fieldIds);
+  assertEquals(proposal.rating, null);
+});
+
+Deno.test("parseExtractionText rejects a rating that is neither a number nor null", () => {
+  const { fieldIds } = buildExtractionJsonSchema({ ...SAMPLE_SCHEMA, ratingEnabled: true });
+  const raw = JSON.stringify({
+    name: null,
+    rating: "eight",
+    field_values: Object.fromEntries(fieldIds.map((id) => [id, null])),
+  });
+  assertThrows(() => parseExtractionText(raw, fieldIds));
 });
 
 Deno.test("parseExtractionText rejects non-JSON text", () => {

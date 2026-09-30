@@ -1,10 +1,13 @@
 import Foundation
 
-/// Whether the locale the user actually speaks is one `SpeechTranscriber` supports — the one
-/// client-decidable gate gating the Add Entry record control. Every decision here is a plain
-/// function of its arguments, needing no `SpeechTranscriber` instance and no device I/O, so it's
-/// unit-testable directly; the two `…OnThisDevice`/`device…` members are thin wrappers that read
-/// the ambient environment and delegate straight to them.
+/// Whether the locale the user actually speaks is one `SpeechTranscriber` supports. No longer the
+/// gate on the Add Entry record control itself — cloud transcription (AssemblyAI, 99+ languages)
+/// is the primary path now and isn't bounded by this list — but still exactly the check
+/// `AppleOnDeviceTranscriber` needs before attempting the on-device fallback, since that path is
+/// still `SpeechTranscriber` underneath. Every decision here is a plain function of its arguments,
+/// needing no `SpeechTranscriber` instance and no device I/O, so it's unit-testable directly; the
+/// two `…OnThisDevice`/`device…` members are thin wrappers that read the ambient environment and
+/// delegate straight to them.
 enum VoiceEntryLocale {
     /// The 30 locales `SpeechTranscriber` supports, per #17's bake-off. No Dutch, Polish, or
     /// Nordic languages.

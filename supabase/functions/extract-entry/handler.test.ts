@@ -6,15 +6,16 @@ import type { ExtractionResult, ListSchema } from "./types.ts";
 
 const VALID_BODY = {
   transcript: "A cozy Italian place.",
-  schema: { fields: [] },
+  current_date: "2026-09-30",
+  schema: { fields: [], rating_enabled: false },
 };
 
 function fakeDeps(overrides: Partial<ExtractDeps> = {}): ExtractDeps & {
   recordedUsageFor: string[];
-  extractCalls: { transcript: string; schema: ListSchema }[];
+  extractCalls: { transcript: string; schema: ListSchema; currentDate: string }[];
 } {
   const recordedUsageFor: string[] = [];
-  const extractCalls: { transcript: string; schema: ListSchema }[] = [];
+  const extractCalls: { transcript: string; schema: ListSchema; currentDate: string }[] = [];
   return {
     getAccountId: async () => "account-1",
     getTrialGrant: async () => 20,
@@ -24,7 +25,7 @@ function fakeDeps(overrides: Partial<ExtractDeps> = {}): ExtractDeps & {
     },
     callExtraction: async (args) => {
       extractCalls.push(args);
-      return { outcome: "success", name: "Trattoria Roma", fieldValues: {} };
+      return { outcome: "success", name: "Trattoria Roma", rating: null, fieldValues: {} };
     },
     recordedUsageFor,
     extractCalls,
@@ -102,6 +103,16 @@ Deno.test("allowance remaining calls extraction and a successful proposal is ret
   const body = await response.json();
   assertEquals(body.name, "Trattoria Roma");
   assertEquals(deps.extractCalls.length, 1);
+  assertEquals(deps.extractCalls[0].currentDate, "2026-09-30");
+});
+
+Deno.test("a successful proposal's rating passes through to the response body", async () => {
+  const deps = fakeDeps({
+    callExtraction: async () => ({ outcome: "success", name: null, rating: 8, fieldValues: {} }),
+  });
+  const response = await handleExtractRequest(postRequest(VALID_BODY), deps);
+  const body = await response.json();
+  assertEquals(body.rating, 8);
 });
 
 Deno.test("a successful extraction records exactly one usage row for the calling Account", async () => {

@@ -1,150 +1,154 @@
 import Foundation
 import Observation
-import Speech
 import AVFoundation
 
-/// Thin, untested orchestration over `SpeechTranscriber`: owns starting/stopping it, surfaces its
-/// streaming partial transcript to the UI as it arrives, and on stop hands the final transcript to
-/// an `EntryExtractor`. It does not own Entitlement/quota checking (server-side truth, not yet
-/// built) or the first-use asset download's underlying API — only rendering the download-progress
-/// state `SpeechTranscriber` already exposes. Verified by running the Add Entry screen in the
-/// Simulator or on a device, never by unit test — see the ticket's Testing Decisions.
+/// Orchestrates one Voice Entry recording end to end: capture audio to a temporary file, transcribe
+/// it, then hand the final transcript to an `EntryExtractor`. Transcription is cloud-first via a
+/// `Transcriber` (`SupabaseTranscriber`, calling the `transcribe-audio` Edge Function) and falls
+/// back to on-device transcription (`AppleOnDeviceTranscriber`) only when the cloud call fails
+/// specifically on connectivity — never on an exhausted allowance or a server error, which
+/// on-device can't fix either, since extraction right after is gated by that same allowance.
+///
+/// Recording no longer streams a live partial transcript: `SupabaseTranscriber` is a batch call
+/// against a recorded file, not a streaming one, so there's nothing to show until the whole
+/// recording is captured and sent. `.recording` is a plain "still listening" state rather than one
+/// carrying a growing transcript, a deliberate trade for cloud transcription's better accuracy on
+/// proper nouns at a fraction of streaming's cost — see the ticket's Testing Decisions for the
+/// research this traded off against.
+///
+/// The recorded file itself is deleted once transcription finishes, succeeding or not — Voice
+/// Entry's own rule is that the recording is never retained, only its transcript (`CONTEXT.md`).
+///
+/// Verified by running the Add Entry screen in the Simulator or on a device — and with the network
+/// disabled, to exercise the on-device fallback — never by unit test, except for
+/// `transcribe(audioFileURL:transcriber:fallbackTranscriber:)`'s fallback decision itself, which
+/// takes `Transcriber` as a protocol for exactly that reason.
 @MainActor
 @Observable
 final class VoiceEntryRecorder {
     enum State: Equatable {
         case idle
-        case downloadingAsset(progress: Double)
-        case recording(transcript: String)
+        case recording
         case processing
         /// `canRetryExtraction` is true once a transcript already exists (extraction itself
         /// failed, e.g. a network error) so "Retry" can re-run extraction alone (story 26);
-        /// false when recording never got far enough to produce one, so "Retry" must restart
-        /// recording from scratch instead.
+        /// false when there's no transcript to retry with — recording never started, or
+        /// transcription itself failed — so "Retry" must restart recording from scratch instead.
         case failed(message: String, canRetryExtraction: Bool)
     }
 
-    /// Shown when the microphone and the transcriber can't be reconciled onto a common audio
-    /// format — nothing the user can act on, so it doesn't pretend otherwise.
     private static let audioSetupFailureMessage =
         "Curatr couldn't set up audio for a Voice Entry on this device."
 
     private(set) var state: State = .idle
+    /// The transcript from the most recent recording, once transcription has finished — set before
+    /// extraction runs, so a caller can show it (e.g. while extraction is still in flight, or
+    /// alongside the proposed fields afterward) without waiting on the whole pipeline. Empty before
+    /// the first recording and while transcription itself is still in progress.
+    private(set) var transcript = ""
 
-    private var transcriber: SpeechTranscriber?
-    private var analyzer: SpeechAnalyzer?
-    private var inputContinuation: AsyncStream<AnalyzerInput>.Continuation?
-    private let audioEngine = AVAudioEngine()
-    private var resultsTask: Task<Void, Never>?
-    private var finalizedTranscript = ""
-    private var lastTranscript = ""
+    private var audioRecorder: AVAudioRecorder?
+    private var recordingURL: URL?
 
-    /// Starts a fresh recording: installs the transcription language asset if this device hasn't
-    /// downloaded it yet, requests microphone permission, then streams microphone audio into
-    /// `SpeechTranscriber` and surfaces its results as `state` changes.
+    /// Starts a fresh recording: requests microphone permission, then captures audio to a
+    /// temporary `.m4a` file. Nothing is transcribed until `stopRecording` — there is no live
+    /// partial transcript in the cloud-primary design (see this type's header).
     func startRecording() async {
         state = .idle
-        finalizedTranscript = ""
-        lastTranscript = ""
+        transcript = ""
+        recordingURL = nil
 
-        let transcriber = SpeechTranscriber(locale: VoiceEntryLocale.deviceSpokenLocale, preset: .progressiveTranscription)
-        self.transcriber = transcriber
+        guard await requestMicrophonePermission() else {
+            state = .failed(message: "Curatr needs microphone access to record a Voice Entry.", canRetryExtraction: false)
+            return
+        }
 
         do {
-            try await installAssetIfNeeded(for: transcriber)
-
-            guard await requestMicrophonePermission() else {
-                state = .failed(message: "Curatr needs microphone access to record a Voice Entry.", canRetryExtraction: false)
-                return
-            }
-
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.record, mode: .default)
             try session.setActive(true)
 
-            let analyzer = SpeechAnalyzer(modules: [transcriber])
-            self.analyzer = analyzer
-
-            let inputNode = audioEngine.inputNode
-            // The microphone's native format (typically 48kHz float) isn't one the transcriber
-            // accepts: feeding those buffers in raw trips an internal precondition inside
-            // `SpeechRecognizerWorker.preRunRecognition()` instead of throwing. The tap itself must
-            // stay on the hardware format — `installTapOnBus` raises if handed anything else — so
-            // each buffer is converted to the analyzer's format on the way through. Every step here
-            // fails closed rather than falling back to the hardware format, since that fallback is
-            // the crash.
-            let hardwareFormat = inputNode.outputFormat(forBus: 0)
-            guard let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(
-                compatibleWith: [transcriber],
-                considering: hardwareFormat
-            ) else {
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString)
+                .appendingPathExtension("m4a")
+            let settings: [String: Any] = [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: 44_100,
+                AVNumberOfChannelsKey: 1,
+                AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
+            ]
+            let recorder = try AVAudioRecorder(url: url, settings: settings)
+            guard recorder.record() else {
                 state = .failed(message: Self.audioSetupFailureMessage, canRetryExtraction: false)
                 return
             }
 
-            /// `nil` means the microphone already delivers the analyzer's format — nothing to
-            /// convert. A converter that can't be built is a failure, never a pass-through.
-            let converter: AVAudioConverter?
-            if analyzerFormat == hardwareFormat {
-                converter = nil
-            } else if let built = AVAudioConverter(from: hardwareFormat, to: analyzerFormat) {
-                converter = built
-            } else {
-                state = .failed(message: Self.audioSetupFailureMessage, canRetryExtraction: false)
-                return
-            }
-
-            try await analyzer.prepareToAnalyze(in: analyzerFormat)
-
-            let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
-            inputContinuation = continuation
-
-            inputNode.installTap(onBus: 0, bufferSize: 4096, format: hardwareFormat) { buffer, _ in
-                guard let converter else {
-                    continuation.yield(AnalyzerInput(buffer: buffer))
-                    return
-                }
-                if let converted = convertBuffer(buffer, using: converter) {
-                    continuation.yield(AnalyzerInput(buffer: converted))
-                }
-            }
-            try audioEngine.start()
-
-            try await analyzer.start(inputSequence: stream)
-
-            state = .recording(transcript: "")
-            resultsTask = Task { [weak self] in
-                guard let self else { return }
-                do {
-                    for try await result in transcriber.results {
-                        await self.handle(result)
-                    }
-                } catch {
-                    await self.fail(with: error)
-                }
-            }
+            audioRecorder = recorder
+            recordingURL = url
+            state = .recording
         } catch {
             state = .failed(message: error.localizedDescription, canRetryExtraction: false)
         }
     }
 
-    /// Stops recording and sends the final transcript to `extractor`, returning the proposed
-    /// `EntryDraft` on success or `nil` after moving `state` to `.failed`.
-    func stopRecording(schema: SchemaDraft, extractor: EntryExtractor) async -> EntryDraft? {
-        teardownAudio()
+    /// Stops recording, transcribes it (cloud-first, on-device fallback on a connectivity failure),
+    /// and sends the result to `extractor`, returning the proposed `EntryDraft` on success or `nil`
+    /// after moving `state` to `.failed`.
+    func stopRecording(
+        schema: SchemaDraft,
+        transcriber: Transcriber,
+        fallbackTranscriber: Transcriber,
+        extractor: EntryExtractor
+    ) async -> EntryDraft? {
+        audioRecorder?.stop()
+        audioRecorder = nil
+        guard let recordingURL else {
+            state = .failed(message: Self.audioSetupFailureMessage, canRetryExtraction: false)
+            return nil
+        }
+        defer { try? FileManager.default.removeItem(at: recordingURL) }
+
+        state = .processing
+        do {
+            transcript = try await Self.transcribe(
+                audioFileURL: recordingURL,
+                transcriber: transcriber,
+                fallbackTranscriber: fallbackTranscriber
+            )
+        } catch {
+            state = .failed(message: error.localizedDescription, canRetryExtraction: false)
+            return nil
+        }
+
         return await runExtraction(schema: schema, extractor: extractor)
     }
 
-    /// Re-runs extraction against the transcript already captured, without re-recording — the
-    /// mitigation for a flaky connection story 26 asks for.
+    /// Re-runs extraction against the transcript already captured, without re-recording or
+    /// re-transcribing — the mitigation for a flaky connection story 26 asks for.
     func retryExtraction(schema: SchemaDraft, extractor: EntryExtractor) async -> EntryDraft? {
         await runExtraction(schema: schema, extractor: extractor)
+    }
+
+    /// Tries `transcriber` first; falls back to `fallbackTranscriber` only on
+    /// `TranscriberError.networkUnavailable`. Not private, and taking both dependencies as the
+    /// `Transcriber` protocol rather than concrete types, specifically so this decision is testable
+    /// with `FakeTranscriber` — everything else in this file needs real hardware.
+    static func transcribe(
+        audioFileURL: URL,
+        transcriber: Transcriber,
+        fallbackTranscriber: Transcriber
+    ) async throws -> String {
+        do {
+            return try await transcriber.transcribe(audioFileURL: audioFileURL)
+        } catch TranscriberError.networkUnavailable {
+            return try await fallbackTranscriber.transcribe(audioFileURL: audioFileURL)
+        }
     }
 
     private func runExtraction(schema: SchemaDraft, extractor: EntryExtractor) async -> EntryDraft? {
         state = .processing
         do {
-            let entry = try await extractor.extract(transcript: lastTranscript, schema: schema)
+            let entry = try await extractor.extract(transcript: transcript, schema: schema)
             state = .idle
             return entry
         } catch {
@@ -157,50 +161,6 @@ final class VoiceEntryRecorder {
         }
     }
 
-    private func handle(_ result: SpeechTranscriber.Result) async {
-        let text = String(result.text.characters)
-        if result.isFinal {
-            finalizedTranscript += text
-        }
-        let preview = result.isFinal ? finalizedTranscript : finalizedTranscript + text
-        lastTranscript = preview
-        if case .recording = state {
-            state = .recording(transcript: preview)
-        }
-    }
-
-    private func fail(with error: Error) async {
-        teardownAudio()
-        state = .failed(message: error.localizedDescription, canRetryExtraction: false)
-    }
-
-    private func teardownAudio() {
-        audioEngine.inputNode.removeTap(onBus: 0)
-        audioEngine.stop()
-        inputContinuation?.finish()
-        inputContinuation = nil
-        resultsTask?.cancel()
-        resultsTask = nil
-    }
-
-    private func installAssetIfNeeded(for transcriber: SpeechTranscriber) async throws {
-        guard await AssetInventory.status(forModules: [transcriber]) != .installed else { return }
-        guard let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) else { return }
-
-        state = .downloadingAsset(progress: 0)
-        let progress = request.progress
-        let pollTask = Task { [weak self] in
-            while !progress.isFinished, !Task.isCancelled {
-                await MainActor.run {
-                    self?.state = .downloadingAsset(progress: progress.fractionCompleted)
-                }
-                try? await Task.sleep(nanoseconds: 200_000_000)
-            }
-        }
-        defer { pollTask.cancel() }
-        try await request.downloadAndInstall()
-    }
-
     private func requestMicrophonePermission() async -> Bool {
         await withCheckedContinuation { continuation in
             AVAudioApplication.requestRecordPermission { granted in
@@ -208,38 +168,4 @@ final class VoiceEntryRecorder {
             }
         }
     }
-}
-
-/// Free function, not a method: the audio tap block that calls this runs on a realtime audio
-/// thread, where `VoiceEntryRecorder`'s `@MainActor` isolation doesn't apply.
-///
-/// The output buffer is allocated per call rather than allocated once and reused. Reuse would avoid
-/// allocating on the realtime thread, but the buffer is handed to `SpeechAnalyzer` through an
-/// `AsyncStream` and may still be being read when the next callback lands — a data race in place of
-/// a glitch.
-private func convertBuffer(
-    _ buffer: AVAudioPCMBuffer,
-    using converter: AVAudioConverter
-) -> AVAudioPCMBuffer? {
-    let format = converter.outputFormat
-    let ratio = format.sampleRate / buffer.format.sampleRate
-    let capacity = AVAudioFrameCount((Double(buffer.frameLength) * ratio).rounded(.up))
-    guard capacity > 0, let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else {
-        return nil
-    }
-
-    var provided = false
-    var conversionError: NSError?
-    let status = converter.convert(to: output, error: &conversionError) { _, inputStatus in
-        if provided {
-            inputStatus.pointee = .noDataNow
-            return nil
-        }
-        provided = true
-        inputStatus.pointee = .haveData
-        return buffer
-    }
-
-    guard status != .error, conversionError == nil, output.frameLength > 0 else { return nil }
-    return output
 }

@@ -1,9 +1,12 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { parseExtractRequestBody } from "./request.ts";
 
+const TODAY = "2026-09-30";
+
 Deno.test("parseExtractRequestBody accepts a transcript and a Schema with every Field Type", () => {
   const body = {
     transcript: "A cozy Italian place, would go back.",
+    current_date: TODAY,
     schema: {
       fields: [
         {
@@ -14,46 +17,81 @@ Deno.test("parseExtractRequestBody accepts a transcript and a Schema with every 
         },
         { id: "f2", name: "Notes", type: "text" },
       ],
+      rating_enabled: true,
     },
   };
   const result = parseExtractRequestBody(body);
   assertEquals(result.ok, true);
   if (result.ok) {
     assertEquals(result.value.transcript, body.transcript);
+    assertEquals(result.value.currentDate, TODAY);
     assertEquals(result.value.schema.fields.length, 2);
+    assertEquals(result.value.schema.ratingEnabled, true);
   }
 });
 
 Deno.test("parseExtractRequestBody accepts an empty Schema (a List with no Fields yet)", () => {
   const result = parseExtractRequestBody({
     transcript: "hello",
-    schema: { fields: [] },
+    current_date: TODAY,
+    schema: { fields: [], rating_enabled: false },
   });
   assertEquals(result.ok, true);
 });
 
 Deno.test("parseExtractRequestBody rejects a missing transcript", () => {
-  const result = parseExtractRequestBody({ schema: { fields: [] } });
+  const result = parseExtractRequestBody({
+    current_date: TODAY,
+    schema: { fields: [], rating_enabled: false },
+  });
   assertEquals(result.ok, false);
 });
 
 Deno.test("parseExtractRequestBody rejects a blank transcript", () => {
   const result = parseExtractRequestBody({
     transcript: "   ",
-    schema: { fields: [] },
+    current_date: TODAY,
+    schema: { fields: [], rating_enabled: false },
   });
   assertEquals(result.ok, false);
 });
 
 Deno.test("parseExtractRequestBody rejects a missing schema", () => {
-  const result = parseExtractRequestBody({ transcript: "hello" });
+  const result = parseExtractRequestBody({
+    transcript: "hello",
+    current_date: TODAY,
+  });
   assertEquals(result.ok, false);
+});
+
+Deno.test("parseExtractRequestBody rejects a missing current_date", () => {
+  const result = parseExtractRequestBody({
+    transcript: "hello",
+    schema: { fields: [], rating_enabled: false },
+  });
+  assertEquals(result.ok, false);
+});
+
+Deno.test("parseExtractRequestBody rejects a current_date that isn't YYYY-MM-DD", () => {
+  const cases = ["09/30/2026", "2026-9-30", "yesterday", "2026-09-30T00:00:00Z"];
+  for (const currentDate of cases) {
+    const result = parseExtractRequestBody({
+      transcript: "hello",
+      current_date: currentDate,
+      schema: { fields: [], rating_enabled: false },
+    });
+    assertEquals(result.ok, false, `expected "${currentDate}" to be rejected`);
+  }
 });
 
 Deno.test("parseExtractRequestBody rejects a Field with an unknown type", () => {
   const result = parseExtractRequestBody({
     transcript: "hello",
-    schema: { fields: [{ id: "f1", name: "X", type: "essay" }] },
+    current_date: TODAY,
+    schema: {
+      fields: [{ id: "f1", name: "X", type: "essay" }],
+      rating_enabled: false,
+    },
   });
   assertEquals(result.ok, false);
 });
@@ -61,6 +99,7 @@ Deno.test("parseExtractRequestBody rejects a Field with an unknown type", () => 
 Deno.test("parseExtractRequestBody rejects a select Field with a non-array options value", () => {
   const result = parseExtractRequestBody({
     transcript: "hello",
+    current_date: TODAY,
     schema: {
       fields: [{
         id: "f1",
@@ -68,6 +107,7 @@ Deno.test("parseExtractRequestBody rejects a select Field with a non-array optio
         type: "single_select",
         options: "Italian",
       }],
+      rating_enabled: false,
     },
   });
   assertEquals(result.ok, false);
@@ -81,7 +121,26 @@ Deno.test("parseExtractRequestBody rejects a non-object body", () => {
 Deno.test("parseExtractRequestBody rejects a Field missing an id", () => {
   const result = parseExtractRequestBody({
     transcript: "hello",
-    schema: { fields: [{ name: "X", type: "text" }] },
+    current_date: TODAY,
+    schema: { fields: [{ name: "X", type: "text" }], rating_enabled: false },
+  });
+  assertEquals(result.ok, false);
+});
+
+Deno.test("parseExtractRequestBody rejects a missing rating_enabled", () => {
+  const result = parseExtractRequestBody({
+    transcript: "hello",
+    current_date: TODAY,
+    schema: { fields: [] },
+  });
+  assertEquals(result.ok, false);
+});
+
+Deno.test("parseExtractRequestBody rejects a non-boolean rating_enabled", () => {
+  const result = parseExtractRequestBody({
+    transcript: "hello",
+    current_date: TODAY,
+    schema: { fields: [], rating_enabled: "yes" },
   });
   assertEquals(result.ok, false);
 });

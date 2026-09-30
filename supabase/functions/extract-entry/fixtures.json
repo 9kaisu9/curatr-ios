@@ -1,7 +1,7 @@
 [
   {
-    "description": "one Field of each non-Photo Type, transcript mentions every one",
-    "transcript": "This little trattoria in the old town served the best Italian food I've had in years -- I'd absolutely go back, first visited on March 3rd 2026, and I'd put the price around 45 dollars.",
+    "description": "one Field of each non-Photo Type plus a Rating, transcript mentions every one",
+    "transcript": "This little trattoria in the old town served the best Italian food I've had in years -- I'd absolutely go back, first visited on March 3rd 2026, I'd put the price around 45 dollars, and I'd give it a solid eight out of ten.",
     "schema": {
       "fields": [
         {
@@ -20,11 +20,12 @@
         { "id": "visited", "name": "First Visited", "type": "date" },
         { "id": "would_return", "name": "Would Return", "type": "boolean" },
         { "id": "notes", "name": "Notes", "type": "text" }
-      ]
+      ],
+      "rating_enabled": true
     }
   },
   {
-    "description": "transcript mentions nothing Schema-relevant -- every Field must come back null, never omitted",
+    "description": "transcript mentions nothing Schema-relevant -- every Field and the Rating must come back null, never omitted",
     "transcript": "Um, I'm not really sure what to say about this one.",
     "schema": {
       "fields": [
@@ -36,13 +37,14 @@
         },
         { "id": "price", "name": "Price (USD)", "type": "number" },
         { "id": "would_return", "name": "Would Return", "type": "boolean" }
-      ]
+      ],
+      "rating_enabled": true
     }
   },
   {
-    "description": "a List with no Fields at all -- only the Name should ever be proposed",
+    "description": "a List with no Fields and no Rating -- only the Name should ever be proposed",
     "transcript": "Best ramen shop in the neighborhood, tiny counter, six seats.",
-    "schema": { "fields": [] }
+    "schema": { "fields": [], "rating_enabled": false }
   },
   {
     "description": "a Single-Select Field where the transcript names an option that isn't offered -- must come back null, never an invented option",
@@ -55,7 +57,21 @@
           "type": "single_select",
           "options": ["Italian", "Thai", "Mexican"]
         }
-      ]
+      ],
+      "rating_enabled": false
+    }
+  },
+  {
+    "description": "a Rating stated on a 0-5 scale must convert proportionally onto Curatr's 0-10 scale",
+    "transcript": "Honestly it was just okay, I'd give it 3 out of 5.",
+    "schema": { "fields": [], "rating_enabled": true }
+  },
+  {
+    "description": "a relative date (\"yesterday\") must resolve against the reference date sent with the request",
+    "transcript": "Went back again yesterday, still just as good.",
+    "schema": {
+      "fields": [{ "id": "visited", "name": "Visited", "type": "date" }],
+      "rating_enabled": false
     }
   }
 ]
