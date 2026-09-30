@@ -75,6 +75,7 @@
 		97DD20CB80C71EF1DB41695E /* Transcriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D103F03F870645EF843D2C /* Transcriber.swift */; };
 		989BD2226024C868C0CA5996 /* AddEntryFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7498235E3D06AA653987A582 /* AddEntryFixtures.swift */; };
 		98D486D0D237B3F3C288A7AC /* DateFieldValueControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D3F54F4F34C0D3A02E844F9 /* DateFieldValueControl.swift */; };
+		9995E647F31A854B6377A9F5 /* BackendBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 943918BC3E38F8AE609B03FF /* BackendBadgeView.swift */; };
 		9B55309E4A3B4E11B0DFEFF0 /* SupabaseVoiceEntryConsentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A49A0DB7B594CCD5EE54AE49 /* SupabaseVoiceEntryConsentStore.swift */; };
 		9C17EE9BEF3FE5E1E1BB83A0 /* AuthSessionStoreIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA62D2817209EF4821B2BCE3 /* AuthSessionStoreIntegrationTests.swift */; };
 		9E2F7DC4A74DA10E507603F1 /* SupabaseTranscriberTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A22D5A75B39677F1618405 /* SupabaseTranscriberTests.swift */; };
@@ -206,6 +207,7 @@
 		91A461C734A99DF50273365A /* VoiceEntryTranscriptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceEntryTranscriptView.swift; sourceTree = "<group>"; };
 		92149CB0AAC26C4EF20E1625 /* TextFieldValueControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextFieldValueControl.swift; sourceTree = "<group>"; };
 		93011747D8C19EBE77884E2C /* SupabaseConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseConfig.swift; sourceTree = "<group>"; };
+		943918BC3E38F8AE609B03FF /* BackendBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendBadgeView.swift; sourceTree = "<group>"; };
 		97419FE3BCD5B07C29ADC5EA /* EntryRepositoryError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryRepositoryError.swift; sourceTree = "<group>"; };
 		98D103F03F870645EF843D2C /* Transcriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transcriber.swift; sourceTree = "<group>"; };
 		9A00540BAEE27EF5F837AACB /* BoundedDecimalField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoundedDecimalField.swift; sourceTree = "<group>"; };
@@ -459,9 +461,18 @@
 				C5C5033542F56286646BE547 /* AddEntry */,
 				128F7747A20E7BF2F6C3A49F /* Auth */,
 				D36F4313B8D8252EC1897C70 /* CreateList */,
+				EC928B055252564C21E391D9 /* Debug */,
 				AC360461C2CA41E4F006D0F6 /* SchemaBuilder */,
 			);
 			path = Features;
+			sourceTree = "<group>";
+		};
+		EC928B055252564C21E391D9 /* Debug */ = {
+			isa = PBXGroup;
+			children = (
+				943918BC3E38F8AE609B03FF /* BackendBadgeView.swift */,
+			);
+			path = Debug;
 			sourceTree = "<group>";
 		};
 		EE4FE713C2AD0A502D68A96E /* Data */ = {
@@ -623,6 +634,7 @@
 				D38CA5AD9D20524F913941DA /* AppleOnDeviceTranscriber.swift in Sources */,
 				EA811623136177B66C8AB68D /* AppleSignInNonce.swift in Sources */,
 				F902A1F85751F3B9E2153FF9 /* AuthSessionStore.swift in Sources */,
+				9995E647F31A854B6377A9F5 /* BackendBadgeView.swift in Sources */,
 				D22B622ED09EECE5ADB3296A /* BooleanFieldValueControl.swift in Sources */,
 				8197593DAD77DD8E89099966 /* BoundedDecimalField.swift in Sources */,
 				BEDF9D176DF540CEB938CBE6 /* CameraCaptureView.swift in Sources */,

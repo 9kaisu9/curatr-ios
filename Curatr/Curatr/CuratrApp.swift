@@ -90,6 +90,10 @@ private struct RootPlaceholderView: View {
 
     var body: some View {
         VStack(spacing: CuratrSpacing.medium) {
+            #if DEBUG
+            BackendBadgeView()
+                .padding(.bottom, CuratrSpacing.large)
+            #endif
             CuratrPillButton(title: "New List", action: { isCreatingList = true })
             CuratrPillButton(title: "Edit Existing List", filled: false, action: { isEditingList = true })
             CuratrPillButton(title: "Add Entry", filled: false, action: { isAddingEntry = true })
