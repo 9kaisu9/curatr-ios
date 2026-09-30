@@ -88,6 +88,22 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         )
     }
 
+    func testAlwaysSendsEveryArgumentEvenWhenTheEntryHasNoRating() throws {
+        // PostgREST resolves an RPC by the argument names it was handed, so an omitted `p_rating`
+        // doesn't reach `save_entry` with a null — it fails to find `save_entry` at all, and every
+        // un-rated Entry is un-saveable.
+        let params = SaveEntryParams(
+            entryID: UUID(), listID: UUID(), name: "Padella", rating: nil, fieldValues: []
+        )
+
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
+        XCTAssertEqual(
+            Set(encoded.keys),
+            ["p_entry_id", "p_list_id", "p_name", "p_rating", "p_field_values"]
+        )
+        XCTAssertTrue(encoded["p_rating"] is NSNull)
+    }
+
     func testOmitsAPhotoFieldValueEvenIfPresent() {
         let fieldID = UUID()
         let entry = EntryDraft(fieldValues: [FieldValueDraft(fieldID: fieldID, value: .photo(nil))])

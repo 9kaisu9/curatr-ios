@@ -73,6 +73,12 @@ actor SupabaseEntryRepository: EntryRepository {
 /// `save_entry`'s parameters, encoded as its Postgres argument names — `PostgrestClient`'s default
 /// encoder uses each property's own key, not `snake_case` conversion, so these `CodingKeys` are
 /// load-bearing.
+///
+/// `encode(to:)` is written out rather than synthesized for the sake of `rating`: the synthesized
+/// one uses `encodeIfPresent` for an optional, so an Entry with no Rating sent no `p_rating` key at
+/// all — and PostgREST resolves an RPC by the argument names it was given, so the call failed to
+/// find `save_entry` rather than pass it a null. Every Entry in a List with Rating switched off,
+/// and every optional Rating left blank, hit that.
 struct SaveEntryParams: Encodable, Sendable {
     let entryID: UUID
     let listID: UUID
@@ -86,6 +92,15 @@ struct SaveEntryParams: Encodable, Sendable {
         case name = "p_name"
         case rating = "p_rating"
         case fieldValues = "p_field_values"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(entryID, forKey: .entryID)
+        try container.encode(listID, forKey: .listID)
+        try container.encode(name, forKey: .name)
+        try container.encode(rating, forKey: .rating)
+        try container.encode(fieldValues, forKey: .fieldValues)
     }
 }
 

@@ -1,0 +1,234 @@
+import XCTest
+@testable import Curatr
+
+/// Covers the pure `SchemaDraft`/`ListDetails`-to-and-from-payload mapping only. The RPCs
+/// themselves — the Type lock, Field soft-delete, Option retire-vs-delete, collision-on-restore
+/// merging, and the 'CT002' cross-Account rejection — are covered at the SQL level by
+/// `supabase/tests/database/schema_rpcs.test.sql`, and end to end against a real Supabase project
+/// by the (separate, slow) integration test target. Same split #65 settled for the Entry path.
+final class SupabaseSchemaRepositoryTests: XCTestCase {
+    // MARK: - Draft to params
+
+    func testSendsEachFieldsPositionFromTheDraftsOwnOrder() {
+        var draft = SchemaDraft()
+        draft.addField(type: .text)
+        draft.addField(type: .number)
+        draft.moveField(from: 0, to: 1)
+
+        XCTAssertEqual(SchemaFieldParam.params(from: draft).map(\.position), [0, 1])
+        XCTAssertEqual(SchemaFieldParam.params(from: draft).map(\.type), ["number", "text"])
+    }
+
+    func testSendsFieldAndOptionNamesTrimmed() {
+        let draft = SchemaDraft(fields: [
+            FieldDraft(
+                name: "  Cuisine  ",
+                type: .singleSelect,
+                options: [FieldOptionDraft(name: " Italian ")],
+                position: 0
+            ),
+        ])
+
+        let field = SchemaFieldParam.params(from: draft)[0]
+        XCTAssertEqual(field.name, "Cuisine")
+        XCTAssertEqual(field.options[0].name, "Italian")
+    }
+
+    func testSendsFieldTypesUnderTheirPostgresSpellings() {
+        let draft = SchemaDraft(fields: FieldType.allCases.enumerated().map { position, type in
+            FieldDraft(type: type, position: position)
+        })
+
+        XCTAssertEqual(
+            SchemaFieldParam.params(from: draft).map(\.type),
+            ["text", "number", "date", "boolean", "single_select", "multi_select", "photo"]
+        )
+    }
+
+    func testSendsAnOptionsRetiredFlagAndItsPositionButNeverInUse() throws {
+        let draft = SchemaDraft(fields: [
+            FieldDraft(
+                type: .singleSelect,
+                options: [
+                    FieldOptionDraft(name: "Italian", inUse: true),
+                    FieldOptionDraft(name: "Thai", retired: true),
+                ],
+                position: 0
+            ),
+        ])
+
+        let options = SchemaFieldParam.params(from: draft)[0].options
+        XCTAssertEqual(options.map(\.retired), [false, true])
+        XCTAssertEqual(options.map(\.position), [0, 1])
+
+        // `inUse` is the backend's own answer, computed from real Entries — sending it back would
+        // let a stale client overwrite the truth.
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(options[0]))
+        XCTAssertEqual(Set((encoded as! [String: Any]).keys), ["id", "name", "retired", "position"])
+    }
+
+    func testSendsNumberBounds() {
+        let draft = SchemaDraft(fields: [
+            FieldDraft(type: .number, lowerBound: 1, upperBound: 4, position: 0),
+        ])
+
+        XCTAssertEqual(SchemaFieldParam.params(from: draft)[0].lowerBound, 1)
+        XCTAssertEqual(SchemaFieldParam.params(from: draft)[0].upperBound, 4)
+    }
+
+    func testEncodesParamsUnderThePostgresArgumentNames() throws {
+        let params = SaveSchemaParams(
+            listID: UUID(), ratingEnabled: true, ratingRequired: false, fields: []
+        )
+
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
+        XCTAssertEqual(
+            Set(encoded.keys),
+            ["p_list_id", "p_rating_enabled", "p_rating_required", "p_fields"]
+        )
+    }
+
+    func testAlwaysSendsEveryCreateArgumentEvenWhenTheIconIsUnset() throws {
+        // PostgREST resolves an RPC by the argument names it was handed, so an omitted `p_icon`
+        // doesn't reach `create_list` with a null — it fails to find `create_list` at all.
+        let params = CreateListParams(
+            listID: UUID(),
+            name: "Coffee",
+            description: "",
+            icon: nil,
+            visibility: "private",
+            ratingEnabled: true,
+            ratingRequired: false,
+            fields: []
+        )
+
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
+        XCTAssertEqual(
+            Set(encoded.keys),
+            [
+                "p_list_id", "p_name", "p_description", "p_icon", "p_visibility",
+                "p_rating_enabled", "p_rating_required", "p_fields",
+            ]
+        )
+        XCTAssertTrue(encoded["p_icon"] is NSNull)
+    }
+
+    // MARK: - Loaded rows to draft
+
+    func testBuildsADraftWithEveryPieceOfLoadTimeMetadata() throws {
+        let fieldID = UUID()
+        let optionID = UUID()
+        let loaded = try decodeSchema("""
+        {
+          "rating_enabled": true,
+          "rating_required": true,
+          "fields": [{
+            "id": "\(fieldID.uuidString)", "name": "Cuisine", "type": "single_select",
+            "is_required": true, "position": 0, "lower_bound": null, "upper_bound": null,
+            "has_values": true, "missing_count": 3,
+            "options": [
+              {"id": "\(optionID.uuidString)", "name": "Italian", "retired": true, "in_use": true}
+            ]
+          }]
+        }
+        """)
+
+        let draft = loaded.schemaDraft
+        XCTAssertTrue(draft.ratingEnabled)
+        XCTAssertTrue(draft.ratingRequired)
+        XCTAssertEqual(draft.fields.count, 1)
+        XCTAssertEqual(draft.fields[0].id, fieldID)
+        XCTAssertEqual(draft.fields[0].name, "Cuisine")
+        XCTAssertEqual(draft.fields[0].type, .singleSelect)
+        XCTAssertTrue(draft.fields[0].isRequired)
+        XCTAssertTrue(draft.fields[0].hasValues)
+        XCTAssertEqual(draft.fields[0].missingCount, 3)
+        XCTAssertEqual(draft.fields[0].options, [FieldOptionDraft(id: optionID, name: "Italian", retired: true, inUse: true)])
+    }
+
+    func testDropsAFieldWhoseTypeThisBuildDoesNotKnow() throws {
+        let loaded = try decodeSchema("""
+        {
+          "rating_enabled": false, "rating_required": false,
+          "fields": [
+            {"id": "\(UUID().uuidString)", "name": "Location", "type": "geo_point",
+             "is_required": false, "position": 0, "lower_bound": null, "upper_bound": null,
+             "has_values": false, "missing_count": 0, "options": []},
+            {"id": "\(UUID().uuidString)", "name": "Notes", "type": "text",
+             "is_required": false, "position": 1, "lower_bound": null, "upper_bound": null,
+             "has_values": false, "missing_count": 0, "options": []}
+          ]
+        }
+        """)
+
+        // A Schema written by a newer build still opens, minus what this one can't render — the
+        // alternative is an owner locked out of editing the List at all.
+        XCTAssertEqual(loaded.schemaDraft.fields.map(\.name), ["Notes"])
+    }
+
+    // MARK: - List identity
+
+    func testRoundTripsASymbolIcon() {
+        let icon = ListIcon.symbol(name: "fork.knife", iconColor: .red, backgroundColor: .white)
+
+        XCTAssertEqual(ListIconPayload(icon: icon).listIcon, icon)
+    }
+
+    func testRoundTripsAPhotoIcon() {
+        let icon = ListIcon.photo(Data([0xFF, 0xD8, 0xFF, 0xE0]))
+
+        XCTAssertEqual(ListIconPayload(icon: icon).listIcon, icon)
+    }
+
+    func testReadsAnUndecodableIconAsNoIconRatherThanFailing() throws {
+        // An icon is purely decorative, so an unknown kind or a colour this build doesn't have is
+        // never worth blocking an edit over.
+        let row = try JSONDecoder().decode(ListDetailsRow.self, from: Data("""
+        {"name": "Restaurants", "description": "", "visibility": "public",
+         "icon": {"kind": "hologram", "name": null, "icon_color": null,
+                  "background_color": null, "jpeg_base64": null}}
+        """.utf8))
+
+        XCTAssertNil(row.listDetails.icon)
+        XCTAssertEqual(row.listDetails.name, "Restaurants")
+        XCTAssertEqual(row.listDetails.visibility, .public)
+    }
+
+    func testWritesAClearedIconAsAnExplicitNull() throws {
+        // Synthesized `Encodable` would omit a nil optional entirely, which PostgREST reads as
+        // "leave this column alone" — so an icon the owner just removed would stay put.
+        let update = ListDetailsUpdate(details: ListDetails(name: "Restaurants", icon: nil))
+
+        let encoded = try JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(update),
+            options: [.fragmentsAllowed]
+        ) as! [String: Any]
+        XCTAssertTrue(encoded.keys.contains("icon"))
+        XCTAssertTrue(encoded["icon"] is NSNull)
+    }
+
+    func testWritesOnlyTheListIdentityColumns() throws {
+        let update = ListDetailsUpdate(details: ListDetails(name: "Restaurants"))
+
+        // ADR-0008: a List-identity save must not reach anything Schema-related, Rating included.
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(update)) as! [String: Any]
+        XCTAssertEqual(Set(encoded.keys), ["name", "description", "icon", "visibility"])
+    }
+
+    // MARK: - Error classification
+
+    func testClassifiesAnythingWithoutTheListNotFoundSQLStateAsTheCallersOwnFailure() {
+        XCTAssertEqual(
+            SchemaRepositoryError.classify(URLError(.notConnectedToInternet), otherwise: .loadFailed),
+            .loadFailed
+        )
+        XCTAssertEqual(
+            SchemaRepositoryError.classify(URLError(.notConnectedToInternet), otherwise: .saveFailed),
+            .saveFailed
+        )
+    }
+
+    private func decodeSchema(_ json: String) throws -> LoadedSchema {
+        try JSONDecoder().decode(LoadedSchema.self, from: Data(json.utf8))
+    }
+}
