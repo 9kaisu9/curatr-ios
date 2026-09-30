@@ -1,7 +1,8 @@
 import Foundation
 
-/// The boundary between a `SchemaDraft` and wherever Schemas actually live. This ticket defines
-/// the contract only — the real Supabase-backed conformance is separate, follow-up work.
+/// The boundary between a `SchemaDraft` and wherever Schemas actually live. Two conformances:
+/// `SupabaseSchemaRepository` against Postgres, and `FakeSchemaRepository` for tests and the
+/// Simulator builds that have no backend.
 protocol SchemaRepository: Sendable {
     /// Creates a brand-new List with this Schema and returns its id.
     func create(list: ListDetails, schema: SchemaDraft) async throws -> ListID
@@ -20,10 +21,4 @@ protocol SchemaRepository: Sendable {
 
     /// Saves changes to an existing List's identity, independent of anything Schema-related.
     func saveListDetails(_ details: ListDetails, for listID: ListID) async throws
-}
-
-/// Errors a `SchemaRepository` conformance can throw.
-enum SchemaRepositoryError: Error {
-    /// `load` was asked for a List id it has no Schema for.
-    case listNotFound
 }

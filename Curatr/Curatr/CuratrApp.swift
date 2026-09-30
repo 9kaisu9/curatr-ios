@@ -30,10 +30,12 @@ private struct RootPlaceholderView: View {
     @State private var isCreatingList = false
     @State private var isEditingList = false
     @State private var isAddingEntry = false
-    @State private var editingRepository = FakeSchemaRepository(
-        schemasByListID: [Self.editingListID: EditListFixtures.editingExistingSchema],
-        listDetailsByListID: [Self.editingListID: EditListFixtures.editingExistingListDetails]
-    )
+    /// Real against Postgres under `REAL_BACKEND`, so a created or edited List actually persists;
+    /// fake everywhere else, seeded with `EditListFixtures` so the edit flow has something to open.
+    private let schemaRepository: SchemaRepository
+    /// Which List "Edit Existing List" opens: the seeded one under `REAL_BACKEND` (an edit needs a
+    /// List that exists in Postgres), the fake repository's own fixture List otherwise.
+    private let editingListID: ListID
     /// Real against Postgres in the `REAL_BACKEND` build configuration (see the `Curatr (Real
     /// Backend)` scheme); fake everywhere else, per #65's acceptance criteria — Simulator/UI work
     /// defaults to the fake.
@@ -56,11 +58,15 @@ private struct RootPlaceholderView: View {
     /// Account across devices; fake everywhere else, matching `entryRepository`'s own split.
     private let consentStore: VoiceEntryConsentStore
 
-    private static let editingListID = ListID()
+    /// The fake repository's fixture List id. Fixed rather than minted per launch so the
+    /// repository seeded with it below and the sheet that opens it can't drift apart.
+    private static let fakeEditingListID = ListID()
 
     init(accountSession: AccountSession) {
         self.accountSession = accountSession
         #if REAL_BACKEND
+        schemaRepository = SupabaseSchemaRepository(accountSession: accountSession)
+        editingListID = SeededEntryFixtures.listID
         _entryRepository = State(initialValue: SupabaseEntryRepository(accountSession: accountSession))
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
         transcriber = SupabaseTranscriber(accountSession: accountSession)
@@ -68,6 +74,11 @@ private struct RootPlaceholderView: View {
         addEntryListID = SeededEntryFixtures.listID
         addEntrySchema = SeededEntryFixtures.schema
         #else
+        schemaRepository = FakeSchemaRepository(
+            schemasByListID: [Self.fakeEditingListID: EditListFixtures.editingExistingSchema],
+            listDetailsByListID: [Self.fakeEditingListID: EditListFixtures.editingExistingListDetails]
+        )
+        editingListID = Self.fakeEditingListID
         _entryRepository = State(initialValue: FakeEntryRepository())
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
@@ -79,6 +90,10 @@ private struct RootPlaceholderView: View {
 
     var body: some View {
         VStack(spacing: CuratrSpacing.medium) {
+            #if DEBUG
+            BackendBadgeView()
+                .padding(.bottom, CuratrSpacing.large)
+            #endif
             CuratrPillButton(title: "New List", action: { isCreatingList = true })
             CuratrPillButton(title: "Edit Existing List", filled: false, action: { isEditingList = true })
             CuratrPillButton(title: "Add Entry", filled: false, action: { isAddingEntry = true })
@@ -86,10 +101,10 @@ private struct RootPlaceholderView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(CuratrColor.background)
         .sheet(isPresented: $isCreatingList) {
-            CreateListFlowView(repository: FakeSchemaRepository())
+            CreateListFlowView(repository: schemaRepository)
         }
         .sheet(isPresented: $isEditingList) {
-            EditListFlowView(listID: Self.editingListID, repository: editingRepository)
+            EditListFlowView(listID: editingListID, repository: schemaRepository)
         }
         .sheet(isPresented: $isAddingEntry) {
             AddEntryView(

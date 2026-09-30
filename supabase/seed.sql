@@ -1,6 +1,5 @@
--- Local/test-only seed data. Stands in for a real SchemaRepository conformance (#38),
--- which doesn't exist yet -- mirrors AddEntryFixtures.swift's schema so later tickets
--- (starting with #65) have a fixed List/Schema to test the Entry-writing path against.
+-- Local/test-only seed data: a fixed List/Schema for the Entry-writing path (#65) and the
+-- Schema read path (#82) to test against, mirroring AddEntryFixtures.swift / SeededEntryFixtures.swift.
 
 -- Two test accounts: the owning account, and a second account used to exercise RLS's
 -- "a differently-owned write is rejected" behavior.
@@ -76,45 +75,53 @@ values
     )
 on conflict (provider_id, provider) do nothing;
 
-insert into list (id, account_id)
-values ('33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111');
+-- The seeded List, now with the identity and Schema columns #82 added. Kept in lockstep with
+-- SeededEntryFixtures.swift: that fixture is what the REAL_BACKEND build and the integration tests
+-- expect `load_schema` to hand back for this List, name-for-name and position-for-position.
+insert into list (
+    id, account_id, name, description, visibility, rating_enabled, rating_required
+)
+values (
+    '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111',
+    'Restaurants', 'Places worth going back to', 'private', true, true
+);
 
 -- Cuisine (Single-Select)
-insert into field (id, list_id, type)
-values ('a0000000-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', 'single_select');
+insert into field (id, list_id, type, name, position)
+values ('a0000000-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', 'single_select', 'Cuisine', 0);
 
-insert into field_option (id, field_id)
+insert into field_option (id, field_id, name, position, retired)
 values
-    ('a0000000-0000-0000-0000-0000000000a1', 'a0000000-0000-0000-0000-000000000001'),
-    ('a0000000-0000-0000-0000-0000000000a2', 'a0000000-0000-0000-0000-000000000001'),
-    ('a0000000-0000-0000-0000-0000000000a3', 'a0000000-0000-0000-0000-000000000001');
+    ('a0000000-0000-0000-0000-0000000000a1', 'a0000000-0000-0000-0000-000000000001', 'Italian', 0, false),
+    ('a0000000-0000-0000-0000-0000000000a2', 'a0000000-0000-0000-0000-000000000001', 'Thai', 1, false),
+    ('a0000000-0000-0000-0000-0000000000a3', 'a0000000-0000-0000-0000-000000000001', 'Discontinued', 2, true);
 
 -- Price Level (Number, bounds 1-4)
-insert into field (id, list_id, type, lower_bound, upper_bound)
-values ('a0000000-0000-0000-0000-000000000002', '33333333-3333-3333-3333-333333333333', 'number', 1, 4);
+insert into field (id, list_id, type, name, position, lower_bound, upper_bound)
+values ('a0000000-0000-0000-0000-000000000002', '33333333-3333-3333-3333-333333333333', 'number', 'Price Level', 1, 1, 4);
 
 -- Visited On (Date)
-insert into field (id, list_id, type)
-values ('a0000000-0000-0000-0000-000000000003', '33333333-3333-3333-3333-333333333333', 'date');
+insert into field (id, list_id, type, name, position)
+values ('a0000000-0000-0000-0000-000000000003', '33333333-3333-3333-3333-333333333333', 'date', 'Visited On', 2);
 
 -- Would Return (Boolean)
-insert into field (id, list_id, type)
-values ('a0000000-0000-0000-0000-000000000004', '33333333-3333-3333-3333-333333333333', 'boolean');
+insert into field (id, list_id, type, name, position)
+values ('a0000000-0000-0000-0000-000000000004', '33333333-3333-3333-3333-333333333333', 'boolean', 'Would Return', 3);
 
--- Dietary Tags (Multi-Select)
-insert into field (id, list_id, type)
-values ('a0000000-0000-0000-0000-000000000005', '33333333-3333-3333-3333-333333333333', 'multi_select');
+-- Dietary Tags (Multi-Select, Required)
+insert into field (id, list_id, type, name, position, is_required)
+values ('a0000000-0000-0000-0000-000000000005', '33333333-3333-3333-3333-333333333333', 'multi_select', 'Dietary Tags', 4, true);
 
-insert into field_option (id, field_id)
+insert into field_option (id, field_id, name, position, retired)
 values
-    ('a0000000-0000-0000-0000-0000000005a1', 'a0000000-0000-0000-0000-000000000005'),
-    ('a0000000-0000-0000-0000-0000000005a2', 'a0000000-0000-0000-0000-000000000005'),
-    ('a0000000-0000-0000-0000-0000000005a3', 'a0000000-0000-0000-0000-000000000005');
+    ('a0000000-0000-0000-0000-0000000005a1', 'a0000000-0000-0000-0000-000000000005', 'Vegetarian', 0, false),
+    ('a0000000-0000-0000-0000-0000000005a2', 'a0000000-0000-0000-0000-000000000005', 'Vegan', 1, false),
+    ('a0000000-0000-0000-0000-0000000005a3', 'a0000000-0000-0000-0000-000000000005', 'Gluten-Free', 2, false);
 
 -- Notes (Text)
-insert into field (id, list_id, type)
-values ('a0000000-0000-0000-0000-000000000006', '33333333-3333-3333-3333-333333333333', 'text');
+insert into field (id, list_id, type, name, position)
+values ('a0000000-0000-0000-0000-000000000006', '33333333-3333-3333-3333-333333333333', 'text', 'Notes', 5);
 
 -- Menu Photos (Photo) -- no field_value row is ever written for this Field per #65's scope.
-insert into field (id, list_id, type)
-values ('a0000000-0000-0000-0000-000000000007', '33333333-3333-3333-3333-333333333333', 'photo');
+insert into field (id, list_id, type, name, position)
+values ('a0000000-0000-0000-0000-000000000007', '33333333-3333-3333-3333-333333333333', 'photo', 'Menu Photos', 6);
