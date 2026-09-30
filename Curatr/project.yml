@@ -18,12 +18,20 @@ settings:
     ENABLE_PREVIEWS: YES
   configs:
     # #65's build-configuration switch: `CuratrApp` builds against `SupabaseEntryRepository`
-    # instead of `FakeEntryRepository` only under this flag. Debug/Release (Simulator/UI work,
-    # App Store builds) stay on the fake by default. DEBUG is set explicitly (not inherited) since
-    # this config, despite being `debug`-typed, doesn't pick it up automatically the way `Debug`
-    # itself does — verified via `xcodebuild -showBuildSettings`.
+    # instead of `FakeEntryRepository` only under this flag. `Debug` (Simulator/UI work) stays on
+    # the fake. DEBUG is set explicitly (not inherited) since this config, despite being
+    # `debug`-typed, doesn't pick it up automatically the way `Debug` itself does — verified via
+    # `xcodebuild -showBuildSettings`.
     Debug Real Backend:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG REAL_BACKEND"
+
+    # The shipping configuration, so REAL_BACKEND is mandatory rather than optional: without it
+    # `CuratrApp` compiles the Fakes, and a TestFlight build would ask for a real Sign in with Apple
+    # (the one capability only Release carries) to reach a data layer that persists nothing (#79).
+    # No DEBUG, deliberately: that's what compiles out `AuthSessionStore.skipSignInForDebugPreview()`
+    # and the seeded email/password sign-in, leaving Apple as Release's only way in.
+    Release:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: REAL_BACKEND
 
 packages:
   Supabase:
@@ -39,6 +47,15 @@ targets:
         excludes:
           - "Info.plist"
           - "Curatr.entitlements"
+          - "Supabase.xcconfig"
+    # Which Supabase project every configuration points at, so nothing depends on remembering an
+    # `xcodebuild` argument (#79). Listed per-config because XcodeGen takes no `base` here; the file
+    # is the same one throughout, and a command-line setting still overrides it for a one-off build
+    # against a scratch project. See the file itself for what blank values mean.
+    configFiles:
+      Debug: Curatr/Supabase.xcconfig
+      Debug Real Backend: Curatr/Supabase.xcconfig
+      Release: Curatr/Supabase.xcconfig
     dependencies:
       - package: Supabase
         product: Supabase
