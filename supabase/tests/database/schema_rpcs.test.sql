@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap;
 
-select plan(33);
+select plan(35);
 
 insert into auth.users (instance_id, id, aud, role, email)
 values
@@ -347,9 +347,53 @@ select is(
     'an Entry that held both ends up holding the restored Option once, not twice'
 );
 
+-- A Field whose only values sit on soft-deleted Entries reads as unlocked to the builder, so the
+-- lock here has to agree: same live-Entries-only rule `load_schema`'s has_values uses. Notes (Text)
+-- is soft-deleted above, so its one value is on a live Entry again by now — use Cuisine's Entry.
+update entry set deleted_at = now() where id = '88888888-8888-8888-8888-888888888850';
+update entry set deleted_at = now() where id = '88888888-8888-8888-8888-888888888851';
+
+select save_schema(
+    '88888888-8888-8888-8888-888888888810'::uuid,
+    true,
+    true,
+    '[
+        {"id": "88888888-8888-8888-8888-888888888821", "name": "Cuisine", "type": "text",
+         "is_required": false, "position": 0, "lower_bound": null, "upper_bound": null,
+         "options": []},
+        {"id": "88888888-8888-8888-8888-888888888822", "name": "Price", "type": "date",
+         "is_required": false, "position": 1, "lower_bound": null, "upper_bound": null, "options": []}
+    ]'::jsonb
+);
+
+select is(
+    (select type::text from field where id = '88888888-8888-8888-8888-888888888821'),
+    'text',
+    'the Type lock counts live Entries only, matching the has_values the builder unlocked from'
+);
+
+update entry set deleted_at = null where id in (
+    '88888888-8888-8888-8888-888888888850', '88888888-8888-8888-8888-888888888851'
+);
+
 -- ---------------------------------------------------------------------------------------------
--- A Field id that belongs to somewhere else
+-- A Field id that belongs to somewhere else, or to nothing any more
 -- ---------------------------------------------------------------------------------------------
+
+-- Notes was soft-deleted earlier. `load_schema` never hands a deleted Field back and a Field has no
+-- in-product restore, so a draft naming one is a stale client — and writing it would silently lose
+-- the save, since the row would be updated and then filtered straight back out.
+select throws_ok(
+    $$ select save_schema(
+        '88888888-8888-8888-8888-888888888810'::uuid, true, false,
+        '[{"id": "88888888-8888-8888-8888-888888888820", "name": "Notes", "type": "text",
+           "is_required": false, "position": 0, "lower_bound": null, "upper_bound": null,
+           "options": []}]'::jsonb
+    ) $$,
+    'CT004',
+    null,
+    'a Schema naming a Field that has been deleted is refused rather than silently dropped'
+);
 
 -- A Field never moves between Lists, so the upsert leaves list_id alone. Without the guard, a
 -- Schema naming another List's Field id would quietly update that List's row and leave this one

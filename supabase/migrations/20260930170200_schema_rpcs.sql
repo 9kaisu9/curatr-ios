@@ -7,8 +7,9 @@
 --
 -- 'CT002' is this family's SQLSTATE for "no such List for you" -- a List that doesn't exist and one
 -- owned by another Account are deliberately the same answer, so a probe learns nothing from the
--- difference. 'CT003' is "a Field id in this Schema belongs to a different List". (`save_entry`'s
--- cap rejection owns 'CT001'.)
+-- difference. 'CT003' is "a Field id in this Schema belongs to a different List" and 'CT004' "a
+-- Field in this Schema has been deleted" — both client bugs rather than anything an owner can
+-- cause. (`save_entry`'s cap rejection owns 'CT001'.)
 
 -- The shape `p_fields` carries, for both `create_list` and `save_schema`:
 --
@@ -51,11 +52,22 @@ begin
         -- Multi-Select, which moves no rows at all (`field_value` already stores one row per
         -- selected Option, so a Single-Select is a Multi-Select capped at one) and so can never
         -- cost an Entry anything. A Field with no values yet is free to change Type outright.
+        --
+        -- "Has values" must mean exactly what `load_schema`'s `has_values` means -- live Entries
+        -- only, hence the join. The two disagreeing is worse than either rule on its own: the
+        -- builder unlocks the Type picker from `has_values`, so a Field whose only values sit on
+        -- soft-deleted Entries would offer the change, accept it, and have it discarded here with
+        -- nothing reported. Silently keeping the old Type is only defensible while the client
+        -- already knows the Field is locked and never offers the change in the first place.
         type = case
             when field.type = excluded.type then field.type
             when field.type = 'single_select' and excluded.type = 'multi_select' then excluded.type
-            when not exists (select 1 from field_value where field_value.field_id = excluded.id)
-                then excluded.type
+            when not exists (
+                select 1
+                from field_value
+                join entry on entry.id = field_value.entry_id
+                where field_value.field_id = excluded.id and entry.deleted_at is null
+            ) then excluded.type
             else field.type
         end;
 
@@ -72,6 +84,22 @@ begin
     ) then
         raise exception 'a Field in this Schema belongs to a different List'
             using errcode = 'CT003';
+    end if;
+
+    -- The same silence, one step along. A soft-deleted Field is never handed back by
+    -- `load_schema`, and a Field has no in-product restore, so a draft naming one cannot have come
+    -- from an honest edit -- a stale draft saved over a newer delete, most likely. The upsert
+    -- above deliberately leaves `deleted_at` alone (clearing it would resurrect a Field the owner
+    -- deleted), and `load_schema` filters it out, so without this the Field would be written and
+    -- then vanish: a save that reports success and loses the owner's work with no error.
+    if exists (
+        select 1
+        from jsonb_array_elements(p_fields) as f
+        join field on field.id = (f ->> 'id')::uuid
+        where field.deleted_at is not null
+    ) then
+        raise exception 'a Field in this Schema has been deleted'
+            using errcode = 'CT004';
     end if;
 
     -- A Field the draft no longer carries was deleted in the builder. Soft-delete only: its

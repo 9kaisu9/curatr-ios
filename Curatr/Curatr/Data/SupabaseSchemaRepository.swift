@@ -117,18 +117,6 @@ actor SupabaseSchemaRepository: SchemaRepository {
     }
 }
 
-extension SchemaRepositoryError {
-    /// `load_schema`/`save_schema`'s "no such List for you" arrives as a `PostgrestError` carrying
-    /// the SQLSTATE their migration reserves for it. Everything else — a dropped connection, a
-    /// 5xx, a decoding failure — is whichever generic failure the caller was in the middle of.
-    static func classify(_ error: Error, otherwise fallback: SchemaRepositoryError) -> SchemaRepositoryError {
-        if let postgrestError = error as? PostgrestError, postgrestError.code == "CT002" {
-            return .listNotFound
-        }
-        return fallback
-    }
-}
-
 // MARK: - Write parameters
 
 /// `create_list`'s parameters, encoded as its Postgres argument names — `PostgrestClient`'s default

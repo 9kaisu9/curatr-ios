@@ -22,30 +22,3 @@ protocol SchemaRepository: Sendable {
     /// Saves changes to an existing List's identity, independent of anything Schema-related.
     func saveListDetails(_ details: ListDetails, for listID: ListID) async throws
 }
-
-/// Errors a `SchemaRepository` conformance can throw. Reported to the owner through
-/// `error.localizedDescription`, which is why this conforms to `LocalizedError` below — the
-/// create- and edit-List flows show that string verbatim in their alerts.
-enum SchemaRepositoryError: Error, Equatable, Sendable {
-    /// Asked for a List id there is no List for — or one belonging to another Account, which the
-    /// backend deliberately answers identically (see `schema_rpcs`' migration on 'CT002'), so a
-    /// probe learns nothing from the difference.
-    case listNotFound
-    /// A create or save didn't land: a dropped connection, a 5xx, a rejected write.
-    case saveFailed
-    /// A load didn't come back, or came back in a shape this app can't read.
-    case loadFailed
-}
-
-extension SchemaRepositoryError: LocalizedError {
-    var errorDescription: String? {
-        switch self {
-        case .listNotFound:
-            "That List no longer exists."
-        case .saveFailed:
-            "Couldn't save this List. Check your connection and try again."
-        case .loadFailed:
-            "Couldn't load this List. Check your connection and try again."
-        }
-    }
-}
