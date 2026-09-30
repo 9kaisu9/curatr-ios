@@ -161,6 +161,10 @@ struct CuratrTextField: View {
     var body: some View {
         TextField(placeholder, text: $text)
             .font(.muli(14))
+            // Stated rather than inherited: this field fixes its own background, so leaving the
+            // text it sits on to an ambient default is what let the two disagree.
+            .foregroundStyle(CuratrColor.black)
+            .tint(CuratrColor.black)
             .padding(.horizontal, 12)
             .frame(height: 50)
             .background(CuratrColor.white)
