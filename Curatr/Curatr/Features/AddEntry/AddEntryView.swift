@@ -9,6 +9,8 @@ struct AddEntryView: View {
     let listID: ListID
     let schema: SchemaDraft
     let entryRepository: EntryRepository
+    let transcriber: Transcriber
+    let fallbackTranscriber: Transcriber
     let entryExtractor: EntryExtractor
     let accountSession: AccountSession
     let consentStore: VoiceEntryConsentStore
@@ -31,6 +33,8 @@ struct AddEntryView: View {
         listID: ListID,
         schema: SchemaDraft,
         entryRepository: EntryRepository,
+        transcriber: Transcriber,
+        fallbackTranscriber: Transcriber,
         entryExtractor: EntryExtractor,
         accountSession: AccountSession,
         consentStore: VoiceEntryConsentStore,
@@ -39,6 +43,8 @@ struct AddEntryView: View {
         self.listID = listID
         self.schema = schema
         self.entryRepository = entryRepository
+        self.transcriber = transcriber
+        self.fallbackTranscriber = fallbackTranscriber
         self.entryExtractor = entryExtractor
         self.accountSession = accountSession
         self.consentStore = consentStore
@@ -52,7 +58,7 @@ struct AddEntryView: View {
             ZStack(alignment: .bottom) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-                        if VoiceEntryLocale.isSupportedOnThisDevice, voiceEntryConsent == .accepted {
+                        if voiceEntryConsent == .accepted {
                             recordRow
                         }
                         nameAndMainPhotoRow
@@ -88,6 +94,8 @@ struct AddEntryView: View {
             VoiceEntryRecordingView(
                 recorder: recorder,
                 schema: schema,
+                transcriber: transcriber,
+                fallbackTranscriber: fallbackTranscriber,
                 extractor: entryExtractor,
                 onProposed: { proposed in entry = proposed }
             )
@@ -115,12 +123,12 @@ struct AddEntryView: View {
 
     // MARK: Voice Entry consent
 
-    /// The first time an Account with no persisted decision opens Add Entry on a
-    /// `SpeechTranscriber`-supported locale, this presents `VoiceEntryConsentView` before the
-    /// record control is ever shown. An Account that already decided (either way) never sees it
-    /// again — `voiceEntryConsent` reflects that decision straight away instead.
+    /// The first time an Account with no persisted decision opens Add Entry, this presents
+    /// `VoiceEntryConsentView` before the record control is ever shown — cloud transcription has
+    /// no locale restriction of its own, so unlike before, this no longer depends on the device's
+    /// spoken locale. An Account that already decided (either way) never sees it again —
+    /// `voiceEntryConsent` reflects that decision straight away instead.
     private func loadVoiceEntryConsent() async {
-        guard VoiceEntryLocale.isSupportedOnThisDevice else { return }
         do {
             let status = try await consentStore.status(for: accountSession.accountID)
             voiceEntryConsent = status

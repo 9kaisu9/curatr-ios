@@ -6,6 +6,8 @@ import SwiftUI
 struct VoiceEntryRecordingView: View {
     var recorder: VoiceEntryRecorder
     let schema: SchemaDraft
+    let transcriber: Transcriber
+    let fallbackTranscriber: Transcriber
     let extractor: EntryExtractor
     let onProposed: (EntryDraft) -> Void
 
@@ -32,23 +34,11 @@ struct VoiceEntryRecordingView: View {
         switch recorder.state {
         case .idle:
             ProgressView()
-        case .downloadingAsset(let progress):
-            VStack(spacing: CuratrSpacing.small) {
-                ProgressView(value: progress)
-                    .frame(width: 200)
-                Text("Downloading language support…")
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.gray)
-            }
-        case .recording(let transcript):
+        case .recording:
             VStack(spacing: CuratrSpacing.large) {
-                ScrollView {
-                    Text(transcript.isEmpty ? "Listening…" : transcript)
-                        .font(.muli(16))
-                        .foregroundStyle(CuratrColor.black)
-                }
-                .frame(maxHeight: 160)
-                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                Text("Listening…")
+                    .font(.muli(16))
+                    .foregroundStyle(CuratrColor.black)
                 CuratrPillButton(title: "Stop", action: stop)
             }
         case .processing:
@@ -75,7 +65,13 @@ struct VoiceEntryRecordingView: View {
 
     private func stop() {
         Task {
-            if let proposed = await recorder.stopRecording(schema: schema, extractor: extractor) {
+            let proposed = await recorder.stopRecording(
+                schema: schema,
+                transcriber: transcriber,
+                fallbackTranscriber: fallbackTranscriber,
+                extractor: extractor
+            )
+            if let proposed {
                 onProposed(proposed)
                 dismiss()
             }

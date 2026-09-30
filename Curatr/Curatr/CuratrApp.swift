@@ -45,6 +45,12 @@ private struct RootPlaceholderView: View {
     /// Real against the deployed extraction Edge Function under `REAL_BACKEND`, matching
     /// `entryRepository`'s own split; fake everywhere else.
     private let entryExtractor: EntryExtractor
+    /// Real against the deployed `transcribe-audio` Edge Function under `REAL_BACKEND`, matching
+    /// `entryExtractor`'s own split; fake everywhere else.
+    private let transcriber: Transcriber
+    /// Always the real on-device implementation, in every build configuration — unlike
+    /// `transcriber`, this doesn't depend on a backend at all, so there's no fake counterpart.
+    private let fallbackTranscriber: Transcriber = AppleOnDeviceTranscriber()
     private let accountSession: AccountSession
     /// Real against Postgres under `REAL_BACKEND`, so a consent decision actually follows the
     /// Account across devices; fake everywhere else, matching `entryRepository`'s own split.
@@ -57,12 +63,14 @@ private struct RootPlaceholderView: View {
         #if REAL_BACKEND
         _entryRepository = State(initialValue: SupabaseEntryRepository(accountSession: accountSession))
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
+        transcriber = SupabaseTranscriber(accountSession: accountSession)
         consentStore = SupabaseVoiceEntryConsentStore(accountSession: accountSession)
         addEntryListID = SeededEntryFixtures.listID
         addEntrySchema = SeededEntryFixtures.schema
         #else
         _entryRepository = State(initialValue: FakeEntryRepository())
         entryExtractor = FakeEntryExtractor()
+        transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()
         addEntryListID = AddEntryFixtures.listID
         addEntrySchema = AddEntryFixtures.schema
@@ -88,6 +96,8 @@ private struct RootPlaceholderView: View {
                 listID: addEntryListID,
                 schema: addEntrySchema,
                 entryRepository: entryRepository,
+                transcriber: transcriber,
+                fallbackTranscriber: fallbackTranscriber,
                 entryExtractor: entryExtractor,
                 accountSession: accountSession,
                 consentStore: consentStore
