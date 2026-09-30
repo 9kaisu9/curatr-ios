@@ -2,14 +2,15 @@ import SwiftUI
 
 /// The recording screen a tap on Add Entry's record control opens: sets expectations up front
 /// (#17's acceptance criteria), shows the download/recording/processing states `VoiceEntryRecorder`
-/// exposes, and on a successful proposal hands the resulting `EntryDraft` back to the form.
+/// exposes, and on a successful proposal hands the resulting `EntryDraft` back to the form along
+/// with the transcript that produced it, so the form can keep it visible for comparison.
 struct VoiceEntryRecordingView: View {
     var recorder: VoiceEntryRecorder
     let schema: SchemaDraft
     let transcriber: Transcriber
     let fallbackTranscriber: Transcriber
     let extractor: EntryExtractor
-    let onProposed: (EntryDraft) -> Void
+    let onProposed: (EntryDraft, String) -> Void
 
     @Environment(\.dismiss) private var dismiss
 
@@ -42,14 +43,20 @@ struct VoiceEntryRecordingView: View {
                 CuratrPillButton(title: "Stop", action: stop)
             }
         case .processing:
-            VStack(spacing: CuratrSpacing.small) {
+            VStack(spacing: CuratrSpacing.medium) {
+                if !recorder.transcript.isEmpty {
+                    transcriptView
+                }
                 ProgressView()
-                Text("Working out what you said…")
+                Text(recorder.transcript.isEmpty ? "Working out what you said…" : "Filling in the Entry…")
                     .font(.muli(13))
                     .foregroundStyle(CuratrColor.gray)
             }
         case .failed(let message, let canRetryExtraction):
             VStack(spacing: CuratrSpacing.medium) {
+                if !recorder.transcript.isEmpty {
+                    transcriptView
+                }
                 Text(message)
                     .font(.muli(14))
                     .foregroundStyle(CuratrColor.error)
@@ -63,6 +70,19 @@ struct VoiceEntryRecordingView: View {
         }
     }
 
+    /// What `SupabaseTranscriber` (or the on-device fallback) actually heard — shown as soon as it's
+    /// available, before extraction even finishes, so a wrong transcript is visible immediately
+    /// rather than only inferable from a wrong field later.
+    private var transcriptView: some View {
+        ScrollView {
+            Text(recorder.transcript)
+                .font(.muli(16))
+                .foregroundStyle(CuratrColor.black)
+        }
+        .frame(maxHeight: 160)
+        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+    }
+
     private func stop() {
         Task {
             let proposed = await recorder.stopRecording(
@@ -72,7 +92,7 @@ struct VoiceEntryRecordingView: View {
                 extractor: extractor
             )
             if let proposed {
-                onProposed(proposed)
+                onProposed(proposed, recorder.transcript)
                 dismiss()
             }
         }
@@ -81,7 +101,7 @@ struct VoiceEntryRecordingView: View {
     private func retryExtraction() {
         Task {
             if let proposed = await recorder.retryExtraction(schema: schema, extractor: extractor) {
-                onProposed(proposed)
+                onProposed(proposed, recorder.transcript)
                 dismiss()
             }
         }

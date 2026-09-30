@@ -41,17 +41,21 @@ final class VoiceEntryRecorder {
         "Curatr couldn't set up audio for a Voice Entry on this device."
 
     private(set) var state: State = .idle
+    /// The transcript from the most recent recording, once transcription has finished — set before
+    /// extraction runs, so a caller can show it (e.g. while extraction is still in flight, or
+    /// alongside the proposed fields afterward) without waiting on the whole pipeline. Empty before
+    /// the first recording and while transcription itself is still in progress.
+    private(set) var transcript = ""
 
     private var audioRecorder: AVAudioRecorder?
     private var recordingURL: URL?
-    private var lastTranscript = ""
 
     /// Starts a fresh recording: requests microphone permission, then captures audio to a
     /// temporary `.m4a` file. Nothing is transcribed until `stopRecording` — there is no live
     /// partial transcript in the cloud-primary design (see this type's header).
     func startRecording() async {
         state = .idle
-        lastTranscript = ""
+        transcript = ""
         recordingURL = nil
 
         guard await requestMicrophonePermission() else {
@@ -106,7 +110,7 @@ final class VoiceEntryRecorder {
 
         state = .processing
         do {
-            lastTranscript = try await Self.transcribe(
+            transcript = try await Self.transcribe(
                 audioFileURL: recordingURL,
                 transcriber: transcriber,
                 fallbackTranscriber: fallbackTranscriber
@@ -144,7 +148,7 @@ final class VoiceEntryRecorder {
     private func runExtraction(schema: SchemaDraft, extractor: EntryExtractor) async -> EntryDraft? {
         state = .processing
         do {
-            let entry = try await extractor.extract(transcript: lastTranscript, schema: schema)
+            let entry = try await extractor.extract(transcript: transcript, schema: schema)
             state = .idle
             return entry
         } catch {

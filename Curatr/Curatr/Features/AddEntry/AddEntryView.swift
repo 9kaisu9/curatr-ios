@@ -23,6 +23,11 @@ struct AddEntryView: View {
     @State private var saveErrorMessage: String?
     @State private var recorder = VoiceEntryRecorder()
     @State private var isRecording = false
+    @State private var isShowingTranscript = false
+    /// The transcript behind `entry`'s current voice-proposed values — `nil` until a Voice Entry
+    /// has completed once. Kept around (not shown inline) so `VoiceEntryTranscriptView` has
+    /// something to show on demand instead of cluttering the form with it directly.
+    @State private var voiceTranscript: String?
     /// `nil` until `loadVoiceEntryConsent()` resolves, or if it fails outright — either way the
     /// record control stays hidden (fail closed) rather than risk offering it un-consented.
     @State private var voiceEntryConsent: VoiceEntryConsentStatus?
@@ -66,11 +71,7 @@ struct AddEntryView: View {
                             ratingField
                         }
                         ForEach(schema.fields) { field in
-                            FieldValueRowView(
-                                field: field,
-                                value: fieldValueBinding(for: field),
-                                isProposed: entry.fieldValue(for: field.id)?.wasProposedByVoice ?? false
-                            )
+                            FieldValueRowView(field: field, value: fieldValueBinding(for: field))
                         }
                     }
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
@@ -97,8 +98,19 @@ struct AddEntryView: View {
                 transcriber: transcriber,
                 fallbackTranscriber: fallbackTranscriber,
                 extractor: entryExtractor,
-                onProposed: { proposed in entry = proposed }
+                onProposed: { proposed, transcript in
+                    entry = proposed
+                    voiceTranscript = transcript
+                }
             )
+        }
+        .sheet(isPresented: $isShowingTranscript) {
+            if let voiceTranscript {
+                VoiceEntryTranscriptView(transcript: voiceTranscript) {
+                    isShowingTranscript = false
+                    isRecording = true
+                }
+            }
         }
         .sheet(isPresented: $isPresentingConsent) {
             VoiceEntryConsentView(onDecision: handleConsentDecision)
@@ -155,11 +167,15 @@ struct AddEntryView: View {
 
     // MARK: Fixed header
 
+    /// "Record a Voice Entry" until one has completed once for this Entry, then "Show Voice Entry
+    /// transcript" in its place — the transcript itself lives one tap away on
+    /// `VoiceEntryTranscriptView` rather than inline on the form, which is also where "record
+    /// again" lives once there's already a transcript to replace.
     private var recordRow: some View {
-        Button(action: { isRecording = true }) {
+        Button(action: { voiceTranscript == nil ? (isRecording = true) : (isShowingTranscript = true) }) {
             HStack(spacing: CuratrSpacing.small) {
-                Image(systemName: "mic.fill")
-                Text("Record a Voice Entry")
+                Image(systemName: voiceTranscript == nil ? "mic.fill" : "doc.text.fill")
+                Text(voiceTranscript == nil ? "Record a Voice Entry" : "Show Voice Entry transcript")
                     .font(.muli(14, bold: true))
             }
             .foregroundStyle(CuratrColor.black)
@@ -178,9 +194,6 @@ struct AddEntryView: View {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 FieldLabel(text: "Name", isRequired: true)
                 CuratrTextField(placeholder: "e.g. Padella", text: nameBinding)
-                if entry.nameWasProposedByVoice {
-                    ProposedByVoiceLabel(text: "Proposed by Voice Entry — worth double-checking")
-                }
             }
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 FieldLabel(text: "Main Photo")
