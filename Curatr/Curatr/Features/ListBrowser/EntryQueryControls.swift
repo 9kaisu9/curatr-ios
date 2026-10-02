@@ -8,9 +8,10 @@ import SwiftUI
 /// whatever's left. Factors are added from the keys `EntrySortKey.available(in:)` offers, reordered
 /// by long-pressing and dragging, flipped by tapping their direction, and removed with ×.
 ///
-/// **Filter** sets a range on the Rating and each Number and Date Field, an answer on each Boolean
-/// Field, and Options on each Single- and Multi-Select Field. Every condition set must hold for an
-/// Entry to show.
+/// **Filter** works the same way: filters are added one at a time from what this List can be
+/// filtered on — a range on the Rating or a Number or Date Field, an answer on a Boolean Field,
+/// Options on a Single- or Multi-Select Field — and removed with ×. Every filter set must hold for
+/// an Entry to show; one added but not yet set narrows nothing.
 ///
 /// The whole sheet is one `List` rather than a `ScrollView`, since that's what gives the sort
 /// factors drag-to-reorder; it's styled to read as Curatr's usual cards on its usual background.
@@ -38,9 +39,12 @@ struct EntrySortFilterSheet: View {
             .scrollContentBackground(.hidden)
         }
         .background(CuratrColor.background)
-        // A factor left over from a Field since deleted, or from Ratings switched off, isn't applied
-        // and can't be edited here, so it's dropped rather than kept as an invisible row.
-        .onAppear { query.sorts.removeAll { !availableKeys.contains($0.key) } }
+        // A factor or filter left over from a Field since deleted, or from Ratings switched off,
+        // isn't applied and can't be edited here, so it's dropped rather than kept as an invisible row.
+        .onAppear {
+            query.sorts.removeAll { !availableKeys.contains($0.key) }
+            query.filters.removeAll { !availableSubjects.contains($0.subject) }
+        }
     }
 
     private func sectionHeader(_ title: String) -> some View {
@@ -116,23 +120,29 @@ struct EntrySortFilterSheet: View {
             }
             .buttonStyle(.curatr)
             .accessibilityHint("Switches between ascending and descending")
-            Button { query.sorts.removeAll { $0.key == sort.key } } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(CuratrColor.black)
-                    .frame(width: 32, height: 32)
-                    .background(CuratrColor.lightGray)
-                    .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-                    .clipShape(Circle())
+            removeButton(accessibilityLabel: "Remove \(sort.key.label(in: schema)) from sort") {
+                query.sorts.removeAll { $0.key == sort.key }
             }
-            .buttonStyle(.curatr)
-            .accessibilityLabel("Remove \(sort.key.label(in: schema)) from sort")
         }
         .padding(.horizontal, CuratrSpacing.cardPadding)
         .padding(.vertical, CuratrSpacing.small)
         .background(CuratrColor.white)
         .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+    }
+
+    private func removeButton(accessibilityLabel: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(CuratrColor.black)
+                .frame(width: 32, height: 32)
+                .background(CuratrColor.lightGray)
+                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                .clipShape(Circle())
+        }
+        .buttonStyle(.curatr)
+        .accessibilityLabel(accessibilityLabel)
     }
 
     private func toggleDirection(of key: EntrySortKey) {
@@ -147,35 +157,97 @@ struct EntrySortFilterSheet: View {
         nonmutating set { query.filters = newValue }
     }
 
+    /// What this List can be filtered on: its Rating while Ratings are on, and every Field but a
+    /// Text or Photo one.
+    private var availableSubjects: [EntryFilterSubject] {
+        let fields = schema.fields.filter { $0.type != .text && $0.type != .photo }.map { EntryFilterSubject.field($0.id) }
+        return (schema.ratingEnabled ? [.rating] : []) + fields
+    }
+
     @ViewBuilder
     private var filterSection: some View {
-        if schema.ratingEnabled {
-            section("Rating") {
-                rangeFields(.rating, lowerBound: 0, upperBound: 10, fractionLength: 1)
-            }
-            .curatrListRow()
-        }
-        ForEach(schema.fields.filter { $0.type != .text && $0.type != .photo }) { field in
-            section(field.displayName) {
-                control(for: field)
-            }
-            .curatrListRow()
-        }
-        if filters.contains(where: { $0.applies(to: schema) }) {
-            CuratrPillButton(title: "Clear All Filters", filled: false, fillWidth: true) { filters = [] }
+        ForEach(filters, id: \.subject) { filter in
+            filterCard(filter.subject)
                 .curatrListRow()
+        }
+
+        let unusedSubjects = availableSubjects.filter { subject in !filters.contains { $0.subject == subject } }
+        HStack(spacing: CuratrSpacing.small) {
+            if !unusedSubjects.isEmpty {
+                Menu {
+                    ForEach(unusedSubjects, id: \.self) { subject in
+                        Button(label(for: subject)) { addFilter(on: subject) }
+                    }
+                } label: {
+                    Text("+ Add Filter")
+                        .font(.muli(16, bold: true))
+                        .foregroundStyle(CuratrColor.black)
+                        .padding(.horizontal, CuratrSpacing.large)
+                        .frame(height: 44)
+                        .background(CuratrColor.white)
+                        .curatrPillShape()
+                }
+            }
+            Spacer(minLength: 0)
+            if !filters.isEmpty {
+                CuratrPillButton(title: "Clear All", filled: false) { filters = [] }
+            }
+        }
+        .curatrListRow()
+    }
+
+    private func filterCard(_ subject: EntryFilterSubject) -> some View {
+        CuratrCard {
+            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                HStack {
+                    Text(label(for: subject))
+                        .font(.muli(16, bold: true))
+                        .foregroundStyle(CuratrColor.black)
+                    Spacer(minLength: CuratrSpacing.small)
+                    removeButton(accessibilityLabel: "Remove \(label(for: subject)) filter") {
+                        setFilter(nil, for: subject)
+                    }
+                }
+                control(for: subject)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        CuratrCard {
-            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-                Text(title)
-                    .font(.muli(16, bold: true))
-                    .foregroundStyle(CuratrColor.black)
-                content()
+    private func label(for subject: EntryFilterSubject) -> String {
+        switch subject {
+        case .rating: "Rating"
+        case let .field(fieldID): schema.field(fieldID)?.displayName ?? "Field"
+        }
+    }
+
+    /// A newly added filter starts unset, so it narrows nothing until it's given a range or an
+    /// Option — except a Boolean one, which has no unset answer and so starts on Yes.
+    private func addFilter(on subject: EntryFilterSubject) {
+        let filter: EntryFilter? = switch subject {
+        case .rating:
+            .ratingRange(min: nil, max: nil)
+        case let .field(fieldID):
+            switch schema.field(fieldID)?.type {
+            case .number: .numberRange(fieldID, min: nil, max: nil)
+            case .date: .dateRange(fieldID, from: nil, through: nil)
+            case .boolean: .boolean(fieldID, true)
+            case .singleSelect, .multiSelect: .options(fieldID, [])
+            case .text, .photo, nil: nil
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        setFilter(filter, for: subject)
+    }
+
+    @ViewBuilder
+    private func control(for subject: EntryFilterSubject) -> some View {
+        switch subject {
+        case .rating:
+            rangeFields(.rating, lowerBound: 0, upperBound: 10, fractionLength: 1)
+        case let .field(fieldID):
+            if let field = schema.field(fieldID) {
+                control(for: field)
+            }
         }
     }
 
@@ -228,7 +300,6 @@ struct EntrySortFilterSheet: View {
                 default: break
                 }
                 if isMin { min = newValue } else { max = newValue }
-                guard min != nil || max != nil else { return setFilter(nil, for: subject) }
                 switch subject {
                 case .rating: setFilter(.ratingRange(min: min, max: max), for: subject)
                 case let .field(fieldID): setFilter(.numberRange(fieldID, min: min, max: max), for: subject)
@@ -286,7 +357,7 @@ struct EntrySortFilterSheet: View {
                 } else {
                     through = day.flatMap { Self.utc.dateInterval(of: .day, for: $0)?.end.addingTimeInterval(-0.001) }
                 }
-                setFilter(from == nil && through == nil ? nil : .dateRange(fieldID, from: from, through: through), for: .field(fieldID))
+                setFilter(.dateRange(fieldID, from: from, through: through), for: .field(fieldID))
             }
         )
     }
@@ -307,7 +378,6 @@ struct EntrySortFilterSheet: View {
     private func booleanPills(_ fieldID: FieldDraft.ID) -> some View {
         let answer: Bool? = if case let .boolean(_, answer) = filter(for: .field(fieldID)) { answer } else { nil }
         return HStack(spacing: CuratrSpacing.small) {
-            pill("Any", isSelected: answer == nil) { setFilter(nil, for: .field(fieldID)) }
             pill("Yes", isSelected: answer == true) { setFilter(.boolean(fieldID, true), for: .field(fieldID)) }
             pill("No", isSelected: answer == false) { setFilter(.boolean(fieldID, false), for: .field(fieldID)) }
         }
@@ -323,7 +393,7 @@ struct EntrySortFilterSheet: View {
                     pill(option.name, isSelected: picked.contains(option.id)) {
                         var updated = picked
                         if updated.remove(option.id) == nil { updated.insert(option.id) }
-                        setFilter(updated.isEmpty ? nil : .options(field.id, updated), for: .field(field.id))
+                        setFilter(.options(field.id, updated), for: .field(field.id))
                     }
                 }
             }

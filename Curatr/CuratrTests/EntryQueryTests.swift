@@ -322,6 +322,25 @@ final class EntryQueryTests: XCTestCase {
         XCTAssertEqual(shown.map(\.name), ["Rated", "Unrated"])
     }
 
+    func testAFilterAddedButNotYetSetNarrowsNothing() {
+        var schema = SchemaDraft()
+        let priceID = schema.addField(type: .number)
+        let visitedID = schema.addField(type: .date)
+        let tagsID = schema.addField(type: .multiSelect)
+        let entries = [entry("Priced", rating: 8, [priceID: .number(12)]), entry("Bare")]
+        let query = EntryQuery(filters: [
+            .ratingRange(min: nil, max: nil),
+            .numberRange(priceID, min: nil, max: nil),
+            .dateRange(visitedID, from: nil, through: nil),
+            .options(tagsID, []),
+        ])
+
+        let shown = query.apply(to: entries, schema: schema)
+
+        XCTAssertEqual(shown.map(\.name), ["Priced", "Bare"])
+        XCTAssertTrue(query.filters.allSatisfy { !$0.applies(to: schema) })
+    }
+
     private func schemaWithSelect(_ type: FieldType, options: [FieldOptionDraft]) -> (SchemaDraft, FieldDraft.ID) {
         var schema = SchemaDraft()
         let fieldID = schema.addField(type: type)

@@ -107,7 +107,8 @@ enum EntryFilterSubject: Hashable, Sendable {
 
 /// One condition on an Entry: a range on a Number, Date or Rating (inclusive, either end optional),
 /// or equality on a Boolean, Single-Select or Multi-Select — where an Entry passes by holding any
-/// one of the picked Options.
+/// one of the picked Options. A range with neither end, or no Option picked, is a filter added but
+/// not yet set: it's kept, so it stays on screen, but narrows nothing.
 enum EntryFilter: Hashable, Codable, Sendable {
     case ratingRange(min: Double?, max: Double?)
     case numberRange(FieldDraft.ID, min: Double?, max: Double?)
@@ -129,11 +130,16 @@ enum EntryFilter: Hashable, Codable, Sendable {
         condition(in: schema) != nil
     }
 
-    /// Whether an Entry passes this filter under `schema`, or `nil` when the filter can't apply to
-    /// this List any more — Ratings switched off, or its Field deleted since. An Entry with no
-    /// value for what's being filtered never passes.
+    /// Whether an Entry passes this filter under `schema`, or `nil` when it doesn't narrow the List:
+    /// it can't apply any more — Ratings switched off, or its Field deleted since — or it's been
+    /// added but not yet set, a range with neither end or no Option picked. An Entry with no value
+    /// for what's being filtered never passes a filter that is set.
     fileprivate func condition(in schema: SchemaDraft) -> ((Entry) -> Bool)? {
         switch self {
+        case .ratingRange(nil, nil), .numberRange(_, nil, nil), .dateRange(_, nil, nil):
+            return nil
+        case let .options(_, picked) where picked.isEmpty:
+            return nil
         case let .ratingRange(min, max):
             guard schema.ratingEnabled else { return nil }
             return { $0.rating.map { Self.contains($0, min: min, max: max) } ?? false }
