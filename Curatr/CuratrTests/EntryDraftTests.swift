@@ -213,4 +213,73 @@ final class EntryDraftTests: XCTestCase {
         XCTAssertEqual(typed.validate(against: schema), fromExtraction.validate(against: schema))
         XCTAssertTrue(typed.validate(against: schema).isEmpty)
     }
+
+    // MARK: Photos
+
+    func testAPhotoFieldHoldsAtMostTenPhotos() {
+        let existing = (0..<8).map { _ in PhotoID() }
+        let added = (0..<4).map { _ in PhotoID() }
+
+        let value = FieldValue.photos(existing, adding: added)
+
+        XCTAssertEqual(value, .photo(existing + added.prefix(2)))
+        XCTAssertEqual(FieldValue.maxPhotosPerField, 10)
+    }
+
+    func testRemovingAPhotoFieldsLastPhotoLeavesItEmptyRatherThanHoldingNothing() {
+        let photo = PhotoID()
+
+        XCTAssertNil(FieldValue.photos([photo], removing: photo))
+        XCTAssertNil(FieldValue.photos([], adding: []))
+    }
+
+    func testRemovingOnePhotoKeepsTheRestInOrder() {
+        let photos = [PhotoID(), PhotoID(), PhotoID()]
+
+        XCTAssertEqual(FieldValue.photos(photos, removing: photos[1]), .photo([photos[0], photos[2]]))
+    }
+
+    func testAPhotoValueNamesItsPhotos() {
+        let photos = [PhotoID(), PhotoID()]
+
+        XCTAssertEqual(FieldValue.photo(photos).photoIDs, photos)
+        XCTAssertNil(FieldValue.text("Pici").photoIDs)
+    }
+
+    func testAVoiceEntryProposalKeepsThePhotosAlreadyAttached() {
+        var schema = SchemaDraft()
+        let snapsID = schema.addField(type: .photo)
+        let notesID = schema.addField(type: .text)
+        var typed = EntryDraft(schema: schema)
+        let mainPhoto = PhotoID()
+        let snap = PhotoID()
+        typed.setMainPhoto(mainPhoto)
+        typed.setFieldValue(.photo([snap]), for: snapsID)
+        var proposed = EntryDraft(schema: schema)
+        proposed.setProposedName("Padella")
+        proposed.setProposedFieldValue(.text("Pici"), for: notesID)
+
+        let merged = proposed.keepingPhotos(from: typed)
+
+        XCTAssertEqual(merged.id, proposed.id)
+        XCTAssertEqual(merged.name, "Padella")
+        XCTAssertTrue(merged.nameWasProposedByVoice)
+        XCTAssertEqual(merged.mainPhoto, mainPhoto)
+        XCTAssertEqual(merged.fieldValue(for: snapsID)?.value, .photo([snap]))
+        XCTAssertEqual(merged.fieldValue(for: notesID)?.value, .text("Pici"))
+        XCTAssertTrue(merged.fieldValue(for: notesID)!.wasProposedByVoice)
+    }
+
+    func testEveryPhotoADraftHoldsMainPhotoFirst() {
+        var schema = SchemaDraft()
+        let firstID = schema.addField(type: .photo)
+        let secondID = schema.addField(type: .photo)
+        var draft = EntryDraft(schema: schema)
+        let photos = [PhotoID(), PhotoID(), PhotoID()]
+        draft.setFieldValue(.photo([photos[1]]), for: firstID)
+        draft.setFieldValue(.photo([photos[2]]), for: secondID)
+        draft.setMainPhoto(photos[0])
+
+        XCTAssertEqual(draft.photoIDs, photos)
+    }
 }

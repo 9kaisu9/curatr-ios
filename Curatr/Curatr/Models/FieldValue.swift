@@ -1,9 +1,8 @@
 import Foundation
 
-/// The value an Entry holds for one Field, one case per `FieldType`. `.photo` always carries
-/// `nil` — Photo capture isn't wired up yet (see `EntryDraft`'s doc comment) — kept as a case with
-/// associated `Data?` rather than omitted so the mapping to `FieldType` stays one-to-one and needs
-/// no reshaping once real capture exists.
+/// The value an Entry holds for one Field, one case per `FieldType`. A Photo Field's value names its
+/// Photos in order; their bytes live in Storage, not here. It is never empty — a Field with no
+/// Photos holds no value at all, like any other unset Field.
 enum FieldValue: Hashable, Sendable {
     case text(String)
     case number(Double)
@@ -11,7 +10,7 @@ enum FieldValue: Hashable, Sendable {
     case boolean(Bool)
     case singleSelect(FieldOptionDraft.ID)
     case multiSelect([FieldOptionDraft.ID])
-    case photo(Data?)
+    case photo([PhotoID])
 }
 
 extension FieldValue {
@@ -37,5 +36,26 @@ extension FieldValue {
 
     var multiSelectIDs: [FieldOptionDraft.ID]? {
         if case let .multiSelect(ids) = self { ids } else { nil }
+    }
+}
+
+extension FieldValue {
+    /// CONTEXT.md, Photo: "up to ten per Field".
+    static let maxPhotosPerField = 10
+
+    var photoIDs: [PhotoID]? {
+        if case let .photo(ids) = self { ids } else { nil }
+    }
+
+    /// A Photo Field's value once `added` are attached after `existing`: as many as fit under
+    /// `maxPhotosPerField`, the rest dropped. `nil` when that leaves none.
+    static func photos(_ existing: [PhotoID], adding added: [PhotoID]) -> FieldValue? {
+        let photos = Array((existing + added).prefix(maxPhotosPerField))
+        return photos.isEmpty ? nil : .photo(photos)
+    }
+
+    /// A Photo Field's value once `removed` is taken out of `existing`. `nil` when that was the last.
+    static func photos(_ existing: [PhotoID], removing removed: PhotoID) -> FieldValue? {
+        photos(existing.filter { $0 != removed }, adding: [])
     }
 }

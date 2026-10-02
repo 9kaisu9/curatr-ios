@@ -30,7 +30,7 @@ struct FieldValueRowView: View {
         case .multiSelect:
             MultiSelectFieldValueControl(value: $value, options: field.options)
         case .photo:
-            PhotoPlaceholderView()
+            PhotoFieldValueControl(value: $value)
         }
     }
 }

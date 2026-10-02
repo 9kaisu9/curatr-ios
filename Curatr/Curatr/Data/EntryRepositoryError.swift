@@ -16,7 +16,10 @@ enum EntryRepositoryError: Equatable, Sendable {
 
     /// `save_entry`'s cap rejection surfaces through PostgREST as a `PostgrestError` carrying
     /// Postgres's own SQLSTATE for it, per `check_entry_cap()`'s doc comment: 'CT001';
-    /// `update_entry`/`delete_entry`'s "no such Entry for you" is 'CT005'. Anything else — a
+    /// `update_entry`/`delete_entry`'s "no such Entry for you" is 'CT005'. Photo's 'CT006' (more
+    /// Photos than a Field or Main Photo holds — the forms cap it first) and 'CT007' (the backend's
+    /// Photo purge unconfigured) reach a user only through a bug or a misconfigured project, so
+    /// they fall through to the generic failure on purpose. Anything else — a
     /// dropped connection, a 5xx, a decoding failure — is whichever generic failure the caller was
     /// in the middle of.
     static func classify(_ error: Error, otherwise fallback: EntryRepositoryError) -> EntryRepositoryError {

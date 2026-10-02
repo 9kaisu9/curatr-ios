@@ -374,6 +374,11 @@ authorization_url_path = "/oauth/consent"
 # Allow dynamic client registration
 allow_dynamic_registration = false
 
+# The Share Link page's Photo signer (#86) is called by visitors with no Account, so it can't
+# require a JWT. It authorizes each request itself: only Photos in Public Lists are ever signed.
+[functions.sign-photo-urls]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

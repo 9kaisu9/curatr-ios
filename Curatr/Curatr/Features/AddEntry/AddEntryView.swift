@@ -17,9 +17,11 @@ struct AddEntryView: View {
     var onSaved: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(PhotoUploads.self) private var photoUploads
 
     @State private var entry: EntryDraft
     @State private var isSaving = false
+    @State private var didSave = false
     @State private var saveErrorMessage: String?
     @State private var recorder = VoiceEntryRecorder()
     @State private var isRecording = false
@@ -91,6 +93,12 @@ struct AddEntryView: View {
         .overlay(TopRoundedBorder(radius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .presentationCornerRadius(CuratrRadius.large)
         .task { await loadVoiceEntryConsent() }
+        // Closed without saving: the Photos taken for this Entry have nowhere to go.
+        .onDisappear {
+            if !didSave {
+                photoUploads.discard(entry.photoIDs)
+            }
+        }
         .sheet(isPresented: $isRecording) {
             VoiceEntryRecordingView(
                 recorder: recorder,
@@ -99,7 +107,7 @@ struct AddEntryView: View {
                 fallbackTranscriber: fallbackTranscriber,
                 extractor: entryExtractor,
                 onProposed: { proposed, transcript in
-                    entry = proposed
+                    entry = proposed.keepingPhotos(from: entry)
                     voiceTranscript = transcript
                 }
             )
@@ -197,13 +205,17 @@ struct AddEntryView: View {
             }
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 FieldLabel(text: "Main Photo")
-                PhotoPlaceholderView()
+                MainPhotoControl(mainPhoto: mainPhotoBinding)
             }
         }
     }
 
     private var nameBinding: Binding<String> {
         Binding(get: { entry.name }, set: { entry.setName($0) })
+    }
+
+    private var mainPhotoBinding: Binding<PhotoID?> {
+        Binding(get: { entry.mainPhoto }, set: { entry.setMainPhoto($0) })
     }
 
     private var ratingField: some View {
@@ -243,6 +255,12 @@ struct AddEntryView: View {
             defer { isSaving = false }
             do {
                 _ = try await entryRepository.save(entry: entry, to: listID)
+                didSave = true
+                // Only now can the Photos upload: their rows came with the Entry. Not awaited —
+                // the Entry is saved whatever happens to them, and one that fails shows Retry
+                // wherever the Entry is opened next.
+                let photoIDs = entry.photoIDs
+                Task { await photoUploads.upload(photoIDs) }
                 onSaved()
                 dismiss()
             } catch {

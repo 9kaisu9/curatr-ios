@@ -16,6 +16,7 @@ struct EntryDetailView: View {
     var onChanged: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(PhotoUploads.self) private var photoUploads
 
     @State private var entry: Entry
     @State private var draft: EntryDraft?
@@ -68,7 +69,11 @@ struct EntryDetailView: View {
     private var toolbar: some ToolbarContent {
         if let draft {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Cancel") { self.draft = nil }
+                Button("Cancel") {
+                    // Photos taken during this edit, never saved with it.
+                    photoUploads.discard(draft.photoIDs.filter { !entry.photoIDs.contains($0) })
+                    self.draft = nil
+                }
                     .disabled(isSaving)
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -89,7 +94,7 @@ struct EntryDetailView: View {
     @ViewBuilder
     private var viewingContent: some View {
         HStack(alignment: .center, spacing: CuratrSpacing.medium) {
-            MainPhotoThumbnail(size: 88)
+            MainPhotoThumbnail(photoID: entry.mainPhoto, size: 88)
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text(entry.name)
                     .font(.muli(22, bold: true))
@@ -104,9 +109,13 @@ struct EntryDetailView: View {
                 Text(field.displayName)
                     .font(.muli(13, bold: true))
                     .foregroundStyle(CuratrColor.gray)
-                Text(entry.fieldValues[field.id].flatMap { Self.displayText(for: $0, in: field) } ?? "—")
-                    .font(.muli(16))
-                    .foregroundStyle(CuratrColor.black)
+                if let photoIDs = entry.fieldValues[field.id]?.photoIDs {
+                    PhotoFieldValueRow(photoIDs: photoIDs)
+                } else {
+                    Text(entry.fieldValues[field.id].flatMap { Self.displayText(for: $0, in: field) } ?? "—")
+                        .font(.muli(16))
+                        .foregroundStyle(CuratrColor.black)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -153,7 +162,7 @@ struct EntryDetailView: View {
             }
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 FieldLabel(text: "Main Photo")
-                PhotoPlaceholderView()
+                MainPhotoControl(mainPhoto: mainPhotoBinding)
             }
         }
         if schema.ratingEnabled {
@@ -193,6 +202,10 @@ struct EntryDetailView: View {
         Binding(get: { draft?.name ?? "" }, set: { draft?.setName($0) })
     }
 
+    private var mainPhotoBinding: Binding<PhotoID?> {
+        Binding(get: { draft?.mainPhoto }, set: { draft?.setMainPhoto($0) })
+    }
+
     private var ratingBinding: Binding<Double?> {
         Binding(get: { draft?.rating }, set: { draft?.setRating($0) })
     }
@@ -215,6 +228,9 @@ struct EntryDetailView: View {
                 try await entryRepository.update(entry: draft)
                 entry = entry.updated(with: draft)
                 self.draft = nil
+                // As on Add Entry: the edit is saved, and the Photos it added upload after it.
+                let photoIDs = draft.photoIDs
+                Task { await photoUploads.upload(photoIDs) }
                 onChanged()
             } catch {
                 errorTitle = "Couldn't save"

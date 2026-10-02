@@ -93,20 +93,20 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         // doesn't reach `save_entry` with a null — it fails to find `save_entry` at all, and every
         // un-rated Entry is un-saveable.
         let params = SaveEntryParams(
-            entryID: UUID(), listID: UUID(), name: "Padella", rating: nil, fieldValues: []
+            entryID: UUID(), listID: UUID(), name: "Padella", rating: nil, fieldValues: [], photos: []
         )
 
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
         XCTAssertEqual(
             Set(encoded.keys),
-            ["p_entry_id", "p_list_id", "p_name", "p_rating", "p_field_values"]
+            ["p_entry_id", "p_list_id", "p_name", "p_rating", "p_field_values", "p_photos"]
         )
         XCTAssertTrue(encoded["p_rating"] is NSNull)
     }
 
-    func testOmitsAPhotoFieldValueEvenIfPresent() {
+    func testLeavesAPhotoFieldValueOutOfTheFieldValuesSinceItsPhotosAreSentApart() {
         let fieldID = UUID()
-        let entry = EntryDraft(fieldValues: [FieldValueDraft(fieldID: fieldID, value: .photo(nil))])
+        let entry = EntryDraft(fieldValues: [FieldValueDraft(fieldID: fieldID, value: .photo([PhotoID()]))])
 
         XCTAssertEqual(SupabaseEntryRepository.fieldValueParams(from: entry), [])
     }
@@ -219,9 +219,79 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
         XCTAssertEqual(
             Set(encoded.keys),
-            ["p_entry_id", "p_name", "p_rating", "p_field_ids", "p_field_values"]
+            ["p_entry_id", "p_name", "p_rating", "p_field_ids", "p_field_values", "p_photos"]
         )
         XCTAssertTrue(encoded["p_rating"] is NSNull)
+    }
+
+    // MARK: Photos
+
+    func testSendsTheMainPhotoAndEachFieldsPhotosInOrder() throws {
+        let snapsID = UUID()
+        let menusID = UUID()
+        let mainPhoto = PhotoID(rawValue: uuid("c0"))
+        var draft = EntryDraft(fieldValues: [
+            FieldValueDraft(fieldID: snapsID, value: .photo([PhotoID(rawValue: uuid("c1")), PhotoID(rawValue: uuid("c2"))])),
+            FieldValueDraft(fieldID: menusID, value: .photo([PhotoID(rawValue: uuid("c3"))])),
+        ])
+        draft.setMainPhoto(mainPhoto)
+
+        XCTAssertEqual(SupabaseEntryRepository.photoParams(from: draft), [
+            PhotoParam(id: uuid("c0"), fieldID: nil, position: 0),
+            PhotoParam(id: uuid("c1"), fieldID: snapsID, position: 0),
+            PhotoParam(id: uuid("c2"), fieldID: snapsID, position: 1),
+            PhotoParam(id: uuid("c3"), fieldID: menusID, position: 0),
+        ])
+        XCTAssertEqual(UpdateEntryParams(entry: draft).photos, SupabaseEntryRepository.photoParams(from: draft))
+    }
+
+    func testSendsAMainPhotoWithAnExplicitNullField() throws {
+        // `field_id` null is what marks the Main Photo; an absent key would read the same in
+        // Postgres, but saying it outright keeps the two kinds of Photo visibly distinct.
+        let encoded = try JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(PhotoParam(id: uuid("c0"), fieldID: nil, position: 0))
+        ) as! [String: Any]
+
+        XCTAssertEqual(Set(encoded.keys), ["id", "field_id", "position"])
+        XCTAssertTrue(encoded["field_id"] is NSNull)
+    }
+
+    func testReadsALoadedEntrysMainPhotoAndEachFieldsPhotosInOrder() throws {
+        let json = """
+        [{"id": "00000000-0000-0000-0000-0000000000e1", "name": "Bao", "rating": null, "values": [],
+          "photos": [
+            {"id": "00000000-0000-0000-0000-0000000000c0", "field_id": null, "position": 0},
+            {"id": "00000000-0000-0000-0000-0000000000c2", "field_id": "00000000-0000-0000-0000-0000000000f1", "position": 0},
+            {"id": "00000000-0000-0000-0000-0000000000c1", "field_id": "00000000-0000-0000-0000-0000000000f1", "position": 1}
+          ]}]
+        """
+
+        let entries = try JSONDecoder().decode([LoadedEntry].self, from: Data(json.utf8)).map(\.entry)
+
+        XCTAssertEqual(entries.first?.mainPhoto, PhotoID(rawValue: uuid("c0")))
+        XCTAssertEqual(
+            entries.first?.fieldValues[uuid("f1")],
+            .photo([PhotoID(rawValue: uuid("c2")), PhotoID(rawValue: uuid("c1"))])
+        )
+    }
+
+    func testReadsAnEntryLoadedWithoutPhotosAsHavingNone() throws {
+        let json = """
+        [{"id": "00000000-0000-0000-0000-0000000000e1", "name": "Bao", "rating": null, "values": []}]
+        """
+
+        let entries = try JSONDecoder().decode([LoadedEntry].self, from: Data(json.utf8)).map(\.entry)
+
+        XCTAssertNil(entries.first?.mainPhoto)
+        XCTAssertEqual(entries.first?.photoIDs, [])
+    }
+
+    func testNamesAPhotosStorageObjectByItsLowercasedID() {
+        // Postgres renders a uuid lowercase, and Storage's policies match the object name against
+        // `photo.id::text`, so Swift's uppercase `uuidString` would name an object no row claims.
+        let id = UUID(uuidString: "0F8FAD5B-D9CB-469F-A165-70867728950E")!
+
+        XCTAssertEqual(PhotoID(rawValue: id).objectName, "0f8fad5b-d9cb-469f-a165-70867728950e")
     }
 
     private func uuid(_ suffix: String) -> UUID {

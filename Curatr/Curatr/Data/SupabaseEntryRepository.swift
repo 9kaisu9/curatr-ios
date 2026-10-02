@@ -27,7 +27,8 @@ actor SupabaseEntryRepository: EntryRepository {
             listID: listID.rawValue,
             name: entry.trimmedName,
             rating: entry.rating,
-            fieldValues: Self.fieldValueParams(from: entry)
+            fieldValues: Self.fieldValueParams(from: entry),
+            photos: Self.photoParams(from: entry)
         )
         do {
             try await client.rpc("save_entry", params: params).execute()
@@ -80,8 +81,8 @@ actor SupabaseEntryRepository: EntryRepository {
     }
 
     /// One `FieldValueParam` per single-valued Field the Entry holds a value for, or one per
-    /// selected Option for a Multi-Select — `.photo` is always omitted, per #65's scope
-    /// (`FieldValue.photo` always carries `nil`; see `EntryDraft`'s own doc comment).
+    /// selected Option for a Multi-Select. `.photo` is left out: Photos aren't values (ADR-0001),
+    /// and travel separately, as `photoParams(from:)`.
     static func fieldValueParams(from entry: EntryDraft) -> [FieldValueParam] {
         entry.fieldValues.flatMap { draft -> [FieldValueParam] in
             guard let value = draft.value else { return [] }
@@ -100,6 +101,17 @@ actor SupabaseEntryRepository: EntryRepository {
                 return optionIDs.map { FieldValueParam(fieldID: draft.fieldID, fieldOptionID: $0) }
             case .photo:
                 return []
+            }
+        }
+    }
+
+    /// One `photo` row per Photo the Entry holds: its Main Photo (no Field), then each Photo Field's,
+    /// positioned within that Field in the order the Entry holds them.
+    static func photoParams(from entry: EntryDraft) -> [PhotoParam] {
+        let mainPhoto = entry.mainPhoto.map { [PhotoParam(id: $0.rawValue, fieldID: nil, position: 0)] } ?? []
+        return mainPhoto + entry.fieldValues.flatMap { draft -> [PhotoParam] in
+            (draft.value?.photoIDs ?? []).enumerated().map { position, photoID in
+                PhotoParam(id: photoID.rawValue, fieldID: draft.fieldID, position: position)
             }
         }
     }
@@ -131,6 +143,7 @@ struct SaveEntryParams: Encodable, Sendable {
     let name: String
     let rating: Double?
     let fieldValues: [FieldValueParam]
+    let photos: [PhotoParam]
 
     enum CodingKeys: String, CodingKey {
         case entryID = "p_entry_id"
@@ -138,6 +151,7 @@ struct SaveEntryParams: Encodable, Sendable {
         case name = "p_name"
         case rating = "p_rating"
         case fieldValues = "p_field_values"
+        case photos = "p_photos"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -147,6 +161,7 @@ struct SaveEntryParams: Encodable, Sendable {
         try container.encode(name, forKey: .name)
         try container.encode(rating, forKey: .rating)
         try container.encode(fieldValues, forKey: .fieldValues)
+        try container.encode(photos, forKey: .photos)
     }
 }
 
@@ -185,16 +200,40 @@ struct FieldValueParam: Encodable, Sendable, Equatable {
     }
 }
 
+/// One `photo` row-to-be, matching what `save_entry`/`update_entry` read from `p_photos`. A Main
+/// Photo's `fieldID` is encoded as an explicit null, not left out.
+struct PhotoParam: Encodable, Sendable, Equatable {
+    let id: UUID
+    let fieldID: UUID?
+    let position: Int
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case fieldID = "field_id"
+        case position
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(fieldID, forKey: .fieldID)
+        try container.encode(position, forKey: .position)
+    }
+}
+
 /// `update_entry`'s parameters. `fieldIDs` is every Field the draft carries — the Fields the edit
 /// covers, including ones left empty, whose stored values the backend clears — while `fieldValues`
-/// is only the values it holds, shaped exactly as `save_entry`'s. `encode(to:)` is written out for
-/// the same `p_rating` reason as `SaveEntryParams`.
+/// is only the values it holds, shaped exactly as `save_entry`'s. `photos` is every Photo the draft
+/// holds, Main Photo included: one stored for a covered Field (or as Main Photo) that it no longer
+/// names is removed, and its bytes with it. `encode(to:)` is written out for the same `p_rating`
+/// reason as `SaveEntryParams`.
 struct UpdateEntryParams: Encodable, Sendable {
     let entryID: UUID
     let name: String
     let rating: Double?
     let fieldIDs: [UUID]
     let fieldValues: [FieldValueParam]
+    let photos: [PhotoParam]
 
     init(entry: EntryDraft) {
         entryID = entry.id
@@ -202,6 +241,7 @@ struct UpdateEntryParams: Encodable, Sendable {
         rating = entry.rating
         fieldIDs = entry.fieldValues.map(\.fieldID)
         fieldValues = SupabaseEntryRepository.fieldValueParams(from: entry)
+        photos = SupabaseEntryRepository.photoParams(from: entry)
     }
 
     enum CodingKeys: String, CodingKey {
@@ -210,6 +250,7 @@ struct UpdateEntryParams: Encodable, Sendable {
         case rating = "p_rating"
         case fieldIDs = "p_field_ids"
         case fieldValues = "p_field_values"
+        case photos = "p_photos"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -219,6 +260,7 @@ struct UpdateEntryParams: Encodable, Sendable {
         try container.encode(rating, forKey: .rating)
         try container.encode(fieldIDs, forKey: .fieldIDs)
         try container.encode(fieldValues, forKey: .fieldValues)
+        try container.encode(photos, forKey: .photos)
     }
 }
 
@@ -252,11 +294,14 @@ struct LoadedEntry: Decodable, Sendable {
     let name: String
     let rating: Double?
     let values: [LoadedFieldValue]
+    /// Absent from a response by a backend predating Photo, and read then as none.
+    let photos: [LoadedPhoto]?
 
     /// Each value row is read through its Field's *current* Type, which `load_entries` labels it
     /// with — so a Single-Select widened to Multi-Select reads back as Multi-Select with nothing
     /// rewritten (ADR-0002). A row of a Type this build doesn't know, or one missing the column its
-    /// Type reads, is dropped rather than failing the whole List.
+    /// Type reads, is dropped rather than failing the whole List. Photos arrive apart from the
+    /// values, already in order: the Main Photo first, then each Field's.
     var entry: Entry {
         var fieldValues: [FieldDraft.ID: FieldValue] = [:]
         for row in values {
@@ -284,7 +329,16 @@ struct LoadedEntry: Decodable, Sendable {
                 continue
             }
         }
-        return Entry(id: EntryID(rawValue: id), name: name, rating: rating, fieldValues: fieldValues)
+        var mainPhoto: PhotoID?
+        for photo in photos ?? [] {
+            let photoID = PhotoID(rawValue: photo.id)
+            if let fieldID = photo.fieldID {
+                fieldValues[fieldID] = .photo((fieldValues[fieldID]?.photoIDs ?? []) + [photoID])
+            } else {
+                mainPhoto = photoID
+            }
+        }
+        return Entry(id: EntryID(rawValue: id), name: name, rating: rating, mainPhoto: mainPhoto, fieldValues: fieldValues)
     }
 }
 
@@ -321,5 +375,15 @@ struct LoadedFieldValue: Decodable, Sendable {
         case numberValue = "number_value"
         case dateValue = "date_value"
         case booleanValue = "boolean_value"
+    }
+}
+
+struct LoadedPhoto: Decodable, Sendable {
+    let id: UUID
+    let fieldID: UUID?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case fieldID = "field_id"
     }
 }

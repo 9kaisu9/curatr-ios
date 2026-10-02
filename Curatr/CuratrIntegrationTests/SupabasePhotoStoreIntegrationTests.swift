@@ -1,0 +1,222 @@
+import Supabase
+import XCTest
+@testable import Curatr
+
+/// Photo end to end against a real local Supabase project (`supabase start`, then `supabase db
+/// reset`): `SupabaseEntryRepository` writing the `photo` rows, `SupabasePhotoStore` uploading and
+/// signing the bytes, Storage's policies deciding who may do either, and the purge trigger deleting
+/// the bytes when a Photo leaves (ADR-0006). The purge goes through pg_net after commit, so the
+/// tests that check bytes are gone poll for a few seconds rather than asserting at once.
+final class SupabasePhotoStoreIntegrationTests: XCTestCase {
+    private static let menuPhotosFieldID = UUID(uuidString: "a0000000-0000-0000-0000-000000000007")!
+
+    private var insertedEntryIDs: [UUID] = []
+    private var insertedListIDs: [UUID] = []
+
+    override func tearDown() async throws {
+        if !insertedEntryIDs.isEmpty {
+            try await IntegrationTestSupport.serviceRoleClient
+                .from("entry").delete().in("id", values: insertedEntryIDs).execute()
+            insertedEntryIDs = []
+        }
+        if !insertedListIDs.isEmpty {
+            try await IntegrationTestSupport.serviceRoleClient
+                .from("list").delete().in("id", values: insertedListIDs).execute()
+            insertedListIDs = []
+        }
+    }
+
+    func testAnUploadedPhotoIsFetchedThroughASignedURL() async throws {
+        let (entry, mainPhoto, _) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+        let jpeg = try testJPEG()
+
+        try await ownerStore.upload(jpeg, for: mainPhoto)
+        let urls = try await ownerStore.signedURLs(for: [mainPhoto])
+
+        let url = try XCTUnwrap(urls[mainPhoto])
+        let (fetched, response) = try await URLSession.shared.data(from: url)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+        XCTAssertEqual(fetched, jpeg)
+        _ = entry
+    }
+
+    func testRetryingAnUploadReplacesWhatAnEarlierAttemptLeft() async throws {
+        let (_, mainPhoto, _) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+        let jpeg = try testJPEG()
+
+        try await ownerStore.upload(Data(jpeg.prefix(64)), for: mainPhoto)
+        try await ownerStore.upload(jpeg, for: mainPhoto)
+
+        let stored = try await IntegrationTestSupport.serviceRoleClient.storage.from("photo")
+            .download(path: mainPhoto.objectName)
+        XCTAssertEqual(stored, jpeg)
+    }
+
+    func testLoadingTheEntryReturnsItsMainPhotoAndFieldPhotos() async throws {
+        let (entry, mainPhoto, menuPhotos) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+
+        let loaded = try await ownerRepository.load(listID: SeededEntryFixtures.listID)
+
+        let stored = try XCTUnwrap(loaded.first { $0.id.rawValue == entry.id })
+        XCTAssertEqual(stored.mainPhoto, mainPhoto)
+        XCTAssertEqual(stored.fieldValues[Self.menuPhotosFieldID], .photo(menuPhotos))
+    }
+
+    func testBytesCannotBeUploadedForAPhotoNoEntryHolds() async throws {
+        do {
+            try await ownerStore.upload(try testJPEG(), for: PhotoID())
+            XCTFail("an upload for a Photo no row claims succeeded")
+        } catch {}
+    }
+
+    func testAnOriginalSizedImageIsRefused() async throws {
+        let (_, mainPhoto, _) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+        let oversized = Data([0xFF, 0xD8, 0xFF, 0xE0]) + Data(count: 3 * 1024 * 1024)
+
+        do {
+            try await ownerStore.upload(oversized, for: mainPhoto)
+            XCTFail("a 3 MB upload was accepted")
+        } catch {}
+    }
+
+    func testAnotherAccountCanNeitherSeeNorUploadThePhoto() async throws {
+        let (_, mainPhoto, _) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+        try await ownerStore.upload(try testJPEG(), for: mainPhoto)
+        let otherStore = SupabasePhotoStore(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.otherAccountID)
+        )
+
+        let urls = try await otherStore.signedURLs(for: [mainPhoto])
+        XCTAssertEqual(urls, [:])
+        do {
+            try await otherStore.upload(try testJPEG(), for: mainPhoto)
+            XCTFail("another Account overwrote the owner's Photo")
+        } catch {}
+    }
+
+    func testRemovingAPhotoDeletesItsBytes() async throws {
+        let (entry, mainPhoto, menuPhotos) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+        try await ownerStore.upload(try testJPEG(), for: menuPhotos[0])
+        try await ownerStore.upload(try testJPEG(), for: menuPhotos[1])
+
+        var edit = entry
+        edit.setFieldValue(FieldValue.photos(menuPhotos, removing: menuPhotos[0]), for: Self.menuPhotosFieldID)
+        try await ownerRepository.update(entry: edit)
+
+        try await assertBytesEventuallyGone(menuPhotos[0])
+        let urls = try await ownerStore.signedURLs(for: [menuPhotos[0], menuPhotos[1]])
+        XCTAssertEqual(Array(urls.keys), [menuPhotos[1]], "the removed Photo can't be signed; the kept one can")
+        _ = mainPhoto
+    }
+
+    func testDeletingAnEntryDeletesEveryPhotosBytes() async throws {
+        let (entry, mainPhoto, menuPhotos) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+        for photo in [mainPhoto] + menuPhotos {
+            try await ownerStore.upload(try testJPEG(), for: photo)
+        }
+
+        try await ownerRepository.delete(entryID: EntryID(rawValue: entry.id))
+
+        for photo in [mainPhoto] + menuPhotos {
+            try await assertBytesEventuallyGone(photo)
+        }
+    }
+
+    func testLosingTheListLosesItsPhotosAtOnce() async throws {
+        let listID = try await insertedList()
+        let (_, mainPhoto, _) = try await savedEntryWithPhotos(in: ListID(rawValue: listID))
+        try await ownerStore.upload(try testJPEG(), for: mainPhoto)
+
+        try await IntegrationTestSupport.serviceRoleClient.from("list").delete().eq("id", value: listID).execute()
+
+        let urls = try await ownerStore.signedURLs(for: [mainPhoto])
+        XCTAssertEqual(urls, [:], "no new URL the moment the List is gone")
+        try await assertBytesEventuallyGone(mainPhoto)
+    }
+
+    func testTheShareLinkSignerSignsOnlyPublicListsPhotos() async throws {
+        let listID = try await insertedList()
+        let (_, mainPhoto, _) = try await savedEntryWithPhotos(in: ListID(rawValue: listID))
+        try await ownerStore.upload(try testJPEG(), for: mainPhoto)
+
+        let whilePrivate = try await signPhotoURLsAnonymously([mainPhoto])
+        XCTAssertEqual(whilePrivate, [:])
+
+        try await IntegrationTestSupport.serviceRoleClient
+            .from("list").update(["visibility": "public"]).eq("id", value: listID).execute()
+        let whilePublic = try await signPhotoURLsAnonymously([mainPhoto])
+        XCTAssertEqual(Array(whilePublic.keys), [mainPhoto.objectName])
+    }
+
+    // MARK: Helpers
+
+    private var ownerRepository: SupabaseEntryRepository {
+        SupabaseEntryRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.ownerAccountID)
+        )
+    }
+
+    private var ownerStore: SupabasePhotoStore {
+        SupabasePhotoStore(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.ownerAccountID)
+        )
+    }
+
+    /// Saves an Entry with a Main Photo and two Menu Photos — the rows only; no bytes uploaded.
+    private func savedEntryWithPhotos(in listID: ListID) async throws -> (EntryDraft, PhotoID, [PhotoID]) {
+        var entry = EntryDraft(schema: SeededEntryFixtures.schema)
+        entry.setName("Photographed")
+        let mainPhoto = PhotoID()
+        let menuPhotos = [PhotoID(), PhotoID()]
+        entry.setMainPhoto(mainPhoto)
+        entry.setFieldValue(.photo(menuPhotos), for: Self.menuPhotosFieldID)
+        insertedEntryIDs.append(entry.id)
+        _ = try await ownerRepository.save(entry: entry, to: listID)
+        return (entry, mainPhoto, menuPhotos)
+    }
+
+    /// A fresh List owned by the seeded owner, so a test can lose it or make it Public without
+    /// touching the List every other test shares. Only its Entries' Main Photos are used: the
+    /// seeded Menu Photos Field belongs to the shared List, so `save_entry` drops Photos for it here.
+    private func insertedList() async throws -> UUID {
+        let schemaRepository = SupabaseSchemaRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.ownerAccountID)
+        )
+        let listID = try await schemaRepository.create(list: ListDetails(name: "Losable"), schema: SchemaDraft())
+        insertedListIDs.append(listID.rawValue)
+        return listID.rawValue
+    }
+
+    private func signPhotoURLsAnonymously(_ photoIDs: [PhotoID]) async throws -> [String: String] {
+        var request = URLRequest(url: SupabaseConfig.url.appendingPathComponent("functions/v1/sign-photo-urls"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(["photo_ids": photoIDs.map(\.objectName)])
+        let (data, response) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+        return try JSONDecoder().decode([String: [String: String]].self, from: data)["urls"] ?? [:]
+    }
+
+    private func assertBytesEventuallyGone(_ photoID: PhotoID, file: StaticString = #filePath, line: UInt = #line) async throws {
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            let remaining = try await IntegrationTestSupport.serviceRoleClient.storage.from("photo")
+                .list(options: SearchOptions(search: photoID.objectName))
+            if !remaining.contains(where: { $0.name == photoID.objectName }) {
+                return
+            }
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        XCTFail("Photo \(photoID.objectName)'s bytes are still in Storage", file: file, line: line)
+    }
+
+    private func testJPEG() throws -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30), format: format).image { context in
+            UIColor.systemPink.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
+        }
+        return try XCTUnwrap(PhotoDownscale.jpeg(from: image))
+    }
+}

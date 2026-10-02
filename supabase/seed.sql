@@ -122,6 +122,19 @@ values
 insert into field (id, list_id, type, name, position)
 values ('a0000000-0000-0000-0000-000000000006', '33333333-3333-3333-3333-333333333333', 'text', 'Notes', 5);
 
--- Menu Photos (Photo) -- no field_value row is ever written for this Field per #65's scope.
+-- Menu Photos (Photo) -- never a field_value row: its Photos live in `photo` (#86).
 insert into field (id, list_id, type, name, position)
 values ('a0000000-0000-0000-0000-000000000007', '33333333-3333-3333-3333-333333333333', 'photo', 'Menu Photos', 6);
+
+-- The two Vault secrets `purge_photo_object()` (#86) needs to delete a Photo's bytes through the
+-- Storage API. `kong:8000` is the local API gateway as the database container reaches it, not as
+-- the host does (`127.0.0.1:54321`). The key is the local stack's fixed service-role key, the same
+-- one `supabase start` prints and `IntegrationTestSupport` uses. A deployed project sets its own
+-- pair once, by hand, never from this file.
+select vault.create_secret('http://kong:8000', 'project_url')
+where not exists (select 1 from vault.secrets where name = 'project_url');
+select vault.create_secret(
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU',
+    'service_role_key'
+)
+where not exists (select 1 from vault.secrets where name = 'service_role_key');

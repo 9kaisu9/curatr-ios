@@ -6,16 +6,15 @@ import Foundation
 /// (the map's standing client-generated-ids mitigation), so a save request is always safe to
 /// repeat if a reply is lost.
 ///
-/// Main Photo and any Photo-typed Field value have no working capture or storage behind them yet:
-/// `mainPhotoPlaceholder` and `FieldValue.photo` always carry `nil`. Real capture is Photo's own
-/// unbuilt surface.
+/// Photos are held by id only — `mainPhoto` and each Photo Field's `FieldValue.photo`. Their bytes
+/// wait on-device in `PhotoUploads` until the Entry is saved, and are uploaded after it.
 struct EntryDraft: Identifiable, Equatable, Sendable {
     let id: UUID
     private(set) var name: String
     /// Whether Voice Entry proposed the current `name` and the user hasn't edited it since —
     /// flagged specifically because #17's bake-off found Name the field most likely to need a fix.
     private(set) var nameWasProposedByVoice: Bool
-    var mainPhotoPlaceholder: Data?
+    private(set) var mainPhoto: PhotoID?
     private(set) var rating: Double?
     /// One value per Field the Entry's List's Schema defines, in Schema order.
     private(set) var fieldValues: [FieldValueDraft]
@@ -24,14 +23,14 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         id: UUID = UUID(),
         name: String = "",
         nameWasProposedByVoice: Bool = false,
-        mainPhotoPlaceholder: Data? = nil,
+        mainPhoto: PhotoID? = nil,
         rating: Double? = nil,
         fieldValues: [FieldValueDraft] = []
     ) {
         self.id = id
         self.name = name
         self.nameWasProposedByVoice = nameWasProposedByVoice
-        self.mainPhotoPlaceholder = mainPhotoPlaceholder
+        self.mainPhoto = mainPhoto
         self.rating = rating
         self.fieldValues = fieldValues
     }
@@ -62,6 +61,29 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
 
     mutating func setRating(_ newValue: Double?) {
         rating = newValue
+    }
+
+    mutating func setMainPhoto(_ newValue: PhotoID?) {
+        mainPhoto = newValue
+    }
+
+    /// Every Photo this draft holds: its Main Photo first, then each Photo Field's in Schema order.
+    var photoIDs: [PhotoID] {
+        [mainPhoto].compactMap { $0 } + fieldValues.flatMap { $0.value?.photoIDs ?? [] }
+    }
+
+    /// This draft — a Voice Entry proposal — with the Photos already attached to `current` carried
+    /// over. Extraction never proposes a Photo, so a proposal replacing the form wholesale would
+    /// otherwise drop every one the user took before recording.
+    func keepingPhotos(from current: EntryDraft) -> EntryDraft {
+        var merged = self
+        merged.mainPhoto = current.mainPhoto
+        for fieldValue in current.fieldValues {
+            if let photos = fieldValue.value?.photoIDs {
+                merged.setFieldValue(.photo(photos), for: fieldValue.fieldID)
+            }
+        }
+        return merged
     }
 
     /// The value currently held for `fieldID`, or `nil` if this Entry carries no `FieldValueDraft`

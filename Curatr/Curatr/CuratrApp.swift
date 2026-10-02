@@ -37,6 +37,9 @@ private struct SignedInRootView: View {
     /// Lists created against the old one.
     @State private var schemaRepository: SchemaRepository
     @State private var entryRepository: EntryRepository
+    private let photoStore: PhotoStore
+    /// App-wide rather than per screen: a Photo's upload outlives the screen that started it.
+    @State private var photoUploads: PhotoUploads
     private let entryExtractor: EntryExtractor
     private let transcriber: Transcriber
     /// Always the real on-device implementation, in every build configuration — unlike
@@ -62,6 +65,7 @@ private struct SignedInRootView: View {
         #if REAL_BACKEND
         _schemaRepository = State(initialValue: SupabaseSchemaRepository(accountSession: accountSession))
         _entryRepository = State(initialValue: SupabaseEntryRepository(accountSession: accountSession))
+        photoStore = SupabasePhotoStore(accountSession: accountSession)
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
         transcriber = SupabaseTranscriber(accountSession: accountSession)
         consentStore = SupabaseVoiceEntryConsentStore(accountSession: accountSession)
@@ -77,10 +81,12 @@ private struct SignedInRootView: View {
         _entryRepository = State(initialValue: FakeEntryRepository(
             entriesByListID: [fixtureListID: EditListFixtures.existingEntries(in: fixtureSchema)]
         ))
+        photoStore = FakePhotoStore()
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()
         #endif
+        _photoUploads = State(initialValue: PhotoUploads(store: photoStore))
     }
 
     private var debugSignOut: (() -> Void)? {
@@ -106,5 +112,7 @@ private struct SignedInRootView: View {
                 )
             }
         }
+        .environment(photoUploads)
+        .environment(\.photoStore, photoStore)
     }
 }

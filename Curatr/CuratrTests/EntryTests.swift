@@ -116,4 +116,55 @@ final class EntryTests: XCTestCase {
         XCTAssertEqual(entry.fieldValues, [priceID: .number(2)])
         XCTAssertNil(entry.fieldValues[notesID])
     }
+
+    // MARK: Photos
+
+    func testEditingAnEntryStartsFromItsMainPhotoAndEveryPhotoItHolds() {
+        var schema = SchemaDraft()
+        let snapsID = schema.addField(type: .photo)
+        let mainPhoto = PhotoID()
+        let snaps = [PhotoID(), PhotoID()]
+        let entry = Entry(
+            id: EntryID(), name: "Padella", rating: nil, mainPhoto: mainPhoto, fieldValues: [snapsID: .photo(snaps)]
+        )
+
+        let draft = EntryDraft(entry: entry, schema: schema)
+
+        XCTAssertEqual(draft.mainPhoto, mainPhoto)
+        XCTAssertEqual(draft.fieldValue(for: snapsID)?.value, .photo(snaps))
+    }
+
+    func testSavingAnEditReplacesTheMainPhotoAndAPhotoFieldsPhotos() {
+        var schema = SchemaDraft()
+        let snapsID = schema.addField(type: .photo)
+        let entry = Entry(
+            id: EntryID(), name: "Padella", rating: nil, mainPhoto: PhotoID(), fieldValues: [snapsID: .photo([PhotoID()])]
+        )
+        var draft = EntryDraft(entry: entry, schema: schema)
+        let added = PhotoID()
+        draft.setMainPhoto(nil)
+        draft.setFieldValue(.photo([added]), for: snapsID)
+
+        let updated = entry.updated(with: draft)
+
+        XCTAssertNil(updated.mainPhoto)
+        XCTAssertEqual(updated.fieldValues[snapsID], .photo([added]))
+    }
+
+    func testANewlySavedDraftKeepsItsPhotos() {
+        var schema = SchemaDraft()
+        let snapsID = schema.addField(type: .photo)
+        var draft = EntryDraft(schema: schema)
+        let mainPhoto = PhotoID()
+        let snap = PhotoID()
+        draft.setName("Padella")
+        draft.setMainPhoto(mainPhoto)
+        draft.setFieldValue(.photo([snap]), for: snapsID)
+
+        let entry = Entry(draft: draft)
+
+        XCTAssertEqual(entry.mainPhoto, mainPhoto)
+        XCTAssertEqual(entry.fieldValues[snapsID], .photo([snap]))
+        XCTAssertEqual(entry.photoIDs, [mainPhoto, snap])
+    }
 }

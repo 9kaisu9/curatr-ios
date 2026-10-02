@@ -70,7 +70,7 @@ targets:
         UIAppFonts:
           - Muli-Regular.ttf
           - Muli-Bold.ttf
-        NSCameraUsageDescription: "Curatr uses your camera to let you take a photo for a List's icon."
+        NSCameraUsageDescription: "Curatr uses your camera to take photos of your Entries and for a List's icon."
         NSMicrophoneUsageDescription: "Curatr uses your microphone to record a Voice Entry."
         NSSpeechRecognitionUsageDescription: "Curatr uses speech recognition to transcribe a Voice Entry."
         # Empty unless overridden on the build command line, in which case `SupabaseConfig` falls

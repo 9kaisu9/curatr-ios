@@ -48,8 +48,8 @@ struct IconPickerCompactView: View {
         .photosPicker(isPresented: $isPhotoLibraryPresented, selection: $photoPickerItem, matching: .images)
         .onChange(of: photoPickerItem) { _, newValue in loadPickedPhoto(newValue) }
         .fullScreenCover(isPresented: $isCameraPresented) {
-            CameraCaptureView { data in
-                if let data {
+            CameraCaptureView { image in
+                if let data = image?.resizedListIconJPEG() {
                     icon = .photo(data)
                 }
                 isCameraPresented = false

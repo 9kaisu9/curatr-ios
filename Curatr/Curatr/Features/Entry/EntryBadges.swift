@@ -1,11 +1,20 @@
 import SwiftUI
 
-/// An Entry's Main Photo in miniature. Always the empty tile for now: Photo is its own unbuilt
-/// surface (#86), and a missing Main Photo is an ordinary state, never an error.
+/// An Entry's Main Photo in miniature, or the empty tile when it has none — an ordinary state,
+/// never an error.
 struct MainPhotoThumbnail: View {
+    var photoID: PhotoID?
     var size: CGFloat = 56
 
     var body: some View {
+        if let photoID {
+            PhotoTile(photoID: photoID, width: size, height: size)
+        } else {
+            empty
+        }
+    }
+
+    private var empty: some View {
         ZStack {
             CuratrColor.white
             Image(systemName: "photo")

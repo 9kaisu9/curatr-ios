@@ -3,9 +3,10 @@ import UIKit
 
 /// Wraps `UIImagePickerController`'s camera source — SwiftUI has no native camera-capture view.
 /// Presented full-screen (matching the system camera UI's own chrome) rather than as a sheet.
-/// `onCapture` receives the resized JPEG, or `nil` if the owner cancelled.
+/// `onCapture` receives the captured image as taken, or `nil` if cancelled — each caller reduces it
+/// for its own purpose (a List icon, or a Photo via `PhotoDownscale`).
 struct CameraCaptureView: UIViewControllerRepresentable {
-    var onCapture: (Data?) -> Void
+    var onCapture: (UIImage?) -> Void
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
@@ -21,9 +22,9 @@ struct CameraCaptureView: UIViewControllerRepresentable {
     }
 
     final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
-        let onCapture: (Data?) -> Void
+        let onCapture: (UIImage?) -> Void
 
-        init(onCapture: @escaping (Data?) -> Void) {
+        init(onCapture: @escaping (UIImage?) -> Void) {
             self.onCapture = onCapture
         }
 
@@ -31,8 +32,7 @@ struct CameraCaptureView: UIViewControllerRepresentable {
             _ picker: UIImagePickerController,
             didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
         ) {
-            let image = info[.originalImage] as? UIImage
-            onCapture(image?.resizedListIconJPEG())
+            onCapture(info[.originalImage] as? UIImage)
         }
 
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {

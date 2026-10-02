@@ -5,20 +5,32 @@ import Foundation
 /// not shaped by today's Schema — it may hold a value the Schema would now reject, or lack one the
 /// Schema now requires (ADR-0002). Only editing it lays it back out against a Schema, via
 /// `EntryDraft(entry:schema:)`.
-///
-/// No Main Photo yet: Photo is its own unbuilt surface (#86), exactly as on `EntryDraft`.
 struct Entry: Identifiable, Hashable, Sendable {
     let id: EntryID
     var name: String
     var rating: Double?
-    /// Every value the Entry holds for a live Field. Never contains `.photo`.
+    var mainPhoto: PhotoID?
+    /// Every value the Entry holds for a live Field, a Photo Field's Photos included.
     var fieldValues: [FieldDraft.ID: FieldValue]
 
-    init(id: EntryID, name: String, rating: Double?, fieldValues: [FieldDraft.ID: FieldValue]) {
+    init(
+        id: EntryID,
+        name: String,
+        rating: Double?,
+        mainPhoto: PhotoID? = nil,
+        fieldValues: [FieldDraft.ID: FieldValue]
+    ) {
         self.id = id
         self.name = name
         self.rating = rating
+        self.mainPhoto = mainPhoto
         self.fieldValues = fieldValues
+    }
+
+    /// Every Photo this Entry holds: its Main Photo first, then each Photo Field's. Unordered
+    /// across Fields, since a stored Entry isn't laid out in Schema order.
+    var photoIDs: [PhotoID] {
+        [mainPhoto].compactMap { $0 } + fieldValues.values.flatMap { $0.photoIDs ?? [] }
     }
 
     /// The Entry a brand-new draft becomes once saved: its trimmed Name, as `save_entry` stores it,
@@ -28,7 +40,7 @@ struct Entry: Identifiable, Hashable, Sendable {
         self = updated(with: draft)
     }
 
-    /// This Entry once `draft` — an edit of it — has been saved. Name and Rating are replaced, as is
+    /// This Entry once `draft` — an edit of it — has been saved. Name, Main Photo and Rating are replaced, as is
     /// the value of every Field the draft carries, cleared ones included. A value for any Field the
     /// draft doesn't carry is kept: the draft was laid out against one Schema, and a value outside
     /// it isn't something the edit could have meant to remove.
@@ -36,12 +48,9 @@ struct Entry: Identifiable, Hashable, Sendable {
         var updated = self
         updated.name = draft.trimmedName
         updated.rating = draft.rating
+        updated.mainPhoto = draft.mainPhoto
         for fieldValue in draft.fieldValues {
-            if case .photo = fieldValue.value {
-                updated.fieldValues[fieldValue.fieldID] = nil
-            } else {
-                updated.fieldValues[fieldValue.fieldID] = fieldValue.value
-            }
+            updated.fieldValues[fieldValue.fieldID] = fieldValue.value
         }
         return updated
     }
@@ -57,6 +66,7 @@ extension EntryDraft {
         self.init(
             id: entry.id.rawValue,
             name: entry.name,
+            mainPhoto: entry.mainPhoto,
             rating: entry.rating,
             fieldValues: schema.fields.map { FieldValueDraft(fieldID: $0.id, value: entry.fieldValues[$0.id]) }
         )

@@ -27,5 +27,14 @@ enum IntegrationTestSupport {
 
     /// Bypasses RLS entirely (the `service_role` key), for seeding/asserting/cleaning up test data
     /// in tables — `list`, `field`, `app_config` — a normal `authenticated` client can't touch.
-    static let serviceRoleClient = SupabaseClient(supabaseURL: SupabaseConfig.url, supabaseKey: serviceRoleKey)
+    ///
+    /// The key is pinned as this client's access token, not just its API key. Otherwise the client
+    /// sends whatever session the host app last stored for this URL — a signed-in owner's — and
+    /// runs as that Account: reads still look right, but every delete matches nothing under RLS,
+    /// and tearDowns silently left their rows behind.
+    static let serviceRoleClient = SupabaseClient(
+        supabaseURL: SupabaseConfig.url,
+        supabaseKey: serviceRoleKey,
+        options: SupabaseClientOptions(auth: .init(accessToken: { serviceRoleKey }))
+    )
 }

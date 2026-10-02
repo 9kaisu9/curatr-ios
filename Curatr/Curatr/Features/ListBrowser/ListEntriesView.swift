@@ -219,7 +219,7 @@ struct EntryRow: View {
 
     var body: some View {
         HStack(spacing: CuratrSpacing.medium) {
-            MainPhotoThumbnail()
+            MainPhotoThumbnail(photoID: entry.mainPhoto)
             Text(entry.name)
                 .font(.muli(16, bold: true))
                 .foregroundStyle(CuratrColor.black)
