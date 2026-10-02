@@ -1,0 +1,180 @@
+import Foundation
+
+/// What a List's Entry list is narrowed to and ordered by: a Name search, any number of filters,
+/// and a sort (#22). Pure, and run entirely on-device over the Entries already fetched for the List,
+/// so every change is a local, instant operation with no round trip.
+///
+/// Nothing applied means newest first — the order the Entries are fetched in — uniformly, even on a
+/// List that uses Ratings. A sort or filter that no longer fits the List (its Field deleted since,
+/// or Ratings switched off) is skipped rather than emptying the list, since this state is
+/// remembered across opens and the Schema can change in between.
+struct EntryQuery: Equatable, Codable, Sendable {
+    /// Matched against an Entry's Name only, ignoring case and accents.
+    var search: String = ""
+    /// `nil` is newest first.
+    var sort: EntrySort?
+    /// Every one must hold for an Entry to be shown.
+    var filters: [EntryFilter] = []
+
+    /// `entries` — newest first, as fetched — searched, filtered and sorted. Entries without a value
+    /// for the sorted key always come last, whichever direction it runs; ties keep newest first.
+    func apply(to entries: [Entry], schema: SchemaDraft) -> [Entry] {
+        let needle = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let conditions = filters.compactMap { $0.condition(in: schema) }
+        let kept = entries.filter { entry in
+            (needle.isEmpty || entry.name.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil)
+                && conditions.allSatisfy { $0(entry) }
+        }
+        guard let sort, let sortValue = sort.key.sortValue(in: schema) else { return kept }
+        return kept
+            .enumerated()
+            .map { (offset: $0.offset, entry: $0.element, value: sortValue($0.element)) }
+            .sorted { lhs, rhs in
+                switch (lhs.value, rhs.value) {
+                case let (lhsValue?, rhsValue?):
+                    let order = lhsValue.compare(rhsValue)
+                    if order != .orderedSame {
+                        return order == (sort.ascending ? .orderedAscending : .orderedDescending)
+                    }
+                case (.some, nil): return true
+                case (nil, .some): return false
+                case (nil, nil): break
+                }
+                return lhs.offset < rhs.offset
+            }
+            .map(\.entry)
+    }
+}
+
+/// What an Entry list can be sorted by: its Name, its Rating, or one of the Schema's Fields.
+enum EntrySortKey: Hashable, Codable, Sendable {
+    case name
+    case rating
+    case field(FieldDraft.ID)
+
+    /// How to read this key's value off an Entry under `schema`, or `nil` when the key can't sort
+    /// this List at all — Ratings switched off, or a Field that's since been deleted or is a Type
+    /// with no natural order (#22): Photo, and Multi-Select, which has no single leading Option.
+    fileprivate func sortValue(in schema: SchemaDraft) -> ((Entry) -> SortValue?)? {
+        switch self {
+        case .name:
+            return { .text($0.name) }
+        case .rating:
+            guard schema.ratingEnabled else { return nil }
+            return { $0.rating.map(SortValue.number) }
+        case let .field(fieldID):
+            guard let field = schema.field(fieldID) else { return nil }
+            switch field.type {
+            case .text:
+                return { $0.fieldValues[fieldID]?.text.map(SortValue.text) }
+            case .number:
+                return { $0.fieldValues[fieldID]?.number.map(SortValue.number) }
+            case .date:
+                return { $0.fieldValues[fieldID]?.date.map { .number($0.timeIntervalSinceReferenceDate) } }
+            case .boolean:
+                return { $0.fieldValues[fieldID]?.boolean.map { .number($0 ? 1 : 0) } }
+            case .singleSelect:
+                // By the Option's place in the Field, retired ones included, so an Entry still
+                // holding a retired Option sorts where that Option always stood.
+                let positions = Dictionary(uniqueKeysWithValues: field.options.enumerated().map { ($0.element.id, $0.offset) })
+                return { entry in
+                    entry.fieldValues[fieldID]?.singleSelectID.flatMap { positions[$0] }.map { .number(Double($0)) }
+                }
+            case .multiSelect, .photo:
+                return nil
+            }
+        }
+    }
+
+    /// Every key that can sort a List under `schema`, in the order a sort control offers them.
+    static func available(in schema: SchemaDraft) -> [EntrySortKey] {
+        ([.name, .rating] + schema.fields.map { .field($0.id) }).filter { $0.sortValue(in: schema) != nil }
+    }
+}
+
+/// What one `EntryFilter` is a condition on: an Entry's Rating, or its value for one Field.
+enum EntryFilterSubject: Hashable, Sendable {
+    case rating
+    case field(FieldDraft.ID)
+}
+
+/// One condition on an Entry: a range on a Number, Date or Rating (inclusive, either end optional),
+/// or equality on a Boolean, Single-Select or Multi-Select — where an Entry passes by holding any
+/// one of the picked Options.
+enum EntryFilter: Hashable, Codable, Sendable {
+    case ratingRange(min: Double?, max: Double?)
+    case numberRange(FieldDraft.ID, min: Double?, max: Double?)
+    case dateRange(FieldDraft.ID, from: Date?, through: Date?)
+    case boolean(FieldDraft.ID, Bool)
+    case options(FieldDraft.ID, Set<FieldOptionDraft.ID>)
+
+    /// What this filter is a condition on. A List holds at most one filter per subject.
+    var subject: EntryFilterSubject {
+        switch self {
+        case .ratingRange: .rating
+        case let .numberRange(fieldID, _, _), let .dateRange(fieldID, _, _), let .boolean(fieldID, _), let .options(fieldID, _):
+            .field(fieldID)
+        }
+    }
+
+    /// Whether this filter still narrows a List under `schema`, rather than being skipped.
+    func applies(to schema: SchemaDraft) -> Bool {
+        condition(in: schema) != nil
+    }
+
+    /// Whether an Entry passes this filter under `schema`, or `nil` when the filter can't apply to
+    /// this List any more — Ratings switched off, or its Field deleted since. An Entry with no
+    /// value for what's being filtered never passes.
+    fileprivate func condition(in schema: SchemaDraft) -> ((Entry) -> Bool)? {
+        switch self {
+        case let .ratingRange(min, max):
+            guard schema.ratingEnabled else { return nil }
+            return { $0.rating.map { Self.contains($0, min: min, max: max) } ?? false }
+        case let .numberRange(fieldID, min, max):
+            guard Self.field(fieldID, in: schema, is: [.number]) else { return nil }
+            return { $0.fieldValues[fieldID]?.number.map { Self.contains($0, min: min, max: max) } ?? false }
+        case let .dateRange(fieldID, from, through):
+            guard Self.field(fieldID, in: schema, is: [.date]) else { return nil }
+            return { $0.fieldValues[fieldID]?.date.map { Self.contains($0, min: from, max: through) } ?? false }
+        case let .boolean(fieldID, answer):
+            guard Self.field(fieldID, in: schema, is: [.boolean]) else { return nil }
+            return { $0.fieldValues[fieldID]?.boolean == answer }
+        case let .options(fieldID, picked):
+            guard Self.field(fieldID, in: schema, is: [.singleSelect, .multiSelect]) else { return nil }
+            return { entry in
+                switch entry.fieldValues[fieldID] {
+                case let .singleSelect(optionID): picked.contains(optionID)
+                case let .multiSelect(optionIDs): !picked.isDisjoint(with: optionIDs)
+                default: false
+                }
+            }
+        }
+    }
+
+    private static func field(_ fieldID: FieldDraft.ID, in schema: SchemaDraft, is types: Set<FieldType>) -> Bool {
+        schema.field(fieldID).map { types.contains($0.type) } ?? false
+    }
+
+    private static func contains<Value: Comparable>(_ value: Value, min: Value?, max: Value?) -> Bool {
+        (min.map { value >= $0 } ?? true) && (max.map { value <= $0 } ?? true)
+    }
+}
+
+/// A key to sort a List's Entries by, and which way.
+struct EntrySort: Hashable, Codable, Sendable {
+    var key: EntrySortKey
+    var ascending: Bool
+}
+
+private enum SortValue {
+    case text(String)
+    case number(Double)
+
+    func compare(_ other: SortValue) -> ComparisonResult {
+        switch (self, other) {
+        case let (.text(lhs), .text(rhs)): lhs.localizedStandardCompare(rhs)
+        case let (.number(lhs), .number(rhs)): lhs < rhs ? .orderedAscending : lhs > rhs ? .orderedDescending : .orderedSame
+        default: .orderedSame
+        }
+    }
+}

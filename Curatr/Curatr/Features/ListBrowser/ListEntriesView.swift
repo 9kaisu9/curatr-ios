@@ -4,6 +4,10 @@ import SwiftUI
 /// deleted, newest first — each with its Main Photo, Name and Rating — and Add Entry. Tapping an
 /// Entry pushes its own screen, where it is viewed, edited and deleted.
 ///
+/// The Entries can be searched by Name, filtered and sorted (#22), all over what's already been
+/// fetched, through an `EntryQuery` that `EntryQueryStore` remembers for this List on this device —
+/// so the List reopens exactly as it was left.
+///
 /// Fetch-on-open, no live sync (#6, #37): the Schema and the Entries load together whenever this
 /// screen appears — including on returning from an Entry — and again after Add Entry closes or an
 /// Entry is saved or deleted. So a Schema change made elsewhere shows on the next open: a renamed
@@ -13,6 +17,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     let list: ListSummary
     let repository: SchemaRepository
     let entryRepository: EntryRepository
+    let queryStore: EntryQueryStore
     @ViewBuilder let addEntry: (SchemaDraft) -> AddEntryContent
 
     /// nil until the first load lands, so "still loading" and "no Entries" never look alike.
@@ -20,6 +25,23 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var loadErrorMessage: String?
     @State private var isAddingEntry = false
     @State private var openedEntry: Entry?
+    @State private var query: EntryQuery
+    @State private var isFiltering = false
+
+    init(
+        list: ListSummary,
+        repository: SchemaRepository,
+        entryRepository: EntryRepository,
+        queryStore: EntryQueryStore = EntryQueryStore(),
+        @ViewBuilder addEntry: @escaping (SchemaDraft) -> AddEntryContent
+    ) {
+        self.list = list
+        self.repository = repository
+        self.entryRepository = entryRepository
+        self.queryStore = queryStore
+        self.addEntry = addEntry
+        _query = State(initialValue: queryStore.query(for: list.id))
+    }
 
     private struct Loaded {
         let schema: SchemaDraft
@@ -32,7 +54,20 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .background(CuratrColor.background)
             .navigationTitle(list.details.name)
             .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query.search, prompt: "Search by Name")
+            .onChange(of: query) { queryStore.save(query, for: list.id) }
             .toolbar {
+                if let loaded {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        EntrySortMenu(sort: $query.sort, schema: loaded.schema)
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { isFiltering = true } label: {
+                            Image(systemName: hasActiveFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                        }
+                        .accessibilityLabel("Filter")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { isAddingEntry = true } label: {
                         Image(systemName: "plus")
@@ -45,6 +80,11 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .sheet(isPresented: $isAddingEntry, onDismiss: reload) {
                 if let loaded {
                     addEntry(loaded.schema)
+                }
+            }
+            .sheet(isPresented: $isFiltering) {
+                if let loaded {
+                    EntryFilterSheet(filters: $query.filters, schema: loaded.schema)
                 }
             }
             .navigationDestination(item: $openedEntry) { entry in
@@ -73,10 +113,13 @@ struct ListEntriesView<AddEntryContent: View>: View {
             ScrollView {
                 VStack(spacing: CuratrSpacing.medium) {
                     header
+                    let shown = query.apply(to: loaded.entries, schema: loaded.schema)
                     if loaded.entries.isEmpty {
                         noEntries
+                    } else if shown.isEmpty {
+                        noMatches
                     } else {
-                        ForEach(loaded.entries) { entry in
+                        ForEach(shown) { entry in
                             Button { openedEntry = entry } label: {
                                 EntryRow(entry: entry, showsRating: loaded.schema.ratingEnabled)
                             }
@@ -129,6 +172,26 @@ struct ListEntriesView<AddEntryContent: View>: View {
             CuratrPillButton(title: "Add Entry") { isAddingEntry = true }
         }
         .padding(.top, CuratrSpacing.large)
+    }
+
+    private var noMatches: some View {
+        VStack(spacing: CuratrSpacing.medium) {
+            Text("No Entries match")
+                .font(.muli(18, bold: true))
+                .foregroundStyle(CuratrColor.black)
+            CuratrPillButton(title: "Clear Search and Filters", filled: false) {
+                query.search = ""
+                query.filters = []
+            }
+        }
+        .padding(.top, CuratrSpacing.large)
+    }
+
+    /// Whether any filter is actually narrowing this List — one left over from a Field since deleted
+    /// doesn't count.
+    private var hasActiveFilters: Bool {
+        guard let loaded else { return false }
+        return query.filters.contains { $0.applies(to: loaded.schema) }
     }
 
     private func reload() {

@@ -1,0 +1,65 @@
+import XCTest
+@testable import Curatr
+
+final class EntryQueryStoreTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suiteName = "EntryQueryStoreTests"
+
+    override func setUp() {
+        super.setUp()
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        defaults = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDown() {
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        super.tearDown()
+    }
+
+    func testAListNeverNarrowedOpensWithNothingApplied() {
+        let store = EntryQueryStore(defaults: defaults)
+
+        XCTAssertEqual(store.query(for: ListID()), EntryQuery())
+    }
+
+    func testAListReopensWithTheSortFiltersAndSearchItWasLeftWith() {
+        let listID = ListID()
+        let fieldID = FieldDraft.ID()
+        let optionID = FieldOptionDraft.ID()
+        let query = EntryQuery(
+            search: "bao",
+            sort: EntrySort(key: .field(fieldID), ascending: true),
+            filters: [
+                .ratingRange(min: 7, max: nil),
+                .dateRange(fieldID, from: Date(timeIntervalSinceReferenceDate: 0), through: nil),
+                .options(fieldID, [optionID]),
+            ]
+        )
+
+        EntryQueryStore(defaults: defaults).save(query, for: listID)
+
+        XCTAssertEqual(EntryQueryStore(defaults: defaults).query(for: listID), query)
+    }
+
+    func testEachListKeepsItsOwnState() {
+        let store = EntryQueryStore(defaults: defaults)
+        let restaurants = ListID()
+        let films = ListID()
+
+        store.save(EntryQuery(search: "bao"), for: restaurants)
+        store.save(EntryQuery(sort: EntrySort(key: .name, ascending: true)), for: films)
+
+        XCTAssertEqual(store.query(for: restaurants), EntryQuery(search: "bao"))
+        XCTAssertEqual(store.query(for: films), EntryQuery(sort: EntrySort(key: .name, ascending: true)))
+    }
+
+    func testClearingEverythingReturnsAListToNothingApplied() {
+        let store = EntryQueryStore(defaults: defaults)
+        let listID = ListID()
+
+        store.save(EntryQuery(search: "bao"), for: listID)
+        store.save(EntryQuery(), for: listID)
+
+        XCTAssertEqual(store.query(for: listID), EntryQuery())
+    }
+}

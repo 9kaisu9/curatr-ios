@@ -15,6 +15,11 @@ struct SchemaDraft: Equatable, Sendable {
         self.ratingRequired = ratingRequired
     }
 
+    /// The Field with `id`, or `nil` when the Schema has none — e.g. it's been deleted since.
+    func field(_ id: FieldDraft.ID) -> FieldDraft? {
+        fields.first { $0.id == id }
+    }
+
     /// Appends a new Field of the given type at the end of the Schema and returns its id.
     @discardableResult
     mutating func addField(type: FieldType) -> FieldDraft.ID {
