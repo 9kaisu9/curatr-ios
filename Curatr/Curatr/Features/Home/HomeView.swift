@@ -1,0 +1,183 @@
+import SwiftUI
+
+/// Where the app opens once signed in: a glance at recent activity, not a catalogue. Recent
+/// Entries (a mock-up until #84 — see `RecentEntryMock`) sits above a handful of Lists, and each
+/// section's title leads, via its chevron, to the full screen behind it — "Lists ›" to the List
+/// browser, which owns showing every List.
+///
+/// Fetch-on-open, no live sync (#6): Lists load whenever this screen appears — including on
+/// returning from anything pushed over it — and again after a create/edit sheet closes. Owned
+/// Lists only; Watched ones join once Watch exists (#88).
+///
+/// Owns the app's one `NavigationStack`, so every destination — the List browser, a List's
+/// Entries — is registered here and reachable from anywhere pushed on top. What a List opens into
+/// is `entriesDestination`'s business.
+struct HomeView<EntriesDestination: View>: View {
+    let repository: SchemaRepository
+    /// Provisional, DEBUG builds only (nil in Release): shows a Sign Out button in the header until
+    /// a real Account screen owns signing out.
+    var onDebugSignOut: (() -> Void)?
+    @ViewBuilder let entriesDestination: (ListSummary) -> EntriesDestination
+
+    /// How many Lists home shows before "Lists ›" takes over: two rows of the grid. Newest first
+    /// for now — "most recently used" needs activity this app doesn't record yet (#84's Entries).
+    private static var homeListCount: Int { 4 }
+
+    /// nil until the first load lands, so "still loading" and "no Lists" never look alike.
+    @State private var lists: [ListSummary]?
+    @State private var loadErrorMessage: String?
+    @State private var isCreatingList = false
+    @State private var editingList: ListSummary?
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                header
+                content
+            }
+            .background(CuratrColor.background)
+            .toolbar(.hidden, for: .navigationBar)
+            .task { await load() }
+            .navigationDestination(for: HomeRoute.self) { route in
+                switch route {
+                case .allLists:
+                    ListBrowserView(repository: repository)
+                case .recentEntries:
+                    RecentEntriesView()
+                }
+            }
+            .navigationDestination(for: ListSummary.self) { list in
+                entriesDestination(list)
+            }
+        }
+        .sheet(isPresented: $isCreatingList, onDismiss: reload) {
+            CreateListFlowView(repository: repository)
+        }
+        .sheet(item: $editingList, onDismiss: reload) { list in
+            EditListFlowView(listID: list.id, repository: repository)
+        }
+        .alert(
+            "Couldn't load your Lists",
+            isPresented: Binding(
+                // The full-screen error below covers a first load that failed; this alert is for a
+                // reload failing over Lists already on screen, which stay put.
+                get: { loadErrorMessage != nil && lists != nil },
+                set: { if !$0 { loadErrorMessage = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) { loadErrorMessage = nil }
+        } message: {
+            Text(loadErrorMessage ?? "")
+        }
+    }
+
+    private var header: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Home")
+                    .font(.muli(28, bold: true))
+                    .foregroundStyle(CuratrColor.black)
+                Spacer()
+                NewListButton { isCreatingList = true }
+            }
+            .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            .padding(.top, CuratrSpacing.large)
+            .padding(.bottom, CuratrSpacing.medium)
+            #if DEBUG
+            HStack {
+                BackendBadgeView()
+                Spacer()
+                if let onDebugSignOut {
+                    Button("Sign Out", action: onDebugSignOut)
+                        .font(.muli(13, bold: true))
+                        .foregroundStyle(CuratrColor.black)
+                        .padding(.horizontal, CuratrSpacing.medium)
+                        .frame(height: 28)
+                        .background(CuratrColor.white)
+                        .curatrPillShape()
+                        .buttonStyle(.curatr)
+                }
+            }
+            .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            .padding(.bottom, CuratrSpacing.medium)
+            #endif
+            Rectangle()
+                .fill(CuratrColor.border)
+                .frame(height: 1)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let lists {
+            if lists.isEmpty {
+                NoListsView { isCreatingList = true }
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: CuratrSpacing.section) {
+                        VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                            SectionHeaderLink(title: "Recent Entries", route: .recentEntries)
+                            VStack(spacing: CuratrSpacing.medium) {
+                                ForEach(RecentEntryMock.samples.prefix(3)) { entry in
+                                    RecentEntryRow(entry: entry)
+                                }
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                            SectionHeaderLink(title: "Lists", route: .allLists)
+                            ListGrid(lists: Array(lists.prefix(Self.homeListCount))) { editingList = $0 }
+                        }
+                    }
+                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                    .padding(.vertical, CuratrSpacing.large)
+                }
+                .refreshable { await load() }
+            }
+        } else if let loadErrorMessage {
+            ListsLoadErrorView(message: loadErrorMessage, onRetry: reload)
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func reload() {
+        Task { await load() }
+    }
+
+    private func load() async {
+        do {
+            lists = try await repository.loadOwnedLists()
+            loadErrorMessage = nil
+        } catch {
+            loadErrorMessage = error.localizedDescription
+        }
+    }
+}
+
+/// The full screens home's section titles lead to.
+enum HomeRoute: Hashable {
+    case allLists
+    case recentEntries
+}
+
+/// A section title that is also the way into everything behind it — "Lists ›" — the App Store's
+/// pattern for a preview section with a full screen behind it.
+private struct SectionHeaderLink: View {
+    let title: String
+    let route: HomeRoute
+
+    var body: some View {
+        NavigationLink(value: route) {
+            HStack(spacing: CuratrSpacing.xs) {
+                Text(title)
+                    .font(.muli(22, bold: true))
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(CuratrColor.gray)
+            }
+            .foregroundStyle(CuratrColor.black)
+        }
+        .buttonStyle(.curatr)
+    }
+}

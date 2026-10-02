@@ -6,14 +6,11 @@ import Foundation
 ///
 /// Manual verification caveat: `supabase/seed.sql`'s List is owned by a fixed seeded Account
 /// (`ownerAccountID`), not whichever real Apple ID signs in on-device. RLS only lets that List's
-/// actual owner write to it, so the session has to *be* that Account. Two DEBUG paths arrive there
-/// without hand-editing `list.account_id`:
-///
-/// - `AuthSessionStore.skipSignInForDebugPreview()` mints a `LocalDevJWT` offline. No network, but
-///   only the local `supabase start` stack accepts it.
-/// - `AuthSessionStore.signIn(email:password:)` with `ownerEmail`/`ownerPassword` below. A real
-///   password grant, so it works against a deployed project too — which is what lets a physical
-///   device reach a real backend without the Sign in with Apple entitlement (#75).
+/// actual owner write to it, so the session has to *be* that Account. The DEBUG-only
+/// `AuthSessionStore.signIn(email:password:)`, with `ownerEmail`/`ownerPassword` below, arrives
+/// there without hand-editing `list.account_id`. A real password grant, so it works against a
+/// deployed project too — which is what lets a device reach a real backend without the Sign in
+/// with Apple entitlement (#75).
 ///
 /// A real Sign in with Apple session, by contrast, gets a fresh Supabase-assigned id that won't
 /// match, and still needs `list.account_id` repointed at it by hand.

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Where a List opens from the browser. A stub until the Entry list itself lands (#84): it shows
-/// which List this is and offers Add Entry, so adding one stays reachable now that the browser has
+/// Where a List opens, from home or the List browser. A stub until the Entry list itself lands (#84): it shows
+/// which List this is and offers Add Entry, so adding one stays reachable now that home has
 /// replaced the placeholder root that used to offer it.
 ///
 /// The Schema is loaded fresh on each Add Entry tap rather than once on open, so an Edit List made

@@ -57,10 +57,10 @@ final class AuthSessionStore {
     private(set) var debugSignInFailureMessage: String?
 
     /// Signs in with an email/password Account — `SeededEntryFixtures.ownerEmail` and friends are
-    /// seeded by `supabase/seed.sql`. Unlike `skipSignInForDebugPreview()` this is a real password
-    /// grant, so the session comes back signed by whichever project `SupabaseConfig` points at,
-    /// deployed ones included. That's what lets a physical device reach a real backend on an unpaid
-    /// Apple team: no Sign in with Apple call means no entitlement to provision (#75).
+    /// seeded by `supabase/seed.sql`. A real password grant, so the session comes back signed by
+    /// whichever project `SupabaseConfig` points at, deployed ones included. That's what lets a
+    /// physical device reach a real backend on an unpaid Apple team: no Sign in with Apple call
+    /// means no entitlement to provision (#75).
     ///
     /// No listener juggling needed — `authStateChanges` delivers this session like any other.
     func signIn(email: String, password: String) async {
@@ -72,25 +72,12 @@ final class AuthSessionStore {
         }
     }
 
-    /// Bypasses Sign in with Apple entirely — for local development on a personal (unpaid) Apple
-    /// Developer team, which can't provision the `com.apple.developer.applesignin` entitlement at
-    /// all, so the real flow can never succeed there. Never compiled into a Release build. Cancels
-    /// the live `authStateChanges` listener first so a later Supabase auth event can't overwrite
-    /// the stub session back to `nil`.
-    ///
-    /// Offline, so it only works against the local stack `LocalDevJWT` signs for — reach a deployed
-    /// project with `signIn(email:password:)` instead.
-    ///
-    /// Signs in as `SeededEntryFixtures.ownerAccountID` specifically, with a JWT `LocalDevJWT`
-    /// signs against the local Supabase stack's own dev secret — not a random id — so this lines
-    /// up with `supabase/seed.sql`'s test List and a `REAL_BACKEND` save actually succeeds, rather
-    /// than failing RLS as some account that owns nothing.
-    func skipSignInForDebugPreview() {
-        authStateTask?.cancel()
-        accountSession = AccountSession(
-            accountID: AccountID(rawValue: SeededEntryFixtures.ownerAccountID),
-            accessToken: LocalDevJWT.accessToken(for: SeededEntryFixtures.ownerAccountID)
-        )
+    /// Provisional, until a real Account screen owns signing out: lets a developer get back to
+    /// `SignInView` and sign in again, since a restored Keychain session otherwise skips
+    /// it on every launch. Clears the stored session even if the server can't be reached.
+    func signOut() async {
+        try? await client.auth.signOut(scope: .local)
+        accountSession = nil
     }
     #endif
 }

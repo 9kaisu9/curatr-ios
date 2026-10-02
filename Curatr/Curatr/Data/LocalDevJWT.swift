@@ -6,9 +6,8 @@ import Foundation
 /// accountID` — using the well-known local dev JWT secret `supabase start` prints on every run of
 /// this project (not a secret in any project-specific sense, same as `SupabaseConfig.anonKey`).
 /// DEBUG-only: never compiled into a Release build, and only ever useful against a local Supabase
-/// instance to begin with. Shared by `AuthSessionStore.skipSignInForDebugPreview()` and
-/// `CuratrIntegrationTests`' `IntegrationTestSupport`, so there's exactly one place this signing
-/// logic lives.
+/// instance to begin with. Used by `CuratrIntegrationTests`' `IntegrationTestSupport` to act as a
+/// seeded Account with no password round trip.
 enum LocalDevJWT {
     static func accessToken(
         for accountID: UUID,

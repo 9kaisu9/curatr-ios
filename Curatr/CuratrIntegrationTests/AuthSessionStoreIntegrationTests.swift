@@ -2,9 +2,8 @@ import XCTest
 @testable import Curatr
 
 /// Covers the one auth path a physical device can actually use on an unpaid Apple team: a real
-/// email/password grant against `supabase/seed.sql`'s seeded Account. Unlike
-/// `skipSignInForDebugPreview()` this goes over the wire, so it needs a running local stack —
-/// hence integration, not unit.
+/// email/password grant against `supabase/seed.sql`'s seeded Account. It goes over the wire, so
+/// it needs a running local stack — hence integration, not unit.
 ///
 /// The claim under test is narrow but load-bearing: signing in this way must land on
 /// `SeededEntryFixtures.ownerAccountID` exactly, because that is the Account owning the seeded List

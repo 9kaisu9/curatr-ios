@@ -6,11 +6,10 @@ import Supabase
 /// `supabase start` instance `SupabaseConfig` points the app at, without a real Sign in with
 /// Apple round trip. The `serviceRoleKey` below is exactly what `supabase start` prints on every
 /// run of this project — not a secret in any project-specific sense, same as
-/// `SupabaseConfig.anonKey`. JWT signing itself is shared with `AuthSessionStore`'s own DEBUG
-/// sign-in bypass via `LocalDevJWT`.
+/// `SupabaseConfig.anonKey`. JWT signing itself lives in `LocalDevJWT`.
 enum IntegrationTestSupport {
     /// `owner@example.com` in `supabase/seed.sql` — owns the seeded List `SeededEntryFixtures`
-    /// points at. Same id `AuthSessionStore.skipSignInForDebugPreview()` signs in as.
+    /// points at.
     static let ownerAccountID = SeededEntryFixtures.ownerAccountID
     /// `other@example.com` in `supabase/seed.sql` — owns nothing, used to exercise the
     /// cross-account rejection path.

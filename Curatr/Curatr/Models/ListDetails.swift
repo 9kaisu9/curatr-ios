@@ -4,7 +4,7 @@ import Foundation
 /// Schema (ADR-0008), since none of these carry the Entry-safety hazards ADR-0002 governs.
 /// `SchemaRepository.create` takes one alongside a `SchemaDraft` to bring a brand-new List into
 /// existence; `loadListDetails`/`saveListDetails` read and write an existing List's own copy.
-struct ListDetails: Equatable, Sendable {
+struct ListDetails: Hashable, Sendable {
     var name: String
     var description: String = ""
     var visibility: Visibility = .private

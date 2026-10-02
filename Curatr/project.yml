@@ -48,12 +48,16 @@ targets:
           - "Info.plist"
           - "Curatr.entitlements"
           - "Supabase.xcconfig"
-    # Which Supabase project every configuration points at, so nothing depends on remembering an
-    # `xcodebuild` argument (#79). Listed per-config because XcodeGen takes no `base` here; the file
-    # is the same one throughout, and a command-line setting still overrides it for a one-off build
-    # against a scratch project. See the file itself for what blank values mean.
+    # Which Supabase project the backend-facing configurations point at, so nothing depends on
+    # remembering an `xcodebuild` argument (#79). A command-line setting still overrides it for a
+    # one-off build against a scratch project. See the file itself for what blank values mean.
+    #
+    # `Debug` deliberately reads no file, so it always falls back to the local `supabase start`
+    # stack: it is the configuration both test schemes run under, and their tests assume local —
+    # `CuratrIntegrationTests` seeds and tears down rows with the local service-role key, which
+    # must never be pointed at the deployed project. Its data layer is the fakes anyway, so the
+    # only thing it ever reaches is local auth.
     configFiles:
-      Debug: Curatr/Supabase.xcconfig
       Debug Real Backend: Curatr/Supabase.xcconfig
       Release: Curatr/Supabase.xcconfig
     dependencies:

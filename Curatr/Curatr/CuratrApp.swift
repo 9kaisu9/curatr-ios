@@ -8,7 +8,13 @@ struct CuratrApp: App {
         WindowGroup {
             Group {
                 if let accountSession = authSessionStore.accountSession {
+                    #if DEBUG
+                    SignedInRootView(accountSession: accountSession, onDebugSignOut: {
+                        Task { await authSessionStore.signOut() }
+                    })
+                    #else
                     SignedInRootView(accountSession: accountSession)
+                    #endif
                 } else {
                     SignInView(store: authSessionStore)
                 }
@@ -23,7 +29,7 @@ struct CuratrApp: App {
     }
 }
 
-/// The signed-in app: the List browser, and the one place each backend-facing dependency is
+/// The signed-in app: home, and the one place each backend-facing dependency is
 /// chosen — real under `REAL_BACKEND` (see the `Curatr (Real Backend)` scheme), fake everywhere
 /// else, per #65's acceptance criteria that Simulator/UI work defaults to the fake.
 private struct SignedInRootView: View {
@@ -40,6 +46,16 @@ private struct SignedInRootView: View {
     /// Real under `REAL_BACKEND`, so a consent decision actually follows the Account across
     /// devices.
     private let consentStore: VoiceEntryConsentStore
+    #if DEBUG
+    private var onDebugSignOut: () -> Void = {}
+    #endif
+
+    #if DEBUG
+    init(accountSession: AccountSession, onDebugSignOut: @escaping () -> Void) {
+        self.init(accountSession: accountSession)
+        self.onDebugSignOut = onDebugSignOut
+    }
+    #endif
 
     init(accountSession: AccountSession) {
         self.accountSession = accountSession
@@ -64,8 +80,16 @@ private struct SignedInRootView: View {
         #endif
     }
 
+    private var debugSignOut: (() -> Void)? {
+        #if DEBUG
+        onDebugSignOut
+        #else
+        nil
+        #endif
+    }
+
     var body: some View {
-        ListBrowserView(repository: schemaRepository) { list in
+        HomeView(repository: schemaRepository, onDebugSignOut: debugSignOut) { list in
             ListEntriesView(list: list, repository: schemaRepository) { schema in
                 AddEntryView(
                     listID: list.id,

@@ -1,6 +1,7 @@
-// Which Supabase project a build talks to. Committed and read by every configuration
-// (see `project.yml`'s `configFiles`), so pointing a build at the deployed project is a one-time
-// edit here rather than an `xcodebuild` argument someone has to remember (#79).
+// Which Supabase project a build talks to. Committed and read by `Debug Real Backend` and
+// `Release` (see `project.yml`'s `configFiles`), so pointing a build at the deployed project is a
+// one-time edit here rather than an `xcodebuild` argument someone has to remember (#79). Plain
+// `Debug` — the fakes, and both test schemes — never reads it and always stays local.
 //
 // Neither value is a secret. The anon key is a publishable key: it ships inside every copy of the
 // app regardless, and what it can reach is decided by RLS policies on the server, not by keeping
@@ -8,8 +9,7 @@
 //
 // Leave both blank and:
 //
-// - a DEBUG build (`Debug`, `Debug Real Backend`) falls back to the local `supabase start` stack,
-//   which is what Simulator work wants;
+// - `Debug Real Backend` falls back to the local `supabase start` stack, as `Debug` always does;
 // - a `Release` build traps at launch with a message naming these settings, rather than shipping a
 //   data layer quietly pointed at a `127.0.0.1` that, on a device, is the phone itself.
 //
@@ -26,7 +26,7 @@
 // rule and the URL is written normally.
 SLASH = /
 
-CURATR_SUPABASE_URL =
+CURATR_SUPABASE_URL = https:$(SLASH)$(SLASH)kgfsvucymbtuflzhhdwq.supabase.co
 
 // That project's anon / publishable key (Project Settings → API).
-CURATR_SUPABASE_ANON_KEY =
+CURATR_SUPABASE_ANON_KEY = sb_publishable_w-E_8uTSImO3yo9-wnl1Rg_5Xjgb7zW
