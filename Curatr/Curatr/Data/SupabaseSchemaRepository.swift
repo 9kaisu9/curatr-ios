@@ -21,8 +21,10 @@ import Supabase
 /// disposable project with no `AuthSessionStore` or real Sign in with Apple involved.
 actor SupabaseSchemaRepository: SchemaRepository {
     private let client: SupabaseClient
+    private let accountID: AccountID
 
     init(accountSession: AccountSession) {
+        accountID = accountSession.accountID
         client = SupabaseClient(
             supabaseURL: SupabaseConfig.url,
             supabaseKey: SupabaseConfig.anonKey,
@@ -114,6 +116,25 @@ actor SupabaseSchemaRepository: SchemaRepository {
         // An unowned or missing id updates no rows at all rather than failing, so without this the
         // owner would be told a save succeeded that persisted nothing.
         guard !updatedRows.isEmpty else { throw SchemaRepositoryError.listNotFound }
+    }
+
+    /// Filtered on `account_id` explicitly rather than left to RLS: today's `list` RLS is owner-only
+    /// so the two agree, but once Sharing (#87/#88) lets an Account see Lists it doesn't own, RLS
+    /// alone would quietly turn "owned" into "visible".
+    func loadOwnedLists() async throws -> [ListSummary] {
+        let rows: [ListSummaryRow]
+        do {
+            rows = try await client
+                .from("list")
+                .select("id,name,description,icon,visibility")
+                .eq("account_id", value: accountID.rawValue)
+                .order("created_at", ascending: false)
+                .execute()
+                .value
+        } catch {
+            throw SchemaRepositoryError.classify(error, otherwise: .loadFailed)
+        }
+        return rows.map(\.listSummary)
     }
 }
 
@@ -378,6 +399,26 @@ struct ListDetailsRow: Decodable, Sendable, Equatable {
             visibility: Visibility(postgresValue: visibility) ?? .private,
             icon: icon?.listIcon
         )
+    }
+}
+
+/// A `list` row behind `loadOwnedLists`: the id, plus the same flat columns `ListDetailsRow`
+/// decodes — read through it rather than restated, so List identity's columns live in one place.
+struct ListSummaryRow: Decodable, Sendable, Equatable {
+    let id: UUID
+    let details: ListDetailsRow
+
+    enum CodingKeys: String, CodingKey {
+        case id
+    }
+
+    init(from decoder: Decoder) throws {
+        id = try decoder.container(keyedBy: CodingKeys.self).decode(UUID.self, forKey: .id)
+        details = try ListDetailsRow(from: decoder)
+    }
+
+    var listSummary: ListSummary {
+        ListSummary(id: ListID(rawValue: id), details: details.listDetails)
     }
 }
 

@@ -8,7 +8,7 @@ struct CuratrApp: App {
         WindowGroup {
             Group {
                 if let accountSession = authSessionStore.accountSession {
-                    RootPlaceholderView(accountSession: accountSession)
+                    SignedInRootView(accountSession: accountSession)
                 } else {
                     SignInView(store: authSessionStore)
                 }
@@ -23,100 +23,61 @@ struct CuratrApp: App {
     }
 }
 
-/// Placeholder entry point until a real List browser exists. Its one job today is giving the
-/// create-List and edit-List flows somewhere to be presented from, as the bottom-sheet modals
-/// they're designed to be.
-private struct RootPlaceholderView: View {
-    @State private var isCreatingList = false
-    @State private var isEditingList = false
-    @State private var isAddingEntry = false
-    /// Real against Postgres under `REAL_BACKEND`, so a created or edited List actually persists;
-    /// fake everywhere else, seeded with `EditListFixtures` so the edit flow has something to open.
-    private let schemaRepository: SchemaRepository
-    /// Which List "Edit Existing List" opens: the seeded one under `REAL_BACKEND` (an edit needs a
-    /// List that exists in Postgres), the fake repository's own fixture List otherwise.
-    private let editingListID: ListID
-    /// Real against Postgres in the `REAL_BACKEND` build configuration (see the `Curatr (Real
-    /// Backend)` scheme); fake everywhere else, per #65's acceptance criteria — Simulator/UI work
-    /// defaults to the fake.
+/// The signed-in app: the List browser, and the one place each backend-facing dependency is
+/// chosen — real under `REAL_BACKEND` (see the `Curatr (Real Backend)` scheme), fake everywhere
+/// else, per #65's acceptance criteria that Simulator/UI work defaults to the fake.
+private struct SignedInRootView: View {
+    /// Held in `@State`, like the rest, so a re-render can't swap in a fresh fake and lose the
+    /// Lists created against the old one.
+    @State private var schemaRepository: SchemaRepository
     @State private var entryRepository: EntryRepository
-    /// Matches `entryRepository`: the seeded test List's fixed ids under `REAL_BACKEND` (a real
-    /// save needs Field ids that exist in Postgres), `AddEntryFixtures`'s ones otherwise.
-    private let addEntryListID: ListID
-    private let addEntrySchema: SchemaDraft
-    /// Real against the deployed extraction Edge Function under `REAL_BACKEND`, matching
-    /// `entryRepository`'s own split; fake everywhere else.
     private let entryExtractor: EntryExtractor
-    /// Real against the deployed `transcribe-audio` Edge Function under `REAL_BACKEND`, matching
-    /// `entryExtractor`'s own split; fake everywhere else.
     private let transcriber: Transcriber
     /// Always the real on-device implementation, in every build configuration — unlike
     /// `transcriber`, this doesn't depend on a backend at all, so there's no fake counterpart.
     private let fallbackTranscriber: Transcriber = AppleOnDeviceTranscriber()
     private let accountSession: AccountSession
-    /// Real against Postgres under `REAL_BACKEND`, so a consent decision actually follows the
-    /// Account across devices; fake everywhere else, matching `entryRepository`'s own split.
+    /// Real under `REAL_BACKEND`, so a consent decision actually follows the Account across
+    /// devices.
     private let consentStore: VoiceEntryConsentStore
-
-    /// The fake repository's fixture List id. Fixed rather than minted per launch so the
-    /// repository seeded with it below and the sheet that opens it can't drift apart.
-    private static let fakeEditingListID = ListID()
 
     init(accountSession: AccountSession) {
         self.accountSession = accountSession
         #if REAL_BACKEND
-        schemaRepository = SupabaseSchemaRepository(accountSession: accountSession)
-        editingListID = SeededEntryFixtures.listID
+        _schemaRepository = State(initialValue: SupabaseSchemaRepository(accountSession: accountSession))
         _entryRepository = State(initialValue: SupabaseEntryRepository(accountSession: accountSession))
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
         transcriber = SupabaseTranscriber(accountSession: accountSession)
         consentStore = SupabaseVoiceEntryConsentStore(accountSession: accountSession)
-        addEntryListID = SeededEntryFixtures.listID
-        addEntrySchema = SeededEntryFixtures.schema
         #else
-        schemaRepository = FakeSchemaRepository(
-            schemasByListID: [Self.fakeEditingListID: EditListFixtures.editingExistingSchema],
-            listDetailsByListID: [Self.fakeEditingListID: EditListFixtures.editingExistingListDetails]
-        )
-        editingListID = Self.fakeEditingListID
+        // Seeded with one List so the browser, Edit List and Add Entry all have something to open
+        // on a fresh Simulator launch.
+        let fixtureListID = ListID()
+        _schemaRepository = State(initialValue: FakeSchemaRepository(
+            schemasByListID: [fixtureListID: EditListFixtures.editingExistingSchema],
+            listDetailsByListID: [fixtureListID: EditListFixtures.editingExistingListDetails]
+        ))
         _entryRepository = State(initialValue: FakeEntryRepository())
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()
-        addEntryListID = AddEntryFixtures.listID
-        addEntrySchema = AddEntryFixtures.schema
         #endif
     }
 
     var body: some View {
-        VStack(spacing: CuratrSpacing.medium) {
-            #if DEBUG
-            BackendBadgeView()
-                .padding(.bottom, CuratrSpacing.large)
-            #endif
-            CuratrPillButton(title: "New List", action: { isCreatingList = true })
-            CuratrPillButton(title: "Edit Existing List", filled: false, action: { isEditingList = true })
-            CuratrPillButton(title: "Add Entry", filled: false, action: { isAddingEntry = true })
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CuratrColor.background)
-        .sheet(isPresented: $isCreatingList) {
-            CreateListFlowView(repository: schemaRepository)
-        }
-        .sheet(isPresented: $isEditingList) {
-            EditListFlowView(listID: editingListID, repository: schemaRepository)
-        }
-        .sheet(isPresented: $isAddingEntry) {
-            AddEntryView(
-                listID: addEntryListID,
-                schema: addEntrySchema,
-                entryRepository: entryRepository,
-                transcriber: transcriber,
-                fallbackTranscriber: fallbackTranscriber,
-                entryExtractor: entryExtractor,
-                accountSession: accountSession,
-                consentStore: consentStore
-            )
+        ListBrowserView(repository: schemaRepository) { list in
+            ListEntriesView(list: list, repository: schemaRepository) { schema in
+                AddEntryView(
+                    listID: list.id,
+                    schema: schema,
+                    entryRepository: entryRepository,
+                    transcriber: transcriber,
+                    fallbackTranscriber: fallbackTranscriber,
+                    entryExtractor: entryExtractor,
+                    accountSession: accountSession,
+                    consentStore: consentStore
+                )
+            }
         }
     }
 }

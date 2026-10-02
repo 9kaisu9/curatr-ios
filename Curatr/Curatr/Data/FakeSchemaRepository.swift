@@ -8,6 +8,8 @@ actor FakeSchemaRepository: SchemaRepository {
     private(set) var savedListDetails: [(details: ListDetails, listID: ListID)] = []
     private var schemasByListID: [ListID: SchemaDraft]
     private var listDetailsByListID: [ListID: ListDetails]
+    /// `loadOwnedLists`'s order, newest first: a created List goes to the front.
+    private var ownedListIDs: [ListID]
     /// When set, `save` throws this instead of recording — lets a test exercise a Schema-save
     /// failure independently of `saveListDetails` (ADR-0008: the two update paths are independent).
     var saveError: Error?
@@ -31,6 +33,9 @@ actor FakeSchemaRepository: SchemaRepository {
     ) {
         self.schemasByListID = schemasByListID
         self.listDetailsByListID = listDetailsByListID
+        // A dictionary has no order of its own, so seeded Lists are put in Name order — fixed,
+        // at least, rather than shuffled per launch. Only created ones are truly newest-first.
+        ownedListIDs = listDetailsByListID.sorted { $0.value.name < $1.value.name }.map(\.key)
         self.saveError = saveError
         self.saveListDetailsError = saveListDetailsError
     }
@@ -38,6 +43,9 @@ actor FakeSchemaRepository: SchemaRepository {
     func create(list: ListDetails, schema: SchemaDraft) async throws -> ListID {
         let id = ListID()
         createdLists.append((list, schema))
+        schemasByListID[id] = schema
+        listDetailsByListID[id] = list
+        ownedListIDs.insert(id, at: 0)
         return id
     }
 
@@ -46,6 +54,9 @@ actor FakeSchemaRepository: SchemaRepository {
             throw saveError
         }
         savedSchemas.append((schema, listID))
+        if schemasByListID[listID] != nil {
+            schemasByListID[listID] = schema
+        }
     }
 
     func load(listID: ListID) async throws -> SchemaDraft {
@@ -67,5 +78,16 @@ actor FakeSchemaRepository: SchemaRepository {
             throw saveListDetailsError
         }
         savedListDetails.append((details, listID))
+        // Only a List this fake knows about: an unknown id records but adds nothing to
+        // `loadOwnedLists`, as an unowned id updates no row in the real conformance.
+        if listDetailsByListID[listID] != nil {
+            listDetailsByListID[listID] = details
+        }
+    }
+
+    func loadOwnedLists() async throws -> [ListSummary] {
+        ownedListIDs.compactMap { id in
+            listDetailsByListID[id].map { ListSummary(id: id, details: $0) }
+        }
     }
 }

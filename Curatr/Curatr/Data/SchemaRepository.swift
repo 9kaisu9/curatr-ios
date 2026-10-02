@@ -21,4 +21,8 @@ protocol SchemaRepository: Sendable {
 
     /// Saves changes to an existing List's identity, independent of anything Schema-related.
     func saveListDetails(_ details: ListDetails, for listID: ListID) async throws
+
+    /// Every List the signed-in Account owns, newest first — what the List browser shows. Owned
+    /// only: Watched Lists join this once Watch exists (#88).
+    func loadOwnedLists() async throws -> [ListSummary]
 }

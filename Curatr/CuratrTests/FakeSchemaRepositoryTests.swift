@@ -210,4 +210,47 @@ final class FakeSchemaRepositoryTests: XCTestCase {
         XCTAssertEqual(schema, schemaFixture)
         XCTAssertEqual(details, detailsFixture)
     }
+
+    func testACreatedListAppearsAmongTheOwnedLists() async throws {
+        let repository = FakeSchemaRepository()
+        let details = ListDetails(name: "Restaurants", description: "Places I've eaten")
+
+        let listID = try await repository.create(list: details, schema: SchemaDraft())
+
+        let ownedLists = try await repository.loadOwnedLists()
+        XCTAssertEqual(ownedLists, [ListSummary(id: listID, details: details)])
+    }
+
+    func testOwnedListsAreNewestFirst() async throws {
+        let repository = FakeSchemaRepository()
+
+        let olderID = try await repository.create(list: ListDetails(name: "Restaurants"), schema: SchemaDraft())
+        let newerID = try await repository.create(list: ListDetails(name: "Coffee"), schema: SchemaDraft())
+
+        let ownedLists = try await repository.loadOwnedLists()
+        XCTAssertEqual(ownedLists.map(\.id), [newerID, olderID])
+    }
+
+    func testAnEditedListShowsItsNewDetailsAmongTheOwnedLists() async throws {
+        let repository = FakeSchemaRepository()
+        let listID = try await repository.create(list: ListDetails(name: "Restaurants"), schema: SchemaDraft())
+        let renamed = ListDetails(name: "Steakhouses", visibility: .public)
+
+        try await repository.saveListDetails(renamed, for: listID)
+
+        let ownedLists = try await repository.loadOwnedLists()
+        XCTAssertEqual(ownedLists, [ListSummary(id: listID, details: renamed)])
+    }
+
+    func testASavedSchemaIsWhatTheNextLoadReturns() async throws {
+        let repository = FakeSchemaRepository()
+        let listID = try await repository.create(list: ListDetails(name: "Restaurants"), schema: SchemaDraft())
+        var edited = SchemaDraft()
+        edited.addField(type: .text)
+
+        try await repository.save(schema: edited, for: listID)
+
+        let loaded = try await repository.load(listID: listID)
+        XCTAssertEqual(loaded, edited)
+    }
 }

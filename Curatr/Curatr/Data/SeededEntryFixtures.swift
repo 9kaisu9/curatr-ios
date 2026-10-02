@@ -1,9 +1,8 @@
 import Foundation
 
-/// The `REAL_BACKEND` build configuration's stand-in for a real List browser's "Add Entry" entry
-/// point — the same role `AddEntryFixtures` plays for the fake-repository build, but with fixed
-/// ids matching `supabase/seed.sql` instead of ones minted fresh each launch, since a real
-/// `SupabaseEntryRepository` save needs `listID`/Field ids that actually exist in Postgres.
+/// The List `supabase/seed.sql` creates, with its fixed ids, for tests and manual checks that need a
+/// List already in Postgres — a real `SupabaseEntryRepository` save needs `listID`/Field ids that
+/// actually exist there.
 ///
 /// Manual verification caveat: `supabase/seed.sql`'s List is owned by a fixed seeded Account
 /// (`ownerAccountID`), not whichever real Apple ID signs in on-device. RLS only lets that List's

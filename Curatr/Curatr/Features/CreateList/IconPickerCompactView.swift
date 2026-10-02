@@ -27,7 +27,7 @@ struct IconPickerCompactView: View {
             Button {
                 isChoiceDialogPresented = true
             } label: {
-                preview
+                ListIconView(icon: icon)
                     .frame(width: 70, height: 50)
                     .overlay(
                         RoundedRectangle(cornerRadius: CuratrRadius.large)
@@ -70,36 +70,6 @@ struct IconPickerCompactView: View {
         } message: {
             Text(photoLoadErrorMessage ?? "")
         }
-    }
-
-    @ViewBuilder
-    private var preview: some View {
-        switch icon {
-        case let .symbol(name, iconColor, backgroundColor):
-            Image(systemName: name)
-                .font(.system(size: 22))
-                .foregroundStyle(iconColor.color)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(backgroundColor.color)
-        case let .photo(data):
-            if let uiImage = UIImage(data: data) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                placeholder
-            }
-        case .none:
-            placeholder
-        }
-    }
-
-    private var placeholder: some View {
-        Image(systemName: "plus")
-            .font(.system(size: 22))
-            .foregroundStyle(CuratrColor.gray)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(CuratrColor.white)
     }
 
     private func loadPickedPhoto(_ item: PhotosPickerItem?) {

@@ -237,6 +237,42 @@ final class SupabaseSchemaRepositoryIntegrationTests: XCTestCase {
         XCTAssertEqual(untouchedSchema.fields.count, 7)
     }
 
+    func testOwnedListsAreEveryListTheAccountOwnsNewestFirstWithTheirDetails() async throws {
+        let repository = ownerRepository
+        let olderDetails = ListDetails(
+            name: "Coffee",
+            description: "Where to sit and work",
+            visibility: .public,
+            icon: .symbol(name: "cup.and.saucer", iconColor: .orange, backgroundColor: .white)
+        )
+        let olderID = try await repository.create(list: olderDetails, schema: Self.newListSchema)
+        createdListIDs.append(olderID.rawValue)
+        let newerID = try await repository.create(list: ListDetails(name: "Bakeries"), schema: SchemaDraft())
+        createdListIDs.append(newerID.rawValue)
+
+        let ownedLists = try await repository.loadOwnedLists()
+
+        let createdOnes = ownedLists.filter { [olderID, newerID].contains($0.id) }
+        XCTAssertEqual(createdOnes, [
+            ListSummary(id: newerID, details: ListDetails(name: "Bakeries")),
+            ListSummary(id: olderID, details: olderDetails),
+        ])
+        XCTAssertTrue(ownedLists.contains { $0.id == SeededEntryFixtures.listID })
+    }
+
+    func testOwnedListsLeaveOutAnotherAccountsLists() async throws {
+        let ownersListID = try await ownerRepository.create(list: ListDetails(name: "Coffee"), schema: SchemaDraft())
+        createdListIDs.append(ownersListID.rawValue)
+        let otherRepository = SupabaseSchemaRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.otherAccountID)
+        )
+
+        let otherAccountsLists = try await otherRepository.loadOwnedLists()
+
+        XCTAssertFalse(otherAccountsLists.contains { $0.id == ownersListID })
+        XCTAssertFalse(otherAccountsLists.contains { $0.id == SeededEntryFixtures.listID })
+    }
+
     func testLoadingAListThatDoesNotExistIsListNotFound() async throws {
         let repository = ownerRepository
 
