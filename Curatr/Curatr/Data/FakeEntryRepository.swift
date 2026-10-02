@@ -11,11 +11,14 @@ actor FakeEntryRepository: EntryRepository {
     var loadError: Error?
     /// Live Entries per List, newest first.
     private var entriesByListID: [ListID: [Entry]]
+    /// Every live Entry, most recently added or changed first — what `updated_at` orders by for real.
+    private var recentEntryIDs: [EntryID]
 
     init(entriesByListID: [ListID: [Entry]] = [:], saveError: Error? = nil, loadError: Error? = nil) {
         self.entriesByListID = entriesByListID
         self.saveError = saveError
         self.loadError = loadError
+        recentEntryIDs = entriesByListID.values.flatMap { $0.map(\.id) }
     }
 
     func save(entry: EntryDraft, to listID: ListID) async throws -> EntryID {
@@ -26,6 +29,7 @@ actor FakeEntryRepository: EntryRepository {
         // A retried save of the same draft is a no-op, as `save_entry` makes it.
         if (try? locate(EntryID(rawValue: entry.id))) == nil {
             entriesByListID[listID, default: []].insert(Entry(draft: entry), at: 0)
+            recentEntryIDs.insert(EntryID(rawValue: entry.id), at: 0)
         }
         return EntryID(rawValue: entry.id)
     }
@@ -37,14 +41,27 @@ actor FakeEntryRepository: EntryRepository {
         return entriesByListID[listID] ?? []
     }
 
+    func loadRecent(limit: Int) async throws -> [RecentEntry] {
+        if let loadError {
+            throw loadError
+        }
+        return recentEntryIDs.prefix(limit).compactMap { entryID in
+            guard let (listID, index) = try? locate(entryID) else { return nil }
+            return RecentEntry(listID: listID, entry: entriesByListID[listID]![index])
+        }
+    }
+
     func update(entry draft: EntryDraft) async throws {
         let (listID, index) = try locate(EntryID(rawValue: draft.id))
         entriesByListID[listID]![index] = entriesByListID[listID]![index].updated(with: draft)
+        recentEntryIDs.removeAll { $0.rawValue == draft.id }
+        recentEntryIDs.insert(EntryID(rawValue: draft.id), at: 0)
     }
 
     func delete(entryID: EntryID) async throws {
         let (listID, index) = try locate(entryID)
         entriesByListID[listID]!.remove(at: index)
+        recentEntryIDs.removeAll { $0 == entryID }
     }
 
     private func locate(_ entryID: EntryID) throws -> (ListID, Int) {

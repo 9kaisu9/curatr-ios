@@ -50,6 +50,19 @@ actor SupabaseEntryRepository: EntryRepository {
         return loaded.map(\.entry)
     }
 
+    func loadRecent(limit: Int) async throws -> [RecentEntry] {
+        let loaded: [LoadedRecentEntry]
+        do {
+            loaded = try await client
+                .rpc("load_recent_entries", params: LoadRecentEntriesParams(limit: limit))
+                .execute()
+                .value
+        } catch {
+            throw EntryRepositoryError.classify(error, otherwise: .loadFailed)
+        }
+        return loaded.map(\.recentEntry)
+    }
+
     func update(entry: EntryDraft) async throws {
         do {
             try await client.rpc("update_entry", params: UpdateEntryParams(entry: entry)).execute()
@@ -217,6 +230,14 @@ struct LoadEntriesParams: Encodable, Sendable {
     }
 }
 
+struct LoadRecentEntriesParams: Encodable, Sendable {
+    let limit: Int
+
+    enum CodingKeys: String, CodingKey {
+        case limit = "p_limit"
+    }
+}
+
 struct DeleteEntryParams: Encodable, Sendable {
     let entryID: UUID
 
@@ -264,6 +285,22 @@ struct LoadedEntry: Decodable, Sendable {
             }
         }
         return Entry(id: EntryID(rawValue: id), name: name, rating: rating, fieldValues: fieldValues)
+    }
+}
+
+/// One of `load_recent_entries`' results: the List it is in, and the Entry in exactly the shape
+/// `load_entries` returns one.
+struct LoadedRecentEntry: Decodable, Sendable {
+    let listID: UUID
+    let entry: LoadedEntry
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "list_id"
+        case entry
+    }
+
+    var recentEntry: RecentEntry {
+        RecentEntry(listID: ListID(rawValue: listID), entry: entry.entry)
     }
 }
 

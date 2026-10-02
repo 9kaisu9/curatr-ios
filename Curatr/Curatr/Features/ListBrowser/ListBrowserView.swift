@@ -123,14 +123,15 @@ struct NoListsView: View {
     }
 }
 
-/// A first load of Lists that failed, with nothing yet on screen to fall back to.
+/// A first load that failed, with nothing yet on screen to fall back to — Lists by default.
 struct ListsLoadErrorView: View {
+    var title = "Couldn't load your Lists"
     let message: String
     let onRetry: () -> Void
 
     var body: some View {
         VStack(spacing: CuratrSpacing.medium) {
-            Text("Couldn't load your Lists")
+            Text(title)
                 .font(.muli(18, bold: true))
                 .foregroundStyle(CuratrColor.black)
             Text(message)

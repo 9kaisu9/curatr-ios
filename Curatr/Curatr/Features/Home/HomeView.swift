@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Where the app opens once signed in: a glance at recent activity, not a catalogue. Recent
-/// Entries (a mock-up until #84 — see `RecentEntryMock`) sits above a handful of Lists, and each
+/// Where the app opens once signed in: a glance at recent activity, not a catalogue. The Entries
+/// most recently added or changed across every List sit above a handful of Lists, and each
 /// section's title leads, via its chevron, to the full screen behind it — "Lists ›" to the List
-/// browser, which owns showing every List.
+/// browser, which owns showing every List. Recent Entries is left out until there is one.
 ///
-/// Fetch-on-open, no live sync (#6): Lists load whenever this screen appears — including on
+/// Fetch-on-open, no live sync (#6): Lists and recent Entries load whenever this screen appears — including on
 /// returning from anything pushed over it — and again after a create/edit sheet closes. Owned
 /// Lists only; Watched ones join once Watch exists (#88).
 ///
@@ -14,6 +14,7 @@ import SwiftUI
 /// is `entriesDestination`'s business.
 struct HomeView<EntriesDestination: View>: View {
     let repository: SchemaRepository
+    let entryRepository: EntryRepository
     /// Provisional, DEBUG builds only (nil in Release): shows a Sign Out button in the header until
     /// a real Account screen owns signing out.
     var onDebugSignOut: (() -> Void)?
@@ -23,8 +24,12 @@ struct HomeView<EntriesDestination: View>: View {
     /// for now — "most recently used" needs activity this app doesn't record yet (#84's Entries).
     private static var homeListCount: Int { 4 }
 
+    /// How many recent Entries home shows before "Recent Entries ›" takes over.
+    private static var homeRecentEntryCount: Int { 3 }
+
     /// nil until the first load lands, so "still loading" and "no Lists" never look alike.
     @State private var lists: [ListSummary]?
+    @State private var recentEntries: [RecentEntry] = []
     @State private var loadErrorMessage: String?
     @State private var isCreatingList = false
     @State private var editingList: ListSummary?
@@ -43,8 +48,13 @@ struct HomeView<EntriesDestination: View>: View {
                 case .allLists:
                     ListBrowserView(repository: repository)
                 case .recentEntries:
-                    RecentEntriesView()
+                    RecentEntriesView(schemaRepository: repository, entryRepository: entryRepository)
                 }
+            }
+            .navigationDestination(for: RecentEntry.self) { recent in
+                RecentEntryDestination(
+                    recent: recent, schemaRepository: repository, entryRepository: entryRepository, onChanged: reload
+                )
             }
             .navigationDestination(for: ListSummary.self) { list in
                 entriesDestination(list)
@@ -115,11 +125,14 @@ struct HomeView<EntriesDestination: View>: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.section) {
-                        VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-                            SectionHeaderLink(title: "Recent Entries", route: .recentEntries)
-                            VStack(spacing: CuratrSpacing.medium) {
-                                ForEach(RecentEntryMock.samples.prefix(3)) { entry in
-                                    RecentEntryRow(entry: entry)
+                        let recentRows = pairRecentEntries(recentEntries, with: lists)
+                        if !recentRows.isEmpty {
+                            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                                SectionHeaderLink(title: "Recent Entries", route: .recentEntries)
+                                VStack(spacing: CuratrSpacing.medium) {
+                                    ForEach(recentRows, id: \.recent.id) { row in
+                                        RecentEntryRow(recent: row.recent, list: row.list)
+                                    }
                                 }
                             }
                         }
@@ -147,7 +160,9 @@ struct HomeView<EntriesDestination: View>: View {
 
     private func load() async {
         do {
-            lists = try await repository.loadOwnedLists()
+            async let ownedLists = repository.loadOwnedLists()
+            async let recent = entryRepository.loadRecent(limit: Self.homeRecentEntryCount)
+            (lists, recentEntries) = try await (ownedLists, recent)
             loadErrorMessage = nil
         } catch {
             loadErrorMessage = error.localizedDescription

@@ -11,6 +11,10 @@ protocol EntryRepository: Sendable {
     /// the List's live Fields only — a deleted Field's values disappear from every view.
     func load(listID: ListID) async throws -> [Entry]
 
+    /// The Entries the signed-in Account most recently added or changed, across every List it owns,
+    /// most recent first and at most `limit` of them — home's Recent Entries.
+    func loadRecent(limit: Int) async throws -> [RecentEntry]
+
     /// Saves an edit of an existing Entry: its Name, Rating, and the value of every Field the draft
     /// carries. A value for a Field the draft doesn't carry is left as stored. Throws
     /// `EntryRepositoryError.entryNotFound` for an Entry that doesn't exist, is deleted, or belongs

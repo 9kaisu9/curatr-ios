@@ -92,7 +92,7 @@ private struct SignedInRootView: View {
     }
 
     var body: some View {
-        HomeView(repository: schemaRepository, onDebugSignOut: debugSignOut) { list in
+        HomeView(repository: schemaRepository, entryRepository: entryRepository, onDebugSignOut: debugSignOut) { list in
             ListEntriesView(list: list, repository: schemaRepository, entryRepository: entryRepository) { schema in
                 AddEntryView(
                     listID: list.id,

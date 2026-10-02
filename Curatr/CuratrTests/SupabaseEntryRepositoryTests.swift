@@ -181,6 +181,24 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         XCTAssertEqual(entries.first?.fieldValues, [:])
     }
 
+    func testReadsARecentEntryWithTheListItIsIn() throws {
+        let json = """
+        [{"list_id": "00000000-0000-0000-0000-0000000000c1",
+          "entry": {"id": "00000000-0000-0000-0000-0000000000e1", "name": "Bao", "rating": 7.0, "values": [
+              {"field_id": "00000000-0000-0000-0000-0000000000f1", "type": "text", "text_value": "Buns"}
+          ]}}]
+        """
+
+        let recent = try JSONDecoder().decode([LoadedRecentEntry].self, from: Data(json.utf8)).map(\.recentEntry)
+
+        XCTAssertEqual(recent, [
+            RecentEntry(
+                listID: ListID(rawValue: uuid("c1")),
+                entry: Entry(id: EntryID(rawValue: uuid("e1")), name: "Bao", rating: 7, fieldValues: [uuid("f1"): .text("Buns")])
+            ),
+        ])
+    }
+
     // MARK: Update
 
     func testSendsEveryFieldTheEditCoversIncludingOnesItLeftEmpty() throws {

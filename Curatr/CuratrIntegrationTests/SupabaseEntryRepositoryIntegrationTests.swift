@@ -211,6 +211,21 @@ final class SupabaseEntryRepositoryIntegrationTests: XCTestCase {
         XCTAssertEqual(ownersView.first { $0.id == entryID }?.name, "Owner Only")
     }
 
+    func testAJustSavedEntryIsTheOwnersMostRecentAndNobodyElses() async throws {
+        let entry = filledEntry(name: "Most Recent")
+        insertedEntryIDs.append(entry.id)
+        _ = try await ownerRepository().save(entry: entry, to: SeededEntryFixtures.listID)
+
+        let recent = try await ownerRepository().loadRecent(limit: 5)
+        XCTAssertEqual(recent.first, RecentEntry(listID: SeededEntryFixtures.listID, entry: Entry(draft: entry)))
+
+        let intruder = SupabaseEntryRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.otherAccountID)
+        )
+        let intrudersRecent = try await intruder.loadRecent(limit: 50)
+        XCTAssertFalse(intrudersRecent.contains { $0.id.rawValue == entry.id })
+    }
+
     private func ownerRepository() -> SupabaseEntryRepository {
         SupabaseEntryRepository(
             accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.ownerAccountID)

@@ -123,6 +123,46 @@ final class FakeEntryRepositoryTests: XCTestCase {
         }
     }
 
+    func testRecentEntriesSpanEveryListMostRecentlyChangedFirst() async throws {
+        let restaurants = ListID()
+        let books = ListID()
+        let repository = FakeEntryRepository()
+        var padella = named("Padella")
+        _ = try await repository.save(entry: padella, to: restaurants)
+        _ = try await repository.save(entry: named("Middlemarch"), to: books)
+        let baoID = try await repository.save(entry: named("Bao"), to: restaurants)
+        padella.setRating(9)
+        try await repository.update(entry: padella)
+        try await repository.delete(entryID: baoID)
+
+        let recent = try await repository.loadRecent(limit: 10)
+
+        XCTAssertEqual(recent.map(\.entry.name), ["Padella", "Middlemarch"])
+        XCTAssertEqual(recent.map(\.listID), [restaurants, books])
+        XCTAssertEqual(recent.first?.entry.rating, 9)
+    }
+
+    func testRecentEntriesStopAtTheLimit() async throws {
+        let repository = FakeEntryRepository()
+        for name in ["One", "Two", "Three"] {
+            _ = try await repository.save(entry: named(name), to: ListID())
+        }
+
+        let recent = try await repository.loadRecent(limit: 2)
+
+        XCTAssertEqual(recent.map(\.entry.name), ["Three", "Two"])
+    }
+
+    func testRecentEntriesIncludeSeededOnes() async throws {
+        let listID = ListID()
+        let seeded = Entry(id: EntryID(), name: "Padella", rating: 9, fieldValues: [:])
+        let repository = FakeEntryRepository(entriesByListID: [listID: [seeded]])
+
+        let recent = try await repository.loadRecent(limit: 10)
+
+        XCTAssertEqual(recent, [RecentEntry(listID: listID, entry: seeded)])
+    }
+
     private func named(_ name: String) -> EntryDraft {
         var draft = EntryDraft()
         draft.setName(name)
