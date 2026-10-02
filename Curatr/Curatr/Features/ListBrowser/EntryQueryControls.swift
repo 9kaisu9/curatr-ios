@@ -19,14 +19,17 @@ import SwiftUI
 /// factors drag-to-reorder; it's styled to read as Curatr's usual cards on its usual background.
 struct EntrySortFilterSheet: View {
     let schema: SchemaDraft
+    /// The List's fetched Entries, for which retired Options an Option filter still offers.
+    let entries: [Entry]
     /// Handed the draft's sort factors and filters on Apply. Never called on Cancel.
     let onApply: (_ sorts: [EntrySort], _ filters: [EntryFilter]) -> Void
     /// The draft being edited, starting from what the List shows now.
     @State private var query: EntryQuery
     @Environment(\.dismiss) private var dismiss
 
-    init(query: EntryQuery, schema: SchemaDraft, onApply: @escaping (_ sorts: [EntrySort], _ filters: [EntryFilter]) -> Void) {
+    init(query: EntryQuery, schema: SchemaDraft, entries: [Entry], onApply: @escaping (_ sorts: [EntrySort], _ filters: [EntryFilter]) -> Void) {
         self.schema = schema
+        self.entries = entries
         self.onApply = onApply
         _query = State(initialValue: query)
     }
@@ -373,43 +376,28 @@ struct EntrySortFilterSheet: View {
     }
 
     /// One end of a Date range, widened to the whole day picked: a range runs from the start of its
-    /// first day to the end of its last, so an Entry dated any time on either day is inside it.
-    ///
-    /// The days are UTC ones, since that's how a Date Field's value is stored — a calendar day at UTC
-    /// midnight (`SupabaseEntryRepository.dateOnlyFormatter`). The picker shows the same calendar day
-    /// in local time, so west of UTC a "From 1 March" still starts at 1 March's stored midnight
-    /// rather than at the local one hours later.
+    /// first day to the end of its last, so an Entry dated either day is inside it. The picker shows
+    /// local days and the range holds stored ones; `CalendarDay` crosses between them.
     private func dateBinding(_ fieldID: FieldDraft.ID, isFrom: Bool) -> Binding<Date?> {
         Binding(
             get: {
                 guard case let .dateRange(_, from, through) = filter(for: .field(fieldID)) else { return nil }
-                return (isFrom ? from : through).flatMap { Self.sameDay($0, from: Self.utc, to: .current) }
+                return (isFrom ? from : through).map { CalendarDay.pickerDate(for: $0) }
             },
             set: { newValue in
                 var (from, through): (Date?, Date?) = (nil, nil)
                 if case let .dateRange(_, currentFrom, currentThrough) = filter(for: .field(fieldID)) {
                     (from, through) = (currentFrom, currentThrough)
                 }
-                let day = newValue.flatMap { Self.sameDay($0, from: .current, to: Self.utc) }
+                let day = newValue.map { CalendarDay.value(forPicked: $0) }
                 if isFrom {
                     from = day
                 } else {
-                    through = day.flatMap { Self.utc.dateInterval(of: .day, for: $0)?.end.addingTimeInterval(-0.001) }
+                    through = day.map(CalendarDay.endOfDay)
                 }
                 setFilter(.dateRange(fieldID, from: from, through: through), for: .field(fieldID))
             }
         )
-    }
-
-    private static let utc: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar
-    }()
-
-    /// Midnight, in `target`, of the calendar day `date` falls on in `source`.
-    private static func sameDay(_ date: Date, from source: Calendar, to target: Calendar) -> Date? {
-        target.date(from: source.dateComponents([.year, .month, .day], from: date))
     }
 
     // MARK: Equality
@@ -422,13 +410,12 @@ struct EntrySortFilterSheet: View {
         }
     }
 
-    /// Every Option the Field has ever offered, retired ones included, since an Entry may still hold
-    /// a retired one.
+    /// The Field's live Options, plus any retired one an Entry in this List still holds.
     private func optionPills(_ field: FieldDraft) -> some View {
         let picked: Set<FieldOptionDraft.ID> = if case let .options(_, picked) = filter(for: .field(field.id)) { picked } else { [] }
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: CuratrSpacing.small) {
-                ForEach(field.options) { option in
+                ForEach(EntryFilter.offeredOptions(for: field, in: entries)) { option in
                     pill(option.name, isSelected: picked.contains(option.id)) {
                         var updated = picked
                         if updated.remove(option.id) == nil { updated.insert(option.id) }

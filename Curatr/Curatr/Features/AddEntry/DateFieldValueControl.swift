@@ -36,16 +36,16 @@ struct DateFieldValueControl: View {
     }
 
     private var displayText: String {
-        value?.date?.formatted(date: .abbreviated, time: .omitted) ?? "Set a date"
+        value?.date.map { CalendarDay.formatted($0) } ?? "Set a date"
     }
 
     private func toggle() {
-        pendingDate = value?.date ?? Date()
+        pendingDate = value?.date.map { CalendarDay.pickerDate(for: $0) } ?? Date()
         isExpanded.toggle()
     }
 
     private func commit() {
-        value = .date(pendingDate)
+        value = .date(CalendarDay.value(forPicked: pendingDate))
         isExpanded = false
     }
 }

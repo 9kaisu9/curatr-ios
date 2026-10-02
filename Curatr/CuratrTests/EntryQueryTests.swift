@@ -367,6 +367,30 @@ final class EntryQueryTests: XCTestCase {
         XCTAssertTrue(query.filters.allSatisfy { !$0.applies(to: schema) })
     }
 
+    func testTheFilterOffersARetiredOptionOnlyWhileAnEntryStillHoldsIt() {
+        let italian = FieldOptionDraft(name: "Italian")
+        let held = FieldOptionDraft(name: "Fusion", retired: true, inUse: true)
+        let unused = FieldOptionDraft(name: "Discontinued", retired: true, inUse: true)
+        let thai = FieldOptionDraft(name: "Thai")
+        let (schema, cuisineID) = schemaWithSelect(.singleSelect, options: [italian, held, unused, thai])
+        let entries = [entry("Padella", [cuisineID: .singleSelect(italian.id)]), entry("Fusion place", [cuisineID: .singleSelect(held.id)])]
+
+        let offered = EntryFilter.offeredOptions(for: schema.fields[0], in: entries)
+
+        XCTAssertEqual(offered.map(\.name), ["Italian", "Fusion", "Thai"])
+    }
+
+    func testTheFilterOffersARetiredOptionHeldInsideAMultiSelect() {
+        let spicy = FieldOptionDraft(name: "Spicy", retired: true)
+        let vegan = FieldOptionDraft(name: "Vegan")
+        let (schema, tagsID) = schemaWithSelect(.multiSelect, options: [spicy, vegan])
+        let entries = [entry("Dishoom", [tagsID: .multiSelect([vegan.id, spicy.id])])]
+
+        let offered = EntryFilter.offeredOptions(for: schema.fields[0], in: entries)
+
+        XCTAssertEqual(offered.map(\.name), ["Spicy", "Vegan"])
+    }
+
     private func schemaWithSelect(_ type: FieldType, options: [FieldOptionDraft]) -> (SchemaDraft, FieldDraft.ID) {
         var schema = SchemaDraft()
         let fieldID = schema.addField(type: type)

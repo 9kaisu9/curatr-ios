@@ -83,7 +83,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             }
             .sheet(isPresented: $isSortingAndFiltering) {
                 if let loaded {
-                    EntrySortFilterSheet(query: query, schema: loaded.schema) { sorts, filters in
+                    EntrySortFilterSheet(query: query, schema: loaded.schema, entries: loaded.entries) { sorts, filters in
                         query.sorts = sorts
                         query.filters = filters
                     }

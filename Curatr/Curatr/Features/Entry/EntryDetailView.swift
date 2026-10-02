@@ -129,7 +129,7 @@ struct EntryDetailView: View {
         case let .number(number):
             return number.formatted()
         case let .date(date):
-            return date.formatted(date: .abbreviated, time: .omitted)
+            return CalendarDay.formatted(date)
         case let .boolean(boolean):
             return boolean ? "Yes" : "No"
         case let .singleSelect(id):

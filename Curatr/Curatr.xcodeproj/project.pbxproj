@@ -41,6 +41,7 @@
 		3FD75596E82A3CA667ADE804 /* SchemaDraftIssue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413716AF204C742963B62BAD /* SchemaDraftIssue.swift */; };
 		428AED627869610DFC07709C /* NumberFieldValueControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CF1150633FB3BF953825F5C /* NumberFieldValueControl.swift */; };
 		44BEE4AE552A0DDC5BEFEC32 /* FieldDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8186261117BCBE8CC4F6F29E /* FieldDraftTests.swift */; };
+		4AA057017FA82C314D18F365 /* CalendarDayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E253FDBC3EBCDD510CFFB68 /* CalendarDayTests.swift */; };
 		4BB0E8B65E6CB8AA11C7CEAA /* TranscriberError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90EBB07B4AE6E499FF7D58A7 /* TranscriberError.swift */; };
 		4C2BB697CA47E3AFCDC9AC47 /* EntryID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 486CFDBC8A88FD37858581B9 /* EntryID.swift */; };
 		4DF5DEAAE87BBD4899D8828C /* SchemaFieldListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 481D5EA8D73328BCA0B49EDA /* SchemaFieldListView.swift */; };
@@ -89,6 +90,7 @@
 		9995E647F31A854B6377A9F5 /* BackendBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 943918BC3E38F8AE609B03FF /* BackendBadgeView.swift */; };
 		9B55309E4A3B4E11B0DFEFF0 /* SupabaseVoiceEntryConsentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A49A0DB7B594CCD5EE54AE49 /* SupabaseVoiceEntryConsentStore.swift */; };
 		9C17EE9BEF3FE5E1E1BB83A0 /* AuthSessionStoreIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA62D2817209EF4821B2BCE3 /* AuthSessionStoreIntegrationTests.swift */; };
+		9D67ACF722C2E86A16DDEBB8 /* CalendarDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81BA80B215C26C5401AB3B3 /* CalendarDay.swift */; };
 		9E2F7DC4A74DA10E507603F1 /* SupabaseTranscriberTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A22D5A75B39677F1618405 /* SupabaseTranscriberTests.swift */; };
 		A086830053B106E0CDA8BA87 /* VoiceEntryRecordingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3349046B2A14F1AC989484B0 /* VoiceEntryRecordingView.swift */; };
 		A109D273D8D8E5DDE7EC5F93 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 101CF06E2ECB36855A1A2AD7 /* Assets.xcassets */; };
@@ -229,6 +231,7 @@
 		842539D8A00D4A241F1D23B6 /* ListIconColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListIconColor.swift; sourceTree = "<group>"; };
 		8729414F2C82D2763A90D209 /* IconPickerCompactView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconPickerCompactView.swift; sourceTree = "<group>"; };
 		8816CF729128DE0A5E6B02BA /* EntryQuery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryQuery.swift; sourceTree = "<group>"; };
+		8E253FDBC3EBCDD510CFFB68 /* CalendarDayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDayTests.swift; sourceTree = "<group>"; };
 		8FC203A63DABC93556393DBB /* CuratrButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrButtonStyle.swift; sourceTree = "<group>"; };
 		90A22D5A75B39677F1618405 /* SupabaseTranscriberTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseTranscriberTests.swift; sourceTree = "<group>"; };
 		90EBB07B4AE6E499FF7D58A7 /* TranscriberError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriberError.swift; sourceTree = "<group>"; };
@@ -279,6 +282,7 @@
 		DE024E6BE1646F27DFAC88A6 /* FakeEntryExtractorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeEntryExtractorTests.swift; sourceTree = "<group>"; };
 		DE2E895E56842A27489876BE /* Muli-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Muli-Bold.ttf"; sourceTree = "<group>"; };
 		E5E78A5804D12837BBEE08D7 /* EditListFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditListFlowView.swift; sourceTree = "<group>"; };
+		E81BA80B215C26C5401AB3B3 /* CalendarDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDay.swift; sourceTree = "<group>"; };
 		EAAB8F82A00007F073AC8BE6 /* VoiceEntryConsentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceEntryConsentView.swift; sourceTree = "<group>"; };
 		EE54384EA286968DBE76ABBE /* SignInWithAppleFailureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInWithAppleFailureTests.swift; sourceTree = "<group>"; };
 		F0C09132B88EDF109156641C /* CreateListPageActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateListPageActions.swift; sourceTree = "<group>"; };
@@ -316,6 +320,7 @@
 			children = (
 				1B20B04FA8ADB40BC09EBE46 /* AppleSignInNonceTests.swift */,
 				9BA00BBA4BAA3A12CABA4A72 /* BoundedDecimalTests.swift */,
+				8E253FDBC3EBCDD510CFFB68 /* CalendarDayTests.swift */,
 				C127CDDB7D6754334C1372D9 /* EntryDraftTests.swift */,
 				75E71C18BECF0595B98F3A1F /* EntryExtractorErrorTests.swift */,
 				FD8FB558EABBEA1897BEA27C /* EntryQueryStoreTests.swift */,
@@ -440,6 +445,7 @@
 			children = (
 				382ABBDE53F838AD41354D6B /* AccountID.swift */,
 				F8B0EEE033DB21BF2615228F /* AccountSession.swift */,
+				E81BA80B215C26C5401AB3B3 /* CalendarDay.swift */,
 				D4E738D0F701387CA1604CE2 /* Entry.swift */,
 				7AA226F02EB58CA571BFBC35 /* EntryDraft.swift */,
 				1429D73CE25D28DCB856F764 /* EntryDraftIssue.swift */,
@@ -711,6 +717,7 @@
 				9995E647F31A854B6377A9F5 /* BackendBadgeView.swift in Sources */,
 				D22B622ED09EECE5ADB3296A /* BooleanFieldValueControl.swift in Sources */,
 				8197593DAD77DD8E89099966 /* BoundedDecimalField.swift in Sources */,
+				9D67ACF722C2E86A16DDEBB8 /* CalendarDay.swift in Sources */,
 				BEDF9D176DF540CEB938CBE6 /* CameraCaptureView.swift in Sources */,
 				E7F03DCCC22B36F1E0FCC2D2 /* CreateListFlowView.swift in Sources */,
 				341B2092508B398C2B264DE9 /* CreateListPageActions.swift in Sources */,
@@ -806,6 +813,7 @@
 			files = (
 				2CB36DD2BD42D5395F772A29 /* AppleSignInNonceTests.swift in Sources */,
 				5832BD20C13532F11276C439 /* BoundedDecimalTests.swift in Sources */,
+				4AA057017FA82C314D18F365 /* CalendarDayTests.swift in Sources */,
 				5A70ED3EC5F0EE18B0C4047E /* EntryDraftTests.swift in Sources */,
 				A52B21E9B61F9F5A657D9D38 /* EntryExtractorErrorTests.swift in Sources */,
 				F565AA8F9AE557B56C6D6361 /* EntryQueryStoreTests.swift in Sources */,

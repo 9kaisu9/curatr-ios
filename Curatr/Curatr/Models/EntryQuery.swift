@@ -131,6 +131,20 @@ enum EntryFilter: Hashable, Codable, Sendable {
         }
     }
 
+    /// The Options a filter on `field` offers to pick from: every live one, plus any retired one
+    /// that an Entry in `entries` still holds — a retired Option nothing holds could only ever
+    /// filter the List down to nothing. In the Field's own Option order.
+    static func offeredOptions(for field: FieldDraft, in entries: [Entry]) -> [FieldOptionDraft] {
+        let held = Set(entries.flatMap { entry -> [FieldOptionDraft.ID] in
+            switch entry.fieldValues[field.id] {
+            case let .singleSelect(optionID): [optionID]
+            case let .multiSelect(optionIDs): optionIDs
+            default: []
+            }
+        })
+        return field.options.filter { !$0.retired || held.contains($0.id) }
+    }
+
     /// Whether this filter still narrows a List under `schema`, rather than being skipped.
     func applies(to schema: SchemaDraft) -> Bool {
         condition(in: schema) != nil
