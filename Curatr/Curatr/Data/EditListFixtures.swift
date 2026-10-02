@@ -50,4 +50,21 @@ enum EditListFixtures {
 
         return draft
     }
+
+    /// Entries already recorded in `schema` (an `editingExistingSchema`), for the Simulator's Entry
+    /// list. Taken as a parameter because that Schema mints fresh ids on every read. The second
+    /// predates Author becoming Required, so editing it shows the "fill this in to save" block.
+    static func existingEntries(in schema: SchemaDraft) -> [Entry] {
+        let author = schema.fields.first { $0.name == "Author" }!
+        let genre = schema.fields.first { $0.name == "Genre" }!
+        return [
+            Entry(
+                id: EntryID(),
+                name: "The Remains of the Day",
+                rating: 9.0,
+                fieldValues: [author.id: .text("Kazuo Ishiguro"), genre.id: .singleSelect(genre.options[0].id)]
+            ),
+            Entry(id: EntryID(), name: "Gödel, Escher, Bach", rating: nil, fieldValues: [:]),
+        ]
+    }
 }

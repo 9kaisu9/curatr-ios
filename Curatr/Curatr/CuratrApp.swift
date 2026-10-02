@@ -66,14 +66,17 @@ private struct SignedInRootView: View {
         transcriber = SupabaseTranscriber(accountSession: accountSession)
         consentStore = SupabaseVoiceEntryConsentStore(accountSession: accountSession)
         #else
-        // Seeded with one List so the browser, Edit List and Add Entry all have something to open
-        // on a fresh Simulator launch.
+        // Seeded with one List, holding a couple of Entries, so the browser, Edit List, the Entry
+        // list and Add Entry all have something to open on a fresh Simulator launch.
         let fixtureListID = ListID()
+        let fixtureSchema = EditListFixtures.editingExistingSchema
         _schemaRepository = State(initialValue: FakeSchemaRepository(
-            schemasByListID: [fixtureListID: EditListFixtures.editingExistingSchema],
+            schemasByListID: [fixtureListID: fixtureSchema],
             listDetailsByListID: [fixtureListID: EditListFixtures.editingExistingListDetails]
         ))
-        _entryRepository = State(initialValue: FakeEntryRepository())
+        _entryRepository = State(initialValue: FakeEntryRepository(
+            entriesByListID: [fixtureListID: EditListFixtures.existingEntries(in: fixtureSchema)]
+        ))
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()
@@ -90,7 +93,7 @@ private struct SignedInRootView: View {
 
     var body: some View {
         HomeView(repository: schemaRepository, onDebugSignOut: debugSignOut) { list in
-            ListEntriesView(list: list, repository: schemaRepository) { schema in
+            ListEntriesView(list: list, repository: schemaRepository, entryRepository: entryRepository) { schema in
                 AddEntryView(
                     listID: list.id,
                     schema: schema,

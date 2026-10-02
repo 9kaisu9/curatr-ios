@@ -1,9 +1,23 @@
 import Foundation
 
-/// The boundary between an `EntryDraft` and wherever Entries actually live. This ticket defines
-/// the contract only — the real Supabase-backed conformance (the `entry`/`field_value` INSERTs per
-/// ADR-0001) is separate, follow-up work.
+/// The boundary between Entries and wherever they actually live. Two conformances:
+/// `SupabaseEntryRepository` against Postgres, and `FakeEntryRepository` for tests and the
+/// Simulator builds that have no backend.
 protocol EntryRepository: Sendable {
     /// Saves a brand-new Entry to a List and returns its id.
     func save(entry: EntryDraft, to listID: ListID) async throws -> EntryID
+
+    /// Every Entry in a List that hasn't been deleted, newest first, each holding its values for
+    /// the List's live Fields only — a deleted Field's values disappear from every view.
+    func load(listID: ListID) async throws -> [Entry]
+
+    /// Saves an edit of an existing Entry: its Name, Rating, and the value of every Field the draft
+    /// carries. A value for a Field the draft doesn't carry is left as stored. Throws
+    /// `EntryRepositoryError.entryNotFound` for an Entry that doesn't exist, is deleted, or belongs
+    /// to a List this Account can't edit.
+    func update(entry: EntryDraft) async throws
+
+    /// Soft-deletes an Entry: it leaves every view, but its row is kept. Throws
+    /// `EntryRepositoryError.entryNotFound` for an Entry this Account can't reach.
+    func delete(entryID: EntryID) async throws
 }

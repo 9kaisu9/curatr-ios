@@ -5,17 +5,27 @@ import XCTest
 final class EntryRepositoryErrorTests: XCTestCase {
     func testClassifyReturnsEntryCapReachedForPostgrestCT001() {
         let error = PostgrestError(code: "CT001", message: "entry_cap_reached")
-        XCTAssertEqual(EntryRepositoryError.classify(error), .entryCapReached)
+        XCTAssertEqual(EntryRepositoryError.classify(error, otherwise: .saveFailed), .entryCapReached)
+    }
+
+    func testClassifyReturnsEntryNotFoundForPostgrestCT005() {
+        let error = PostgrestError(code: "CT005", message: "no Entry for this Account")
+        XCTAssertEqual(EntryRepositoryError.classify(error, otherwise: .deleteFailed), .entryNotFound)
+    }
+
+    func testClassifyFallsBackToTheCallersOwnFailure() {
+        struct StubError: Error {}
+        XCTAssertEqual(EntryRepositoryError.classify(StubError(), otherwise: .loadFailed), .loadFailed)
     }
 
     func testClassifyReturnsSaveFailedForOtherPostgrestErrors() {
         let error = PostgrestError(code: "42501", message: "new row violates row-level security policy")
-        XCTAssertEqual(EntryRepositoryError.classify(error), .saveFailed)
+        XCTAssertEqual(EntryRepositoryError.classify(error, otherwise: .saveFailed), .saveFailed)
     }
 
     func testClassifyReturnsSaveFailedForAnUnrelatedError() {
         struct StubError: Error {}
-        XCTAssertEqual(EntryRepositoryError.classify(StubError()), .saveFailed)
+        XCTAssertEqual(EntryRepositoryError.classify(StubError(), otherwise: .saveFailed), .saveFailed)
     }
 
     func testEachCaseHasADistinctMessage() {

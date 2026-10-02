@@ -30,22 +30,41 @@ struct BoundedDecimalField: View {
         Binding(
             get: { value },
             set: { newValue in
-                guard var newValue else {
-                    value = nil
-                    return
-                }
-                if let lowerBound {
-                    newValue = max(newValue, lowerBound)
-                }
-                if let upperBound {
-                    newValue = min(newValue, upperBound)
-                }
-                if let fractionLength {
-                    let scale = pow(10, Double(fractionLength))
-                    newValue = (newValue * scale).rounded() / scale
-                }
-                value = newValue
+                value = BoundedDecimal.committing(
+                    newValue, over: value, lowerBound: lowerBound, upperBound: upperBound, fractionLength: fractionLength
+                )
             }
         )
+    }
+}
+
+/// What `BoundedDecimalField` stores when a value is committed — pulled out of the view so the rule
+/// is testable on its own.
+enum BoundedDecimal {
+    /// `newValue` clamped to the bounds and rounded to `fractionLength`, unless it is the value
+    /// already held: bounds constrain what is being entered, never what is already stored
+    /// (ADR-0002), so an Entry saved before its Number Field's bounds narrowed keeps its
+    /// out-of-range value through an edit that never changed it — even when the text field
+    /// recommits it on losing focus.
+    static func committing(
+        _ newValue: Double?,
+        over current: Double?,
+        lowerBound: Double?,
+        upperBound: Double?,
+        fractionLength: Int?
+    ) -> Double? {
+        guard var newValue else { return nil }
+        guard newValue != current else { return current }
+        if let lowerBound {
+            newValue = max(newValue, lowerBound)
+        }
+        if let upperBound {
+            newValue = min(newValue, upperBound)
+        }
+        if let fractionLength {
+            let scale = pow(10, Double(fractionLength))
+            newValue = (newValue * scale).rounded() / scale
+        }
+        return newValue
     }
 }

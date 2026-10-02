@@ -113,6 +113,110 @@ final class SupabaseEntryRepositoryIntegrationTests: XCTestCase {
         XCTAssertTrue(entryRows.isEmpty)
     }
 
+    // MARK: Load, update, delete (#84)
+
+    func testLoadingAListReturnsASavedEntryWithItsValues() async throws {
+        let repository = ownerRepository()
+        let entry = filledEntry(name: "Loaded Back")
+        insertedEntryIDs.append(entry.id)
+        _ = try await repository.save(entry: entry, to: SeededEntryFixtures.listID)
+
+        let loaded = try await repository.load(listID: SeededEntryFixtures.listID)
+
+        let match = try XCTUnwrap(loaded.first { $0.id.rawValue == entry.id })
+        XCTAssertEqual(match, Entry(draft: entry))
+    }
+
+    func testUpdatingAnEntryReplacesItsValuesAndTheNextLoadShowsThem() async throws {
+        let repository = ownerRepository()
+        var entry = filledEntry(name: "Before Edit")
+        insertedEntryIDs.append(entry.id)
+        _ = try await repository.save(entry: entry, to: SeededEntryFixtures.listID)
+        let notesID = try XCTUnwrap(SeededEntryFixtures.schema.fields.first { $0.type == .text }?.id)
+        let priceID = try XCTUnwrap(SeededEntryFixtures.schema.fields.first { $0.type == .number }?.id)
+
+        entry.setName("After Edit")
+        entry.setRating(nil)
+        entry.setFieldValue(nil, for: notesID)
+        entry.setFieldValue(.number(4), for: priceID)
+        try await repository.update(entry: entry)
+
+        let loaded = try await repository.load(listID: SeededEntryFixtures.listID)
+        let match = try XCTUnwrap(loaded.first { $0.id.rawValue == entry.id })
+        XCTAssertEqual(match.name, "After Edit")
+        XCTAssertNil(match.rating)
+        XCTAssertNil(match.fieldValues[notesID])
+        XCTAssertEqual(match.fieldValues[priceID], .number(4))
+        XCTAssertEqual(match, Entry(draft: entry))
+    }
+
+    func testDeletingAnEntryRemovesItFromTheListButKeepsTheRow() async throws {
+        let repository = ownerRepository()
+        let entry = filledEntry(name: "To Delete")
+        insertedEntryIDs.append(entry.id)
+        let entryID = try await repository.save(entry: entry, to: SeededEntryFixtures.listID)
+
+        try await repository.delete(entryID: entryID)
+
+        let loaded = try await repository.load(listID: SeededEntryFixtures.listID)
+        XCTAssertFalse(loaded.contains { $0.id == entryID })
+        let rows: [DeletedEntryRow] = try await IntegrationTestSupport.serviceRoleClient
+            .from("entry").select("deleted_at").eq("id", value: entry.id).execute().value
+        XCTAssertEqual(rows.count, 1, "a soft delete keeps the row")
+        XCTAssertNotNil(rows.first?.deletedAt)
+    }
+
+    func testADeletedEntryCannotBeUpdated() async throws {
+        let repository = ownerRepository()
+        let entry = filledEntry(name: "Deleted Then Edited")
+        insertedEntryIDs.append(entry.id)
+        let entryID = try await repository.save(entry: entry, to: SeededEntryFixtures.listID)
+        try await repository.delete(entryID: entryID)
+
+        do {
+            try await repository.update(entry: entry)
+            XCTFail("Expected update to throw .entryNotFound")
+        } catch let error as EntryRepositoryError {
+            XCTAssertEqual(error, .entryNotFound)
+        }
+    }
+
+    func testADifferentAccountCanNeitherLoadNorUpdateNorDeleteTheOwnersEntries() async throws {
+        let entry = filledEntry(name: "Owner Only")
+        insertedEntryIDs.append(entry.id)
+        let entryID = try await ownerRepository().save(entry: entry, to: SeededEntryFixtures.listID)
+        let intruder = SupabaseEntryRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.otherAccountID)
+        )
+
+        let loaded = try await intruder.load(listID: SeededEntryFixtures.listID)
+        XCTAssertTrue(loaded.isEmpty)
+
+        var hijacked = entry
+        hijacked.setName("Hijacked")
+        do {
+            try await intruder.update(entry: hijacked)
+            XCTFail("Expected update to throw .entryNotFound")
+        } catch let error as EntryRepositoryError {
+            XCTAssertEqual(error, .entryNotFound)
+        }
+        do {
+            try await intruder.delete(entryID: entryID)
+            XCTFail("Expected delete to throw .entryNotFound")
+        } catch let error as EntryRepositoryError {
+            XCTAssertEqual(error, .entryNotFound)
+        }
+
+        let ownersView = try await ownerRepository().load(listID: SeededEntryFixtures.listID)
+        XCTAssertEqual(ownersView.first { $0.id == entryID }?.name, "Owner Only")
+    }
+
+    private func ownerRepository() -> SupabaseEntryRepository {
+        SupabaseEntryRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.ownerAccountID)
+        )
+    }
+
     /// An `EntryDraft` against the seeded Schema with a value set for every Field Type but Photo
     /// (never persisted, per #65's scope) — Cuisine picks its first live Option, Dietary Tags
     /// selects every Option it has.
@@ -171,5 +275,13 @@ private struct AppConfigRow: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case entryCap = "entry_cap"
+    }
+}
+
+private struct DeletedEntryRow: Decodable {
+    let deletedAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case deletedAt = "deleted_at"
     }
 }
