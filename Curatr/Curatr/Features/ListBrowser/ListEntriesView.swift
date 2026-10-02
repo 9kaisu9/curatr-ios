@@ -83,7 +83,10 @@ struct ListEntriesView<AddEntryContent: View>: View {
             }
             .sheet(isPresented: $isSortingAndFiltering) {
                 if let loaded {
-                    EntrySortFilterSheet(query: $query, schema: loaded.schema)
+                    EntrySortFilterSheet(query: query, schema: loaded.schema) { sorts, filters in
+                        query.sorts = sorts
+                        query.filters = filters
+                    }
                 }
             }
             .navigationDestination(item: $openedEntry) { entry in

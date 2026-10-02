@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The one sheet behind a List's Sort & Filter button, holding both halves of its `EntryQuery`.
-/// Edits apply as they're made.
+/// Edits are made to a draft and only reach the List on Apply; Cancel, × and swiping the sheet away
+/// all leave the List exactly as it was.
 ///
 /// **Sort** is a priority list of factors, each with its own direction: the top one orders the
 /// List, each one below only orders Entries tied on everything above it, and newest first settles
@@ -17,9 +18,18 @@ import SwiftUI
 /// The whole sheet is one `List` rather than a `ScrollView`, since that's what gives the sort
 /// factors drag-to-reorder; it's styled to read as Curatr's usual cards on its usual background.
 struct EntrySortFilterSheet: View {
-    @Binding var query: EntryQuery
     let schema: SchemaDraft
+    /// Handed the draft's sort factors and filters on Apply. Never called on Cancel.
+    let onApply: (_ sorts: [EntrySort], _ filters: [EntryFilter]) -> Void
+    /// The draft being edited, starting from what the List shows now.
+    @State private var query: EntryQuery
     @Environment(\.dismiss) private var dismiss
+
+    init(query: EntryQuery, schema: SchemaDraft, onApply: @escaping (_ sorts: [EntrySort], _ filters: [EntryFilter]) -> Void) {
+        self.schema = schema
+        self.onApply = onApply
+        _query = State(initialValue: query)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -38,6 +48,7 @@ struct EntrySortFilterSheet: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            actionBar
         }
         .background(CuratrColor.background)
         // A factor or filter left over from a Field since deleted, or from Ratings switched off,
@@ -45,6 +56,23 @@ struct EntrySortFilterSheet: View {
         .onAppear {
             query.sorts.removeAll { !availableKeys.contains($0.key) }
             query.filters.removeAll { !availableSubjects.contains($0.subject) }
+        }
+    }
+
+    private var actionBar: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(CuratrColor.border)
+                .frame(height: 1)
+            HStack(spacing: CuratrSpacing.medium) {
+                CuratrPillButton(title: "Cancel", filled: false, fillWidth: true) { dismiss() }
+                CuratrPillButton(title: "Apply", fillWidth: true) {
+                    onApply(query.sorts, query.filters)
+                    dismiss()
+                }
+            }
+            .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            .padding(.vertical, CuratrSpacing.medium)
         }
     }
 
