@@ -127,6 +127,32 @@ final class EntryQueryTests: XCTestCase {
         XCTAssertEqual(shown.map(\.name), ["Bao", "Padella"])
     }
 
+    func testSortingByDateAddedCanShowOldestFirst() {
+        let entries = [entry("Newest"), entry("Middle"), entry("Oldest")]
+
+        let oldestFirst = EntryQuery(sorts: [EntrySort(key: .dateAdded, ascending: true)]).apply(to: entries, schema: SchemaDraft())
+        let newestFirst = EntryQuery(sorts: [EntrySort(key: .dateAdded, ascending: false)]).apply(to: entries, schema: SchemaDraft())
+
+        XCTAssertEqual(oldestFirst.map(\.name), ["Oldest", "Middle", "Newest"])
+        XCTAssertEqual(newestFirst.map(\.name), ["Newest", "Middle", "Oldest"])
+    }
+
+    func testDateAddedCanSettleTiesOldestFirstBelowAnotherFactor() {
+        let entries = [entry("Newer eight", rating: 8), entry("Nine", rating: 9), entry("Older eight", rating: 8)]
+        let query = EntryQuery(sorts: [EntrySort(key: .rating, ascending: false), EntrySort(key: .dateAdded, ascending: true)])
+
+        let shown = query.apply(to: entries, schema: SchemaDraft())
+
+        XCTAssertEqual(shown.map(\.name), ["Nine", "Older eight", "Newer eight"])
+    }
+
+    func testEveryListCanBeSortedByDateAdded() {
+        var schema = SchemaDraft()
+        schema.setRatingEnabled(false)
+
+        XCTAssertEqual(EntrySortKey.available(in: schema), [.dateAdded, .name])
+    }
+
     func testSortingByANumberFieldIsNumericWithMissingValuesLast() {
         var schema = SchemaDraft()
         let priceID = schema.addField(type: .number)

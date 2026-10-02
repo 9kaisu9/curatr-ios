@@ -5,8 +5,9 @@ import SwiftUI
 ///
 /// **Sort** is a priority list of factors, each with its own direction: the top one orders the
 /// List, each one below only orders Entries tied on everything above it, and newest first settles
-/// whatever's left. Factors are added from the keys `EntrySortKey.available(in:)` offers, reordered
-/// by long-pressing and dragging, flipped by tapping their direction, and removed with ×.
+/// whatever's left. Factors are added from the keys `EntrySortKey.available(in:)` offers — Date
+/// added among them, for oldest first — reordered by long-pressing and dragging, flipped by tapping
+/// their direction, and removed with × or all at once with Clear All.
 ///
 /// **Filter** works the same way: filters are added one at a time from what this List can be
 /// filtered on — a range on the Rating or a Number or Date Field, an answer on a Boolean Field,
@@ -71,27 +72,30 @@ struct EntrySortFilterSheet: View {
         .onMove { query.sorts.move(fromOffsets: $0, toOffset: $1) }
 
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            let unusedKeys = availableKeys.filter { key in !query.sorts.contains { $0.key == key } }
-            if !unusedKeys.isEmpty {
-                Menu {
-                    ForEach(unusedKeys, id: \.self) { key in
-                        Button(key.label(in: schema)) {
-                            query.sorts.append(EntrySort(key: key, ascending: key.ascendsByDefault(in: schema)))
+            HStack(spacing: CuratrSpacing.small) {
+                let unusedKeys = availableKeys.filter { key in !query.sorts.contains { $0.key == key } }
+                if !unusedKeys.isEmpty {
+                    Menu {
+                        ForEach(unusedKeys, id: \.self) { key in
+                            Button(key.label(in: schema)) {
+                                query.sorts.append(EntrySort(key: key, ascending: key.ascendsByDefault(in: schema)))
+                            }
                         }
+                    } label: {
+                        addMenuLabel(query.sorts.isEmpty ? "+ Sort By" : "+ Then By")
                     }
-                } label: {
-                    Text(query.sorts.isEmpty ? "+ Sort By" : "+ Then By")
-                        .font(.muli(16, bold: true))
-                        .foregroundStyle(CuratrColor.black)
-                        .padding(.horizontal, CuratrSpacing.large)
-                        .frame(height: 44)
-                        .background(CuratrColor.white)
-                        .curatrPillShape()
+                }
+                Spacer(minLength: 0)
+                if !query.sorts.isEmpty {
+                    CuratrPillButton(title: "Clear All", filled: false) { query.sorts = [] }
                 }
             }
-            Text(query.sorts.isEmpty ? "Newest first" : "Then newest first")
-                .font(.muli(13))
-                .foregroundStyle(CuratrColor.gray)
+            // Once Date added is a factor it settles every tie itself, so the fallback never shows.
+            if !query.sorts.contains(where: { $0.key == .dateAdded }) {
+                Text(query.sorts.isEmpty ? "Newest first" : "Then newest first")
+                    .font(.muli(13))
+                    .foregroundStyle(CuratrColor.gray)
+            }
         }
         .curatrListRow()
     }
@@ -111,6 +115,8 @@ struct EntrySortFilterSheet: View {
                     Image(systemName: sort.ascending ? "arrow.up" : "arrow.down")
                     Text(sort.key.directionLabel(ascending: sort.ascending, in: schema))
                 }
+                .lineLimit(1)
+                .fixedSize()
                 .font(.muli(13, bold: true))
                 .foregroundStyle(CuratrColor.black)
                 .padding(.horizontal, CuratrSpacing.medium)
@@ -129,6 +135,17 @@ struct EntrySortFilterSheet: View {
         .background(CuratrColor.white)
         .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+    }
+
+    /// The pill a "+ Sort By" or "+ Add Filter" menu opens from, matching an outline `CuratrPillButton`.
+    private func addMenuLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.muli(16, bold: true))
+            .foregroundStyle(CuratrColor.black)
+            .padding(.horizontal, CuratrSpacing.large)
+            .frame(height: 44)
+            .background(CuratrColor.white)
+            .curatrPillShape()
     }
 
     private func removeButton(accessibilityLabel: String, action: @escaping () -> Void) -> some View {
@@ -179,13 +196,7 @@ struct EntrySortFilterSheet: View {
                         Button(label(for: subject)) { addFilter(on: subject) }
                     }
                 } label: {
-                    Text("+ Add Filter")
-                        .font(.muli(16, bold: true))
-                        .foregroundStyle(CuratrColor.black)
-                        .padding(.horizontal, CuratrSpacing.large)
-                        .frame(height: 44)
-                        .background(CuratrColor.white)
-                        .curatrPillShape()
+                    addMenuLabel("+ Add Filter")
                 }
             }
             Spacer(minLength: 0)
@@ -452,6 +463,7 @@ private extension View {
 private extension EntrySortKey {
     func label(in schema: SchemaDraft) -> String {
         switch self {
+        case .dateAdded: "Date added"
         case .name: "Name"
         case .rating: "Rating"
         case .field: field(in: schema)?.displayName ?? "Field"
@@ -459,11 +471,11 @@ private extension EntrySortKey {
     }
 
     /// Which way a sort first runs once this key is picked: the way someone sorting by it most
-    /// likely wants — A to Z, best rated first, largest or latest first.
+    /// likely wants — A to Z, newest or best rated first, largest or latest first.
     func ascendsByDefault(in schema: SchemaDraft) -> Bool {
         switch self {
         case .name: true
-        case .rating: false
+        case .dateAdded, .rating: false
         case .field:
             switch field(in: schema)?.type {
             case .number, .date: false
@@ -475,6 +487,7 @@ private extension EntrySortKey {
     func directionLabel(ascending: Bool, in schema: SchemaDraft) -> String {
         let type: FieldType? = if case .field = self { field(in: schema)?.type } else { nil }
         switch (self, type) {
+        case (.dateAdded, _): return ascending ? "Oldest first" : "Newest first"
         case (.rating, _), (_, .number?): return ascending ? "Lowest first" : "Highest first"
         case (_, .date?): return ascending ? "Earliest first" : "Latest first"
         case (_, .boolean?): return ascending ? "No first" : "Yes first"

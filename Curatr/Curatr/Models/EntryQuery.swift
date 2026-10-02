@@ -33,7 +33,7 @@ struct EntryQuery: Equatable, Codable, Sendable {
         guard !factors.isEmpty else { return kept }
         return kept
             .enumerated()
-            .map { offset, entry in (offset: offset, entry: entry, values: factors.map { $0.read(entry) }) }
+            .map { offset, entry in (offset: offset, entry: entry, values: factors.map { $0.read(entry, offset) }) }
             .sorted { lhs, rhs in
                 for (index, factor) in factors.enumerated() {
                     switch (lhs.values[index], rhs.values[index]) {
@@ -53,8 +53,11 @@ struct EntryQuery: Equatable, Codable, Sendable {
     }
 }
 
-/// What an Entry list can be sorted by: its Name, its Rating, or one of the Schema's Fields.
+/// What an Entry list can be sorted by: when each Entry was added, its Name, its Rating, or one of
+/// the Schema's Fields.
 enum EntrySortKey: Hashable, Codable, Sendable {
+    /// Read off the order Entries are fetched in, newest first, since that order is what records it.
+    case dateAdded
     case name
     case rating
     case field(FieldDraft.ID)
@@ -62,29 +65,32 @@ enum EntrySortKey: Hashable, Codable, Sendable {
     /// How to read this key's value off an Entry under `schema`, or `nil` when the key can't sort
     /// this List at all — Ratings switched off, or a Field that's since been deleted or is a Type
     /// with no natural order (#22): Photo, and Multi-Select, which has no single leading Option.
-    fileprivate func sortValue(in schema: SchemaDraft) -> ((Entry) -> SortValue?)? {
+    /// The value is read off an Entry and its place in the fetched, newest-first order.
+    fileprivate func sortValue(in schema: SchemaDraft) -> ((Entry, Int) -> SortValue?)? {
         switch self {
+        case .dateAdded:
+            return { .number(-Double($1)) }
         case .name:
-            return { .text($0.name) }
+            return { entry, _ in .text(entry.name) }
         case .rating:
             guard schema.ratingEnabled else { return nil }
-            return { $0.rating.map(SortValue.number) }
+            return { entry, _ in entry.rating.map(SortValue.number) }
         case let .field(fieldID):
             guard let field = schema.field(fieldID) else { return nil }
             switch field.type {
             case .text:
-                return { $0.fieldValues[fieldID]?.text.map(SortValue.text) }
+                return { entry, _ in entry.fieldValues[fieldID]?.text.map(SortValue.text) }
             case .number:
-                return { $0.fieldValues[fieldID]?.number.map(SortValue.number) }
+                return { entry, _ in entry.fieldValues[fieldID]?.number.map(SortValue.number) }
             case .date:
-                return { $0.fieldValues[fieldID]?.date.map { .number($0.timeIntervalSinceReferenceDate) } }
+                return { entry, _ in entry.fieldValues[fieldID]?.date.map { .number($0.timeIntervalSinceReferenceDate) } }
             case .boolean:
-                return { $0.fieldValues[fieldID]?.boolean.map { .number($0 ? 1 : 0) } }
+                return { entry, _ in entry.fieldValues[fieldID]?.boolean.map { .number($0 ? 1 : 0) } }
             case .singleSelect:
                 // By the Option's place in the Field, retired ones included, so an Entry still
                 // holding a retired Option sorts where that Option always stood.
                 let positions = Dictionary(uniqueKeysWithValues: field.options.enumerated().map { ($0.element.id, $0.offset) })
-                return { entry in
+                return { entry, _ in
                     entry.fieldValues[fieldID]?.singleSelectID.flatMap { positions[$0] }.map { .number(Double($0)) }
                 }
             case .multiSelect, .photo:
@@ -95,7 +101,7 @@ enum EntrySortKey: Hashable, Codable, Sendable {
 
     /// Every key that can sort a List under `schema`, in the order a sort control offers them.
     static func available(in schema: SchemaDraft) -> [EntrySortKey] {
-        ([.name, .rating] + schema.fields.map { .field($0.id) }).filter { $0.sortValue(in: schema) != nil }
+        ([.dateAdded, .name, .rating] + schema.fields.map { .field($0.id) }).filter { $0.sortValue(in: schema) != nil }
     }
 }
 
