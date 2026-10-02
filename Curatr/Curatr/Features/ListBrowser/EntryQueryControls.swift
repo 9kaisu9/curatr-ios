@@ -1,84 +1,170 @@
 import SwiftUI
 
-/// The toolbar menu that picks what a List's Entries are sorted by and which way: newest first, or
-/// any key `EntrySortKey.available(in:)` offers for this List's Schema.
-struct EntrySortMenu: View {
-    @Binding var sort: EntrySort?
-    let schema: SchemaDraft
-
-    var body: some View {
-        Menu {
-            Picker("Sort by", selection: keyBinding) {
-                Text("Newest first").tag(EntrySortKey?.none)
-                ForEach(EntrySortKey.available(in: schema), id: \.self) { key in
-                    Text(key.label(in: schema)).tag(EntrySortKey?.some(key))
-                }
-            }
-            if let sort = appliedSort {
-                Picker("Direction", selection: ascendingBinding) {
-                    Text(sort.key.directionLabel(ascending: true, in: schema)).tag(true)
-                    Text(sort.key.directionLabel(ascending: false, in: schema)).tag(false)
-                }
-            }
-        } label: {
-            Image(systemName: "arrow.up.arrow.down")
-        }
-        .accessibilityLabel("Sort")
-    }
-
-    /// A sort left over from a Field since deleted, or from Ratings switched off, isn't applied —
-    /// so it reads here as newest first, which is what the List is actually showing.
-    private var appliedSort: EntrySort? {
-        sort.flatMap { EntrySortKey.available(in: schema).contains($0.key) ? $0 : nil }
-    }
-
-    private var keyBinding: Binding<EntrySortKey?> {
-        Binding(
-            get: { appliedSort?.key },
-            set: { key in sort = key.map { EntrySort(key: $0, ascending: $0.ascendsByDefault(in: schema)) } }
-        )
-    }
-
-    private var ascendingBinding: Binding<Bool> {
-        Binding(
-            get: { sort?.ascending ?? true },
-            set: { ascending in sort?.ascending = ascending }
-        )
-    }
-}
-
-/// A full-screen sheet setting a List's filters: a range on its Rating and each Number and Date
-/// Field, an answer on each Boolean Field, and Options on each Single- and Multi-Select Field. Every
-/// condition set here must hold for an Entry to show. Edits apply as they're made.
-struct EntryFilterSheet: View {
-    @Binding var filters: [EntryFilter]
+/// The one sheet behind a List's Sort & Filter button, holding both halves of its `EntryQuery`.
+/// Edits apply as they're made.
+///
+/// **Sort** is a priority list of factors, each with its own direction: the top one orders the
+/// List, each one below only orders Entries tied on everything above it, and newest first settles
+/// whatever's left. Factors are added from the keys `EntrySortKey.available(in:)` offers, reordered
+/// by long-pressing and dragging, flipped by tapping their direction, and removed with ×.
+///
+/// **Filter** sets a range on the Rating and each Number and Date Field, an answer on each Boolean
+/// Field, and Options on each Single- and Multi-Select Field. Every condition set must hold for an
+/// Entry to show.
+///
+/// The whole sheet is one `List` rather than a `ScrollView`, since that's what gives the sort
+/// factors drag-to-reorder; it's styled to read as Curatr's usual cards on its usual background.
+struct EntrySortFilterSheet: View {
+    @Binding var query: EntryQuery
     let schema: SchemaDraft
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
-            CuratrModalHeader(title: "Filter", onClose: { dismiss() })
-            ScrollView {
-                VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-                    if schema.ratingEnabled {
-                        section("Rating") {
-                            rangeFields(.rating, lowerBound: 0, upperBound: 10, fractionLength: 1)
-                        }
-                    }
-                    ForEach(schema.fields.filter { $0.type != .text && $0.type != .photo }) { field in
-                        section(field.displayName) {
-                            control(for: field)
-                        }
-                    }
-                    if filters.contains(where: { $0.applies(to: schema) }) {
-                        CuratrPillButton(title: "Clear All", filled: false, fillWidth: true) { filters = [] }
-                    }
+            CuratrModalHeader(title: "Sort & Filter", onClose: { dismiss() })
+            List {
+                Section {
+                    sortSection
+                } header: {
+                    sectionHeader("Sort")
                 }
-                .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                .padding(.vertical, CuratrSpacing.large)
+                Section {
+                    filterSection
+                } header: {
+                    sectionHeader("Filter")
+                }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
         }
         .background(CuratrColor.background)
+        // A factor left over from a Field since deleted, or from Ratings switched off, isn't applied
+        // and can't be edited here, so it's dropped rather than kept as an invisible row.
+        .onAppear { query.sorts.removeAll { !availableKeys.contains($0.key) } }
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.muli(20, bold: true))
+            .foregroundStyle(CuratrColor.black)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, CuratrSpacing.large)
+            .background(CuratrColor.background)
+    }
+
+    // MARK: Sort
+
+    private var availableKeys: [EntrySortKey] {
+        EntrySortKey.available(in: schema)
+    }
+
+    @ViewBuilder
+    private var sortSection: some View {
+        ForEach(query.sorts, id: \.key) { sort in
+            sortRow(sort)
+                .curatrListRow()
+        }
+        .onMove { query.sorts.move(fromOffsets: $0, toOffset: $1) }
+
+        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            let unusedKeys = availableKeys.filter { key in !query.sorts.contains { $0.key == key } }
+            if !unusedKeys.isEmpty {
+                Menu {
+                    ForEach(unusedKeys, id: \.self) { key in
+                        Button(key.label(in: schema)) {
+                            query.sorts.append(EntrySort(key: key, ascending: key.ascendsByDefault(in: schema)))
+                        }
+                    }
+                } label: {
+                    Text(query.sorts.isEmpty ? "+ Sort By" : "+ Then By")
+                        .font(.muli(16, bold: true))
+                        .foregroundStyle(CuratrColor.black)
+                        .padding(.horizontal, CuratrSpacing.large)
+                        .frame(height: 44)
+                        .background(CuratrColor.white)
+                        .curatrPillShape()
+                }
+            }
+            Text(query.sorts.isEmpty ? "Newest first" : "Then newest first")
+                .font(.muli(13))
+                .foregroundStyle(CuratrColor.gray)
+        }
+        .curatrListRow()
+    }
+
+    private func sortRow(_ sort: EntrySort) -> some View {
+        HStack(spacing: CuratrSpacing.medium) {
+            Image(systemName: "line.3.horizontal")
+                .foregroundStyle(CuratrColor.gray)
+                .accessibilityHidden(true)
+            Text(sort.key.label(in: schema))
+                .font(.muli(16, bold: true))
+                .foregroundStyle(CuratrColor.black)
+                .lineLimit(1)
+            Spacer(minLength: CuratrSpacing.small)
+            Button { toggleDirection(of: sort.key) } label: {
+                HStack(spacing: CuratrSpacing.xs) {
+                    Image(systemName: sort.ascending ? "arrow.up" : "arrow.down")
+                    Text(sort.key.directionLabel(ascending: sort.ascending, in: schema))
+                }
+                .font(.muli(13, bold: true))
+                .foregroundStyle(CuratrColor.black)
+                .padding(.horizontal, CuratrSpacing.medium)
+                .padding(.vertical, CuratrSpacing.small)
+                .background(CuratrColor.primaryActive)
+                .curatrPillShape()
+            }
+            .buttonStyle(.curatr)
+            .accessibilityHint("Switches between ascending and descending")
+            Button { query.sorts.removeAll { $0.key == sort.key } } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(CuratrColor.black)
+                    .frame(width: 32, height: 32)
+                    .background(CuratrColor.lightGray)
+                    .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                    .clipShape(Circle())
+            }
+            .buttonStyle(.curatr)
+            .accessibilityLabel("Remove \(sort.key.label(in: schema)) from sort")
+        }
+        .padding(.horizontal, CuratrSpacing.cardPadding)
+        .padding(.vertical, CuratrSpacing.small)
+        .background(CuratrColor.white)
+        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+    }
+
+    private func toggleDirection(of key: EntrySortKey) {
+        guard let index = query.sorts.firstIndex(where: { $0.key == key }) else { return }
+        query.sorts[index].ascending.toggle()
+    }
+
+    // MARK: Filter
+
+    private var filters: [EntryFilter] {
+        get { query.filters }
+        nonmutating set { query.filters = newValue }
+    }
+
+    @ViewBuilder
+    private var filterSection: some View {
+        if schema.ratingEnabled {
+            section("Rating") {
+                rangeFields(.rating, lowerBound: 0, upperBound: 10, fractionLength: 1)
+            }
+            .curatrListRow()
+        }
+        ForEach(schema.fields.filter { $0.type != .text && $0.type != .photo }) { field in
+            section(field.displayName) {
+                control(for: field)
+            }
+            .curatrListRow()
+        }
+        if filters.contains(where: { $0.applies(to: schema) }) {
+            CuratrPillButton(title: "Clear All Filters", filled: false, fillWidth: true) { filters = [] }
+                .curatrListRow()
+        }
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -273,6 +359,23 @@ struct EntryFilterSheet: View {
         } else if let filter {
             filters.append(filter)
         }
+    }
+}
+
+private extension View {
+    /// A `List` row that reads as a plain stack of cards: no row background or separator, and
+    /// Curatr's screen gutters rather than the List's own insets.
+    func curatrListRow() -> some View {
+        listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(
+                EdgeInsets(
+                    top: CuratrSpacing.small / 2,
+                    leading: CuratrSpacing.screenHorizontal,
+                    bottom: CuratrSpacing.small / 2,
+                    trailing: CuratrSpacing.screenHorizontal
+                )
+            )
     }
 }
 

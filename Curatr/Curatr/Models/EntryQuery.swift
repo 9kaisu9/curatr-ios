@@ -1,8 +1,8 @@
 import Foundation
 
 /// What a List's Entry list is narrowed to and ordered by: a Name search, any number of filters,
-/// and a sort (#22). Pure, and run entirely on-device over the Entries already fetched for the List,
-/// so every change is a local, instant operation with no round trip.
+/// and sort factors in priority order (#22). Pure, and run entirely on-device over the Entries
+/// already fetched for the List, so every change is a local, instant operation with no round trip.
 ///
 /// Nothing applied means newest first — the order the Entries are fetched in — uniformly, even on a
 /// List that uses Ratings. A sort or filter that no longer fits the List (its Field deleted since,
@@ -11,13 +11,15 @@ import Foundation
 struct EntryQuery: Equatable, Codable, Sendable {
     /// Matched against an Entry's Name only, ignoring case and accents.
     var search: String = ""
-    /// `nil` is newest first.
-    var sort: EntrySort?
+    /// In priority order: each factor only orders Entries that tie on every factor above it, and
+    /// newest first settles whatever ties on all of them. Empty is newest first.
+    var sorts: [EntrySort] = []
     /// Every one must hold for an Entry to be shown.
     var filters: [EntryFilter] = []
 
-    /// `entries` — newest first, as fetched — searched, filtered and sorted. Entries without a value
-    /// for the sorted key always come last, whichever direction it runs; ties keep newest first.
+    /// `entries` — newest first, as fetched — searched, filtered and sorted. Among Entries that tie on
+    /// every factor above it, those without a value for a factor always come last, whichever
+    /// direction it runs.
     func apply(to entries: [Entry], schema: SchemaDraft) -> [Entry] {
         let needle = search.trimmingCharacters(in: .whitespacesAndNewlines)
         let conditions = filters.compactMap { $0.condition(in: schema) }
@@ -25,20 +27,25 @@ struct EntryQuery: Equatable, Codable, Sendable {
             (needle.isEmpty || entry.name.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil)
                 && conditions.allSatisfy { $0(entry) }
         }
-        guard let sort, let sortValue = sort.key.sortValue(in: schema) else { return kept }
+        let factors = sorts.compactMap { sort in
+            sort.key.sortValue(in: schema).map { (read: $0, ascending: sort.ascending) }
+        }
+        guard !factors.isEmpty else { return kept }
         return kept
             .enumerated()
-            .map { (offset: $0.offset, entry: $0.element, value: sortValue($0.element)) }
+            .map { offset, entry in (offset: offset, entry: entry, values: factors.map { $0.read(entry) }) }
             .sorted { lhs, rhs in
-                switch (lhs.value, rhs.value) {
-                case let (lhsValue?, rhsValue?):
-                    let order = lhsValue.compare(rhsValue)
-                    if order != .orderedSame {
-                        return order == (sort.ascending ? .orderedAscending : .orderedDescending)
+                for (index, factor) in factors.enumerated() {
+                    switch (lhs.values[index], rhs.values[index]) {
+                    case let (lhsValue?, rhsValue?):
+                        let order = lhsValue.compare(rhsValue)
+                        if order != .orderedSame {
+                            return order == (factor.ascending ? .orderedAscending : .orderedDescending)
+                        }
+                    case (.some, nil): return true
+                    case (nil, .some): return false
+                    case (nil, nil): break
                     }
-                case (.some, nil): return true
-                case (nil, .some): return false
-                case (nil, nil): break
                 }
                 return lhs.offset < rhs.offset
             }

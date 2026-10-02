@@ -31,8 +31,8 @@ final class EntryQueryTests: XCTestCase {
     func testSortingByNameIsAlphabeticalIgnoringCase() {
         let entries = [entry("dishoom"), entry("Bao"), entry("Éclair Bar"), entry("Padella")]
 
-        let ascending = EntryQuery(sort: EntrySort(key: .name, ascending: true)).apply(to: entries, schema: SchemaDraft())
-        let descending = EntryQuery(sort: EntrySort(key: .name, ascending: false)).apply(to: entries, schema: SchemaDraft())
+        let ascending = EntryQuery(sorts: [EntrySort(key: .name, ascending: true)]).apply(to: entries, schema: SchemaDraft())
+        let descending = EntryQuery(sorts: [EntrySort(key: .name, ascending: false)]).apply(to: entries, schema: SchemaDraft())
 
         XCTAssertEqual(ascending.map(\.name), ["Bao", "dishoom", "Éclair Bar", "Padella"])
         XCTAssertEqual(descending.map(\.name), ["Padella", "Éclair Bar", "dishoom", "Bao"])
@@ -41,8 +41,8 @@ final class EntryQueryTests: XCTestCase {
     func testUnratedEntriesSortLastWhicheverWayRatingIsSorted() {
         let entries = [entry("Unrated"), entry("Seven", rating: 7), entry("Zero", rating: 0), entry("Nine", rating: 9.5)]
 
-        let highestFirst = EntryQuery(sort: EntrySort(key: .rating, ascending: false)).apply(to: entries, schema: SchemaDraft())
-        let lowestFirst = EntryQuery(sort: EntrySort(key: .rating, ascending: true)).apply(to: entries, schema: SchemaDraft())
+        let highestFirst = EntryQuery(sorts: [EntrySort(key: .rating, ascending: false)]).apply(to: entries, schema: SchemaDraft())
+        let lowestFirst = EntryQuery(sorts: [EntrySort(key: .rating, ascending: true)]).apply(to: entries, schema: SchemaDraft())
 
         XCTAssertEqual(highestFirst.map(\.name), ["Nine", "Seven", "Zero", "Unrated"])
         XCTAssertEqual(lowestFirst.map(\.name), ["Zero", "Seven", "Nine", "Unrated"])
@@ -51,9 +51,80 @@ final class EntryQueryTests: XCTestCase {
     func testEntriesThatTieKeepTheirNewestFirstOrder() {
         let entries = [entry("Newer", rating: 8), entry("Unrated newer"), entry("Older", rating: 8), entry("Unrated older")]
 
-        let shown = EntryQuery(sort: EntrySort(key: .rating, ascending: false)).apply(to: entries, schema: SchemaDraft())
+        let shown = EntryQuery(sorts: [EntrySort(key: .rating, ascending: false)]).apply(to: entries, schema: SchemaDraft())
 
         XCTAssertEqual(shown.map(\.name), ["Newer", "Older", "Unrated newer", "Unrated older"])
+    }
+
+    func testALowerSortFactorOrdersEntriesThatTieOnTheOnesAboveIt() {
+        var schema = SchemaDraft()
+        let cuisineID = schema.addField(type: .text)
+        let entries = [
+            entry("Padella", rating: 9, [cuisineID: .text("Italian")]),
+            entry("Bao", rating: 8, [cuisineID: .text("Taiwanese")]),
+            entry("Bancone", rating: 7, [cuisineID: .text("Italian")]),
+            entry("Xi'an Impression", rating: 9, [cuisineID: .text("Chinese")]),
+            entry("Unknown cuisine", rating: 10),
+        ]
+        let query = EntryQuery(sorts: [
+            EntrySort(key: .field(cuisineID), ascending: true),
+            EntrySort(key: .rating, ascending: false),
+        ])
+
+        let shown = query.apply(to: entries, schema: schema)
+
+        XCTAssertEqual(shown.map(\.name), ["Xi'an Impression", "Padella", "Bancone", "Bao", "Unknown cuisine"])
+    }
+
+    func testReorderingSortFactorsChangesWhichOneLeads() {
+        var schema = SchemaDraft()
+        let cuisineID = schema.addField(type: .text)
+        let entries = [
+            entry("Padella", rating: 9, [cuisineID: .text("Italian")]),
+            entry("Bao", rating: 8, [cuisineID: .text("Taiwanese")]),
+            entry("Bancone", rating: 7, [cuisineID: .text("Italian")]),
+        ]
+        let query = EntryQuery(sorts: [
+            EntrySort(key: .rating, ascending: true),
+            EntrySort(key: .field(cuisineID), ascending: true),
+        ])
+
+        let shown = query.apply(to: entries, schema: schema)
+
+        XCTAssertEqual(shown.map(\.name), ["Bancone", "Bao", "Padella"])
+    }
+
+    func testAMissingValueOnALowerFactorStillSortsLastAmongItsTies() {
+        var schema = SchemaDraft()
+        let priceID = schema.addField(type: .number)
+        let entries = [
+            entry("No price", rating: 8),
+            entry("Dear", rating: 8, [priceID: .number(30)]),
+            entry("Cheap", rating: 8, [priceID: .number(10)]),
+        ]
+        let query = EntryQuery(sorts: [
+            EntrySort(key: .rating, ascending: false),
+            EntrySort(key: .field(priceID), ascending: false),
+        ])
+
+        let shown = query.apply(to: entries, schema: schema)
+
+        XCTAssertEqual(shown.map(\.name), ["Dear", "Cheap", "No price"])
+    }
+
+    func testASortFactorThatNoLongerAppliesIsSkippedWhileTheOthersStillSort() {
+        var schema = SchemaDraft()
+        schema.setRatingEnabled(false)
+        let entries = [entry("Padella", rating: 2), entry("Bao", rating: 9)]
+        let query = EntryQuery(sorts: [
+            EntrySort(key: .rating, ascending: false),
+            EntrySort(key: .field(FieldDraft.ID()), ascending: true),
+            EntrySort(key: .name, ascending: true),
+        ])
+
+        let shown = query.apply(to: entries, schema: schema)
+
+        XCTAssertEqual(shown.map(\.name), ["Bao", "Padella"])
     }
 
     func testSortingByANumberFieldIsNumericWithMissingValuesLast() {
@@ -61,7 +132,7 @@ final class EntryQueryTests: XCTestCase {
         let priceID = schema.addField(type: .number)
         let entries = [entry("No price"), entry("Twelve", [priceID: .number(12)]), entry("Nine", [priceID: .number(9)])]
 
-        let shown = EntryQuery(sort: EntrySort(key: .field(priceID), ascending: true)).apply(to: entries, schema: schema)
+        let shown = EntryQuery(sorts: [EntrySort(key: .field(priceID), ascending: true)]).apply(to: entries, schema: schema)
 
         XCTAssertEqual(shown.map(\.name), ["Nine", "Twelve", "No price"])
     }
@@ -76,7 +147,7 @@ final class EntryQueryTests: XCTestCase {
             entry("January", [visitedID: .date(date("2026-01-01"))]),
         ]
 
-        let shown = EntryQuery(sort: EntrySort(key: .field(visitedID), ascending: false)).apply(to: entries, schema: schema)
+        let shown = EntryQuery(sorts: [EntrySort(key: .field(visitedID), ascending: false)]).apply(to: entries, schema: schema)
 
         XCTAssertEqual(shown.map(\.name), ["July", "March", "January", "Never"])
     }
@@ -90,7 +161,7 @@ final class EntryQueryTests: XCTestCase {
             entry("Dishoom", [cuisineID: .text("Indian")]),
         ]
 
-        let shown = EntryQuery(sort: EntrySort(key: .field(cuisineID), ascending: true)).apply(to: entries, schema: schema)
+        let shown = EntryQuery(sorts: [EntrySort(key: .field(cuisineID), ascending: true)]).apply(to: entries, schema: schema)
 
         XCTAssertEqual(shown.map(\.name), ["Dishoom", "Padella", "Bao"])
     }
@@ -104,7 +175,7 @@ final class EntryQueryTests: XCTestCase {
             entry("No", [revisitID: .boolean(false)]),
         ]
 
-        let shown = EntryQuery(sort: EntrySort(key: .field(revisitID), ascending: true)).apply(to: entries, schema: schema)
+        let shown = EntryQuery(sorts: [EntrySort(key: .field(revisitID), ascending: true)]).apply(to: entries, schema: schema)
 
         XCTAssertEqual(shown.map(\.name), ["No", "Yes", "Unanswered"])
     }
@@ -120,7 +191,7 @@ final class EntryQueryTests: XCTestCase {
             entry("Mid", [priceBandID: .singleSelect(mid.id)]),
         ]
 
-        let shown = EntryQuery(sort: EntrySort(key: .field(priceBandID), ascending: true)).apply(to: entries, schema: schema)
+        let shown = EntryQuery(sorts: [EntrySort(key: .field(priceBandID), ascending: true)]).apply(to: entries, schema: schema)
 
         XCTAssertEqual(shown.map(\.name), ["Cheap", "Mid", "Expensive"])
     }
@@ -133,7 +204,7 @@ final class EntryQueryTests: XCTestCase {
         let entries = [entry("Newer", rating: 2, [tagsID: .multiSelect([option.id])]), entry("Older", rating: 9)]
 
         for key in [EntrySortKey.field(tagsID), .field(photosID), .field(FieldDraft.ID()), .rating] {
-            let shown = EntryQuery(sort: EntrySort(key: key, ascending: false)).apply(to: entries, schema: schema)
+            let shown = EntryQuery(sorts: [EntrySort(key: key, ascending: false)]).apply(to: entries, schema: schema)
             XCTAssertEqual(shown.map(\.name), ["Newer", "Older"], "\(key)")
         }
     }
@@ -231,7 +302,7 @@ final class EntryQueryTests: XCTestCase {
         ]
         let query = EntryQuery(
             search: "bao",
-            sort: EntrySort(key: .rating, ascending: false),
+            sorts: [EntrySort(key: .rating, ascending: false)],
             filters: [.numberRange(priceID, min: nil, max: 20), .boolean(revisitID, true)]
         )
 

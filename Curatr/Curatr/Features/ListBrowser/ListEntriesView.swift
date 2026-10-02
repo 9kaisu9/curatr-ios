@@ -26,7 +26,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var isAddingEntry = false
     @State private var openedEntry: Entry?
     @State private var query: EntryQuery
-    @State private var isFiltering = false
+    @State private var isSortingAndFiltering = false
 
     init(
         list: ListSummary,
@@ -59,13 +59,12 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .toolbar {
                 if let loaded {
                     ToolbarItem(placement: .topBarTrailing) {
-                        EntrySortMenu(sort: $query.sort, schema: loaded.schema)
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { isFiltering = true } label: {
-                            Image(systemName: hasActiveFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                        Button { isSortingAndFiltering = true } label: {
+                            Image(systemName: isNarrowedOrSorted(under: loaded.schema)
+                                ? "line.3.horizontal.decrease.circle.fill"
+                                : "line.3.horizontal.decrease.circle")
                         }
-                        .accessibilityLabel("Filter")
+                        .accessibilityLabel("Sort and Filter")
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -82,9 +81,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     addEntry(loaded.schema)
                 }
             }
-            .sheet(isPresented: $isFiltering) {
+            .sheet(isPresented: $isSortingAndFiltering) {
                 if let loaded {
-                    EntryFilterSheet(filters: $query.filters, schema: loaded.schema)
+                    EntrySortFilterSheet(query: $query, schema: loaded.schema)
                 }
             }
             .navigationDestination(item: $openedEntry) { entry in
@@ -187,11 +186,11 @@ struct ListEntriesView<AddEntryContent: View>: View {
         .padding(.top, CuratrSpacing.large)
     }
 
-    /// Whether any filter is actually narrowing this List — one left over from a Field since deleted
-    /// doesn't count.
-    private var hasActiveFilters: Bool {
-        guard let loaded else { return false }
-        return query.filters.contains { $0.applies(to: loaded.schema) }
+    /// Whether any sort factor or filter is actually in effect — one left over from a Field since
+    /// deleted, or from Ratings switched off, doesn't count.
+    private func isNarrowedOrSorted(under schema: SchemaDraft) -> Bool {
+        let availableKeys = EntrySortKey.available(in: schema)
+        return query.sorts.contains { availableKeys.contains($0.key) } || query.filters.contains { $0.applies(to: schema) }
     }
 
     private func reload() {

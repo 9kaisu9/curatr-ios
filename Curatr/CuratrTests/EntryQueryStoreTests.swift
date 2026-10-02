@@ -28,7 +28,7 @@ final class EntryQueryStoreTests: XCTestCase {
         let optionID = FieldOptionDraft.ID()
         let query = EntryQuery(
             search: "bao",
-            sort: EntrySort(key: .field(fieldID), ascending: true),
+            sorts: [EntrySort(key: .field(fieldID), ascending: true)],
             filters: [
                 .ratingRange(min: 7, max: nil),
                 .dateRange(fieldID, from: Date(timeIntervalSinceReferenceDate: 0), through: nil),
@@ -47,10 +47,10 @@ final class EntryQueryStoreTests: XCTestCase {
         let films = ListID()
 
         store.save(EntryQuery(search: "bao"), for: restaurants)
-        store.save(EntryQuery(sort: EntrySort(key: .name, ascending: true)), for: films)
+        store.save(EntryQuery(sorts: [EntrySort(key: .name, ascending: true)]), for: films)
 
         XCTAssertEqual(store.query(for: restaurants), EntryQuery(search: "bao"))
-        XCTAssertEqual(store.query(for: films), EntryQuery(sort: EntrySort(key: .name, ascending: true)))
+        XCTAssertEqual(store.query(for: films), EntryQuery(sorts: [EntrySort(key: .name, ascending: true)]))
     }
 
     func testClearingEverythingReturnsAListToNothingApplied() {
