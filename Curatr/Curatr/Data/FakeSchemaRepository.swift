@@ -6,6 +6,7 @@ actor FakeSchemaRepository: SchemaRepository {
     private(set) var createdLists: [(list: ListDetails, schema: SchemaDraft)] = []
     private(set) var savedSchemas: [(schema: SchemaDraft, listID: ListID)] = []
     private(set) var savedListDetails: [(details: ListDetails, listID: ListID)] = []
+    private(set) var regeneratedShareLinks: [ListID] = []
     private var schemasByListID: [ListID: SchemaDraft]
     private var listDetailsByListID: [ListID: ListDetails]
     /// `loadOwnedLists`'s order, newest first: a created List goes to the front.
@@ -83,6 +84,16 @@ actor FakeSchemaRepository: SchemaRepository {
         if listDetailsByListID[listID] != nil {
             listDetailsByListID[listID] = details
         }
+    }
+
+    func regenerateShareLink(for listID: ListID) async throws {
+        guard let details = listDetailsByListID[listID] else {
+            throw SchemaRepositoryError.listNotFound
+        }
+        guard details.visibility == .public else {
+            throw SchemaRepositoryError.saveFailed
+        }
+        regeneratedShareLinks.append(listID)
     }
 
     func loadOwnedLists() async throws -> [ListSummary] {

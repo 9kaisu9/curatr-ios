@@ -5,6 +5,10 @@ import SwiftUI
 /// couples a permanent Share Link with a listing on the owner's Profile — the two always come
 /// together, never one without the other. Changeable later either way. `actionTitle` and
 /// `onSubmit` are caller-supplied so the same page serves "Create List" and "Save" alike.
+///
+/// `onRegenerateShareLink`, when set, adds the owner's one way to revoke a Share Link. Only the
+/// edit flow sets it, and only for a List already Public in storage — a List not yet saved Public
+/// has no token to regenerate.
 struct VisibilityPageView: View {
     @Binding var visibility: Visibility
     let name: String
@@ -14,6 +18,7 @@ struct VisibilityPageView: View {
     let actionTitle: String
     let onSubmit: () -> Void
     let canSubmit: Bool
+    var onRegenerateShareLink: (() -> Void)?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -40,6 +45,9 @@ struct VisibilityPageView: View {
                         )
                     }
                     .frame(maxWidth: .infinity)
+                    if visibility == .public, let onRegenerateShareLink {
+                        shareLinkCard(onRegenerate: onRegenerateShareLink)
+                    }
                     summaryCard
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
@@ -83,6 +91,23 @@ struct VisibilityPageView: View {
             .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         }
         .buttonStyle(.curatr)
+    }
+
+    private func shareLinkCard(onRegenerate: @escaping () -> Void) -> some View {
+        CuratrCard {
+            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+                Text("Share Link")
+                    .font(.muli(16, bold: true))
+                    .foregroundStyle(CuratrColor.black)
+                Text("Regenerating replaces this List's Share Link. Everyone holding the old link loses access at once.")
+                    .font(.muli(13))
+                    .foregroundStyle(CuratrColor.gray)
+                Button("Regenerate Share Link", action: onRegenerate)
+                    .font(.muli(14, bold: true))
+                    .foregroundStyle(CuratrColor.black)
+                    .buttonStyle(.curatr)
+            }
+        }
     }
 
     private var summaryCard: some View {

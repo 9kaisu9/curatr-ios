@@ -20,8 +20,9 @@ enum SchemaRepositoryError: Error, Equatable, Sendable {
 
     /// `load_schema`/`save_schema`'s "no such List for you" arrives as a `PostgrestError` carrying
     /// the SQLSTATE their migration reserves for it. Everything else — a dropped connection, a
-    /// 5xx, a decoding failure, and the 'CT003'/'CT004' client-bug rejections an owner can neither
-    /// cause nor act on — is whichever generic failure the caller was in the middle of.
+    /// 5xx, a decoding failure, the 'CT003'/'CT004' client-bug rejections an owner can neither
+    /// cause nor act on, and 'CT009' (regenerating a Private List's Share Link, which the edit flow
+    /// never offers) — is whichever generic failure the caller was in the middle of.
     static func classify(_ error: Error, otherwise fallback: SchemaRepositoryError) -> SchemaRepositoryError {
         if let postgrestError = error as? PostgrestError, postgrestError.code == "CT002" {
             return .listNotFound

@@ -15,6 +15,10 @@ import Supabase
 /// writes on `list` instead. It needs no transaction (one table, one row) and, per ADR-0008, must
 /// stay a path of its own: a Schema save never touches it and it never touches a Schema.
 ///
+/// Regenerating a Share Link is the one List-identity write that is an RPC, `regenerate_share_link`:
+/// the token lives in `share_link`, which has no client write policy at all so that it can only
+/// ever change alongside Visibility or through that function.
+///
 /// Constructed from an `AccountSession`, exactly as `SupabaseEntryRepository` is and for the same
 /// reason: `accountSession.accessToken` authenticates every request independent of
 /// `SupabaseConfig.client`'s own live session, so an integration test can build one against a
@@ -118,6 +122,16 @@ actor SupabaseSchemaRepository: SchemaRepository {
         guard !updatedRows.isEmpty else { throw SchemaRepositoryError.listNotFound }
     }
 
+    func regenerateShareLink(for listID: ListID) async throws {
+        do {
+            try await client
+                .rpc("regenerate_share_link", params: RegenerateShareLinkParams(listID: listID.rawValue))
+                .execute()
+        } catch {
+            throw SchemaRepositoryError.classify(error, otherwise: .saveFailed)
+        }
+    }
+
     /// Filtered on `account_id` explicitly rather than left to RLS: today's `list` RLS is owner-only
     /// so the two agree, but once Sharing (#87/#88) lets an Account see Lists it doesn't own, RLS
     /// alone would quietly turn "owned" into "visible".
@@ -197,6 +211,14 @@ struct SaveSchemaParams: Encodable, Sendable {
 }
 
 struct LoadSchemaParams: Encodable, Sendable {
+    let listID: UUID
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "p_list_id"
+    }
+}
+
+struct RegenerateShareLinkParams: Encodable, Sendable {
     let listID: UUID
 
     enum CodingKeys: String, CodingKey {

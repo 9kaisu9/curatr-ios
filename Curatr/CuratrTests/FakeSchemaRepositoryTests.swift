@@ -253,4 +253,39 @@ final class FakeSchemaRepositoryTests: XCTestCase {
         let loaded = try await repository.load(listID: listID)
         XCTAssertEqual(loaded, edited)
     }
+
+    func testRegeneratingAPublicListsShareLinkIsRecorded() async throws {
+        let repository = FakeSchemaRepository()
+        let listID = try await repository.create(list: ListDetails(name: "Restaurants", visibility: .public), schema: SchemaDraft())
+
+        try await repository.regenerateShareLink(for: listID)
+
+        let regenerated = await repository.regeneratedShareLinks
+        XCTAssertEqual(regenerated, [listID])
+    }
+
+    func testRegeneratingAnUnknownListsShareLinkIsListNotFound() async throws {
+        let repository = FakeSchemaRepository()
+
+        do {
+            try await repository.regenerateShareLink(for: ListID())
+            XCTFail("Expected regenerateShareLink to throw for an unseeded List id")
+        } catch SchemaRepositoryError.listNotFound {
+            // expected
+        }
+    }
+
+    func testAPrivateListHasNoShareLinkToRegenerate() async throws {
+        let repository = FakeSchemaRepository()
+        let listID = try await repository.create(list: ListDetails(name: "Restaurants"), schema: SchemaDraft())
+
+        do {
+            try await repository.regenerateShareLink(for: listID)
+            XCTFail("Expected regenerateShareLink to throw for a Private List")
+        } catch SchemaRepositoryError.saveFailed {
+            // expected
+        }
+        let regenerated = await repository.regeneratedShareLinks
+        XCTAssertTrue(regenerated.isEmpty)
+    }
 }

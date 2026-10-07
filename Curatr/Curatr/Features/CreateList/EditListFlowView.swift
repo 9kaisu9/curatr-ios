@@ -21,6 +21,13 @@ struct EditListFlowView: View {
     @State private var description = ""
     @State private var draft = SchemaDraft()
     @State private var visibility: Visibility = .private
+    /// Visibility as last loaded or saved — what decides whether a Share Link exists to regenerate,
+    /// as opposed to `visibility`, which is the unsaved selection.
+    @State private var storedVisibility: Visibility = .private
+    @State private var isConfirmingRegenerate = false
+    @State private var isRegenerating = false
+    @State private var regenerateErrorMessage: String?
+    @State private var didRegenerate = false
     @State private var currentPage = 0
     @State private var isLoaded = false
     @State private var isSaving = false
@@ -66,6 +73,28 @@ struct EditListFlowView: View {
         } message: {
             Text(saveErrorMessage ?? "")
         }
+        .confirmationDialog(
+            "Regenerate Share Link?",
+            isPresented: $isConfirmingRegenerate,
+            titleVisibility: .visible
+        ) {
+            Button("Regenerate", role: .destructive, action: regenerateShareLink)
+        } message: {
+            Text("Everyone holding the current link loses access. This can't be undone.")
+        }
+        .alert(
+            "Couldn't regenerate",
+            isPresented: Binding(get: { regenerateErrorMessage != nil }, set: { if !$0 { regenerateErrorMessage = nil } })
+        ) {
+            Button("OK", role: .cancel) { regenerateErrorMessage = nil }
+        } message: {
+            Text(regenerateErrorMessage ?? "")
+        }
+        .alert("Share Link regenerated", isPresented: $didRegenerate) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The old link no longer works.")
+        }
     }
 
     private var loadedBody: some View {
@@ -89,7 +118,10 @@ struct EditListFlowView: View {
                     onBack: goBack,
                     actionTitle: isSaving ? "Saving…" : "Save",
                     onSubmit: save,
-                    canSubmit: canSave
+                    canSubmit: canSave,
+                    onRegenerateShareLink: storedVisibility == .public
+                        ? { isConfirmingRegenerate = true }
+                        : nil
                 )
                 .tag(2)
             }
@@ -132,6 +164,7 @@ struct EditListFlowView: View {
             icon = details.icon
             description = details.description
             visibility = details.visibility
+            storedVisibility = details.visibility
             draft = schema
             isLoaded = true
         } catch {
@@ -150,6 +183,7 @@ struct EditListFlowView: View {
             var firstError: Error?
             do {
                 try await repository.saveListDetails(details, for: listID)
+                storedVisibility = details.visibility
                 didSave = true
                 uploadIconPhoto()
             } catch {
@@ -165,6 +199,22 @@ struct EditListFlowView: View {
             } else {
                 onSaved()
                 dismiss()
+            }
+        }
+    }
+
+    /// Immediate, unlike everything else on these pages: it doesn't wait for Save, since it acts on
+    /// the token already stored rather than on anything being edited here.
+    private func regenerateShareLink() {
+        guard !isRegenerating else { return }
+        isRegenerating = true
+        Task {
+            defer { isRegenerating = false }
+            do {
+                try await repository.regenerateShareLink(for: listID)
+                didRegenerate = true
+            } catch {
+                regenerateErrorMessage = error.localizedDescription
             }
         }
     }

@@ -22,6 +22,12 @@ protocol SchemaRepository: Sendable {
     /// Saves changes to an existing List's identity, independent of anything Schema-related.
     func saveListDetails(_ details: ListDetails, for listID: ListID) async throws
 
+    /// Replaces a Public List's Share Link token, revoking it for everyone holding the old one at
+    /// once — the owner's only way to cut off a link they've handed out (ADR-0004). Like Visibility,
+    /// part of List identity rather than Schema (ADR-0008). Throws `.listNotFound` for another
+    /// Account's List, and `.saveFailed` for a Private one, which has no Share Link to regenerate.
+    func regenerateShareLink(for listID: ListID) async throws
+
     /// Every List the signed-in Account owns, newest first — what home and the List browser show. Owned
     /// only: Watched Lists join this once Watch exists (#88).
     func loadOwnedLists() async throws -> [ListSummary]

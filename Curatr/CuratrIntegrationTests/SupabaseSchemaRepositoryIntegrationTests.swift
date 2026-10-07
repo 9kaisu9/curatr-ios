@@ -237,6 +237,50 @@ final class SupabaseSchemaRepositoryIntegrationTests: XCTestCase {
         XCTAssertEqual(untouchedSchema.fields.count, 7)
     }
 
+    /// The token itself is owner-only and the app never reads it yet (#89's page will), so it's
+    /// checked here through the service role.
+    func testAShareLinkComesAndGoesWithVisibilityAndRegeneratingReplacesIt() async throws {
+        let repository = ownerRepository
+        let listID = try await repository.create(list: ListDetails(name: "Coffee"), schema: SchemaDraft())
+        createdListIDs.append(listID.rawValue)
+        let noLink = try await shareLinkToken(for: listID)
+        XCTAssertNil(noLink, "a Private List has no Share Link")
+
+        try await repository.saveListDetails(ListDetails(name: "Coffee", visibility: .public), for: listID)
+        let original = try await shareLinkToken(for: listID)
+        XCTAssertNotNil(original, "going Public creates a Share Link")
+
+        try await repository.saveListDetails(ListDetails(name: "Coffee, renamed", visibility: .public), for: listID)
+        let afterRename = try await shareLinkToken(for: listID)
+        XCTAssertEqual(afterRename, original, "a save that leaves Visibility alone keeps the token")
+
+        try await repository.regenerateShareLink(for: listID)
+        let regenerated = try await shareLinkToken(for: listID)
+        XCTAssertNotNil(regenerated)
+        XCTAssertNotEqual(regenerated, original, "regenerating replaces the token")
+
+        try await repository.saveListDetails(ListDetails(name: "Coffee", visibility: .private), for: listID)
+        let afterPrivate = try await shareLinkToken(for: listID)
+        XCTAssertNil(afterPrivate, "going Private removes the Share Link")
+    }
+
+    func testAnotherAccountCannotRegenerateTheOwnersShareLink() async throws {
+        let listID = try await ownerRepository.create(
+            list: ListDetails(name: "Coffee", visibility: .public),
+            schema: SchemaDraft()
+        )
+        createdListIDs.append(listID.rawValue)
+        let original = try await shareLinkToken(for: listID)
+        let intruder = SupabaseSchemaRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.otherAccountID)
+        )
+
+        await assertThrowsListNotFound { try await intruder.regenerateShareLink(for: listID) }
+
+        let untouched = try await shareLinkToken(for: listID)
+        XCTAssertEqual(untouched, original)
+    }
+
     func testOwnedListsAreEveryListTheAccountOwnsNewestFirstWithTheirDetails() async throws {
         let repository = ownerRepository
         let olderDetails = ListDetails(
@@ -280,6 +324,12 @@ final class SupabaseSchemaRepositoryIntegrationTests: XCTestCase {
         await assertThrowsListNotFound { _ = try await repository.loadListDetails(listID: ListID()) }
     }
 
+    private func shareLinkToken(for listID: ListID) async throws -> String? {
+        let rows: [ShareLinkTokenRow] = try await IntegrationTestSupport.serviceRoleClient
+            .from("share_link").select("token").eq("list_id", value: listID.rawValue).execute().value
+        return rows.first?.token
+    }
+
     private func assertThrowsListNotFound(
         file: StaticString = #filePath,
         line: UInt = #line,
@@ -319,4 +369,8 @@ final class SupabaseSchemaRepositoryIntegrationTests: XCTestCase {
 
 private struct FieldValueCountRow: Decodable {
     let id: UUID
+}
+
+private struct ShareLinkTokenRow: Decodable {
+    let token: String
 }
