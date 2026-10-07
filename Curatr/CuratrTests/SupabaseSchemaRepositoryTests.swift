@@ -175,9 +175,31 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
     }
 
     func testRoundTripsAPhotoIcon() {
-        let icon = ListIcon.photo(Data([0xFF, 0xD8, 0xFF, 0xE0]))
+        let icon = ListIcon.photo(PhotoID())
 
         XCTAssertEqual(ListIconPayload(icon: icon).listIcon, icon)
+    }
+
+    func testWritesAPhotoIconAsAReferenceToItsObjectNotItsBytes() throws {
+        // #105: the bytes live in the `photo` bucket under this id; the row only names them, in
+        // the lowercase spelling Storage's policies match against.
+        let photoID = PhotoID(rawValue: UUID(uuidString: "0F8FAD5B-D9CB-469F-A165-70867728950E")!)
+
+        let encoded = try JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(ListIconPayload(icon: .photo(photoID)))
+        ) as! [String: Any]
+
+        XCTAssertEqual(encoded["kind"] as? String, "photo")
+        XCTAssertEqual(encoded["photo_id"] as? String, "0f8fad5b-d9cb-469f-a165-70867728950e")
+        XCTAssertNil(encoded["jpeg_base64"])
+    }
+
+    func testReadsAPhotoIconWithNoUsablePhotoIDAsNoIcon() throws {
+        let payload = try JSONDecoder().decode(ListIconPayload.self, from: Data("""
+        {"kind": "photo", "photo_id": "not-a-uuid"}
+        """.utf8))
+
+        XCTAssertNil(payload.listIcon)
     }
 
     func testReadsAnUndecodableIconAsNoIconRatherThanFailing() throws {
@@ -186,7 +208,7 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
         let row = try JSONDecoder().decode(ListDetailsRow.self, from: Data("""
         {"name": "Restaurants", "description": "", "visibility": "public",
          "icon": {"kind": "hologram", "name": null, "icon_color": null,
-                  "background_color": null, "jpeg_base64": null}}
+                  "background_color": null, "photo_id": null}}
         """.utf8))
 
         XCTAssertNil(row.listDetails.icon)

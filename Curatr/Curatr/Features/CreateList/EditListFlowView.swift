@@ -14,6 +14,7 @@ struct EditListFlowView: View {
     var onSaved: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(PhotoUploads.self) private var photoUploads
 
     @State private var name = ""
     @State private var icon: ListIcon?
@@ -23,6 +24,7 @@ struct EditListFlowView: View {
     @State private var currentPage = 0
     @State private var isLoaded = false
     @State private var isSaving = false
+    @State private var didSave = false
     @State private var loadErrorMessage: String?
     @State private var saveErrorMessage: String?
 
@@ -42,6 +44,11 @@ struct EditListFlowView: View {
         .background(CuratrColor.background)
         .overlay(TopRoundedBorder(radius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .presentationCornerRadius(CuratrRadius.large)
+        .onDisappear {
+            if !didSave, let photoID = icon?.photoID {
+                photoUploads.discard([photoID])
+            }
+        }
         .task { await load() }
         .alert(
             "Couldn't load List",
@@ -143,6 +150,8 @@ struct EditListFlowView: View {
             var firstError: Error?
             do {
                 try await repository.saveListDetails(details, for: listID)
+                didSave = true
+                uploadIconPhoto()
             } catch {
                 firstError = error
             }
@@ -158,5 +167,12 @@ struct EditListFlowView: View {
                 dismiss()
             }
         }
+    }
+
+    /// As `CreateListFlowView`'s: the bytes follow the saved List row. A photo icon already stored
+    /// isn't staged on this device, so `upload` skips it.
+    private func uploadIconPhoto() {
+        guard let photoID = icon?.photoID else { return }
+        Task { await photoUploads.upload([photoID]) }
     }
 }

@@ -8,7 +8,7 @@ A user-created collection of **Entries**, governed by a **Schema**. The unit a u
 
 A List may carry a description: free-form plain text, optional, with no length limit — unlike a **Field** name or an **Entry**'s **Name**, nothing reads it structurally, so nothing constrains its shape. A List's Visibility (see Sharing) is chosen as part of creating it, defaulting to Private — like everything under Sharing, it stays changeable afterward too.
 
-A List may also carry an icon: either a symbol from a fixed set, with its own color and its background's color each independently chosen from a fixed palette, or a photo taken or picked from the owner's library instead — one or the other, never both. Either way it is purely decorative — identifying the List at a glance in a list browser — and carries no other meaning; unset renders as a plain placeholder.
+A List may also carry an icon: either a symbol from a fixed set, with its own color and its background's color each independently chosen from a fixed palette, or a photo taken or picked from the owner's library instead — one or the other, never both. Either way it is purely decorative — identifying the List at a glance in a list browser — and carries no other meaning; unset renders as a plain placeholder. A photo icon is held exactly as a **Photo** is — one reduced version, visible only to someone who can see the List, and gone completely the moment it is replaced or removed — but it is not a Photo: it belongs to the List, not to an Entry.
 
 _Avoid:_ "collection", "category", "board".
 

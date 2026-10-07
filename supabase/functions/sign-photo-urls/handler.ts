@@ -1,7 +1,8 @@
 // The unauthenticated Photo signed-URL endpoint (#23, #86): given Photo ids, mints short-lived
 // signed URLs for the ones a visitor with no Account may see -- a live Photo, in a live Entry, in a
-// Public List. For the Share Link page, which has no caller wired to it yet; built now so that page
-// doesn't have to redo Photo access later.
+// Public List, or a Public List's photo icon (#105), which shares the bucket. For the Share Link
+// page, which has no caller wired to it yet; built now so that page doesn't have to redo Photo
+// access later.
 //
 // Independent of Deno.serve and supabase-js: the lookup and the signing are `deps` functions, so
 // the request lifecycle is testable with fakes and no network, mirroring transcribe-audio and
@@ -20,7 +21,8 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface SignPhotoUrlsDeps {
-  /** Which of `photoIds` are live Photos in live Entries of Public Lists (`public_photo_ids`). */
+  /** Which of `photoIds` are live Photos in live Entries of Public Lists, or Public Lists' photo
+   * icons (`public_photo_ids`). */
   publicPhotoIds(photoIds: string[]): Promise<string[]>;
   /** A signed URL per Photo id, valid for `expiresIn` seconds. Ids Storage couldn't sign (no bytes
    * uploaded yet, say) are left out. */

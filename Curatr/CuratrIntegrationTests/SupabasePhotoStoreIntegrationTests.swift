@@ -148,7 +148,73 @@ final class SupabasePhotoStoreIntegrationTests: XCTestCase {
         XCTAssertEqual(Array(whilePublic.keys), [mainPhoto.objectName])
     }
 
+    // MARK: List icon photos (#105)
+
+    func testAListIconPhotoIsStoredByReferenceAndSignedOnlyForItsOwner() async throws {
+        let icon = PhotoID()
+        let listID = try await insertedList(icon: .photo(icon))
+        let jpeg = try testJPEG()
+
+        try await ownerStore.upload(jpeg, for: icon)
+
+        let loaded = try await ownerSchemaRepository.loadListDetails(listID: ListID(rawValue: listID))
+        XCTAssertEqual(loaded.icon, .photo(icon))
+        let ownerURLs = try await ownerStore.signedURLs(for: [icon])
+        let url = try XCTUnwrap(ownerURLs[icon])
+        let (fetched, _) = try await URLSession.shared.data(from: url)
+        XCTAssertEqual(fetched, jpeg)
+        let otherStore = SupabasePhotoStore(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.otherAccountID)
+        )
+        let otherURLs = try await otherStore.signedURLs(for: [icon])
+        XCTAssertEqual(otherURLs, [:])
+    }
+
+    func testReplacingThenRemovingAListIconPhotoDeletesEachOnesBytes() async throws {
+        let first = PhotoID()
+        let second = PhotoID()
+        let listID = ListID(rawValue: try await insertedList(icon: .photo(first)))
+        try await ownerStore.upload(try testJPEG(), for: first)
+
+        try await ownerSchemaRepository.saveListDetails(ListDetails(name: "Losable", icon: .photo(second)), for: listID)
+        try await ownerStore.upload(try testJPEG(), for: second)
+        try await assertBytesEventuallyGone(first)
+
+        try await ownerSchemaRepository.saveListDetails(ListDetails(name: "Losable", icon: nil), for: listID)
+        try await assertBytesEventuallyGone(second)
+    }
+
+    func testDeletingAListDeletesItsIconPhoto() async throws {
+        let icon = PhotoID()
+        let listID = try await insertedList(icon: .photo(icon))
+        try await ownerStore.upload(try testJPEG(), for: icon)
+
+        try await IntegrationTestSupport.serviceRoleClient.from("list").delete().eq("id", value: listID).execute()
+
+        try await assertBytesEventuallyGone(icon)
+    }
+
+    func testTheShareLinkSignerSignsAPublicListsIcon() async throws {
+        let icon = PhotoID()
+        let listID = try await insertedList(icon: .photo(icon))
+        try await ownerStore.upload(try testJPEG(), for: icon)
+
+        let whilePrivate = try await signPhotoURLsAnonymously([icon])
+        XCTAssertEqual(whilePrivate, [:])
+
+        try await IntegrationTestSupport.serviceRoleClient
+            .from("list").update(["visibility": "public"]).eq("id", value: listID).execute()
+        let whilePublic = try await signPhotoURLsAnonymously([icon])
+        XCTAssertEqual(Array(whilePublic.keys), [icon.objectName])
+    }
+
     // MARK: Helpers
+
+    private var ownerSchemaRepository: SupabaseSchemaRepository {
+        SupabaseSchemaRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.ownerAccountID)
+        )
+    }
 
     private var ownerRepository: SupabaseEntryRepository {
         SupabaseEntryRepository(
@@ -178,11 +244,8 @@ final class SupabasePhotoStoreIntegrationTests: XCTestCase {
     /// A fresh List owned by the seeded owner, so a test can lose it or make it Public without
     /// touching the List every other test shares. Only its Entries' Main Photos are used: the
     /// seeded Menu Photos Field belongs to the shared List, so `save_entry` drops Photos for it here.
-    private func insertedList() async throws -> UUID {
-        let schemaRepository = SupabaseSchemaRepository(
-            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.ownerAccountID)
-        )
-        let listID = try await schemaRepository.create(list: ListDetails(name: "Losable"), schema: SchemaDraft())
+    private func insertedList(icon: ListIcon? = nil) async throws -> UUID {
+        let listID = try await ownerSchemaRepository.create(list: ListDetails(name: "Losable", icon: icon), schema: SchemaDraft())
         insertedListIDs.append(listID.rawValue)
         return listID.rawValue
     }

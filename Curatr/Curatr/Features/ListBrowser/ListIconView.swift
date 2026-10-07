@@ -1,10 +1,9 @@
 import SwiftUI
-import UIKit
 
 /// A List's icon, filling whatever frame it's given: the symbol on its background, the photo
-/// cropped to fill, or — unset, or a photo that won't decode — the plain "+" placeholder CONTEXT.md
-/// asks for. Shared by the List browser's rows and the icon picker's preview so a List looks the
-/// same in both places.
+/// cropped to fill (fetched as any Photo is, through `PhotoImage`), or — unset, or a photo with no
+/// bytes to show — the plain "+" placeholder CONTEXT.md asks for. Shared by the List browser's rows
+/// and the icon picker's preview so a List looks the same in both places.
 struct ListIconView: View {
     let icon: ListIcon?
     var symbolSize: CGFloat = 22
@@ -17,14 +16,8 @@ struct ListIconView: View {
                 .foregroundStyle(iconColor.color)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(backgroundColor.color)
-        case let .photo(data):
-            if let uiImage = UIImage(data: data) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                placeholder
-            }
+        case let .photo(photoID):
+            PhotoImage(photoID: photoID) { placeholder }
         case .none:
             placeholder
         }

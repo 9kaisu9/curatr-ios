@@ -13,3 +13,4 @@ Two reasons, both load-bearing:
 
 - Photos are the one place in Stelli where "deleted" means the bytes are actually gone, not just hidden — there is no undelete for a Photo the way there is for an Entry or a Field.
 - A future audit trail or "recently deleted" feature covering Entries/Fields cannot be extended to Photos without a real design change (e.g. a soft-delete-then-sweep window), not just a flag flip.
+- A List icon that is a photo follows the same rule (#105): its bytes sit in the same private bucket, and replacing or removing the icon, or deleting the List, deletes them. It shares the reasons — an icon outliving its List would break Account Deletion's promise the same way.

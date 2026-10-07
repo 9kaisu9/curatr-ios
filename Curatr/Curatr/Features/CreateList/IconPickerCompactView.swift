@@ -9,8 +9,13 @@ import UIKit
 /// symbol, and "Icon" alone would misname half of what's on offer. Tapping the box offers a
 /// choice — take a photo, pick one from the library, or choose a curated symbol and colors —
 /// rather than jumping straight into the symbol grid.
+///
+/// A photo is downscaled exactly as a Photo is (`PhotoDownscale`) and staged in `PhotoUploads`; the
+/// flow holding this picker uploads it once the List saves (#105).
 struct IconPickerCompactView: View {
     @Binding var icon: ListIcon?
+
+    @Environment(PhotoUploads.self) private var uploads
 
     @State private var isChoiceDialogPresented = false
     @State private var isSymbolPickerPresented = false
@@ -47,12 +52,25 @@ struct IconPickerCompactView: View {
         }
         .photosPicker(isPresented: $isPhotoLibraryPresented, selection: $photoPickerItem, matching: .images)
         .onChange(of: photoPickerItem) { _, newValue in loadPickedPhoto(newValue) }
+        // A photo picked and then swapped for something else before the List saved never uploads.
+        // One already stored isn't staged here, so this leaves it alone — the save that drops it
+        // deletes its bytes on the backend instead.
+        .onChange(of: icon) { oldValue, _ in
+            if let photoID = oldValue?.photoID {
+                uploads.discard([photoID])
+            }
+        }
         .fullScreenCover(isPresented: $isCameraPresented) {
             CameraCaptureView { image in
-                if let data = image?.resizedListIconJPEG() {
-                    icon = .photo(data)
-                }
                 isCameraPresented = false
+                guard let image else { return }
+                Task {
+                    if let jpeg = await Task.detached(operation: { PhotoDownscale.jpeg(from: image) }).value {
+                        icon = .photo(uploads.stage(jpeg))
+                    } else {
+                        photoLoadErrorMessage = "That photo couldn't be used. Please try again."
+                    }
+                }
             }
             .ignoresSafeArea()
         }
@@ -80,12 +98,11 @@ struct IconPickerCompactView: View {
             // silently doing nothing a second time.
             defer { photoPickerItem = nil }
             guard let data = try? await item.loadTransferable(type: Data.self),
-                  let uiImage = UIImage(data: data),
-                  let resized = uiImage.resizedListIconJPEG() else {
+                  let jpeg = await Task.detached(operation: { PhotoDownscale.jpeg(from: data) }).value else {
                 photoLoadErrorMessage = "That photo couldn't be loaded. Please try a different one."
                 return
             }
-            icon = .photo(resized)
+            icon = .photo(uploads.stage(jpeg))
         }
     }
 }

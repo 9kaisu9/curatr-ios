@@ -435,17 +435,16 @@ struct ListIconPayload: Codable, Sendable, Equatable {
     let name: String?
     let iconColor: String?
     let backgroundColor: String?
-    /// The icon JPEG, base64-encoded. Inline in the row is an interim arrangement — the bytes are
-    /// already downscaled to 400px at quality 0.8 by `UIImage.resizedListIconJPEG`, so they are
-    /// tens of kilobytes, and #86's `media` table owns moving them out.
-    let jpegBase64: String?
+    /// The photo icon's object in the `photo` Storage bucket — the bytes themselves live there, not
+    /// in the row (#105).
+    let photoID: String?
 
     enum CodingKeys: String, CodingKey {
         case kind
         case name
         case iconColor = "icon_color"
         case backgroundColor = "background_color"
-        case jpegBase64 = "jpeg_base64"
+        case photoID = "photo_id"
     }
 
     init(icon: ListIcon) {
@@ -455,13 +454,13 @@ struct ListIconPayload: Codable, Sendable, Equatable {
             self.name = name
             self.iconColor = iconColor.rawValue
             self.backgroundColor = backgroundColor.rawValue
-            jpegBase64 = nil
-        case let .photo(data):
+            photoID = nil
+        case let .photo(photoID):
             kind = "photo"
             name = nil
             iconColor = nil
             backgroundColor = nil
-            jpegBase64 = data.base64EncodedString()
+            self.photoID = photoID.objectName
         }
     }
 
@@ -474,8 +473,8 @@ struct ListIconPayload: Codable, Sendable, Equatable {
             else { return nil }
             return .symbol(name: name, iconColor: iconColor, backgroundColor: backgroundColor)
         case "photo":
-            guard let data = jpegBase64.flatMap({ Data(base64Encoded: $0) }) else { return nil }
-            return .photo(data)
+            guard let uuid = photoID.flatMap(UUID.init(uuidString:)) else { return nil }
+            return .photo(PhotoID(rawValue: uuid))
         default:
             return nil
         }

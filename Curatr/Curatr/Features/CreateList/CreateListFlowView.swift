@@ -13,6 +13,7 @@ struct CreateListFlowView: View {
     var onSaved: (ListID) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(PhotoUploads.self) private var photoUploads
 
     @State private var name = ""
     @State private var icon: ListIcon?
@@ -21,6 +22,7 @@ struct CreateListFlowView: View {
     @State private var visibility: Visibility = .private
     @State private var currentPage = 0
     @State private var isSaving = false
+    @State private var didSave = false
     @State private var saveErrorMessage: String?
 
     private let pageCount = 3
@@ -60,6 +62,11 @@ struct CreateListFlowView: View {
         .background(CuratrColor.background)
         .overlay(TopRoundedBorder(radius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .presentationCornerRadius(CuratrRadius.large)
+        .onDisappear {
+            if !didSave, let photoID = icon?.photoID {
+                photoUploads.discard([photoID])
+            }
+        }
         .alert(
             "Couldn't save",
             isPresented: Binding(
@@ -106,11 +113,21 @@ struct CreateListFlowView: View {
             do {
                 let list = ListDetails(name: trimmedName, description: trimmedDescription, visibility: visibility, icon: icon)
                 let listID = try await repository.create(list: list, schema: draft)
+                didSave = true
+                uploadIconPhoto()
                 onSaved(listID)
                 dismiss()
             } catch {
                 saveErrorMessage = error.localizedDescription
             }
         }
+    }
+
+    /// A photo icon's bytes can only be stored once the List naming them exists — row first, bytes
+    /// second, as for an Entry's Photos. Not awaited: the upload outlives this sheet, and one that
+    /// fails shows Retry on the icon wherever the List appears next.
+    private func uploadIconPhoto() {
+        guard let photoID = icon?.photoID else { return }
+        Task { await photoUploads.upload([photoID]) }
     }
 }
