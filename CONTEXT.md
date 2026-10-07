@@ -8,7 +8,7 @@ A user-created collection of **Entries**, governed by a **Schema**. The unit a u
 
 A List may carry a description: free-form plain text, optional, with no length limit — unlike a **Field** name or an **Entry**'s **Name**, nothing reads it structurally, so nothing constrains its shape. A List's Visibility (see Sharing) is chosen as part of creating it, defaulting to Private — like everything under Sharing, it stays changeable afterward too.
 
-A List may also carry an icon: either a symbol from a fixed set, with its own color and its background's color each independently chosen from a fixed palette, or a photo taken or picked from the owner's library instead — one or the other, never both. Either way it is purely decorative — identifying the List at a glance in a list browser — and carries no other meaning; unset renders as a plain placeholder. A photo icon is held exactly as a **Photo** is — one reduced version, visible only to someone who can see the List, and gone completely the moment it is replaced or removed — but it is not a Photo: it belongs to the List, not to an Entry.
+A List may also carry an icon: either a symbol from a fixed set, with its own color and its background's color each independently chosen from a fixed palette, or a photo taken or picked from the owner's library instead — one or the other, never both. Either way it is purely decorative — identifying the List at a glance in a list browser — and carries no other meaning; unset renders as a plain placeholder. A photo icon is held exactly as a **Photo** is — one reduced version, visible only to someone who can see the List, and gone completely within minutes of being replaced or removed — but it is not a Photo: it belongs to the List, not to an Entry.
 
 _Avoid:_ "collection", "category", "board".
 
@@ -50,7 +50,7 @@ _Avoid:_ "choice", "tag", "value" (a value is what an Entry holds; the Option is
 
 The **Field Type** that lets an **Entry** hold one or more photos — up to ten per Field — distinct from an Entry's single **Main Photo**.
 
-A Photo exists in Curatr only as one reduced version; the original captured by the phone is never stored or served. Removing a Photo, or the Entry it belongs to, removes it completely and immediately — unlike most of Curatr's data, a deleted Photo is never kept in a recoverable state, because leaving it behind would quietly break what **Share Link** revocation, **Quarantine**, and **Account Deletion** each promise. See ADR-0006.
+A Photo exists in Curatr only as one reduced version; the original captured by the phone is never stored or served. Removing a Photo, or the Entry it belongs to, removes it completely within minutes — unlike most of Curatr's data, a deleted Photo is never kept in a recoverable state, because leaving it behind would quietly break what **Share Link** revocation, **Quarantine**, and **Account Deletion** each promise. See ADR-0006.
 
 A Photo is visible only to someone who currently has access to its List — the same rule that governs the rest of the Entry — so losing access to a List loses the Photo along with it, not just the record of it.
 
