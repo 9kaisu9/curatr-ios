@@ -1,6 +1,6 @@
 // What `open_share_link` answers: `shared_list_preview`'s shape (20261008120000_sharing_grants_and_watch.sql),
 // with `schema` as `load_schema` builds it and each Entry as `entry_json` does. Typed as far as it's
-// a description of that answer, Photos included for #90; the Schema builder's bookkeeping
+// a description of that answer, Photos included; the Schema builder's bookkeeping
 // (`has_values`, `missing_count`, `in_use`, ...) is left out.
 
 export type FieldType =

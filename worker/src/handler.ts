@@ -1,8 +1,11 @@
-// The Share Link pages' request handling (#89), independent of the Workers runtime and of
-// Supabase: resolving a token is a `deps` function, so routing and rendering are testable with a
-// fake and no network, mirroring the Edge Functions' `handle*Request(req, deps)`. `index.ts` wires
-// the real lookup in.
+// The Share Link pages' request handling (#89, #90), independent of the Workers runtime and of
+// Supabase: resolving a token and signing its Photos are `deps` functions, so routing and rendering
+// are testable with fakes and no network, mirroring the Edge Functions' `handle*Request(req, deps)`.
+// `index.ts` wires the real ones in.
 import {
+  listPageEntries,
+  mainPhoto,
+  type PhotoUrls,
   renderEntryPage,
   renderErrorPage,
   renderNotFoundPage,
@@ -17,6 +20,13 @@ export interface ShareLinkDeps {
    * Private, deleted or never issued, all the same answer (`open_share_link`'s 'CT010'). Throws
    * only when the lookup itself failed. */
   openShareLink(token: string): Promise<SharedList | null>;
+  /** A short-lived signed URL per Photo id (`sign-photo-urls`), leaving out any it won't sign --
+   * one deleted since `openShareLink` read it, say, or no longer in a Public List. Throws only
+   * when signing itself failed. */
+  signPhotoUrls(photoIds: string[]): Promise<PhotoUrls>;
+  /** The origin those URLs are served from -- the Supabase project's -- and the only one the
+   * pages may load images from. */
+  photoOrigin: string;
   /** Curatr's App Store id, once it has one: the fallback for anyone without the app. */
   appStoreId: string | null;
   /** `<Team ID>.<bundle id>`: the app apple-app-site-association lets claim this domain's links. */
@@ -30,31 +40,23 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** On every response, a List's page or the 404 alike. */
-const PAGE_HEADERS = {
-  "content-type": "text/html; charset=utf-8",
-  // Live per request (#35/#37): a List set Private or a link regenerated must stop showing at
-  // once, which no cached copy -- the browser's or Cloudflare's -- would respect.
-  "cache-control": "no-store",
-  // Curatr Lists stay out of search results (#14). The page carries the meta tag too; this covers
-  // crawlers that only read headers.
-  "x-robots-tag": "noindex, nofollow",
-  // The token is the Share Link's whole secret and sits in this page's URL, so following any
-  // link off it must not hand that URL on.
-  "referrer-policy": "no-referrer",
-  // No JavaScript, ever (#14/#22): the page's own inline styles and https images are all it may
-  // load.
-  "content-security-policy":
-    "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src https:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-};
-
-function htmlResponse(status: number, html: string): Response {
-  return new Response(html, { status, headers: PAGE_HEADERS });
-}
-
-/** The one answer for every link that reaches no List -- revoked, set Private, deleted, never
- * issued, or not a Share Link at all -- so a visitor can never learn which (#14). */
-function notFound(): Response {
-  return htmlResponse(404, renderNotFoundPage());
+function pageHeaders(photoOrigin: string): Record<string, string> {
+  return {
+    "content-type": "text/html; charset=utf-8",
+    // Live per request (#35/#37): a List set Private or a link regenerated must stop showing at
+    // once, which no cached copy -- the browser's or Cloudflare's -- would respect.
+    "cache-control": "no-store",
+    // Curatr Lists stay out of search results (#14). The page carries the meta tag too; this covers
+    // crawlers that only read headers.
+    "x-robots-tag": "noindex, nofollow",
+    // The token is the Share Link's whole secret and sits in this page's URL, so following any
+    // link off it must not hand that URL on.
+    "referrer-policy": "no-referrer",
+    // No JavaScript, ever (#14/#22): the page's own inline styles and its Photos are all it may
+    // load.
+    "content-security-policy":
+      `default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src ${photoOrigin}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+  };
 }
 
 /** Lets the app open `/share/<token>` and `/watch/<token>` as Universal Links. Inert until the
@@ -92,6 +94,13 @@ export async function handleShareLinkRequest(
   if (req.method !== "GET" && req.method !== "HEAD") {
     return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
   }
+
+  const headers = pageHeaders(deps.photoOrigin);
+  const htmlResponse = (status: number, html: string) =>
+    new Response(html, { status, headers });
+  // The one answer for every link that reaches no List -- revoked, set Private, deleted, never
+  // issued, or not a Share Link at all -- so a visitor can never learn which (#14).
+  const notFound = () => htmlResponse(404, renderNotFoundPage());
 
   const url = new URL(req.url);
   if (url.pathname === "/.well-known/apple-app-site-association") {
@@ -140,7 +149,12 @@ export async function handleShareLinkRequest(
     },
   };
   if (entryId === undefined) {
-    return htmlResponse(200, renderSharedListPage(list, links));
+    // Each shown row's Main Photo; the rest of an Entry's Photos are its own page's.
+    const photoUrls = await signPhotos(
+      deps,
+      listPageEntries(list).flatMap((entry) => mainPhoto(entry)?.id ?? []),
+    );
+    return htmlResponse(200, renderSharedListPage(list, links, photoUrls));
   }
 
   // Any Entry the List holds, the ones past the List page's cap included -- but only those, so a
@@ -149,7 +163,26 @@ export async function handleShareLinkRequest(
     e.id.toLowerCase() === entryId.toLowerCase()
   );
   if (entry === undefined) return notFound();
-  return htmlResponse(200, renderEntryPage(list, entry, links));
+  // `open_share_link` already leaves out deleted Photos and deleted Fields' ones, so every Photo
+  // the Entry holds is one its page shows.
+  const photoUrls = await signPhotos(deps, entry.photos.map((p) => p.id));
+  return htmlResponse(200, renderEntryPage(list, entry, links, photoUrls));
+}
+
+/** Signed URLs for the Photos a page is about to show. Asked for only once the token has reached
+ * a List, and only for that List's Photos, so a dead link signs nothing. A failure to sign leaves
+ * the page up with empty tiles: the List's text is worth showing without its Photos. */
+async function signPhotos(
+  deps: ShareLinkDeps,
+  photoIds: string[],
+): Promise<PhotoUrls> {
+  if (photoIds.length === 0) return {};
+  try {
+    return await deps.signPhotoUrls(photoIds);
+  } catch (error) {
+    console.error("failed to sign Photo URLs", error);
+    return {};
+  }
 }
 
 function appStoreUrl(appStoreId: string): string {

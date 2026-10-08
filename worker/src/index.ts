@@ -1,7 +1,7 @@
-// Entry point: wires the real Supabase lookup into `handleShareLinkRequest` and serves it.
-// Deliberately the thinnest possible glue, mirroring the Edge Functions' index.ts.
+// Entry point: wires the real Supabase lookup and Photo signing into `handleShareLinkRequest` and
+// serves it. Deliberately the thinnest possible glue, mirroring the Edge Functions' index.ts.
 import { handleShareLinkRequest } from "./handler.ts";
-import { makeOpenShareLink } from "./supabase.ts";
+import { makeOpenShareLink, makeSignPhotoUrls } from "./supabase.ts";
 
 interface Env {
   /** Secrets (`wrangler secret put`, or `.dev.vars` locally): the Supabase project to read. */
@@ -15,11 +15,14 @@ interface Env {
 
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
+    const supabase = {
+      supabaseUrl: env.SUPABASE_URL,
+      publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
+    };
     return handleShareLinkRequest(request, {
-      openShareLink: makeOpenShareLink({
-        supabaseUrl: env.SUPABASE_URL,
-        publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
-      }),
+      openShareLink: makeOpenShareLink(supabase),
+      signPhotoUrls: makeSignPhotoUrls(supabase),
+      photoOrigin: new URL(env.SUPABASE_URL).origin,
       appStoreId: env.APP_STORE_ID || null,
       appleAppId: env.APPLE_APP_ID,
     });

@@ -1,8 +1,7 @@
 // The unauthenticated Photo signed-URL endpoint (#23, #86): given Photo ids, mints short-lived
 // signed URLs for the ones a visitor with no Account may see -- a live Photo, in a live Entry, in a
-// Public List, or a Public List's photo icon (#105), which shares the bucket. For the Share Link
-// page, which has no caller wired to it yet; built now so that page doesn't have to redo Photo
-// access later.
+// Public List, or a Public List's photo icon (#105), which shares the bucket. The Share Link page
+// (worker/, #90) calls it for the Photos each page shows.
 //
 // Independent of Deno.serve and supabase-js: the lookup and the signing are `deps` functions, so
 // the request lifecycle is testable with fakes and no network, mirroring transcribe-audio and

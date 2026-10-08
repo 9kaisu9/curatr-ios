@@ -1,7 +1,8 @@
-// The real `ShareLinkDeps.openShareLink`: one PostgREST call to `open_share_link`, as the
-// anonymous role. That function is security definer and checks the token itself, so the Worker
-// needs no key beyond the public, publishable one the app already ships -- it borrows nobody's
-// access.
+// The real `ShareLinkDeps.openShareLink` and `signPhotoUrls`: one PostgREST call to
+// `open_share_link`, as the anonymous role, and one call to the `sign-photo-urls` Edge Function.
+// Both decide for themselves what an anonymous visitor may have -- the function checks the token,
+// the Edge Function signs only Public Lists' live Photos -- so the Worker needs no key beyond the
+// public, publishable one the app already ships. It borrows nobody's access.
 // Plain `fetch` rather than supabase-js, to keep the Worker free of npm dependencies.
 import type { ShareLinkDeps } from "./handler.ts";
 import type { SharedList } from "./types.ts";
@@ -13,21 +14,29 @@ export interface SupabaseConfig {
   publishableKey: string;
 }
 
+/** One POST of `body` to the project, as the anonymous role. */
+function postJson(
+  config: SupabaseConfig,
+  path: string,
+  body: unknown,
+): Promise<Response> {
+  return fetch(`${config.supabaseUrl}/${path}`, {
+    method: "POST",
+    headers: {
+      apikey: config.publishableKey,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
 export function makeOpenShareLink(
   config: SupabaseConfig,
 ): ShareLinkDeps["openShareLink"] {
   return async (token) => {
-    const response = await fetch(
-      `${config.supabaseUrl}/rest/v1/rpc/open_share_link`,
-      {
-        method: "POST",
-        headers: {
-          apikey: config.publishableKey,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ p_token: token }),
-      },
-    );
+    const response = await postJson(config, "rest/v1/rpc/open_share_link", {
+      p_token: token,
+    });
     if (response.ok) return (await response.json()) as SharedList;
 
     const body = await response.json().catch(() => null);
@@ -37,6 +46,40 @@ export function makeOpenShareLink(
       `failed to call open_share_link: ${response.status} ${
         body?.message ?? response.statusText
       }`,
+    );
+  };
+}
+
+export function makeSignPhotoUrls(
+  config: SupabaseConfig,
+): ShareLinkDeps["signPhotoUrls"] {
+  return async (photoIds) => {
+    const response = await postJson(config, "functions/v1/sign-photo-urls", {
+      photo_ids: photoIds,
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(
+        `failed to call sign-photo-urls: ${response.status} ${
+          body?.message ?? body?.error ?? response.statusText
+        }`,
+      );
+    }
+    const { urls } = (await response.json()) as {
+      urls: Record<string, string>;
+    };
+    // The Edge Function signs against the project URL it sees, which locally is the stack's
+    // internal one (http://kong:8000) that no browser can reach. Each URL's path and token are the
+    // signature; the Worker serves them from the project URL it was given -- the same one
+    // deployed, the reachable one locally.
+    return Object.fromEntries(
+      Object.entries(urls).map(([id, url]) => {
+        const signed = new URL(url);
+        return [
+          id,
+          new URL(signed.pathname + signed.search, config.supabaseUrl).href,
+        ];
+      }),
     );
   };
 }

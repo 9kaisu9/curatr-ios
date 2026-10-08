@@ -4,15 +4,20 @@
 // that Entry's page, which is the app's read-only Entry screen: every Field, "—" for one it holds
 // nothing for, "Yes"/"No", "Unrated", Options joined with commas, retired Options still shown,
 // deleted Fields gone. Formats are one fixed English style, since the page has no device locale
-// to follow. Photos -- the Main Photo and Photo Fields' -- are #90's; until then each is the app's
-// empty tile.
+// to follow. A Photo -- the Main Photo or a Photo Field's -- shows through a short-lived signed URL
+// (#90); one with no URL is the app's empty tile.
 import type {
   FieldType,
   SharedList,
   SharedListEntry,
   SharedListField,
+  SharedListPhoto,
   SharedListValue,
 } from "./types.ts";
+
+/** A signed URL per Photo id, for the Photos a page shows. A Photo absent from it -- unsigned,
+ * deleted, its bytes not uploaded yet -- shows as the empty tile. */
+export type PhotoUrls = Record<string, string>;
 
 /** Escapes text for HTML content and double-quoted attributes. Every string that came from a
  * List -- its name, an Entry's Name, a Text value, an Option -- passes through this. */
@@ -56,7 +61,7 @@ function formatRating(rating: number | null): string {
 }
 
 /** One Field's values on one Entry, as the app's read-only Entry screen shows them, or null when
- * the Entry holds nothing for it. Photo Fields are #90's to show. */
+ * the Entry holds nothing for it. A Photo Field's Photos are `fieldValue`'s to show. */
 function formatValues(
   field: SharedListField,
   values: SharedListValue[],
@@ -86,8 +91,25 @@ function formatValues(
   return byType[field.type]() || null;
 }
 
-/** The app's empty photo tile: a photo glyph on white, in a black-bordered rounded square. */
-function photoTile(size: "small" | "large"): string {
+/** An Entry's Main Photo: the one Photo it holds outside any Field. */
+export function mainPhoto(entry: SharedListEntry): SharedListPhoto | undefined {
+  return entry.photos.find((photo) => photo.field_id === null);
+}
+
+/** A Photo in the app's tile: a black-bordered rounded square, the Photo filling it. Without a
+ * URL, the app's empty tile instead: a photo glyph on white. Loaded eagerly, not lazily: the URL
+ * lapses in 15 minutes, and a tile scrolled to after that would never load. */
+function photoTile(
+  size: "small" | "large",
+  photo: SharedListPhoto | undefined,
+  photoUrls: PhotoUrls,
+): string {
+  const url = photo && photoUrls[photo.id];
+  if (url) {
+    return `<span class="tile ${size}"><img src="${
+      escapeHtml(url)
+    }" alt=""></span>`;
+  }
   return `<span class="tile ${size}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#D9D9D9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-4.5-4.5L7 19.5"/></svg></span>`;
 }
 
@@ -99,13 +121,17 @@ function fieldLabel(field: SharedListField): string {
 
 /** One Field's value on the Entry page, as HTML: a Photo Field's Photos as a row of tiles, any
  * other Field's values as text, and "—" for a Field the Entry holds nothing for. */
-function fieldValue(field: SharedListField, entry: SharedListEntry): string {
+function fieldValue(
+  field: SharedListField,
+  entry: SharedListEntry,
+  photoUrls: PhotoUrls,
+): string {
   if (field.type === "photo") {
     const photos = entry.photos.filter((photo) => photo.field_id === field.id);
     return photos.length === 0
       ? "—"
       : `<span class="tiles">${
-        photos.map(() => photoTile("small")).join("")
+        photos.map((photo) => photoTile("small", photo, photoUrls)).join("")
       }</span>`;
   }
   const text = formatValues(
@@ -131,12 +157,15 @@ function entryRow(
   entry: SharedListEntry,
   schema: SharedList["schema"],
   links: ShareLinkPageLinks,
+  photoUrls: PhotoUrls,
 ): string {
   return `<li><a class="entry-row" href="${
     escapeHtml(`${links.listPath}/${entry.id}`)
-  }">${photoTile("small")}<span class="entry-name">${
-    escapeHtml(entry.name)
-  }</span>${ratingBadge(entry, schema)}</a></li>`;
+  }">${
+    photoTile("small", mainPhoto(entry), photoUrls)
+  }<span class="entry-name">${escapeHtml(entry.name)}</span>${
+    ratingBadge(entry, schema)
+  }</a></li>`;
 }
 
 const STYLE = `
@@ -154,7 +183,8 @@ ol { list-style: none; margin: 0; padding: 0; }
 .entry-row { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #000; border-radius: 21px; padding: 12px 14px; margin: 0 0 12px; color: inherit; text-decoration: none; }
 .entry-row:active { background: #EFE9DE; }
 .entry-name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tile { flex: none; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #000; border-radius: 14px; }
+.tile { flex: none; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #000; border-radius: 14px; overflow: hidden; }
+.tile img { width: 100%; height: 100%; object-fit: cover; }
 .tile.small { width: 56px; height: 56px; }
 .tile.large { width: 88px; height: 88px; }
 .tile.small svg { width: 20px; height: 20px; }
@@ -194,6 +224,11 @@ ${body}
  * under the ~500-Entry ceiling (#7). The rest are the app's to show. */
 export const MAX_ENTRIES_SHOWN = 200;
 
+/** The Entries the List page shows: the newest `MAX_ENTRIES_SHOWN`. */
+export function listPageEntries(list: SharedList): SharedListEntry[] {
+  return list.entries.slice(0, MAX_ENTRIES_SHOWN);
+}
+
 function entryCount(shown: number, total: number): string {
   if (shown < total) return `The newest ${shown} of ${total} Entries`;
   return total === 1 ? "1 Entry" : `${total} Entries`;
@@ -227,10 +262,13 @@ function sharedHead(list: SharedList, links: ShareLinkPageLinks): string {
 export function renderSharedListPage(
   list: SharedList,
   links: ShareLinkPageLinks,
+  photoUrls: PhotoUrls,
 ): string {
   const { name, description } = list.details;
-  const shown = list.entries.slice(0, MAX_ENTRIES_SHOWN);
-  const rows = shown.map((entry) => entryRow(entry, list.schema, links));
+  const shown = listPageEntries(list);
+  const rows = shown.map((entry) =>
+    entryRow(entry, list.schema, links, photoUrls)
+  );
   const count = entryCount(shown.length, list.entries.length);
   return documentShell(
     name,
@@ -257,10 +295,11 @@ export function renderEntryPage(
   list: SharedList,
   entry: SharedListEntry,
   links: ShareLinkPageLinks,
+  photoUrls: PhotoUrls,
 ): string {
   const fields = list.schema.fields.map((field) =>
     `<dt>${escapeHtml(fieldLabel(field))}</dt><dd>${
-      fieldValue(field, entry)
+      fieldValue(field, entry, photoUrls)
     }</dd>`
   );
   return documentShell(
@@ -268,9 +307,11 @@ export function renderEntryPage(
     `<a class="back" href="${escapeHtml(links.listPath)}">← ${
       escapeHtml(list.details.name)
     }</a>
-<div class="entry-head">${photoTile("large")}<div><h1>${
-      escapeHtml(entry.name)
-    }</h1>${ratingBadge(entry, list.schema)}</div></div>
+<div class="entry-head">${
+      photoTile("large", mainPhoto(entry), photoUrls)
+    }<div><h1>${escapeHtml(entry.name)}</h1>${
+      ratingBadge(entry, list.schema)
+    }</div></div>
 ${fields.length === 0 ? "" : `<dl>${fields.join("")}</dl>`}`,
     sharedHead(list, links),
   );

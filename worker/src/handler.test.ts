@@ -2,10 +2,12 @@
 // (ShareLinkDeps) with nothing to await; each test overrides only the fields it cares about.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { handleShareLinkRequest, type ShareLinkDeps } from "./handler.ts";
+import { escapeHtml } from "./render.ts";
 import type {
   SharedList,
   SharedListEntry,
   SharedListField,
+  SharedListPhoto,
   SharedListValue,
 } from "./types.ts";
 
@@ -53,21 +55,39 @@ function sharedList(overrides: Partial<SharedList> = {}): SharedList {
   };
 }
 
+/** Where the fake signer's URLs point: the Supabase project's origin, as the page's CSP names it. */
+const PHOTO_ORIGIN = "https://storage.test";
+
+function signedUrl(photoId: string): string {
+  return `${PHOTO_ORIGIN}/storage/v1/object/sign/photo/${photoId}?token=t`;
+}
+
 function fakeDeps(
   lists: Record<string, SharedList> = { [TOKEN]: sharedList() },
   overrides: Partial<ShareLinkDeps> = {},
-): ShareLinkDeps & { opened: string[] } {
+): ShareLinkDeps & { opened: string[]; signed: string[][] } {
   const opened: string[] = [];
+  const signed: string[][] = [];
   return {
     openShareLink: async (token) => {
       opened.push(token);
       return lists[token] ?? null;
     },
+    signPhotoUrls: async (photoIds) => {
+      signed.push(photoIds);
+      return Object.fromEntries(photoIds.map((id) => [id, signedUrl(id)]));
+    },
+    photoOrigin: PHOTO_ORIGIN,
     appStoreId: "6700000000",
     appleAppId: "7Z98QB2JNZ.io.curatr.Curatr",
     opened,
+    signed,
     ...overrides,
   };
+}
+
+function photo(fieldId: string | null, position: number): SharedListPhoto {
+  return { id: crypto.randomUUID(), field_id: fieldId, position };
 }
 
 /** The page's visible text, tags stripped and whitespace collapsed, so assertions read like what a
@@ -439,21 +459,28 @@ Deno.test("the app may claim Share and Watch links, through apple-app-site-assoc
 });
 
 Deno.test("a link preview names the List but never shows a Photo", async () => {
+  const main = photo(null, 0);
   const deps = fakeDeps({
     [TOKEN]: sharedList({
-      entries: [
-        entry({
-          photos: [{ id: crypto.randomUUID(), field_id: null, position: 0 }],
-        }),
-      ],
+      entries: [entry({ id: ROUTE_66_ID, photos: [main] })],
     }),
   });
-  const html = await pageHtml(deps);
-  assertStringIncludes(
-    html,
-    `<meta property="og:title" content="Burgers of Berlin">`,
-  );
-  assert(!/og:image|twitter:image/.test(html));
+  for (
+    const html of [
+      await pageHtml(deps),
+      await entryPageHtml(deps, ROUTE_66_ID),
+    ]
+  ) {
+    const head = html.slice(0, html.indexOf("</head>"));
+    assertStringIncludes(
+      head,
+      `<meta property="og:title" content="Burgers of Berlin">`,
+    );
+    assert(!/og:image|twitter:image/.test(html));
+    // The Photo is on the page, but nothing an unfurl reads carries it.
+    assertStringIncludes(html, escapeHtml(signedUrl(main.id)));
+    assert(!head.includes(main.id));
+  }
 });
 
 Deno.test("a failed lookup is a server error, never mistaken for a dead link", async () => {
@@ -491,11 +518,6 @@ Deno.test("an Entry's page labels each Photo Field, with a tile per Photo it hol
   const gallery = field({ name: "Gallery", type: "photo", position: 0 });
   const plates = field({ name: "Plates", type: "photo", position: 1 });
   const unnamed = field({ name: "  ", type: "text", position: 2 });
-  const photo = (fieldId: string | null, position: number) => ({
-    id: crypto.randomUUID(),
-    field_id: fieldId,
-    position,
-  });
   const deps = fakeDeps({
     [TOKEN]: sharedList({
       schema: {
@@ -513,7 +535,6 @@ Deno.test("an Entry's page labels each Photo Field, with a tile per Photo it hol
   const html = await entryPageHtml(deps, ROUTE_66_ID);
   const text = textOf(html);
 
-  // Photos themselves are #90's; until then each shows as the app's empty tile.
   assertStringIncludes(text, "Gallery Plates — Field #3 —");
   const galleryValue = html.slice(
     html.indexOf("Gallery"),
@@ -531,5 +552,158 @@ Deno.test("an Entry past the List page's 200 still has its page", async () => {
   assertStringIncludes(
     textOf(await entryPageHtml(deps, entries[200].id)),
     "Entry number 201",
+  );
+});
+
+/** The `src` of every `<img>` in `html`, in page order, unescaped. */
+function imageSources(html: string): string[] {
+  return [...html.matchAll(/<img [^>]*src="([^"]*)"/g)].map((match) =>
+    match[1].replaceAll("&amp;", "&")
+  );
+}
+
+Deno.test("the List page shows each Entry's Main Photo, signing only the ones it shows", async () => {
+  const gallery = field({ name: "Gallery", type: "photo" });
+  const route66Main = photo(null, 0);
+  const curryMain = photo(null, 0);
+  const entries = [
+    entry({ name: "Route 66", photos: [route66Main, photo(gallery.id, 0)] }),
+    entry({ name: "No photo" }),
+    entry({ name: "Curry 36", photos: [curryMain] }),
+    ...Array.from({ length: 198 }, () => entry({})),
+    entry({ name: "Past the 200", photos: [photo(null, 0)] }),
+  ];
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({
+      schema: {
+        rating_enabled: true,
+        rating_required: false,
+        fields: [gallery],
+      },
+      entries,
+    }),
+  });
+  const html = await pageHtml(deps);
+
+  assertEquals(deps.signed, [[route66Main.id, curryMain.id]]);
+  assertEquals(imageSources(html), [
+    signedUrl(route66Main.id),
+    signedUrl(curryMain.id),
+  ]);
+  // The Entry without one keeps the app's empty tile.
+  const noPhotoRow = html.slice(
+    html.lastIndexOf("<li>", html.indexOf("No photo")),
+    html.indexOf("</li>", html.indexOf("No photo")),
+  );
+  assertStringIncludes(noPhotoRow, "<svg");
+  assert(!noPhotoRow.includes("<img"));
+});
+
+Deno.test("an Entry's page shows its Main Photo and each Photo Field's Photos, in order", async () => {
+  const gallery = field({ name: "Gallery", type: "photo", position: 0 });
+  const main = photo(null, 0);
+  const first = photo(gallery.id, 0);
+  const second = photo(gallery.id, 1);
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({
+      schema: {
+        rating_enabled: true,
+        rating_required: false,
+        fields: [gallery],
+      },
+      entries: [
+        entry({ id: ROUTE_66_ID, photos: [main, first, second] }),
+        entry({ id: CURRY_ID, photos: [photo(null, 0)] }),
+      ],
+    }),
+  });
+  const html = await entryPageHtml(deps, ROUTE_66_ID);
+
+  // Only this Entry's Photos are asked for -- never another Entry's.
+  assertEquals(deps.signed, [[main.id, first.id, second.id]]);
+  assertEquals(imageSources(html), [
+    signedUrl(main.id),
+    signedUrl(first.id),
+    signedUrl(second.id),
+  ]);
+  const galleryValue = html.slice(html.indexOf("Gallery"));
+  assertEquals(imageSources(galleryValue).length, 2);
+});
+
+Deno.test("a Photo the signer won't sign -- deleted since, say -- shows as the empty tile", async () => {
+  const main = photo(null, 0);
+  const deps = fakeDeps(
+    {
+      [TOKEN]: sharedList({
+        entries: [entry({ id: ROUTE_66_ID, photos: [main] })],
+      }),
+    },
+    { signPhotoUrls: async () => ({}) },
+  );
+  for (
+    const html of [
+      await pageHtml(deps),
+      await entryPageHtml(deps, ROUTE_66_ID),
+    ]
+  ) {
+    assertEquals(imageSources(html), []);
+    assertStringIncludes(html, "<svg");
+  }
+});
+
+Deno.test("a page with no Photos to show asks for none", async () => {
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({ entries: [entry({ id: ROUTE_66_ID })] }),
+  });
+  await pageHtml(deps);
+  await entryPageHtml(deps, ROUTE_66_ID);
+  assertEquals(deps.signed, []);
+});
+
+Deno.test("a dead link signs no Photo", async () => {
+  const deps = fakeDeps();
+  for (
+    const path of [
+      `/share/${DEAD_TOKEN}`,
+      `/share/${DEAD_TOKEN}/${ROUTE_66_ID}`,
+    ]
+  ) {
+    const response = await handleShareLinkRequest(request(path), deps);
+    assertEquals(response.status, 404);
+  }
+  assertEquals(deps.signed, []);
+});
+
+Deno.test("Photos that fail to sign leave the page up, with empty tiles", async () => {
+  const deps = fakeDeps(
+    {
+      [TOKEN]: sharedList({
+        entries: [entry({ name: "Route 66", photos: [photo(null, 0)] })],
+      }),
+    },
+    {
+      signPhotoUrls: async () => {
+        throw new Error("storage down");
+      },
+    },
+  );
+  const response = await handleShareLinkRequest(
+    request(`/share/${TOKEN}`),
+    deps,
+  );
+  assertEquals(response.status, 200);
+  const html = await response.text();
+  assertStringIncludes(textOf(html), "Route 66");
+  assertEquals(imageSources(html), []);
+});
+
+Deno.test("the pages load images from the Supabase project only", async () => {
+  const response = await handleShareLinkRequest(
+    request(`/share/${TOKEN}`),
+    fakeDeps(),
+  );
+  assertStringIncludes(
+    response.headers.get("content-security-policy") ?? "",
+    `img-src ${PHOTO_ORIGIN};`,
   );
 });
