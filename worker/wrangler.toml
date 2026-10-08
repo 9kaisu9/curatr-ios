@@ -4,9 +4,11 @@
 #   npx wrangler dev      # locally, against `supabase start` (see .dev.vars.example)
 #   npx wrangler deploy   # to workers.dev
 #
-# SUPABASE_URL and SUPABASE_ANON_KEY are set per environment, not here: `.dev.vars` locally,
-# `npx wrangler secret put` once for the deployed Worker. The anon key is public, but keeping the
-# project's identity out of the repo matches how the app's build takes it (project.yml).
+# SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are set per environment rather than here, so the same
+# config runs against local Supabase or a deployed project: `.dev.vars` locally (from
+# .dev.vars.example), `npx wrangler secret put` once for the deployed Worker. Neither is a secret --
+# the publishable key ships inside the app (Curatr/Supabase.xcconfig) -- they just differ per
+# environment.
 name = "curatr-share"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"

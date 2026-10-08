@@ -6,7 +6,7 @@ import { makeOpenShareLink } from "./supabase.ts";
 interface Env {
   /** Secrets (`wrangler secret put`, or `.dev.vars` locally): the Supabase project to read. */
   SUPABASE_URL: string;
-  SUPABASE_ANON_KEY: string;
+  SUPABASE_PUBLISHABLE_KEY: string;
   /** Vars (wrangler.toml). Empty until Curatr has an App Store listing. */
   APP_STORE_ID: string;
   /** Vars (wrangler.toml): `<Team ID>.<bundle id>`. */
@@ -18,7 +18,7 @@ export default {
     return handleShareLinkRequest(request, {
       openShareLink: makeOpenShareLink({
         supabaseUrl: env.SUPABASE_URL,
-        anonKey: env.SUPABASE_ANON_KEY,
+        publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
       }),
       appStoreId: env.APP_STORE_ID || null,
       appleAppId: env.APPLE_APP_ID,

@@ -18,8 +18,8 @@ const sql = postgres(
 const openShareLink = makeOpenShareLink({
   supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "http://127.0.0.1:54321",
   // What `supabase start` prints for every local project; not a secret.
-  anonKey: Deno.env.get("SUPABASE_ANON_KEY") ??
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0",
+  publishableKey: Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
+    "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH",
 });
 
 async function tokenFor(listId: string): Promise<string | undefined> {
@@ -86,7 +86,7 @@ Deno.test({
 Deno.test("a lookup Supabase can't answer throws, rather than passing for a dead link", async () => {
   const unreachable = makeOpenShareLink({
     supabaseUrl: "http://127.0.0.1:9",
-    anonKey: "anything",
+    publishableKey: "anything",
   });
   let threw = false;
   try {
