@@ -69,20 +69,20 @@ select is(
 );
 
 select is(
-    (select handle_candidates('Curatr') limit 1),
-    'curatr2',
-    'the brand name is reserved; its first suffix is not'
+    (select count(*)::int from handle_candidates('Curatr')),
+    0,
+    'the brand name is reserved, suffixed or not: curatr2 would pass for Curatr too'
 );
 
 select is(
-    (select handle_candidates('Support') limit 1),
-    'support2',
+    (select count(*)::int from handle_candidates('Support')),
+    0,
     'an operational address is reserved'
 );
 
 select is(
-    (select handle_candidates('share') limit 1),
-    'share2',
+    (select count(*)::int from handle_candidates('share')),
+    0,
     'a route segment is reserved'
 );
 
@@ -163,11 +163,10 @@ select throws_ok(
 set role authenticated;
 set request.jwt.claims to '{"sub":"91919191-9191-9191-9191-919191919101","role":"authenticated"}';
 
-update profile set handle = 'newname' where account_id = '91919191-9191-9191-9191-919191919101';
-
-select is(
-    (select handle from profile where account_id = '91919191-9191-9191-9191-919191919101'),
-    'kaisu',
+select throws_ok(
+    $$ update profile set handle = 'newname' where account_id = '91919191-9191-9191-9191-919191919101' $$,
+    '42501',
+    null,
     'the owner can''t rename their Handle'
 );
 
@@ -220,7 +219,7 @@ set role anon;
 set request.jwt.claims to '{"role":"anon"}';
 
 select is(
-    load_profile('kaisu') - 'lists',
+    load_profile('kaisu') - 'lists' - 'bio' - 'picture_photo_id',
     '{"handle":"kaisu","display_name":"Kai Su"}'::jsonb,
     'signed out, a Profile shows its Handle and display name'
 );
@@ -232,7 +231,7 @@ select is(
 );
 
 select is(
-    load_profile('kaisu') -> 'lists' -> 0 -> 'details',
+    (load_profile('kaisu') -> 'lists' -> 0 -> 'details') - 'visibility',
     '{"name":"Burgers of Berlin","description":"Best first","icon":{"kind":"symbol","name":"fork.knife","icon_color":"black","background_color":"orange"}}'::jsonb,
     'each List carries its name, description and icon, for its card'
 );

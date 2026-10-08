@@ -192,6 +192,7 @@ struct LoadedSharedListPreview: Decodable, Sendable {
     let details: ListDetailsRow
     let schema: LoadedSchema
     let entries: [LoadedEntry]
+    let owner: ProfileSummaryRow?
 
     enum CodingKeys: String, CodingKey {
         case listID = "list_id"
@@ -199,6 +200,7 @@ struct LoadedSharedListPreview: Decodable, Sendable {
         case details
         case schema
         case entries
+        case owner
     }
 
     var preview: SharedListPreview {
@@ -207,24 +209,27 @@ struct LoadedSharedListPreview: Decodable, Sendable {
             permission: permission,
             details: details.listDetails,
             schema: schema.schemaDraft,
-            entries: entries.map(\.entry)
+            entries: entries.map(\.entry),
+            owner: owner?.summary
         )
     }
 }
 
-/// One row of `load_watched_lists`: `details` and `permission` are both there while the List can
-/// still be read, and both null once it's a dead tile.
+/// One row of `load_watched_lists`: `details`, `permission` and `owner` are all there while the
+/// List can still be read, and all null once it's a dead tile.
 struct LoadedWatchedList: Decodable, Sendable {
     let listID: UUID
     let listName: String
     let details: ListDetailsRow?
     let permission: Permission?
+    let owner: ProfileSummaryRow?
 
     enum CodingKeys: String, CodingKey {
         case listID = "list_id"
         case listName = "list_name"
         case details
         case permission
+        case owner
     }
 
     var watchedList: WatchedList {
@@ -232,7 +237,9 @@ struct LoadedWatchedList: Decodable, Sendable {
         guard let details, let permission else {
             return .unavailable(listID: id, name: listName)
         }
-        return .available(ListSummary(id: id, details: details.listDetails, access: .watching(permission)))
+        return .available(ListSummary(
+            id: id, details: details.listDetails, access: .watching(permission), owner: owner?.summary
+        ))
     }
 }
 

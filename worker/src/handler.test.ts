@@ -72,6 +72,8 @@ function profile(overrides: Partial<Profile> = {}): Profile {
   return {
     handle: "kaisu",
     display_name: "Kai Su",
+    bio: null,
+    picture_photo_id: null,
     lists: [],
     ...overrides,
   };
@@ -925,4 +927,37 @@ Deno.test("a shared List names its owner, linking to their Profile", async () =>
 
   const ownerless = await pageHtml(fakeDeps());
   assert(!textOf(ownerless).includes("by "));
+});
+
+Deno.test("a Profile shows its picture and bio above its Lists", async () => {
+  const pictureId = crypto.randomUUID();
+  const deps = fakeDeps(undefined, {}, {
+    kaisu: profile({
+      bio: "Eating my way through Berlin,\none burger at a time.",
+      picture_photo_id: pictureId,
+      lists: [profileList()],
+    }),
+  });
+  const html = await profileHtml(deps);
+  const text = textOf(html);
+  assertStringIncludes(
+    text,
+    "Kai Su @kaisu Eating my way through Berlin, one burger at a time. Burgers of Berlin",
+  );
+  assertStringIncludes(html, `class="picture"`);
+  assertStringIncludes(html, escapeHtml(signedUrl(pictureId)));
+  assertEquals(deps.signed, [[pictureId]]);
+});
+
+Deno.test("a Profile with no picture shows the default profile icon, and no bio shows nothing", async () => {
+  const html = await profileHtml(fakeDeps());
+  assertStringIncludes(html, `class="picture default"`);
+  assert(!html.includes(`class="bio"`));
+});
+
+Deno.test("a picture that won't sign shows the default icon", async () => {
+  const deps = fakeDeps(undefined, {
+    signPhotoUrls: async () => ({}),
+  }, { kaisu: profile({ picture_photo_id: crypto.randomUUID() }) });
+  assertStringIncludes(await profileHtml(deps), `class="picture default"`);
 });

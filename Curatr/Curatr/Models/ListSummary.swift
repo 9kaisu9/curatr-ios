@@ -7,6 +7,9 @@ struct ListSummary: Identifiable, Hashable, Sendable {
     let id: ListID
     var details: ListDetails
     var access: ListAccess = .owner
+    /// Whose List it is, for one the Account Watches — what leads to that owner's Profile. nil for
+    /// the Account's own.
+    var owner: ProfileSummary?
 }
 
 /// How the signed-in Account reaches a List: owning it, or Watching it with some Permission — a

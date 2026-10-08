@@ -9,4 +9,6 @@ struct SharedListPreview: Equatable, Sendable {
     let details: ListDetails
     let schema: SchemaDraft
     let entries: [Entry]
+    /// Whose List it is, leading to their Profile. nil only for an Account that predates Profiles.
+    var owner: ProfileSummary?
 }

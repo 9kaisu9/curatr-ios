@@ -7,6 +7,8 @@ struct CuratrApp: App {
     @State private var openedLink: OpenedLink?
     /// A link someone chose to Watch while signed out, Watched as soon as sign-in lands.
     @State private var linkToWatchAfterSignIn: SharingLink?
+    /// A Profile link the app was just opened with, shown over whichever root is up.
+    @State private var openedProfile: ProfileLink?
     /// Signed out, opening a link needs no Account at all (ADR-0004), so this one sends only the
     /// anon key.
     @State private var signedOutSharingRepository: SharingRepository = {
@@ -14,6 +16,17 @@ struct CuratrApp: App {
         SupabaseSharingRepository(accountSession: nil)
         #else
         FakeSharingRepository()
+        #endif
+    }()
+    /// Signed out, there's no Account to sign Photo URLs for, so a signed-out sheet's Photos and
+    /// profile pictures show as their placeholders — but `PhotoImage` still needs these to draw one.
+    @State private var signedOutPhotoUploads = PhotoUploads(store: FakePhotoStore())
+    /// Signed out, a Profile is as readable as on the web.
+    @State private var signedOutProfileRepository: ProfileRepository = {
+        #if REAL_BACKEND
+        SupabaseProfileRepository(accountSession: nil)
+        #else
+        FakeProfileRepository()
         #endif
     }()
 
@@ -25,6 +38,7 @@ struct CuratrApp: App {
                     SignedInRootView(
                         accountSession: accountSession,
                         openedLink: $openedLink,
+                        openedProfile: $openedProfile,
                         linkToWatchAfterSignIn: $linkToWatchAfterSignIn,
                         onDebugSignOut: { Task { await authSessionStore.signOut() } }
                     )
@@ -32,6 +46,7 @@ struct CuratrApp: App {
                     SignedInRootView(
                         accountSession: accountSession,
                         openedLink: $openedLink,
+                        openedProfile: $openedProfile,
                         linkToWatchAfterSignIn: $linkToWatchAfterSignIn
                     )
                     #endif
@@ -45,11 +60,19 @@ struct CuratrApp: App {
                                 onSignInToWatch: { linkToWatchAfterSignIn = opened.link }
                             )
                         }
+                        .sheet(item: $openedProfile) { opened in
+                            ProfileSheet(handle: opened.handle, sharingRepository: signedOutSharingRepository, isSignedIn: false)
+                        }
+                        .environment(signedOutPhotoUploads)
+                        .environment(\.photoStore, FakePhotoStore())
+                        .environment(\.profileRepository, signedOutProfileRepository)
                 }
             }
             .onOpenURL { url in
                 if let link = SharingLink(url: url) {
                     openedLink = OpenedLink(link: link)
+                } else if let link = ProfileLink(url: url) {
+                    openedProfile = link
                 }
             }
             // `CuratrColor` is a single fixed palette — a cream ground, white fields, black
@@ -79,7 +102,9 @@ private struct SignedInRootView: View {
     @State private var schemaRepository: SchemaRepository
     @State private var entryRepository: EntryRepository
     @State private var sharingRepository: SharingRepository
+    @State private var profileRepository: ProfileRepository
     @Binding private var openedLink: OpenedLink?
+    @Binding private var openedProfile: ProfileLink?
     @Binding private var linkToWatchAfterSignIn: SharingLink?
     /// Bumped when a Watch lands from a link, so home refetches the Account's Lists.
     @State private var listsRefreshID = 0
@@ -109,22 +134,35 @@ private struct SignedInRootView: View {
     init(
         accountSession: AccountSession,
         openedLink: Binding<OpenedLink?>,
+        openedProfile: Binding<ProfileLink?>,
         linkToWatchAfterSignIn: Binding<SharingLink?>,
         onDebugSignOut: @escaping () -> Void
     ) {
-        self.init(accountSession: accountSession, openedLink: openedLink, linkToWatchAfterSignIn: linkToWatchAfterSignIn)
+        self.init(
+            accountSession: accountSession,
+            openedLink: openedLink,
+            openedProfile: openedProfile,
+            linkToWatchAfterSignIn: linkToWatchAfterSignIn
+        )
         self.onDebugSignOut = onDebugSignOut
     }
     #endif
 
-    init(accountSession: AccountSession, openedLink: Binding<OpenedLink?>, linkToWatchAfterSignIn: Binding<SharingLink?>) {
+    init(
+        accountSession: AccountSession,
+        openedLink: Binding<OpenedLink?>,
+        openedProfile: Binding<ProfileLink?>,
+        linkToWatchAfterSignIn: Binding<SharingLink?>
+    ) {
         self.accountSession = accountSession
         _openedLink = openedLink
+        _openedProfile = openedProfile
         _linkToWatchAfterSignIn = linkToWatchAfterSignIn
         #if REAL_BACKEND
         _schemaRepository = State(initialValue: SupabaseSchemaRepository(accountSession: accountSession))
         _entryRepository = State(initialValue: SupabaseEntryRepository(accountSession: accountSession))
         _sharingRepository = State(initialValue: SupabaseSharingRepository(accountSession: accountSession))
+        _profileRepository = State(initialValue: SupabaseProfileRepository(accountSession: accountSession))
         photoStore = SupabasePhotoStore(accountSession: accountSession)
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
         transcriber = SupabaseTranscriber(accountSession: accountSession)
@@ -158,6 +196,7 @@ private struct SignedInRootView: View {
             else { return nil }
             return SharedListPreview(listID: listID, permission: .view, details: details, schema: schema, entries: entries)
         }))
+        _profileRepository = State(initialValue: FakeProfileRepository())
         photoStore = FakePhotoStore()
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
@@ -199,6 +238,15 @@ private struct SignedInRootView: View {
         }
         .environment(photoUploads)
         .environment(\.photoStore, photoStore)
+        .environment(\.profileRepository, profileRepository)
+        .sheet(item: $openedProfile) { opened in
+            ProfileSheet(
+                handle: opened.handle,
+                sharingRepository: sharingRepository,
+                isSignedIn: true,
+                onWatched: { listsRefreshID += 1 }
+            )
+        }
         .sheet(item: $openedLink) { opened in
             SharedListPreviewView(
                 link: opened.link,

@@ -9,8 +9,11 @@ import SwiftUI
 /// returning from anything pushed over it — and again after a create/edit sheet closes, or
 /// `refreshID` changes. The Lists the Account Watches sit beneath its own, dead tiles included.
 ///
+/// The profile button at the top right, the Account's picture or the default icon, leads to its own
+/// Profile (CONTEXT.md, Profile).
+///
 /// Owns the app's one `NavigationStack`, so every destination — the List browser, a List's
-/// Entries — is registered here and reachable from anywhere pushed on top. What a List opens into
+/// Entries, a Profile — is registered here and reachable from anywhere pushed on top. What a List opens into
 /// is `entriesDestination`'s business.
 struct HomeView<EntriesDestination: View>: View {
     let repository: SchemaRepository
@@ -39,6 +42,10 @@ struct HomeView<EntriesDestination: View>: View {
     @State private var isCreatingList = false
     @State private var editingList: ListSummary?
     @State private var sharingList: ListSummary?
+    /// The Account's own Profile, for the profile button's picture. nil until it loads, or if it
+    /// can't — the button shows the default icon then, and the rest of home is unaffected.
+    @State private var ownProfile: Profile?
+    @Environment(\.profileRepository) private var profileRepository
 
     var body: some View {
         NavigationStack {
@@ -55,7 +62,14 @@ struct HomeView<EntriesDestination: View>: View {
                     ListBrowserView(repository: repository, sharingRepository: sharingRepository)
                 case .recentEntries:
                     RecentEntriesView(schemaRepository: repository, entryRepository: entryRepository)
+                case .ownProfile:
+                    OwnProfileView(onSaved: { ownProfile = $0 })
                 }
+            }
+            .navigationDestination(for: ProfileRoute.self) { route in
+                ProfileView(
+                    handle: route.handle, sharingRepository: sharingRepository, isSignedIn: true, onWatched: reload
+                )
             }
             .navigationDestination(for: RecentEntry.self) { recent in
                 RecentEntryDestination(
@@ -98,6 +112,11 @@ struct HomeView<EntriesDestination: View>: View {
                     .foregroundStyle(CuratrColor.black)
                 Spacer()
                 NewListButton { isCreatingList = true }
+                NavigationLink(value: HomeRoute.ownProfile) {
+                    ProfilePictureView(picture: ownProfile?.picture, size: 40)
+                }
+                .buttonStyle(.curatr)
+                .accessibilityLabel("Your Profile")
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
             .padding(.top, CuratrSpacing.large)
@@ -182,6 +201,9 @@ struct HomeView<EntriesDestination: View>: View {
         } catch {
             loadErrorMessage = error.localizedDescription
         }
+        if let profile = try? await profileRepository.loadOwnProfile() {
+            ownProfile = profile
+        }
     }
 
     private func dismissWatch(_ listID: ListID) {
@@ -200,6 +222,7 @@ struct HomeView<EntriesDestination: View>: View {
 enum HomeRoute: Hashable {
     case allLists
     case recentEntries
+    case ownProfile
 }
 
 /// A section title that is also the way into everything behind it — "Lists ›" — the App Store's

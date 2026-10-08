@@ -1,3 +1,4 @@
+import Supabase
 import XCTest
 @testable import Curatr
 
@@ -38,18 +39,23 @@ final class AuthSessionStoreIntegrationTests: XCTestCase {
         XCTAssertNil(store.accountSession)
     }
 
-    /// The first sign-in to complete is where an Account gets its Handle (#91): `other@example.com`
-    /// is seeded with no Profile, so signing in must leave it one.
-    func testSigningInGivesAnAccountWithNoProfileItsHandle() async throws {
-        let otherAccountID = IntegrationTestSupport.otherAccountID
-        try await IntegrationTestSupport.serviceRoleClient
-            .from("profile").delete().eq("account_id", value: otherAccountID).execute()
+    /// The first sign-in to complete is where an Account gets its Handle (#91), so a brand-new
+    /// Account — made here, signed in once, deleted after — must come out of it with one.
+    func testSigningInGivesANewAccountItsHandle() async throws {
+        let email = "handle-\(UUID().uuidString.lowercased())@example.com"
+        let password = "curatr-local-dev"
+        let user = try await IntegrationTestSupport.authAdmin.createUser(
+            attributes: AdminUserAttributes(email: email, emailConfirm: true, password: password)
+        )
+        addTeardownBlock {
+            try await IntegrationTestSupport.authAdmin.deleteUser(id: user.id)
+        }
         let store = makeStore()
 
-        await store.signIn(email: "other@example.com", password: SeededEntryFixtures.ownerPassword)
+        await store.signIn(email: email, password: password)
 
         XCTAssertNil(store.debugSignInFailureMessage)
-        let handle = try await waitForHandle(of: otherAccountID)
+        let handle = try await waitForHandle(of: user.id)
         XCTAssertNotNil(handle.wholeMatch(of: /[a-z0-9_]{3,20}/), "\(handle) isn't a valid Handle")
     }
 

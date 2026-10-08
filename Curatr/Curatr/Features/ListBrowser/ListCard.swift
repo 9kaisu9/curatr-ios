@@ -52,7 +52,8 @@ struct WatchingSection: View {
     }
 }
 
-private struct ListGridLayout<Content: View>: View {
+/// The two-column grid every set of List cards sits in — home, the List browser, a Profile.
+struct ListGridLayout<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -104,9 +105,7 @@ struct DeadListTile: View {
     }
 }
 
-/// One List in a two-column grid (home and the List browser alike), coloured by its own icon: a symbol icon's background
-/// becomes the card's, and its symbol colour the text's, so each List reads at a glance as itself.
-/// A photo icon, or none, keeps the plain white card with black text. Tapping the card opens its
+/// One List in a two-column grid (home and the List browser alike). Tapping the card opens its
 /// Entries; long-pressing one the Account owns offers Edit List and Share List. A Watched List says
 /// so, and offers neither — both are the owner's alone.
 struct ListCard: View {
@@ -116,32 +115,10 @@ struct ListCard: View {
 
     var body: some View {
         NavigationLink(value: list) {
-            VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-                iconArea
-                Spacer(minLength: CuratrSpacing.medium)
-                Text(list.details.name)
-                    .font(.muli(17, bold: true))
-                    .foregroundStyle(foreground)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                if !list.details.description.isEmpty {
-                    Text(list.details.description)
-                        .font(.muli(13))
-                        .foregroundStyle(foreground.opacity(0.75))
-                        .lineLimit(1)
-                }
-                if !list.access.isOwner {
-                    Label("Watching", systemImage: "eye")
-                        .font(.muli(12, bold: true))
-                        .foregroundStyle(foreground.opacity(0.75))
-                }
-            }
-            .padding(CuratrSpacing.cardPadding)
-            .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
-            .background(background)
-            .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
-            .contentShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+            ListCardFace(
+                details: list.details,
+                caption: list.access.isOwner ? nil : ListCardFace.Caption(text: "Watching", systemImage: "eye")
+            )
         }
         .buttonStyle(.curatr)
         .contextMenu {
@@ -151,18 +128,69 @@ struct ListCard: View {
             }
         }
     }
+}
+
+/// What a List's card looks like wherever it appears — home, the List browser, a Profile —
+/// coloured by its own icon: a symbol icon's background becomes the card's, and its symbol colour
+/// the text's, so each List reads at a glance as itself. A photo icon, or none, keeps the plain
+/// white card with black text. What tapping it does is the caller's.
+struct ListCardFace: View {
+    /// A line under the name saying how the List is reached: "Watching", or whose it is.
+    struct Caption {
+        let text: String
+        var systemImage: String?
+    }
+
+    let details: ListDetails
+    var caption: Caption?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+            iconArea
+            Spacer(minLength: CuratrSpacing.medium)
+            Text(details.name)
+                .font(.muli(17, bold: true))
+                .foregroundStyle(foreground)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            if !details.description.isEmpty {
+                Text(details.description)
+                    .font(.muli(13))
+                    .foregroundStyle(foreground.opacity(0.75))
+                    .lineLimit(1)
+            }
+            if let caption {
+                Group {
+                    if let systemImage = caption.systemImage {
+                        Label(caption.text, systemImage: systemImage)
+                    } else {
+                        Text(caption.text)
+                    }
+                }
+                .font(.muli(12, bold: true))
+                .foregroundStyle(foreground.opacity(0.75))
+                .lineLimit(1)
+            }
+        }
+        .padding(CuratrSpacing.cardPadding)
+        .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
+        .background(background)
+        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        .contentShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+    }
 
     /// Nothing at all when there's no icon — the name and description take the card alone.
     @ViewBuilder
     private var iconArea: some View {
-        switch list.details.icon {
+        switch details.icon {
         case let .symbol(name, _, _):
             Image(systemName: name)
                 .font(.system(size: 30))
                 .foregroundStyle(foreground)
                 .frame(height: 40)
         case .photo:
-            ListIconView(icon: list.details.icon)
+            ListIconView(icon: details.icon)
                 .frame(width: 44, height: 44)
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(Circle())
@@ -172,10 +200,10 @@ struct ListCard: View {
     }
 
     private var foreground: Color {
-        if case let .symbol(_, iconColor, _) = list.details.icon { iconColor.color } else { CuratrColor.black }
+        if case let .symbol(_, iconColor, _) = details.icon { iconColor.color } else { CuratrColor.black }
     }
 
     private var background: Color {
-        if case let .symbol(_, _, backgroundColor) = list.details.icon { backgroundColor.color } else { CuratrColor.white }
+        if case let .symbol(_, _, backgroundColor) = details.icon { backgroundColor.color } else { CuratrColor.white }
     }
 }

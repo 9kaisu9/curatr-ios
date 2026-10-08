@@ -37,4 +37,34 @@ enum IntegrationTestSupport {
         supabaseKey: serviceRoleKey,
         options: SupabaseClientOptions(auth: .init(accessToken: { serviceRoleKey }))
     )
+
+    /// The Auth admin API, for a test that needs an Account of its own. `serviceRoleClient` can't
+    /// reach it — a client given `accessToken` refuses every `auth` call — so this one is built
+    /// without it, its session kept in memory so it never reads or writes the app's stored one.
+    static var authAdmin: AuthAdmin { authAdminClient.auth.admin }
+
+    /// Held on to for `authAdmin`, which doesn't keep its client alive itself.
+    private static let authAdminClient = SupabaseClient(
+        supabaseURL: SupabaseConfig.url,
+        supabaseKey: serviceRoleKey,
+        options: SupabaseClientOptions(auth: .init(storage: InMemoryAuthStorage()))
+    )
+}
+
+/// Session storage that forgets everything with the process.
+private final class InMemoryAuthStorage: AuthLocalStorage, @unchecked Sendable {
+    private var items: [String: Data] = [:]
+    private let lock = NSLock()
+
+    func store(key: String, value: Data) throws {
+        lock.withLock { items[key] = value }
+    }
+
+    func retrieve(key: String) throws -> Data? {
+        lock.withLock { items[key] }
+    }
+
+    func remove(key: String) throws {
+        lock.withLock { items[key] = nil }
+    }
 }

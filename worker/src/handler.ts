@@ -6,7 +6,7 @@ import {
   listPageEntries,
   mainPhoto,
   type PhotoUrls,
-  profileIconPhotoIds,
+  profilePhotoIds,
   renderEntryPage,
   renderErrorPage,
   renderNotFoundPage,
@@ -130,7 +130,7 @@ export async function handleShareLinkRequest(
     }
     if (profile === null) return notFound();
 
-    const photoUrls = await signPhotos(deps, profileIconPhotoIds(profile));
+    const photoUrls = await signPhotos(deps, profilePhotoIds(profile));
     return htmlResponse(200, renderProfilePage(profile, photoUrls));
   }
 

@@ -99,6 +99,10 @@ export interface ProfileList {
 export interface Profile {
   handle: string;
   display_name: string | null;
+  /** At most 160 characters; null when the Account hasn't written one. */
+  bio: string | null;
+  /** The profile picture's object in the `photo` bucket; null shows the default icon. */
+  picture_photo_id: string | null;
   /** Newest first. */
   lists: ProfileList[];
 }

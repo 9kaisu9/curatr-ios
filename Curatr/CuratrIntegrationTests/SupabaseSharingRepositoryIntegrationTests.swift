@@ -11,6 +11,8 @@ import XCTest
 /// Account, and what that Account can then read and write through the ordinary repositories.
 final class SupabaseSharingRepositoryIntegrationTests: XCTestCase {
     private var createdListIDs: [UUID] = []
+    /// The seeded owner, as a List it owns names it to anyone else.
+    private static let owner = ProfileSummary(handle: "oliveowner", displayName: "Olive Owner")
 
     private let ownerSession = IntegrationTestSupport.accountSession(for: IntegrationTestSupport.ownerAccountID)
     private let otherSession = IntegrationTestSupport.accountSession(for: IntegrationTestSupport.otherAccountID)
@@ -50,14 +52,14 @@ final class SupabaseSharingRepositoryIntegrationTests: XCTestCase {
 
         let watched = try await other.loadWatchedLists()
         XCTAssertEqual(watched.first { $0.id == listID }, .available(ListSummary(
-            id: listID, details: ListDetails(name: "Coffee"), access: .watching(.view)
+            id: listID, details: ListDetails(name: "Coffee"), access: .watching(.view), owner: Self.owner
         )))
         let schema = try await SupabaseSchemaRepository(accountSession: otherSession).load(listID: listID)
         XCTAssertEqual(schema.fields, [])
 
         let membership = try await owner.loadMembership(for: listID)
         XCTAssertEqual(membership.grants, [.init(
-            accountID: AccountID(rawValue: IntegrationTestSupport.otherAccountID), name: "other@example.com", permission: .view
+            accountID: AccountID(rawValue: IntegrationTestSupport.otherAccountID), name: "Otto Other", permission: .view
         )])
 
         try await owner.revokeGrant(on: listID, from: AccountID(rawValue: IntegrationTestSupport.otherAccountID))
@@ -115,10 +117,10 @@ final class SupabaseSharingRepositoryIntegrationTests: XCTestCase {
         _ = try await other.watch(link)
 
         let membership = try await owner.loadMembership(for: listID)
-        XCTAssertEqual(membership.watchers.map(\.name), ["other@example.com"])
+        XCTAssertEqual(membership.watchers.map(\.name), ["Otto Other"])
         let watched = try await other.loadWatchedLists()
         XCTAssertEqual(watched.first { $0.id == listID }, .available(ListSummary(
-            id: listID, details: ListDetails(name: "Coffee", visibility: .public), access: .watching(.view)
+            id: listID, details: ListDetails(name: "Coffee", visibility: .public), access: .watching(.view), owner: Self.owner
         )))
 
         try await SupabaseSchemaRepository(accountSession: ownerSession).regenerateShareLink(for: listID)

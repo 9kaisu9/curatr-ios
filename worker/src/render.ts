@@ -207,6 +207,10 @@ dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .profile-head { text-align: center; margin: 0 0 24px; }
 .profile-head h1 { margin: 0; }
 .handle { color: #666; margin: 4px 0 0; overflow-wrap: anywhere; }
+.picture { display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; margin: 0 auto 12px; background: #fff; border: 1px solid #000; border-radius: 50%; overflow: hidden; }
+.picture img { width: 100%; height: 100%; object-fit: cover; }
+.picture.default svg { width: 72px; height: 72px; }
+.bio { margin: 12px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .card { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 140px; padding: 14px; background: #fff; color: #000; border: 1px solid #000; border-radius: 25px; text-decoration: none; overflow: hidden; }
 .card:active { opacity: 0.8; }
@@ -433,12 +437,27 @@ function cardIcon(icon: unknown): CardIcon {
   return null;
 }
 
-/** The photo icons a Profile's cards show, to sign. */
-export function profileIconPhotoIds(profile: Profile): string[] {
-  return profile.lists.flatMap((list) => {
+/** The Photos a Profile page shows, to sign: its picture, and its cards' photo icons. */
+export function profilePhotoIds(profile: Profile): string[] {
+  const icons = profile.lists.flatMap((list) => {
     const icon = cardIcon(list.details.icon);
     return icon?.kind === "photo" ? [icon.photoId] : [];
   });
+  return profile.picture_photo_id === null
+    ? icons
+    : [profile.picture_photo_id, ...icons];
+}
+
+/** The profile picture, or -- with none set, or none that signed -- the default icon: the app's
+ * `person.crop.circle`, a head and shoulders in a circle. */
+function profilePicture(profile: Profile, photoUrls: PhotoUrls): string {
+  const url = profile.picture_photo_id === null
+    ? undefined
+    : photoUrls[profile.picture_photo_id];
+  if (url) {
+    return `<span class="picture"><img src="${escapeHtml(url)}" alt=""></span>`;
+  }
+  return `<span class="picture default" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.4" stroke-linecap="round"><circle cx="12" cy="9.5" r="3.5"/><path d="M5.6 18.4a7.5 7.5 0 0 1 12.8 0"/></svg></span>`;
 }
 
 /** One List on a Profile, as the app's `ListCard`: its icon, name and a line of description, and
@@ -470,8 +489,8 @@ function profileCard(list: ProfileList, photoUrls: PhotoUrls): string {
   }</span>${lines}</a></li>`;
 }
 
-/** An Account's Profile: its name, its Handle, and its Public Lists as the app's two-column grid
- * of cards. */
+/** An Account's Profile: its picture, name, Handle and bio, then its Public Lists as the app's
+ * two-column grid of cards. */
 export function renderProfilePage(
   profile: Profile,
   photoUrls: PhotoUrls,
@@ -480,11 +499,15 @@ export function renderProfilePage(
   const handleLine = profile.display_name === null
     ? ""
     : `\n<p class="handle">@${escapeHtml(profile.handle)}</p>`;
+  const bio = profile.bio === null
+    ? ""
+    : `\n<p class="bio">${escapeHtml(profile.bio)}</p>`;
   const cards = profile.lists.map((list) => profileCard(list, photoUrls));
   return documentShell(
     name,
     `<header class="profile-head">
-<h1>${escapeHtml(name)}</h1>${handleLine}
+${profilePicture(profile, photoUrls)}
+<h1>${escapeHtml(name)}</h1>${handleLine}${bio}
 </header>
 ${
       cards.length === 0

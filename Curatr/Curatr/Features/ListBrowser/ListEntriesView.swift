@@ -167,6 +167,13 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 .frame(width: 80, height: 80)
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(Circle())
+            // A Watched List is someone else's: whose it is leads to their Profile.
+            if let owner = list.owner {
+                NavigationLink(value: ProfileRoute(handle: owner.handle)) {
+                    OwnerLinkLabel(owner: owner)
+                }
+                .buttonStyle(.curatr)
+            }
             if !list.details.description.isEmpty {
                 Text(list.details.description)
                     .font(.muli(14))

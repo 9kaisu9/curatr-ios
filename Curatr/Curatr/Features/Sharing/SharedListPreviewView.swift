@@ -23,6 +23,7 @@ struct SharedListPreviewView: View {
     @State private var isWatching = false
     @State private var didWatch = false
     @State private var watchErrorMessage: String?
+    @State private var ownerProfile: ProfileSummary?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,6 +32,10 @@ struct SharedListPreviewView: View {
         }
         .background(CuratrColor.background)
         .task { await load() }
+        // A sheet has no navigation stack to push onto, so the owner's Profile opens over it.
+        .sheet(item: $ownerProfile) { owner in
+            ProfileSheet(handle: owner.handle, sharingRepository: repository, isSignedIn: isSignedIn, onWatched: onWatched)
+        }
         .alert(
             "Couldn't Watch this List",
             isPresented: Binding(get: { watchErrorMessage != nil }, set: { if !$0 { watchErrorMessage = nil } })
@@ -98,6 +103,12 @@ struct SharedListPreviewView: View {
                 .font(.muli(22, bold: true))
                 .foregroundStyle(CuratrColor.black)
                 .multilineTextAlignment(.center)
+            if let owner = preview.owner {
+                Button { ownerProfile = owner } label: {
+                    OwnerLinkLabel(owner: owner)
+                }
+                .buttonStyle(.curatr)
+            }
             if !preview.details.description.isEmpty {
                 Text(preview.details.description)
                     .font(.muli(14))
