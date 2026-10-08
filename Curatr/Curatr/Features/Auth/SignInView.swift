@@ -66,9 +66,8 @@ struct SignInView: View {
         let nonce = AppleSignInNonce.randomNonceString()
         currentNonce = nonce
         // Apple returns fullName/email only on this Account's very first authorization ever —
-        // there's no way to ask again later. Requesting both now, even though this ticket has
-        // nowhere yet to store them, keeps that one-time answer from being lost before a later
-        // ticket (Handle/display-name assignment) needs it.
+        // there's no way to ask again later. The name becomes the Account's display name and
+        // Handle (#91); the email is never shown to anyone.
         request.requestedScopes = [.fullName, .email]
         request.nonce = AppleSignInNonce.sha256(nonce)
     }
@@ -87,7 +86,10 @@ struct SignInView: View {
                 store.recordSignInFailure(SignInError.missingIdentityToken)
                 return
             }
-            Task { await store.signIn(idToken: idToken, rawNonce: nonce) }
+            let displayName = credential.fullName
+                .map { PersonNameComponentsFormatter.localizedString(from: $0, style: .default) }
+                .flatMap { $0.isEmpty ? nil : $0 }
+            Task { await store.signIn(idToken: idToken, rawNonce: nonce, displayName: displayName) }
         case .failure(let error):
             store.recordSignInFailure(error)
         }

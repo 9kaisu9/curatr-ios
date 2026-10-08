@@ -38,6 +38,39 @@ final class AuthSessionStoreIntegrationTests: XCTestCase {
         XCTAssertNil(store.accountSession)
     }
 
+    /// The first sign-in to complete is where an Account gets its Handle (#91): `other@example.com`
+    /// is seeded with no Profile, so signing in must leave it one.
+    func testSigningInGivesAnAccountWithNoProfileItsHandle() async throws {
+        let otherAccountID = IntegrationTestSupport.otherAccountID
+        try await IntegrationTestSupport.serviceRoleClient
+            .from("profile").delete().eq("account_id", value: otherAccountID).execute()
+        let store = makeStore()
+
+        await store.signIn(email: "other@example.com", password: SeededEntryFixtures.ownerPassword)
+
+        XCTAssertNil(store.debugSignInFailureMessage)
+        let handle = try await waitForHandle(of: otherAccountID)
+        XCTAssertNotNil(handle.wholeMatch(of: /[a-z0-9_]{3,20}/), "\(handle) isn't a valid Handle")
+    }
+
+    private struct HandleRow: Decodable {
+        let handle: String
+    }
+
+    /// The Handle is assigned by a call `signIn` makes once the grant lands, so poll for it the way
+    /// `waitForAccountSession` polls for the session.
+    private func waitForHandle(of accountID: UUID, timeout: Duration = .seconds(5)) async throws -> String {
+        let deadline = ContinuousClock.now.advanced(by: timeout)
+        while ContinuousClock.now < deadline {
+            let rows: [HandleRow] = try await IntegrationTestSupport.serviceRoleClient
+                .from("profile").select("handle").eq("account_id", value: accountID).execute().value
+            if let row = rows.first { return row.handle }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTFail("no Handle was assigned within \(timeout)")
+        return ""
+    }
+
     /// `signIn` returns once the grant completes, but `accountSession` is populated by the separate
     /// `authStateChanges` stream, so the store is eventually — not immediately — consistent.
     private func waitForAccountSession(

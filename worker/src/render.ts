@@ -8,6 +8,9 @@
 // (#90); one with no URL is the app's empty tile.
 import type {
   FieldType,
+  Profile,
+  ProfileList,
+  ProfileSummary,
   SharedList,
   SharedListEntry,
   SharedListField,
@@ -199,6 +202,18 @@ ol { list-style: none; margin: 0; padding: 0; }
 dl { margin: 0; }
 dt { color: #666; font-size: 13px; font-weight: 700; margin-top: 16px; }
 dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
+.owner { margin: 0 0 8px; font-weight: 700; }
+.owner a { color: inherit; }
+.profile-head { text-align: center; margin: 0 0 24px; }
+.profile-head h1 { margin: 0; }
+.handle { color: #666; margin: 4px 0 0; overflow-wrap: anywhere; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 140px; padding: 14px; background: #fff; color: #000; border: 1px solid #000; border-radius: 25px; text-decoration: none; overflow: hidden; }
+.card:active { opacity: 0.8; }
+.card-icon { width: 44px; height: 44px; border: 1px solid #000; border-radius: 50%; overflow: hidden; margin-bottom: auto; }
+.card-icon img { width: 100%; height: 100%; object-fit: cover; }
+.card-name { font-weight: 700; font-size: 17px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-line { font-size: 13px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 `;
 
 function documentShell(title: string, body: string, extraHead = ""): string {
@@ -273,7 +288,7 @@ export function renderSharedListPage(
   return documentShell(
     name,
     `<h1>${escapeHtml(name)}</h1>
-${
+${ownerLine(list.owner)}${
       description
         ? `<p class="description">${escapeHtml(description)}</p>\n`
         : ""
@@ -340,6 +355,144 @@ export function renderErrorPage(): string {
   return documentShell(
     "Something went wrong",
     `<h1>Something went wrong</h1>
-<p class="description">This List couldn't be loaded just now. Try again in a moment.</p>`,
+<p class="description">This page couldn't be loaded just now. Try again in a moment.</p>`,
+  );
+}
+
+/** How an Account is named to visitors: its display name, else its Handle -- never anything else
+ * it signed in with. */
+function profileName(profile: ProfileSummary): string {
+  return profile.display_name ?? `@${profile.handle}`;
+}
+
+function profilePath(profile: ProfileSummary): string {
+  return `/@${profile.handle}`;
+}
+
+/** "by <owner>" under a shared List's name, leading to the owner's Profile. */
+function ownerLine(owner: ProfileSummary | null): string {
+  if (owner === null) return "";
+  return `<p class="owner">by <a href="${escapeHtml(profilePath(owner))}">${
+    escapeHtml(profileName(owner))
+  }</a></p>
+`;
+}
+
+/** `ListIconColor`'s palette, as the app draws it: white and black, then eight hues 45° apart at
+ * one fixed saturation (0.55) and brightness (0.8). */
+const ICON_COLOR_HUES: Record<string, number> = {
+  red: 0,
+  orange: 45,
+  yellow: 90,
+  green: 135,
+  teal: 180,
+  blue: 225,
+  purple: 270,
+  pink: 315,
+};
+
+function iconColorHex(name: unknown): string | null {
+  if (name === "white") return "#ffffff";
+  if (name === "black") return "#000000";
+  const hue = typeof name === "string" ? ICON_COLOR_HUES[name] : undefined;
+  if (hue === undefined) return null;
+  const [saturation, brightness] = [0.55, 0.8];
+  const channel = (n: number) => {
+    const k = (n + hue / 60) % 6;
+    const value = brightness -
+      brightness * saturation * Math.max(0, Math.min(k, 4 - k, 1));
+    return Math.round(value * 255).toString(16).padStart(2, "0");
+  };
+  return `#${channel(5)}${channel(3)}${channel(1)}`;
+}
+
+type CardIcon =
+  | { kind: "symbol"; foreground: string; background: string }
+  | { kind: "photo"; photoId: string }
+  | null;
+
+/** What a List's icon gives its card. A symbol's glyph is an SF Symbol, which no web page can draw,
+ * so on the web a symbol icon is its colours alone: its background the card's, its symbol colour
+ * the text's -- as the app's `ListCard` colours itself. */
+function cardIcon(icon: unknown): CardIcon {
+  if (typeof icon !== "object" || icon === null) return null;
+  const { kind, icon_color, background_color, photo_id } = icon as Record<
+    string,
+    unknown
+  >;
+  if (kind === "photo" && typeof photo_id === "string") {
+    return { kind: "photo", photoId: photo_id };
+  }
+  if (kind === "symbol") {
+    const foreground = iconColorHex(icon_color);
+    const background = iconColorHex(background_color);
+    if (foreground && background) {
+      return { kind: "symbol", foreground, background };
+    }
+  }
+  return null;
+}
+
+/** The photo icons a Profile's cards show, to sign. */
+export function profileIconPhotoIds(profile: Profile): string[] {
+  return profile.lists.flatMap((list) => {
+    const icon = cardIcon(list.details.icon);
+    return icon?.kind === "photo" ? [icon.photoId] : [];
+  });
+}
+
+/** One List on a Profile, as the app's `ListCard`: its icon, name and a line of description, and
+ * for a List the Account doesn't own, whose it is. It opens the List's Share Link page. */
+function profileCard(list: ProfileList, photoUrls: PhotoUrls): string {
+  const icon = cardIcon(list.details.icon);
+  const style = icon?.kind === "symbol"
+    ? ` style="background:${icon.background};color:${icon.foreground}"`
+    : "";
+  const photoUrl = icon?.kind === "photo" ? photoUrls[icon.photoId] : undefined;
+  const iconHtml = photoUrl
+    ? `<span class="card-icon"><img src="${
+      escapeHtml(photoUrl)
+    }" alt=""></span>`
+    : "";
+  const description = list.details.description?.trim();
+  const lines = [
+    description
+      ? `<span class="card-line">${escapeHtml(description)}</span>`
+      : "",
+    list.owner
+      ? `<span class="card-line">with @${escapeHtml(list.owner.handle)}</span>`
+      : "",
+  ].join("");
+  return `<li><a class="card" href="${
+    escapeHtml(`/share/${list.share_token}`)
+  }"${style}>${iconHtml}<span class="card-name">${
+    escapeHtml(list.details.name)
+  }</span>${lines}</a></li>`;
+}
+
+/** An Account's Profile: its name, its Handle, and its Public Lists as the app's two-column grid
+ * of cards. */
+export function renderProfilePage(
+  profile: Profile,
+  photoUrls: PhotoUrls,
+): string {
+  const name = profileName(profile);
+  const handleLine = profile.display_name === null
+    ? ""
+    : `\n<p class="handle">@${escapeHtml(profile.handle)}</p>`;
+  const cards = profile.lists.map((list) => profileCard(list, photoUrls));
+  return documentShell(
+    name,
+    `<header class="profile-head">
+<h1>${escapeHtml(name)}</h1>${handleLine}
+</header>
+${
+      cards.length === 0
+        ? `<p class="empty">No Public Lists yet.</p>`
+        : `<ul class="cards">\n${cards.join("\n")}\n</ul>`
+    }`,
+    `
+<meta property="og:title" content="${escapeHtml(name)}">
+<meta property="og:site_name" content="Curatr">`,
   );
 }

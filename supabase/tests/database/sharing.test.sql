@@ -384,8 +384,8 @@ set request.jwt.claims to '{"sub":"88888888-8888-8888-8888-888888888801","role":
 select is(
     (select jsonb_agg(jsonb_build_array(g ->> 'name', g ->> 'permission') order by g ->> 'permission' desc)
      from jsonb_array_elements(load_membership('88888888-8888-8888-8888-888888888810'::uuid) -> 'grants') g),
-    '[["Vera Viewer", "view"], ["editor@sharing.test", "edit"]]'::jsonb,
-    'the owner sees every grant-holder, by display name or else email, view apart from edit'
+    '[["Vera Viewer", "view"], ["Curatr user", "edit"]]'::jsonb,
+    'the owner sees every grant-holder, by display name (never the email), view apart from edit'
 );
 
 set request.jwt.claims to '{"sub":"88888888-8888-8888-8888-888888888804","role":"authenticated"}';
@@ -429,7 +429,7 @@ select lives_ok(
 select is(
     (select jsonb_agg(g ->> 'name')
      from jsonb_array_elements(load_membership('88888888-8888-8888-8888-888888888810'::uuid) -> 'grants') g),
-    '["editor@sharing.test"]'::jsonb,
+    '["Curatr user"]'::jsonb,
     'without touching anyone else''s'
 );
 

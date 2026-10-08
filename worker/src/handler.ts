@@ -1,25 +1,30 @@
-// The Share Link pages' request handling (#89, #90), independent of the Workers runtime and of
-// Supabase: resolving a token and signing its Photos are `deps` functions, so routing and rendering
+// The Share Link pages' request handling (#89, #90) and Profiles' (#91), independent of the Workers
+// runtime and of Supabase: resolving a token or a Handle and signing Photos are `deps` functions, so routing and rendering
 // are testable with fakes and no network, mirroring the Edge Functions' `handle*Request(req, deps)`.
 // `index.ts` wires the real ones in.
 import {
   listPageEntries,
   mainPhoto,
   type PhotoUrls,
+  profileIconPhotoIds,
   renderEntryPage,
   renderErrorPage,
   renderNotFoundPage,
   renderNotOnAppStorePage,
+  renderProfilePage,
   renderSharedListPage,
   type ShareLinkPageLinks,
 } from "./render.ts";
-import type { SharedList } from "./types.ts";
+import type { Profile, SharedList } from "./types.ts";
 
 export interface ShareLinkDeps {
   /** The List a Share Link token currently reaches, or null when it reaches none -- revoked,
    * Private, deleted or never issued, all the same answer (`open_share_link`'s 'CT010'). Throws
    * only when the lookup itself failed. */
   openShareLink(token: string): Promise<SharedList | null>;
+  /** The Profile a Handle addresses, or null when no Account holds it (`load_profile`'s 'CT010',
+   * the dead Share Link's answer). Throws only when the lookup itself failed. */
+  loadProfile(handle: string): Promise<Profile | null>;
   /** A short-lived signed URL per Photo id (`sign-photo-urls`), leaving out any it won't sign --
    * one deleted since `openShareLink` read it, say, or no longer in a Public List. Throws only
    * when signing itself failed. */
@@ -35,6 +40,9 @@ export interface ShareLinkDeps {
 
 /** `new_share_link_token`'s shape: 24 random bytes, base64url, no padding. */
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{32}$/;
+
+/** `/@<handle>`: a Handle's shape, `^[a-z0-9_]{3,20}$`, in any case -- `load_profile` folds it. */
+const PROFILE_PATH_PATTERN = /^\/@([A-Za-z0-9_]{3,20})$/;
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -84,6 +92,8 @@ function appSiteAssociation(appleAppId: string): Response {
  *   instead (when tapped anywhere but this domain's own pages -- see `ShareLinkPageLinks`);
  *   reaching here means it didn't, so it goes on to the App Store. There's no web sign-up:
  *   Watching happens in the app only (#89).
+ * - `/@<handle>` -- an Account's Profile: its name and its Public Lists, each opening its Share
+ *   Link.
  * - `/.well-known/apple-app-site-association` -- the claim on those two paths.
  *
  * Everything else is the uniform 404. */
@@ -105,6 +115,23 @@ export async function handleShareLinkRequest(
   const url = new URL(req.url);
   if (url.pathname === "/.well-known/apple-app-site-association") {
     return appSiteAssociation(deps.appleAppId);
+  }
+
+  if (url.pathname.startsWith("/@")) {
+    const handle = PROFILE_PATH_PATTERN.exec(url.pathname)?.[1];
+    if (handle === undefined) return notFound();
+
+    let profile: Profile | null;
+    try {
+      profile = await deps.loadProfile(handle);
+    } catch (error) {
+      console.error("failed to load Profile", error);
+      return htmlResponse(500, renderErrorPage());
+    }
+    if (profile === null) return notFound();
+
+    const photoUrls = await signPhotos(deps, profileIconPhotoIds(profile));
+    return htmlResponse(200, renderProfilePage(profile, photoUrls));
   }
 
   const segments = url.pathname.split("/").slice(1);

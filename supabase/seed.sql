@@ -138,3 +138,9 @@ select vault.create_secret(
     'service_role_key'
 )
 where not exists (select 1 from vault.secrets where name = 'service_role_key');
+
+-- The owner's Profile (#91), so its Handle is a fixed @oliveowner rather than whatever its first
+-- sign-in would roll. The other account is deliberately left without one: its first sign-in
+-- assigns it, which is what AuthSessionStoreIntegrationTests checks.
+select create_profile('11111111-1111-1111-1111-111111111111', 'Olive Owner')
+where not exists (select 1 from profile where account_id = '11111111-1111-1111-1111-111111111111');

@@ -143,7 +143,7 @@ _Avoid:_ "Import", "subscribe", "follow" (a person, not a List), "block"/"remove
 
 ## Handle
 
-The `[a-z0-9_]{3,20}` slug that addresses an **Account**'s **Profile**, at `/@handle`. Auto-assigned at Account creation from the display name (lowercased, non-conforming characters stripped; a numeric suffix resolves a collision, a random handle covers a display name that yields nothing valid) and immutable afterward — no renames, no release-and-reclaim. Checked at assignment against a reserved-word list (route segments, operational addresses, the brand name) so a Handle can never shadow a real path on the Share Link domain.
+The `[a-z0-9_]{3,20}` slug that addresses an **Account**'s **Profile**, at `/@handle`. Auto-assigned at Account creation — in practice the Account's first completed sign-in, since that is the only moment Apple hands over the name — from the display name (lowercased, non-conforming characters stripped; a numeric suffix resolves a collision, a random handle covers a display name that yields nothing valid) and immutable afterward — no renames, no release-and-reclaim. Checked at assignment against a reserved-word list (route segments, operational addresses, the brand name) so a Handle can never shadow a real path on the Share Link domain.
 
 Squatting and lookalike impersonation are accepted, not solved: first-come-first-served, no dispute process.
 
@@ -151,9 +151,13 @@ _Avoid:_ "username" (implies sign-in; a Handle is address-only — sign-in stays
 
 ## Profile
 
-An **Account**'s public page. Shows its display name and every **List** it owns or holds an **edit** grant on that is currently Public. Reachable only at its **Handle**'s address (`/@handle`) — the app has no in-app people search or directory of Accounts.
+An **Account**'s public page. Shows its profile picture (a default icon until one is set), its display name, its **Handle**, a short bio it writes itself (at most 160 characters), and — as cards, the same two-column grid the app's home shows Lists in — every **List** it owns or holds an **edit** grant on that is currently Public. A card for a List held through an edit grant says whose List it is. The display name starts as the name sign-in gave; with none, the Profile goes by its Handle — never the email.
 
-_Avoid:_ "public account" — every Account has a Profile; what varies is which Lists are Public enough to appear on it.
+Reached on the web at its Handle's address (`/@handle`), and in the app by tapping a **List**'s owner wherever someone else's List is shown. There is no in-app people search or directory of Accounts: a Profile is only ever one link or one List away.
+
+An Account's *own* Profile, opened from the profile button at the top right of the app's home (showing its picture, or the default icon), is not that page but the place to edit it: picture, display name and bio, plus its Handle and a link to share. It offers a view of the Profile as others see it.
+
+_Avoid:_ "public account" — every Account has a Profile; what varies is which Lists are Public enough to appear on it. "Avatar" — it's the **profile picture**.
 
 ## Account
 

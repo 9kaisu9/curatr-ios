@@ -4,6 +4,8 @@ import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { handleShareLinkRequest, type ShareLinkDeps } from "./handler.ts";
 import { escapeHtml } from "./render.ts";
 import type {
+  Profile,
+  ProfileList,
   SharedList,
   SharedListEntry,
   SharedListField,
@@ -49,8 +51,28 @@ function sharedList(overrides: Partial<SharedList> = {}): SharedList {
       icon: null,
       visibility: "public",
     },
+    owner: null,
     schema: { rating_enabled: true, rating_required: false, fields: [] },
     entries: [],
+    ...overrides,
+  };
+}
+
+function profileList(overrides: Partial<ProfileList> = {}): ProfileList {
+  return {
+    list_id: crypto.randomUUID(),
+    share_token: TOKEN,
+    details: { name: "Burgers of Berlin", description: null, icon: null },
+    owner: null,
+    ...overrides,
+  };
+}
+
+function profile(overrides: Partial<Profile> = {}): Profile {
+  return {
+    handle: "kaisu",
+    display_name: "Kai Su",
+    lists: [],
     ...overrides,
   };
 }
@@ -65,13 +87,24 @@ function signedUrl(photoId: string): string {
 function fakeDeps(
   lists: Record<string, SharedList> = { [TOKEN]: sharedList() },
   overrides: Partial<ShareLinkDeps> = {},
-): ShareLinkDeps & { opened: string[]; signed: string[][] } {
+  profiles: Record<string, Profile> = { kaisu: profile() },
+): ShareLinkDeps & {
+  opened: string[];
+  signed: string[][];
+  loadedProfiles: string[];
+} {
   const opened: string[] = [];
   const signed: string[][] = [];
+  const loadedProfiles: string[] = [];
   return {
     openShareLink: async (token) => {
       opened.push(token);
       return lists[token] ?? null;
+    },
+    // As `load_profile` answers: whatever the case of the address.
+    loadProfile: async (handle) => {
+      loadedProfiles.push(handle);
+      return profiles[handle.toLowerCase()] ?? null;
     },
     signPhotoUrls: async (photoIds) => {
       signed.push(photoIds);
@@ -82,6 +115,7 @@ function fakeDeps(
     appleAppId: "7Z98QB2JNZ.io.curatr.Curatr",
     opened,
     signed,
+    loadedProfiles,
     ...overrides,
   };
 }
@@ -706,4 +740,189 @@ Deno.test("the pages load images from the Supabase project only", async () => {
     response.headers.get("content-security-policy") ?? "",
     `img-src ${PHOTO_ORIGIN};`,
   );
+});
+
+// ---------------------------------------------------------------------------------------------
+// Profiles (#91)
+
+/** The live Profile page's HTML at `path`. */
+async function profileHtml(
+  deps: ShareLinkDeps,
+  path = "/@kaisu",
+): Promise<string> {
+  const response = await handleShareLinkRequest(request(path), deps);
+  assertEquals(response.status, 200);
+  return await response.text();
+}
+
+const OTHER_TOKEN = "Zz9yXx8wVv7uTt6sRr5qPp4oNn3mLl2k";
+
+Deno.test("/@handle shows the Account's name, Handle and Public Lists, each opening its Share Link", async () => {
+  const deps = fakeDeps(undefined, {}, {
+    kaisu: profile({
+      lists: [
+        profileList({
+          details: {
+            name: "Burgers of Berlin",
+            description: "Best first",
+            icon: null,
+          },
+        }),
+        profileList({
+          share_token: OTHER_TOKEN,
+          details: { name: "Books 2026", description: null, icon: null },
+        }),
+      ],
+    }),
+  });
+  const response = await handleShareLinkRequest(request("/@kaisu"), deps);
+  assertEquals(response.status, 200);
+  assertEquals(response.headers.get("cache-control"), "no-store");
+  assertEquals(response.headers.get("x-robots-tag"), "noindex, nofollow");
+  const html = await response.text();
+  const text = textOf(html);
+  assertStringIncludes(text, "Kai Su @kaisu");
+  assert(text.indexOf("Burgers of Berlin") < text.indexOf("Books 2026"));
+  assertStringIncludes(text, "Best first");
+  assertStringIncludes(html, `href="/share/${TOKEN}"`);
+  assertStringIncludes(html, `href="/share/${OTHER_TOKEN}"`);
+  assert(!/<script/i.test(html));
+  assertEquals(deps.loadedProfiles, ["kaisu"]);
+});
+
+Deno.test("a Profile with no display name goes by its Handle", async () => {
+  const deps = fakeDeps(undefined, {}, {
+    user_ab12cd34ef: profile({ handle: "user_ab12cd34ef", display_name: null }),
+  });
+  const html = await profileHtml(deps, "/@user_ab12cd34ef");
+  assertStringIncludes(html, "<h1>@user_ab12cd34ef</h1>");
+  assertStringIncludes(html, `<title>@user_ab12cd34ef</title>`);
+});
+
+Deno.test("a Profile with no Public Lists says so", async () => {
+  const html = await profileHtml(fakeDeps());
+  assertStringIncludes(textOf(html), "No Public Lists yet.");
+});
+
+Deno.test("a List the Account can edit but doesn't own says whose it is", async () => {
+  const deps = fakeDeps(undefined, {}, {
+    kaisu: profile({
+      lists: [
+        profileList({ owner: { handle: "mia", display_name: "Mia Meta" } }),
+      ],
+    }),
+  });
+  assertStringIncludes(
+    textOf(await profileHtml(deps)),
+    "Burgers of Berlin with @mia",
+  );
+});
+
+Deno.test("a List's card takes its colours from its symbol icon, as the app's card does", async () => {
+  const deps = fakeDeps(undefined, {}, {
+    kaisu: profile({
+      lists: [profileList({
+        details: {
+          name: "Burgers of Berlin",
+          description: null,
+          icon: {
+            kind: "symbol",
+            name: "fork.knife",
+            icon_color: "white",
+            background_color: "orange",
+          },
+        },
+      })],
+    }),
+  });
+  // ListIconColor.orange: hue 45°, saturation 0.55, brightness 0.8. White is CuratrColor.white.
+  assertStringIncludes(
+    await profileHtml(deps),
+    `style="background:#ccb05c;color:#ffffff"`,
+  );
+});
+
+Deno.test("a List with a photo icon shows it, signing only the Lists' icons", async () => {
+  const iconId = crypto.randomUUID();
+  const deps = fakeDeps(undefined, {}, {
+    kaisu: profile({
+      lists: [
+        profileList({
+          details: {
+            name: "A",
+            description: null,
+            icon: { kind: "photo", photo_id: iconId },
+          },
+        }),
+        profileList({ details: { name: "B", description: null, icon: null } }),
+      ],
+    }),
+  });
+  const html = await profileHtml(deps);
+  assertStringIncludes(html, escapeHtml(signedUrl(iconId)));
+  assertEquals(deps.signed, [[iconId]]);
+});
+
+Deno.test("a Handle nobody holds, or no Handle at all, is the same 404 as a dead Share Link", async () => {
+  const deps = fakeDeps();
+  const deadLink =
+    await (await handleShareLinkRequest(request(`/share/${DEAD_TOKEN}`), deps))
+      .text();
+  for (
+    const path of [
+      "/@nobody",
+      "/@ab",
+      "/@kai%20su",
+      "/@kaisu/lists",
+      "/@",
+      "/@toolonghandle_abcdefghij",
+    ]
+  ) {
+    const response = await handleShareLinkRequest(request(path), deps);
+    assertEquals(response.status, 404, path);
+    assertEquals(await response.text(), deadLink, path);
+  }
+  // Only a well-formed Handle is ever looked up.
+  assertEquals(deps.loadedProfiles, ["nobody"]);
+});
+
+Deno.test("a Handle's address works whatever its case", async () => {
+  const html = await profileHtml(fakeDeps(), "/@KaiSu");
+  assertStringIncludes(textOf(html), "@kaisu");
+});
+
+Deno.test("a failed Profile lookup is a server error, never mistaken for a dead link", async () => {
+  const deps = fakeDeps(undefined, {
+    loadProfile: async () => {
+      throw new Error("db down");
+    },
+  });
+  const response = await handleShareLinkRequest(request("/@kaisu"), deps);
+  assertEquals(response.status, 500);
+  assert(!(await response.text()).includes("db down"));
+});
+
+Deno.test("a shared List names its owner, linking to their Profile", async () => {
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({
+      owner: { handle: "kaisu", display_name: "Kai Su" },
+      entries: [entry({ id: ROUTE_66_ID })],
+    }),
+  });
+  const html = await pageHtml(deps);
+  assertStringIncludes(html, `<a href="/@kaisu">Kai Su</a>`);
+  assertStringIncludes(textOf(html), "by Kai Su");
+
+  const noName = fakeDeps({
+    [TOKEN]: sharedList({
+      owner: { handle: "user_ab12cd34ef", display_name: null },
+    }),
+  });
+  assertStringIncludes(
+    await pageHtml(noName),
+    `<a href="/@user_ab12cd34ef">@user_ab12cd34ef</a>`,
+  );
+
+  const ownerless = await pageHtml(fakeDeps());
+  assert(!textOf(ownerless).includes("by "));
 });

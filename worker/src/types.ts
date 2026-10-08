@@ -53,9 +53,17 @@ export interface SharedListEntry {
   photos: SharedListPhoto[];
 }
 
+/** How `profile_summary` names an Account: its Handle, and its display name if it has one. */
+export interface ProfileSummary {
+  handle: string;
+  display_name: string | null;
+}
+
 export interface SharedList {
   list_id: string;
   permission: "view" | "edit";
+  /** Null only for an Account that predates Profiles and hasn't signed in since. */
+  owner: ProfileSummary | null;
   details: {
     name: string;
     description: string | null;
@@ -69,4 +77,28 @@ export interface SharedList {
   };
   /** Newest first, as `load_entries` orders them -- the one fixed order the List page shows (#22). */
   entries: SharedListEntry[];
+}
+
+/** One List on a Profile, as `load_profile` gives it: what its card shows, and the Share Link it
+ * opens. */
+export interface ProfileList {
+  list_id: string;
+  share_token: string;
+  details: {
+    name: string;
+    description: string | null;
+    /** As `list.icon` holds it: `{kind: "symbol", name, icon_color, background_color}`,
+     * `{kind: "photo", photo_id}`, or null. */
+    icon: unknown;
+  };
+  /** Who owns it, when it's a List the Account holds an edit grant on; null for its own. */
+  owner: ProfileSummary | null;
+}
+
+/** What `load_profile` answers: what `/@handle` shows. */
+export interface Profile {
+  handle: string;
+  display_name: string | null;
+  /** Newest first. */
+  lists: ProfileList[];
 }

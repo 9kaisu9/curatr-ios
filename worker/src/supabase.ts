@@ -1,11 +1,11 @@
-// The real `ShareLinkDeps.openShareLink` and `signPhotoUrls`: one PostgREST call to
-// `open_share_link`, as the anonymous role, and one call to the `sign-photo-urls` Edge Function.
-// Both decide for themselves what an anonymous visitor may have -- the function checks the token,
+// The real `ShareLinkDeps.openShareLink`, `loadProfile` and `signPhotoUrls`: PostgREST calls to
+// `open_share_link` and `load_profile`, as the anonymous role, and one call to the
+// `sign-photo-urls` Edge Function. Each decides for themselves what an anonymous visitor may have -- the function checks the token,
 // the Edge Function signs only Public Lists' live Photos -- so the Worker needs no key beyond the
 // public, publishable one the app already ships. It borrows nobody's access.
 // Plain `fetch` rather than supabase-js, to keep the Worker free of npm dependencies.
 import type { ShareLinkDeps } from "./handler.ts";
-import type { SharedList } from "./types.ts";
+import type { Profile, SharedList } from "./types.ts";
 
 export interface SupabaseConfig {
   supabaseUrl: string;
@@ -44,6 +44,26 @@ export function makeOpenShareLink(
     if (body?.code === "CT010") return null;
     throw new Error(
       `failed to call open_share_link: ${response.status} ${
+        body?.message ?? response.statusText
+      }`,
+    );
+  };
+}
+
+export function makeLoadProfile(
+  config: SupabaseConfig,
+): ShareLinkDeps["loadProfile"] {
+  return async (handle) => {
+    const response = await postJson(config, "rest/v1/rpc/load_profile", {
+      p_handle: handle,
+    });
+    if (response.ok) return (await response.json()) as Profile;
+
+    const body = await response.json().catch(() => null);
+    // 'CT010': no Account holds this Handle -- the dead Share Link's answer.
+    if (body?.code === "CT010") return null;
+    throw new Error(
+      `failed to call load_profile: ${response.status} ${
         body?.message ?? response.statusText
       }`,
     );

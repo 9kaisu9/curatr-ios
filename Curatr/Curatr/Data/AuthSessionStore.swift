@@ -19,8 +19,14 @@ final class AuthSessionStore {
         self.client = client
         authStateTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            for await (_, session) in await client.auth.authStateChanges {
+            for await (event, session) in await client.auth.authStateChanges {
                 self.accountSession = session.map(Self.accountSession(for:))
+                // A session restored at launch belongs to an Account that may never have had its
+                // Profile created — its first sign-in's call failing, say — so it gets another go.
+                // Apple's name is long gone by then; the Handle comes from whatever sign-in recorded.
+                if event == .initialSession, session != nil {
+                    await self.ensureProfile(displayName: nil)
+                }
             }
         }
     }
@@ -28,7 +34,11 @@ final class AuthSessionStore {
     /// Exchanges an Apple identity token for a Supabase session. Throws nothing back to the
     /// caller — `signInFailure` is how `SignInView` learns a failed/cancelled attempt happened,
     /// since a thrown error here never leaves partial Account state behind to clean up.
-    func signIn(idToken: String, rawNonce: String) async {
+    ///
+    /// `displayName` is the name Apple gave, which it does only on an Account's very first
+    /// authorization and only to the app — never inside the identity token. It names the Account's
+    /// Handle and Profile (#91), so it's handed to the server here or never.
+    func signIn(idToken: String, rawNonce: String, displayName: String?) async {
         signInFailure = nil
         do {
             _ = try await client.auth.signInWithIdToken(
@@ -36,7 +46,15 @@ final class AuthSessionStore {
             )
         } catch {
             signInFailure = .classify(error)
+            return
         }
+        await ensureProfile(displayName: displayName)
+    }
+
+    /// Gives the signed-in Account its Profile and Handle if it has none yet; a no-op for one that
+    /// does (`ensure_profile`). A failure doesn't fail sign-in: the next launch tries again.
+    private func ensureProfile(displayName: String?) async {
+        _ = try? await client.rpc("ensure_profile", params: EnsureProfileParams(displayName: displayName)).execute()
     }
 
     /// Called directly by `SignInView` when Apple's own sheet fails or is cancelled, before this
@@ -69,7 +87,9 @@ final class AuthSessionStore {
             _ = try await client.auth.signIn(email: email, password: password)
         } catch {
             debugSignInFailureMessage = error.localizedDescription
+            return
         }
+        await ensureProfile(displayName: nil)
     }
 
     /// Provisional, until a real Account screen owns signing out: lets a developer get back to
@@ -80,4 +100,13 @@ final class AuthSessionStore {
         accountSession = nil
     }
     #endif
+}
+
+private struct EnsureProfileParams: Encodable {
+    /// Left out when nil, so `ensure_profile` falls back to its default.
+    let displayName: String?
+
+    enum CodingKeys: String, CodingKey {
+        case displayName = "p_display_name"
+    }
 }
