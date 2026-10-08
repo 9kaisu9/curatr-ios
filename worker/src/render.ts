@@ -1,0 +1,235 @@
+// The Share Link page's HTML: server-rendered, with no client-side JavaScript at all (#14/#22).
+// It reads a List as the app's Entry detail screen does -- "Yes"/"No", "Unrated", Options joined
+// with commas, retired Options still shown, deleted Fields gone -- in the one fixed order the Share
+// Link page has. Two deliberate differences: a Field an Entry holds nothing for is left out rather
+// than shown as "—", which on a page of up to 200 Entries would be mostly dashes; and formats are
+// one fixed English style, since the page has no device locale to follow.
+import type {
+  FieldType,
+  SharedList,
+  SharedListEntry,
+  SharedListField,
+  SharedListValue,
+} from "./types.ts";
+
+/** Escapes text for HTML content and double-quoted attributes. Every string that came from a
+ * List -- its name, an Entry's Name, a Text value, an Option -- passes through this. */
+export function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/** A Date value is a calendar day with no time zone, so it's formatted from its own digits --
+ * never through `Date`, which would shift it a day for anyone west of UTC. */
+function formatCalendarDay(day: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return null;
+  return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}`;
+}
+
+const numberFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 10 });
+
+/** 0.0 to 10.0 to one decimal, as the app shows it. */
+function formatRating(rating: number | null): string {
+  return rating === null ? "Unrated" : rating.toFixed(1);
+}
+
+/** One Field's values on one Entry, as the app's read-only Entry screen shows them, or null when
+ * the Entry holds nothing for it. Photo Fields are #90's to show. */
+function formatValues(
+  field: SharedListField,
+  values: SharedListValue[],
+): string | null {
+  const optionName = (id: string | null) =>
+    field.options.find((option) => option.id === id)?.name;
+  const first = values[0];
+  if (!first) return null;
+  const byType: Record<FieldType, () => string | null | undefined> = {
+    text: () => first.text_value,
+    number: () =>
+      first.number_value === null
+        ? null
+        : numberFormat.format(first.number_value),
+    date: () =>
+      first.date_value === null ? null : formatCalendarDay(first.date_value),
+    boolean: () =>
+      first.boolean_value === null ? null : first.boolean_value ? "Yes" : "No",
+    single_select: () => optionName(first.field_option_id),
+    multi_select: () => {
+      const names = values.map((value) => optionName(value.field_option_id))
+        .filter((name): name is string => name !== undefined);
+      return names.length === 0 ? null : names.join(", ");
+    },
+    photo: () => null,
+  };
+  return byType[field.type]() || null;
+}
+
+function renderEntry(
+  entry: SharedListEntry,
+  schema: SharedList["schema"],
+): string {
+  const rating = schema.rating_enabled
+    ? `<span class="rating${entry.rating === null ? " unrated" : ""}">${
+      formatRating(entry.rating)
+    }</span>`
+    : "";
+  const fieldLines = schema.fields.flatMap((field) => {
+    const text = formatValues(
+      field,
+      entry.values.filter((value) => value.field_id === field.id),
+    );
+    return text === null
+      ? []
+      : [`<dt>${escapeHtml(field.name)}</dt><dd>${escapeHtml(text)}</dd>`];
+  });
+  return `<li class="entry">
+<div class="entry-head"><h2>${escapeHtml(entry.name)}</h2>${rating}</div>${
+    fieldLines.length === 0 ? "" : `\n<dl>${fieldLines.join("")}</dl>`
+  }
+</li>`;
+}
+
+const STYLE = `
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #F5F3ED; color: #000; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 28px; margin: 0 0 8px; overflow-wrap: anywhere; }
+.description { color: #666; margin: 0 0 8px; white-space: pre-line; overflow-wrap: anywhere; }
+.count { color: #666; font-size: 14px; margin: 0 0 24px; }
+ol { list-style: none; margin: 0; padding: 0; }
+.entry { background: #fff; border: 1px solid #000; border-radius: 21px; padding: 14px 16px; margin: 0 0 12px; }
+.entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.entry h2 { font-size: 18px; margin: 0; overflow-wrap: anywhere; }
+.rating { flex: none; background: #F7B15B; border-radius: 50px; padding: 2px 10px; font-weight: 700; font-size: 14px; }
+.rating.unrated { background: #D9D9D9; color: #666; font-weight: 400; }
+dl { margin: 10px 0 0; }
+dt { color: #666; font-size: 13px; font-weight: 700; margin-top: 8px; }
+dd { margin: 2px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
+.empty { color: #666; }
+.watch { margin: 0 0 24px; }
+.watch a { display: inline-block; background: #000; color: #fff; text-decoration: none; font-weight: 700; border-radius: 50px; padding: 10px 18px; margin-right: 4px; }
+`;
+
+function documentShell(title: string, body: string, extraHead = ""): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">${extraHead}
+<title>${escapeHtml(title)}</title>
+<style>${STYLE}</style>
+</head>
+<body>
+<main>
+${body}
+</main>
+</body>
+</html>
+`;
+}
+
+/** The most Entries one page shows (#89), so it stays fast however long the List grows -- well
+ * under the ~500-Entry ceiling (#7). The rest are the app's to show. */
+export const MAX_ENTRIES_SHOWN = 200;
+
+function entryCount(shown: number, total: number): string {
+  if (shown < total) return `The newest ${shown} of ${total} Entries`;
+  return total === 1 ? "1 Entry" : `${total} Entries`;
+}
+
+export interface SharedListPageLinks {
+  /** Where the Watch link goes: the App Store, for anyone without the app. It's also a Universal
+   * Link the app claims -- but iOS keeps a tap on a link to the page's own domain in Safari, so
+   * from this page it's the banner below that opens the app; the link opens the app only when
+   * shared and tapped elsewhere (Messages, Notes). */
+  watchPath: string;
+  /** Safari's Smart App Banner, which opens the app at `appArgument` when it's installed and
+   * offers the App Store when it isn't -- with no JavaScript. Null until Curatr is listed. */
+  appBanner: { appStoreId: string; appArgument: string } | null;
+}
+
+export function renderSharedListPage(
+  list: SharedList,
+  links: SharedListPageLinks,
+): string {
+  const { name, description } = list.details;
+  const shown = list.entries.slice(0, MAX_ENTRIES_SHOWN);
+  const entries = shown.map((entry) => renderEntry(entry, list.schema));
+  const count = entryCount(shown.length, list.entries.length);
+  const banner = links.appBanner === null ? "" : `
+<meta name="apple-itunes-app" content="app-id=${
+    escapeHtml(links.appBanner.appStoreId)
+  }, app-argument=${escapeHtml(links.appBanner.appArgument)}">`;
+  // A link preview names the List and nothing more: never a Photo (#14), and nothing an unfurl
+  // would show that the page itself doesn't.
+  const preview = `
+<meta property="og:title" content="${escapeHtml(name)}">
+<meta property="og:site_name" content="Curatr">`;
+  return documentShell(
+    name,
+    `<h1>${escapeHtml(name)}</h1>
+${
+      description
+        ? `<p class="description">${escapeHtml(description)}</p>\n`
+        : ""
+    }<p class="count">${count}</p>
+<p class="watch"><a href="${
+      escapeHtml(links.watchPath)
+    }">Watch in the Curatr app</a> to see this List as it changes.</p>
+${
+      entries.length === 0
+        ? `<p class="empty">No Entries yet.</p>`
+        : `<ol>\n${entries.join("\n")}\n</ol>`
+    }`,
+    preview + banner,
+  );
+}
+
+/** Where the Watch link lands before Curatr has an App Store listing to send anyone to. */
+export function renderNotOnAppStorePage(): string {
+  return documentShell(
+    "Curatr",
+    `<h1>Curatr for iPhone</h1>
+<p class="description">The Curatr app isn't on the App Store yet. Once it is, this link opens it.</p>`,
+  );
+}
+
+export function renderNotFoundPage(): string {
+  return documentShell(
+    "Not found",
+    `<h1>This link doesn't lead anywhere</h1>
+<p class="description">It may have been mistyped, or it no longer works.</p>`,
+  );
+}
+
+/** A lookup that failed, rather than a link that leads nowhere: worth retrying, and so not the
+ * 404. */
+export function renderErrorPage(): string {
+  return documentShell(
+    "Something went wrong",
+    `<h1>Something went wrong</h1>
+<p class="description">This List couldn't be loaded just now. Try again in a moment.</p>`,
+  );
+}

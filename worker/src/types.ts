@@ -1,0 +1,72 @@
+// What `open_share_link` answers: `shared_list_preview`'s shape (20261008120000_sharing_grants_and_watch.sql),
+// with `schema` as `load_schema` builds it and each Entry as `entry_json` does. Typed as far as it's
+// a description of that answer, Photos included for #90; the Schema builder's bookkeeping
+// (`has_values`, `missing_count`, `in_use`, ...) is left out.
+
+export type FieldType =
+  | "text"
+  | "number"
+  | "date"
+  | "boolean"
+  | "single_select"
+  | "multi_select"
+  | "photo";
+
+export interface SharedListOption {
+  id: string;
+  name: string;
+  retired: boolean;
+}
+
+export interface SharedListField {
+  id: string;
+  name: string;
+  type: FieldType;
+  position: number;
+  options: SharedListOption[];
+}
+
+export interface SharedListValue {
+  field_id: string;
+  type: FieldType;
+  field_option_id: string | null;
+  text_value: string | null;
+  number_value: number | null;
+  /** A calendar day, `YYYY-MM-DD`, with no time zone. */
+  date_value: string | null;
+  boolean_value: boolean | null;
+}
+
+export interface SharedListPhoto {
+  id: string;
+  /** Null for the Entry's Main Photo. */
+  field_id: string | null;
+  position: number;
+}
+
+export interface SharedListEntry {
+  id: string;
+  name: string;
+  /** 0.0 to 10.0, one decimal place; null is unrated, which zero is not. */
+  rating: number | null;
+  values: SharedListValue[];
+  photos: SharedListPhoto[];
+}
+
+export interface SharedList {
+  list_id: string;
+  permission: "view" | "edit";
+  details: {
+    name: string;
+    description: string | null;
+    icon: unknown;
+    visibility: "private" | "public";
+  };
+  schema: {
+    rating_enabled: boolean;
+    rating_required: boolean;
+    fields: SharedListField[];
+  };
+  /** Newest first, as `load_entries` orders them -- the one fixed order the page shows (#22). */
+  entries: SharedListEntry[];
+}

@@ -1,0 +1,27 @@
+// Entry point: wires the real Supabase lookup into `handleShareLinkRequest` and serves it.
+// Deliberately the thinnest possible glue, mirroring the Edge Functions' index.ts.
+import { handleShareLinkRequest } from "./handler.ts";
+import { makeOpenShareLink } from "./supabase.ts";
+
+interface Env {
+  /** Secrets (`wrangler secret put`, or `.dev.vars` locally): the Supabase project to read. */
+  SUPABASE_URL: string;
+  SUPABASE_ANON_KEY: string;
+  /** Vars (wrangler.toml). Empty until Curatr has an App Store listing. */
+  APP_STORE_ID: string;
+  /** Vars (wrangler.toml): `<Team ID>.<bundle id>`. */
+  APPLE_APP_ID: string;
+}
+
+export default {
+  fetch(request: Request, env: Env): Promise<Response> {
+    return handleShareLinkRequest(request, {
+      openShareLink: makeOpenShareLink({
+        supabaseUrl: env.SUPABASE_URL,
+        anonKey: env.SUPABASE_ANON_KEY,
+      }),
+      appStoreId: env.APP_STORE_ID || null,
+      appleAppId: env.APPLE_APP_ID,
+    });
+  },
+};

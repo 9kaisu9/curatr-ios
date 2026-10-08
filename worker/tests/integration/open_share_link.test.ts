@@ -1,0 +1,98 @@
+// The Worker's real `openShareLink` against a real local Supabase project (`supabase start`, then
+// `supabase db reset`): the handler tests fake it, so only this shows the PostgREST call, the
+// anonymous key and `open_share_link`'s answers line up with what the page reads.
+//
+//   deno test --allow-net --allow-env worker/tests/integration/
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import postgres from "npm:postgres@3.4.7";
+import { makeOpenShareLink } from "../../src/supabase.ts";
+
+/** Well-formed, but no List's. */
+const DEAD_TOKEN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+const sql = postgres(
+  Deno.env.get("SUPABASE_DB_URL") ??
+    "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+  { onnotice: () => {} },
+);
+const openShareLink = makeOpenShareLink({
+  supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "http://127.0.0.1:54321",
+  // What `supabase start` prints for every local project; not a secret.
+  anonKey: Deno.env.get("SUPABASE_ANON_KEY") ??
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0",
+});
+
+async function tokenFor(listId: string): Promise<string | undefined> {
+  const [row] =
+    await sql`select token from share_link where list_id = ${listId}`;
+  return row?.token;
+}
+
+Deno.test({
+  name:
+    "a Share Link reaches its List anonymously only while it's the List's current, Public one",
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const [accountId, listId, fieldId, entryId] = Array.from(
+      { length: 4 },
+      () => crypto.randomUUID(),
+    );
+    await sql`insert into auth.users (instance_id, id, aud, role, email)
+      values ('00000000-0000-0000-0000-000000000000', ${accountId}, 'authenticated', 'authenticated', ${`${accountId}@share.test`})`;
+    await sql`insert into list (id, account_id, name, visibility) values (${listId}, ${accountId}, 'Burgers of Berlin', 'public')`;
+    await sql`insert into field (id, list_id, type, name, position) values (${fieldId}, ${listId}, 'number', 'Price', 0)`;
+    await sql`insert into entry (id, list_id, name, rating) values (${entryId}, ${listId}, 'Burgermeister', 8.5)`;
+    await sql`insert into field_value (entry_id, field_id, number_value) values (${entryId}, ${fieldId}, 12.5)`;
+
+    try {
+      const token = await tokenFor(listId);
+      assert(token, "going Public issued a Share Link");
+
+      const list = await openShareLink(token);
+      assert(list);
+      assertEquals(list.details.name, "Burgers of Berlin");
+      assertEquals(list.schema.fields.map((f) => [f.id, f.name, f.type]), [[
+        fieldId,
+        "Price",
+        "number",
+      ]]);
+      assertEquals(list.entries.length, 1);
+      assertEquals(list.entries[0].name, "Burgermeister");
+      assertEquals(list.entries[0].rating, 8.5);
+      assertEquals(list.entries[0].values[0].number_value, 12.5);
+
+      assertEquals(
+        await openShareLink(DEAD_TOKEN),
+        null,
+        "never issued",
+      );
+
+      await sql`update share_link set token = new_share_link_token() where list_id = ${listId}`;
+      assertEquals(await openShareLink(token), null, "regenerated");
+
+      const regenerated = await tokenFor(listId);
+      assert(regenerated);
+      await sql`update list set visibility = 'private' where id = ${listId}`;
+      assertEquals(await openShareLink(regenerated), null, "set Private");
+    } finally {
+      await sql`delete from list where id = ${listId}`;
+      await sql`delete from auth.users where id = ${accountId}`;
+      await sql.end();
+    }
+  },
+});
+
+Deno.test("a lookup Supabase can't answer throws, rather than passing for a dead link", async () => {
+  const unreachable = makeOpenShareLink({
+    supabaseUrl: "http://127.0.0.1:9",
+    anonKey: "anything",
+  });
+  let threw = false;
+  try {
+    await unreachable(DEAD_TOKEN);
+  } catch {
+    threw = true;
+  }
+  assert(threw);
+});

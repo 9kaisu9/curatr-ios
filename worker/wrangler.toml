@@ -1,0 +1,21 @@
+# The Share Link page (#89): a Cloudflare Worker, served from <name>.<subdomain>.workers.dev until
+# #35's trigger moves it to curatr.io. Run from this directory:
+#
+#   npx wrangler dev      # locally, against `supabase start` (see .dev.vars.example)
+#   npx wrangler deploy   # to workers.dev
+#
+# SUPABASE_URL and SUPABASE_ANON_KEY are set per environment, not here: `.dev.vars` locally,
+# `npx wrangler secret put` once for the deployed Worker. The anon key is public, but keeping the
+# project's identity out of the repo matches how the app's build takes it (project.yml).
+name = "curatr-share"
+main = "src/index.ts"
+compatibility_date = "2026-09-01"
+workers_dev = true
+
+[vars]
+# Curatr's App Store id, once it's listed. Until then the page shows no App Store banner and its
+# Watch link explains the app isn't out yet.
+APP_STORE_ID = ""
+# <Team ID>.<bundle id>, as project.yml signs the app: the one app apple-app-site-association lets
+# claim /share/* and /watch/* as Universal Links.
+APPLE_APP_ID = "7Z98QB2JNZ.io.curatr.Curatr"
