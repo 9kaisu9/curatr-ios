@@ -10,6 +10,8 @@ import type {
 } from "./types.ts";
 
 const TOKEN = "q8Zr3mKx_1-vYb2NcT0pLw9hUe4sJdAf";
+const ROUTE_66_ID = "3f1c2a9e-7b4d-4e8a-9c21-5d6e7f8a9b0c";
+const CURRY_ID = "8a7b6c5d-4e3f-4a1b-8c9d-0e1f2a3b4c5d";
 /** Well-formed, but no List's. */
 const DEAD_TOKEN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -84,6 +86,19 @@ function request(path: string, method = "GET"): Request {
   return new Request(`https://share.test${path}`, { method });
 }
 
+/** The live Entry page's HTML for one Entry of `TOKEN`'s List. */
+async function entryPageHtml(
+  deps: ShareLinkDeps,
+  entryId: string,
+): Promise<string> {
+  const response = await handleShareLinkRequest(
+    request(`/share/${TOKEN}/${entryId}`),
+    deps,
+  );
+  assertEquals(response.status, 200);
+  return await response.text();
+}
+
 /** The live List page's HTML for `TOKEN`. */
 async function pageHtml(deps: ShareLinkDeps): Promise<string> {
   const response = await handleShareLinkRequest(
@@ -135,10 +150,28 @@ Deno.test("every dead link answers the same 404, whatever the cause", async () =
   );
   const unknownPath = await handleShareLinkRequest(request("/lists/42"), deps);
   const root = await handleShareLinkRequest(request("/"), deps);
+  // An Entry the List doesn't hold -- another List's, a deleted one's -- is as dead as a revoked
+  // link, and so is any Entry under a dead link.
+  const otherEntry = await handleShareLinkRequest(
+    request(`/share/${TOKEN}/${crypto.randomUUID()}`),
+    deps,
+  );
+  const entryOfDeadLink = await handleShareLinkRequest(
+    request(`/share/${DEAD_TOKEN}/${crypto.randomUUID()}`),
+    deps,
+  );
 
   const bodies = [];
   for (
-    const response of [revoked, malformed, extraSegment, unknownPath, root]
+    const response of [
+      revoked,
+      malformed,
+      extraSegment,
+      unknownPath,
+      root,
+      otherEntry,
+      entryOfDeadLink,
+    ]
   ) {
     assertEquals(response.status, 404);
     assertStringIncludes(
@@ -149,13 +182,18 @@ Deno.test("every dead link answers the same 404, whatever the cause", async () =
   }
   assertEquals(new Set(bodies).size, 1);
   // Only a well-formed token is worth asking Postgres about.
-  assertEquals(deps.opened, [DEAD_TOKEN]);
+  assertEquals(deps.opened, [DEAD_TOKEN, TOKEN, DEAD_TOKEN]);
 });
 
-Deno.test("the page is never cached, never indexed and runs no script, dead or alive", async () => {
-  const deps = fakeDeps();
+Deno.test("the pages are never cached, never indexed and run no script, dead or alive", async () => {
+  const live = entry({ name: "Burgermeister" });
+  const deps = fakeDeps({ [TOKEN]: sharedList({ entries: [live] }) });
   for (
-    const path of [`/share/${TOKEN}`, `/share/${DEAD_TOKEN}`]
+    const path of [
+      `/share/${TOKEN}`,
+      `/share/${TOKEN}/${live.id}`,
+      `/share/${DEAD_TOKEN}`,
+    ]
   ) {
     const response = await handleShareLinkRequest(request(path), deps);
     assertEquals(response.headers.get("cache-control"), "no-store", path);
@@ -183,7 +221,41 @@ Deno.test("the page is never cached, never indexed and runs no script, dead or a
   }
 });
 
-Deno.test("an Entry shows its Rating and every Field value, in Schema order", async () => {
+Deno.test("the List page lists each Entry as the app does: Name and Rating, linking to its page", async () => {
+  const route66 = entry({ name: "Route 66 Steakhouse", rating: 8 });
+  const burgermeister = entry({ name: "Burgermeister", rating: 0 });
+  const curry = entry({ name: "Curry 36", rating: null });
+  const notes = field({ name: "Notes", type: "text" });
+  route66.values = [{
+    field_id: notes.id,
+    type: "text",
+    field_option_id: null,
+    text_value: "Ask for the secret sauce",
+    number_value: null,
+    date_value: null,
+    boolean_value: null,
+  }];
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({
+      schema: { rating_enabled: true, rating_required: false, fields: [notes] },
+      entries: [route66, burgermeister, curry],
+    }),
+  });
+  const html = await pageHtml(deps);
+  const text = textOf(html);
+
+  assertStringIncludes(
+    text,
+    "Route 66 Steakhouse 8.0 Burgermeister 0.0 Curry 36 Unrated",
+  );
+  for (const e of [route66, burgermeister, curry]) {
+    assertStringIncludes(html, `href="/share/${TOKEN}/${e.id}"`);
+  }
+  // Field values are the Entry page's; the List page stays a list.
+  assert(!text.includes("Ask for the secret sauce"));
+});
+
+Deno.test("an Entry's page shows its Rating and every Field, in Schema order", async () => {
   const cuisine = field({
     name: "Cuisine",
     type: "single_select",
@@ -206,6 +278,7 @@ Deno.test("an Entry shows its Rating and every Field value, in Schema order", as
   const visited = field({ name: "Visited", type: "date", position: 3 });
   const vegan = field({ name: "Vegan options", type: "boolean", position: 4 });
   const notes = field({ name: "Notes", type: "text", position: 5 });
+  const hours = field({ name: "Opening hours", type: "text", position: 6 });
   const value = (
     f: SharedListField,
     v: Partial<SharedListValue>,
@@ -225,10 +298,11 @@ Deno.test("an Entry shows its Rating and every Field value, in Schema order", as
       schema: {
         rating_enabled: true,
         rating_required: false,
-        fields: [cuisine, extras, price, visited, vegan, notes],
+        fields: [cuisine, extras, price, visited, vegan, notes, hours],
       },
       entries: [
         entry({
+          id: ROUTE_66_ID,
           name: "Route 66 Steakhouse",
           rating: 8,
           values: [
@@ -241,38 +315,52 @@ Deno.test("an Entry shows its Rating and every Field value, in Schema order", as
             value(notes, { text_value: "Ask for the <secret> sauce" }),
           ],
         }),
-        entry({ name: "Burgermeister", rating: 0 }),
-        entry({ name: "Curry 36", rating: null }),
+        entry({ id: CURRY_ID, name: "Curry 36", rating: null }),
       ],
     }),
   });
-  const html = await pageHtml(deps);
+  const html = await entryPageHtml(deps, ROUTE_66_ID);
   const text = textOf(html);
 
   assertStringIncludes(
     text,
     "Route 66 Steakhouse 8.0 Cuisine Fusion Extras Fries, Shake Price 12.5 " +
-      "Visited 1 Mar 2026 Vegan options No Notes Ask for the <secret> sauce",
+      "Visited 1 Mar 2026 Vegan options No Notes Ask for the <secret> sauce " +
+      // A Field the Entry holds nothing for shows as empty, as in the app.
+      "Opening hours —",
   );
-  // Zero is a real Rating; unrated is a different state, and shows no number at all.
-  assertStringIncludes(text, "Burgermeister 0.0");
-  assertStringIncludes(text, "Curry 36 Unrated");
   // User text is escaped, never markup.
   assert(!html.includes("<secret>"));
+  // The way back is to the List, never off the Share Link.
+  assertStringIncludes(html, `href="/share/${TOKEN}"`);
+  assertStringIncludes(text, "Burgers of Berlin");
+
+  // Unrated is its own state, not zero.
+  assertStringIncludes(
+    textOf(await entryPageHtml(deps, CURRY_ID)),
+    "Curry 36 Unrated",
+  );
 });
 
 Deno.test("a List that has turned Ratings off shows none, though its Entries still hold them", async () => {
   const deps = fakeDeps({
     [TOKEN]: sharedList({
       schema: { rating_enabled: false, rating_required: false, fields: [] },
-      entries: [entry({ name: "Route 66 Steakhouse", rating: 7.5 })],
+      entries: [
+        entry({ id: ROUTE_66_ID, name: "Route 66 Steakhouse", rating: 7.5 }),
+      ],
     }),
   });
-  const text = textOf(
-    await pageHtml(deps),
-  );
-  assertStringIncludes(text, "Route 66 Steakhouse");
-  assert(!text.includes("7.5"));
+  for (
+    const text of [
+      textOf(await pageHtml(deps)),
+      textOf(await entryPageHtml(deps, ROUTE_66_ID)),
+    ]
+  ) {
+    assertStringIncludes(text, "Route 66 Steakhouse");
+    assert(!text.includes("7.5"));
+    assert(!text.includes("Unrated"));
+  }
 });
 
 Deno.test("a long List shows only its newest 200 Entries, and says so", async () => {
@@ -397,4 +485,51 @@ Deno.test("only GET and HEAD are answered", async () => {
   assertEquals(post.status, 405);
   assertEquals(post.headers.get("allow"), "GET, HEAD");
   assertEquals(deps.opened, [TOKEN]);
+});
+
+Deno.test("an Entry's page labels each Photo Field, with a tile per Photo it holds", async () => {
+  const gallery = field({ name: "Gallery", type: "photo", position: 0 });
+  const plates = field({ name: "Plates", type: "photo", position: 1 });
+  const unnamed = field({ name: "  ", type: "text", position: 2 });
+  const photo = (fieldId: string | null, position: number) => ({
+    id: crypto.randomUUID(),
+    field_id: fieldId,
+    position,
+  });
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({
+      schema: {
+        rating_enabled: false,
+        rating_required: false,
+        fields: [gallery, plates, unnamed],
+      },
+      entries: [entry({
+        id: ROUTE_66_ID,
+        name: "Route 66 Steakhouse",
+        photos: [photo(null, 0), photo(gallery.id, 0), photo(gallery.id, 1)],
+      })],
+    }),
+  });
+  const html = await entryPageHtml(deps, ROUTE_66_ID);
+  const text = textOf(html);
+
+  // Photos themselves are #90's; until then each shows as the app's empty tile.
+  assertStringIncludes(text, "Gallery Plates — Field #3 —");
+  const galleryValue = html.slice(
+    html.indexOf("Gallery"),
+    html.indexOf("Plates"),
+  );
+  assertEquals(galleryValue.match(/class="tile /g)?.length, 2);
+});
+
+Deno.test("an Entry past the List page's 200 still has its page", async () => {
+  const entries = Array.from(
+    { length: 201 },
+    (_, i) => entry({ name: `Entry number ${i + 1}` }),
+  );
+  const deps = fakeDeps({ [TOKEN]: sharedList({ entries }) });
+  assertStringIncludes(
+    textOf(await entryPageHtml(deps, entries[200].id)),
+    "Entry number 201",
+  );
 });

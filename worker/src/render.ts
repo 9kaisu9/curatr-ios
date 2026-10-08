@@ -1,9 +1,11 @@
-// The Share Link page's HTML: server-rendered, with no client-side JavaScript at all (#14/#22).
-// It reads a List as the app's Entry detail screen does -- "Yes"/"No", "Unrated", Options joined
-// with commas, retired Options still shown, deleted Fields gone -- in the one fixed order the Share
-// Link page has. Two deliberate differences: a Field an Entry holds nothing for is left out rather
-// than shown as "—", which on a page of up to 200 Entries would be mostly dashes; and formats are
-// one fixed English style, since the page has no device locale to follow.
+// The Share Link pages' HTML: server-rendered, with no client-side JavaScript at all (#14/#22).
+// They read a List as the app does. The List page is the app's Entry list -- a row per Entry, its
+// Main Photo, Name and Rating -- in the one fixed order the Share Link page has; each row links to
+// that Entry's page, which is the app's read-only Entry screen: every Field, "—" for one it holds
+// nothing for, "Yes"/"No", "Unrated", Options joined with commas, retired Options still shown,
+// deleted Fields gone. Formats are one fixed English style, since the page has no device locale
+// to follow. Photos -- the Main Photo and Photo Fields' -- are #90's; until then each is the app's
+// empty tile.
 import type {
   FieldType,
   SharedList,
@@ -84,29 +86,57 @@ function formatValues(
   return byType[field.type]() || null;
 }
 
-function renderEntry(
+/** The app's empty photo tile: a photo glyph on white, in a black-bordered rounded square. */
+function photoTile(size: "small" | "large"): string {
+  return `<span class="tile ${size}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#D9D9D9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-4.5-4.5L7 19.5"/></svg></span>`;
+}
+
+/** A Field's name as the app shows it: "Field #N" for one left unnamed. */
+function fieldLabel(field: SharedListField): string {
+  const name = field.name.trim();
+  return name === "" ? `Field #${field.position + 1}` : name;
+}
+
+/** One Field's value on the Entry page, as HTML: a Photo Field's Photos as a row of tiles, any
+ * other Field's values as text, and "—" for a Field the Entry holds nothing for. */
+function fieldValue(field: SharedListField, entry: SharedListEntry): string {
+  if (field.type === "photo") {
+    const photos = entry.photos.filter((photo) => photo.field_id === field.id);
+    return photos.length === 0
+      ? "—"
+      : `<span class="tiles">${
+        photos.map(() => photoTile("small")).join("")
+      }</span>`;
+  }
+  const text = formatValues(
+    field,
+    entry.values.filter((value) => value.field_id === field.id),
+  );
+  return escapeHtml(text ?? "—");
+}
+
+/** The app's `RatingBadge`, or "Unrated" -- a different state from zero. Nothing when the List
+ * has turned Ratings off, though its Entries still hold them. */
+function ratingBadge(
   entry: SharedListEntry,
   schema: SharedList["schema"],
 ): string {
-  const rating = schema.rating_enabled
-    ? `<span class="rating${entry.rating === null ? " unrated" : ""}">${
-      formatRating(entry.rating)
-    }</span>`
-    : "";
-  const fieldLines = schema.fields.flatMap((field) => {
-    const text = formatValues(
-      field,
-      entry.values.filter((value) => value.field_id === field.id),
-    );
-    return text === null
-      ? []
-      : [`<dt>${escapeHtml(field.name)}</dt><dd>${escapeHtml(text)}</dd>`];
-  });
-  return `<li class="entry">
-<div class="entry-head"><h2>${escapeHtml(entry.name)}</h2>${rating}</div>${
-    fieldLines.length === 0 ? "" : `\n<dl>${fieldLines.join("")}</dl>`
-  }
-</li>`;
+  if (!schema.rating_enabled) return "";
+  return `<span class="rating${entry.rating === null ? " unrated" : ""}">${
+    formatRating(entry.rating)
+  }</span>`;
+}
+
+function entryRow(
+  entry: SharedListEntry,
+  schema: SharedList["schema"],
+  links: ShareLinkPageLinks,
+): string {
+  return `<li><a class="entry-row" href="${
+    escapeHtml(`${links.listPath}/${entry.id}`)
+  }">${photoTile("small")}<span class="entry-name">${
+    escapeHtml(entry.name)
+  }</span>${ratingBadge(entry, schema)}</a></li>`;
 }
 
 const STYLE = `
@@ -117,18 +147,28 @@ main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
 h1 { font-size: 28px; margin: 0 0 8px; overflow-wrap: anywhere; }
 .description { color: #666; margin: 0 0 8px; white-space: pre-line; overflow-wrap: anywhere; }
 .count { color: #666; font-size: 14px; margin: 0 0 24px; }
-ol { list-style: none; margin: 0; padding: 0; }
-.entry { background: #fff; border: 1px solid #000; border-radius: 21px; padding: 14px 16px; margin: 0 0 12px; }
-.entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.entry h2 { font-size: 18px; margin: 0; overflow-wrap: anywhere; }
-.rating { flex: none; background: #F7B15B; border-radius: 50px; padding: 2px 10px; font-weight: 700; font-size: 14px; }
-.rating.unrated { background: #D9D9D9; color: #666; font-weight: 400; }
-dl { margin: 10px 0 0; }
-dt { color: #666; font-size: 13px; font-weight: 700; margin-top: 8px; }
-dd { margin: 2px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .empty { color: #666; }
 .watch { margin: 0 0 24px; }
 .watch a { display: inline-block; background: #000; color: #fff; text-decoration: none; font-weight: 700; border-radius: 50px; padding: 10px 18px; margin-right: 4px; }
+ol { list-style: none; margin: 0; padding: 0; }
+.entry-row { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #000; border-radius: 21px; padding: 12px 14px; margin: 0 0 12px; color: inherit; text-decoration: none; }
+.entry-row:active { background: #EFE9DE; }
+.entry-name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile { flex: none; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #000; border-radius: 14px; }
+.tile.small { width: 56px; height: 56px; }
+.tile.large { width: 88px; height: 88px; }
+.tile.small svg { width: 20px; height: 20px; }
+.tile.large svg { width: 31px; height: 31px; }
+.rating { flex: none; display: inline-flex; align-items: center; height: 32px; background: #F7B15B; border: 1px solid #000; border-radius: 50px; padding: 0 12px; font-weight: 700; font-size: 15px; }
+.rating.unrated { background: #fff; color: #666; }
+.back { display: inline-block; color: #000; font-weight: 700; text-decoration: none; margin: 0 0 20px; overflow-wrap: anywhere; }
+.entry-head { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
+.entry-head div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.entry-head h1 { font-size: 22px; margin: 0; }
+.tiles { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+dl { margin: 0; }
+dt { color: #666; font-size: 13px; font-weight: 700; margin-top: 16px; }
+dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 `;
 
 function documentShell(title: string, body: string, extraHead = ""): string {
@@ -150,7 +190,7 @@ ${body}
 `;
 }
 
-/** The most Entries one page shows (#89), so it stays fast however long the List grows -- well
+/** The most Entries the List page shows (#89), so it stays fast however long the List grows -- well
  * under the ~500-Entry ceiling (#7). The rest are the app's to show. */
 export const MAX_ENTRIES_SHOWN = 200;
 
@@ -159,34 +199,39 @@ function entryCount(shown: number, total: number): string {
   return total === 1 ? "1 Entry" : `${total} Entries`;
 }
 
-export interface SharedListPageLinks {
-  /** Where the Watch link goes: the App Store, for anyone without the app. It's also a Universal
-   * Link the app claims -- but iOS keeps a tap on a link to the page's own domain in Safari, so
-   * from this page it's the banner below that opens the app; the link opens the app only when
-   * shared and tapped elsewhere (Messages, Notes). */
+export interface ShareLinkPageLinks {
+  /** The List page: where an Entry page leads back to, and the base of its rows' links. */
+  listPath: string;
+  /** Where the List page's Watch link goes: the App Store, for anyone without the app. It's also
+   * a Universal Link the app claims -- but iOS keeps a tap on a link to the page's own domain in
+   * Safari, so from these pages it's the banner below that opens the app; the link opens the app
+   * only when shared and tapped elsewhere (Messages, Notes). */
   watchPath: string;
   /** Safari's Smart App Banner, which opens the app at `appArgument` when it's installed and
    * offers the App Store when it isn't -- with no JavaScript. Null until Curatr is listed. */
   appBanner: { appStoreId: string; appArgument: string } | null;
 }
 
-export function renderSharedListPage(
-  list: SharedList,
-  links: SharedListPageLinks,
-): string {
-  const { name, description } = list.details;
-  const shown = list.entries.slice(0, MAX_ENTRIES_SHOWN);
-  const entries = shown.map((entry) => renderEntry(entry, list.schema));
-  const count = entryCount(shown.length, list.entries.length);
+/** What both pages carry in their head: the banner, and a link preview that names the List and
+ * nothing more -- never a Photo (#14), and nothing an unfurl would show that the page doesn't. */
+function sharedHead(list: SharedList, links: ShareLinkPageLinks): string {
   const banner = links.appBanner === null ? "" : `
 <meta name="apple-itunes-app" content="app-id=${
     escapeHtml(links.appBanner.appStoreId)
   }, app-argument=${escapeHtml(links.appBanner.appArgument)}">`;
-  // A link preview names the List and nothing more: never a Photo (#14), and nothing an unfurl
-  // would show that the page itself doesn't.
-  const preview = `
-<meta property="og:title" content="${escapeHtml(name)}">
-<meta property="og:site_name" content="Curatr">`;
+  return `
+<meta property="og:title" content="${escapeHtml(list.details.name)}">
+<meta property="og:site_name" content="Curatr">${banner}`;
+}
+
+export function renderSharedListPage(
+  list: SharedList,
+  links: ShareLinkPageLinks,
+): string {
+  const { name, description } = list.details;
+  const shown = list.entries.slice(0, MAX_ENTRIES_SHOWN);
+  const rows = shown.map((entry) => entryRow(entry, list.schema, links));
+  const count = entryCount(shown.length, list.entries.length);
   return documentShell(
     name,
     `<h1>${escapeHtml(name)}</h1>
@@ -199,11 +244,35 @@ ${
       escapeHtml(links.watchPath)
     }">Watch in the Curatr app</a> to see this List as it changes.</p>
 ${
-      entries.length === 0
+      rows.length === 0
         ? `<p class="empty">No Entries yet.</p>`
-        : `<ol>\n${entries.join("\n")}\n</ol>`
+        : `<ol>\n${rows.join("\n")}\n</ol>`
     }`,
-    preview + banner,
+    sharedHead(list, links),
+  );
+}
+
+/** One Entry, as the app's read-only Entry screen shows it. */
+export function renderEntryPage(
+  list: SharedList,
+  entry: SharedListEntry,
+  links: ShareLinkPageLinks,
+): string {
+  const fields = list.schema.fields.map((field) =>
+    `<dt>${escapeHtml(fieldLabel(field))}</dt><dd>${
+      fieldValue(field, entry)
+    }</dd>`
+  );
+  return documentShell(
+    `${entry.name} · ${list.details.name}`,
+    `<a class="back" href="${escapeHtml(links.listPath)}">← ${
+      escapeHtml(list.details.name)
+    }</a>
+<div class="entry-head">${photoTile("large")}<div><h1>${
+      escapeHtml(entry.name)
+    }</h1>${ratingBadge(entry, list.schema)}</div></div>
+${fields.length === 0 ? "" : `<dl>${fields.join("")}</dl>`}`,
+    sharedHead(list, links),
   );
 }
 

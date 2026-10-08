@@ -67,6 +67,6 @@ export interface SharedList {
     rating_required: boolean;
     fields: SharedListField[];
   };
-  /** Newest first, as `load_entries` orders them -- the one fixed order the page shows (#22). */
+  /** Newest first, as `load_entries` orders them -- the one fixed order the List page shows (#22). */
   entries: SharedListEntry[];
 }
