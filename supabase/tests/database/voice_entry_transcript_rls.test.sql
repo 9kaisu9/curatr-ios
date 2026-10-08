@@ -1,5 +1,6 @@
 -- SQL-level test suite for #81: voice_entry_transcript is readable only by the Account that
--- authored it, writable only by service_role (the transcription Edge Function), and erased with
+-- authored it, not writable by a client directly (the transcription Edge Function writes as
+-- service_role; #98's `save_offline_voice_entry_transcript` has its own suite), and erased with
 -- the Account. Run with `supabase test db`. Fixtures are self-contained, independent of
 -- supabase/seed.sql, per #63's precedent.
 begin;

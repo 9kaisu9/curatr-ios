@@ -48,8 +48,8 @@ export function makeSaveTranscript(
 ): TranscribeDeps["saveTranscript"] {
   return async (accountId, transcript) => {
     // service_role, like every other write here: `voice_entry_transcript` carries no insert policy
-    // at all, so this function is structurally the only thing that can add a row (see the
-    // migration's own comment).
+    // at all. The only other way a row arrives is `save_offline_voice_entry_transcript`, for
+    // transcripts the app's on-device fallback queued while offline (#98).
     const { error } = await admin
       .from("voice_entry_transcript")
       .insert({ account_id: accountId, transcript });

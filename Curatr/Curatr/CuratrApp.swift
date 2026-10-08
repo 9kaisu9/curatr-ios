@@ -90,7 +90,13 @@ private struct SignedInRootView: View {
     private let transcriber: Transcriber
     /// Always the real on-device implementation, in every build configuration — unlike
     /// `transcriber`, this doesn't depend on a backend at all, so there's no fake counterpart.
-    private let fallbackTranscriber: Transcriber = AppleOnDeviceTranscriber()
+    /// Under `REAL_BACKEND` it also queues what it transcribes for `transcriptStore` (#98).
+    private let fallbackTranscriber: Transcriber
+    /// Where the on-device fallback's queued transcripts drain to. `nil` on the fakes, which keep
+    /// no transcripts at all, so there the fallback queues nothing either.
+    private let transcriptStore: VoiceEntryTranscriptStore?
+    private let transcriptOutbox = VoiceEntryTranscriptOutbox.shared
+    @Environment(\.scenePhase) private var scenePhase
     private let accountSession: AccountSession
     /// Real under `REAL_BACKEND`, so a consent decision actually follows the Account across
     /// devices.
@@ -123,6 +129,12 @@ private struct SignedInRootView: View {
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
         transcriber = SupabaseTranscriber(accountSession: accountSession)
         consentStore = SupabaseVoiceEntryConsentStore(accountSession: accountSession)
+        fallbackTranscriber = OutboxingTranscriber(
+            wrapping: AppleOnDeviceTranscriber(),
+            outbox: transcriptOutbox,
+            accountID: accountSession.accountID
+        )
+        transcriptStore = SupabaseVoiceEntryTranscriptStore(accountSession: accountSession)
         #else
         // Seeded with one List, holding a couple of Entries, so the browser, Edit List, the Entry
         // list and Add Entry all have something to open on a fresh Simulator launch.
@@ -150,6 +162,8 @@ private struct SignedInRootView: View {
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()
+        fallbackTranscriber = AppleOnDeviceTranscriber()
+        transcriptStore = nil
         #endif
         _photoUploads = State(initialValue: PhotoUploads(store: photoStore))
     }
@@ -200,5 +214,24 @@ private struct SignedInRootView: View {
                 openedLink = OpenedLink(link: link, watchOnOpen: true)
             }
         }
+        // Drains on sign-in (the stream's first value, if online) and whenever the network comes
+        // back. Coming back to the foreground drains too: the fallback runs when the cloud call
+        // timed out or couldn't reach the host, which can happen with the path still "available",
+        // so no path change would follow it.
+        .task {
+            for await _ in NetworkAvailability.becameAvailable() {
+                await drainQueuedTranscripts()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await drainQueuedTranscripts() }
+            }
+        }
+    }
+
+    private func drainQueuedTranscripts() async {
+        guard let transcriptStore else { return }
+        await transcriptOutbox.drain(for: accountSession.accountID, to: transcriptStore)
     }
 }
