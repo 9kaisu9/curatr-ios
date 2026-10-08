@@ -73,6 +73,14 @@ targets:
         NSCameraUsageDescription: "Curatr uses your camera to take photos of your Entries and for a List's icon."
         NSMicrophoneUsageDescription: "Curatr uses your microphone to record a Voice Entry."
         NSSpeechRecognitionUsageDescription: "Curatr uses speech recognition to transcribe a Voice Entry."
+        # `curatr://grant/<token>` and `curatr://share/<token>` (`SharingLink`): a custom scheme,
+        # since Universal Links need both a web domain (#89) and the paid Developer Program's
+        # Associated Domains entitlement. Once both exist, `SharingLink.url` moves to https and this
+        # stays only so links already sent keep opening.
+        CFBundleURLTypes:
+          - CFBundleURLName: io.curatr.Curatr
+            CFBundleURLSchemes:
+              - curatr
         # Empty unless overridden on the build command line, in which case `SupabaseConfig` falls
         # back to its local `supabase start` defaults. This is how a build points at a deployed
         # project without editing committed source or committing that project's key.

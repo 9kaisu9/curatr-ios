@@ -3,20 +3,53 @@ import SwiftUI
 @main
 struct CuratrApp: App {
     @State private var authSessionStore = AuthSessionStore(client: SupabaseConfig.client)
+    /// A grant-link or Share Link the app was just opened with, shown over whichever root is up.
+    @State private var openedLink: OpenedLink?
+    /// A link someone chose to Watch while signed out, Watched as soon as sign-in lands.
+    @State private var linkToWatchAfterSignIn: SharingLink?
+    /// Signed out, opening a link needs no Account at all (ADR-0004), so this one sends only the
+    /// anon key.
+    @State private var signedOutSharingRepository: SharingRepository = {
+        #if REAL_BACKEND
+        SupabaseSharingRepository(accountSession: nil)
+        #else
+        FakeSharingRepository()
+        #endif
+    }()
 
     var body: some Scene {
         WindowGroup {
             Group {
                 if let accountSession = authSessionStore.accountSession {
                     #if DEBUG
-                    SignedInRootView(accountSession: accountSession, onDebugSignOut: {
-                        Task { await authSessionStore.signOut() }
-                    })
+                    SignedInRootView(
+                        accountSession: accountSession,
+                        openedLink: $openedLink,
+                        linkToWatchAfterSignIn: $linkToWatchAfterSignIn,
+                        onDebugSignOut: { Task { await authSessionStore.signOut() } }
+                    )
                     #else
-                    SignedInRootView(accountSession: accountSession)
+                    SignedInRootView(
+                        accountSession: accountSession,
+                        openedLink: $openedLink,
+                        linkToWatchAfterSignIn: $linkToWatchAfterSignIn
+                    )
                     #endif
                 } else {
                     SignInView(store: authSessionStore)
+                        .sheet(item: $openedLink) { opened in
+                            SharedListPreviewView(
+                                link: opened.link,
+                                repository: signedOutSharingRepository,
+                                isSignedIn: false,
+                                onSignInToWatch: { linkToWatchAfterSignIn = opened.link }
+                            )
+                        }
+                }
+            }
+            .onOpenURL { url in
+                if let link = SharingLink(url: url) {
+                    openedLink = OpenedLink(link: link)
                 }
             }
             // `CuratrColor` is a single fixed palette — a cream ground, white fields, black
@@ -29,6 +62,14 @@ struct CuratrApp: App {
     }
 }
 
+/// A link being shown, and whether to Watch it as soon as it opens — the case after a signed-out
+/// "Sign In to Watch".
+struct OpenedLink: Identifiable {
+    let id = UUID()
+    let link: SharingLink
+    var watchOnOpen = false
+}
+
 /// The signed-in app: home, and the one place each backend-facing dependency is
 /// chosen — real under `REAL_BACKEND` (see the `Curatr (Real Backend)` scheme), fake everywhere
 /// else, per #65's acceptance criteria that Simulator/UI work defaults to the fake.
@@ -37,6 +78,11 @@ private struct SignedInRootView: View {
     /// Lists created against the old one.
     @State private var schemaRepository: SchemaRepository
     @State private var entryRepository: EntryRepository
+    @State private var sharingRepository: SharingRepository
+    @Binding private var openedLink: OpenedLink?
+    @Binding private var linkToWatchAfterSignIn: SharingLink?
+    /// Bumped when a Watch lands from a link, so home refetches the Account's Lists.
+    @State private var listsRefreshID = 0
     private let photoStore: PhotoStore
     /// App-wide rather than per screen: a Photo's upload outlives the screen that started it.
     @State private var photoUploads: PhotoUploads
@@ -54,17 +100,25 @@ private struct SignedInRootView: View {
     #endif
 
     #if DEBUG
-    init(accountSession: AccountSession, onDebugSignOut: @escaping () -> Void) {
-        self.init(accountSession: accountSession)
+    init(
+        accountSession: AccountSession,
+        openedLink: Binding<OpenedLink?>,
+        linkToWatchAfterSignIn: Binding<SharingLink?>,
+        onDebugSignOut: @escaping () -> Void
+    ) {
+        self.init(accountSession: accountSession, openedLink: openedLink, linkToWatchAfterSignIn: linkToWatchAfterSignIn)
         self.onDebugSignOut = onDebugSignOut
     }
     #endif
 
-    init(accountSession: AccountSession) {
+    init(accountSession: AccountSession, openedLink: Binding<OpenedLink?>, linkToWatchAfterSignIn: Binding<SharingLink?>) {
         self.accountSession = accountSession
+        _openedLink = openedLink
+        _linkToWatchAfterSignIn = linkToWatchAfterSignIn
         #if REAL_BACKEND
         _schemaRepository = State(initialValue: SupabaseSchemaRepository(accountSession: accountSession))
         _entryRepository = State(initialValue: SupabaseEntryRepository(accountSession: accountSession))
+        _sharingRepository = State(initialValue: SupabaseSharingRepository(accountSession: accountSession))
         photoStore = SupabasePhotoStore(accountSession: accountSession)
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
         transcriber = SupabaseTranscriber(accountSession: accountSession)
@@ -74,13 +128,24 @@ private struct SignedInRootView: View {
         // list and Add Entry all have something to open on a fresh Simulator launch.
         let fixtureListID = ListID()
         let fixtureSchema = EditListFixtures.editingExistingSchema
-        _schemaRepository = State(initialValue: FakeSchemaRepository(
+        let fakeSchemaRepository = FakeSchemaRepository(
             schemasByListID: [fixtureListID: fixtureSchema],
             listDetailsByListID: [fixtureListID: EditListFixtures.editingExistingListDetails]
-        ))
-        _entryRepository = State(initialValue: FakeEntryRepository(
+        )
+        let fakeEntryRepository = FakeEntryRepository(
             entriesByListID: [fixtureListID: EditListFixtures.existingEntries(in: fixtureSchema)]
-        ))
+        )
+        _schemaRepository = State(initialValue: fakeSchemaRepository)
+        _entryRepository = State(initialValue: fakeEntryRepository)
+        // A grant-link generated here opens to the owner's own List, so the invitee's side can be
+        // seen on one Simulator.
+        _sharingRepository = State(initialValue: FakeSharingRepository(previewSource: { listID in
+            guard let details = try? await fakeSchemaRepository.loadListDetails(listID: listID),
+                  let schema = try? await fakeSchemaRepository.load(listID: listID),
+                  let entries = try? await fakeEntryRepository.load(listID: listID)
+            else { return nil }
+            return SharedListPreview(listID: listID, permission: .view, details: details, schema: schema, entries: entries)
+        }))
         photoStore = FakePhotoStore()
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
@@ -98,7 +163,13 @@ private struct SignedInRootView: View {
     }
 
     var body: some View {
-        HomeView(repository: schemaRepository, entryRepository: entryRepository, onDebugSignOut: debugSignOut) { list in
+        HomeView(
+            repository: schemaRepository,
+            entryRepository: entryRepository,
+            sharingRepository: sharingRepository,
+            refreshID: listsRefreshID,
+            onDebugSignOut: debugSignOut
+        ) { list in
             ListEntriesView(list: list, repository: schemaRepository, entryRepository: entryRepository) { schema in
                 AddEntryView(
                     listID: list.id,
@@ -114,5 +185,20 @@ private struct SignedInRootView: View {
         }
         .environment(photoUploads)
         .environment(\.photoStore, photoStore)
+        .sheet(item: $openedLink) { opened in
+            SharedListPreviewView(
+                link: opened.link,
+                repository: sharingRepository,
+                isSignedIn: true,
+                watchOnOpen: opened.watchOnOpen,
+                onWatched: { listsRefreshID += 1 }
+            )
+        }
+        .task {
+            if let link = linkToWatchAfterSignIn {
+                linkToWatchAfterSignIn = nil
+                openedLink = OpenedLink(link: link, watchOnOpen: true)
+            }
+        }
     }
 }

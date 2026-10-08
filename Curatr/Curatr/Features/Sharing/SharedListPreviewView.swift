@@ -1,0 +1,170 @@
+import SwiftUI
+
+/// Where a grant-link or Share Link opens: the List as it is, read-only, before anything is
+/// claimed or Watched. Opening it needs no Account and leaves no record (ADR-0004). Watching, or
+/// accepting an edit invite, does need one.
+///
+/// Signed out, the action is "Sign In to Watch": `onSignInToWatch` hands the link back so it can
+/// be Watched once sign-in lands. That path reopens this view with `watchOnOpen`, so the choice the
+/// person already made isn't asked for twice.
+struct SharedListPreviewView: View {
+    let link: SharingLink
+    let repository: SharingRepository
+    let isSignedIn: Bool
+    var watchOnOpen = false
+    var onSignInToWatch: () -> Void = {}
+    /// After a Watch lands, so whatever shows the Account's Lists can refetch.
+    var onWatched: () -> Void = {}
+
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var preview: SharedListPreview?
+    @State private var loadErrorMessage: String?
+    @State private var isWatching = false
+    @State private var didWatch = false
+    @State private var watchErrorMessage: String?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            CuratrModalHeader(title: title, onClose: { dismiss() })
+            content
+        }
+        .background(CuratrColor.background)
+        .task { await load() }
+        .alert(
+            "Couldn't Watch this List",
+            isPresented: Binding(get: { watchErrorMessage != nil }, set: { if !$0 { watchErrorMessage = nil } })
+        ) {
+            Button("OK", role: .cancel) { watchErrorMessage = nil }
+        } message: {
+            Text(watchErrorMessage ?? "")
+        }
+    }
+
+    private var title: String {
+        link.isGrant ? "Invitation" : "Shared List"
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let preview {
+            ZStack(alignment: .bottom) {
+                ScrollView {
+                    VStack(spacing: CuratrSpacing.medium) {
+                        header(preview)
+                        if preview.entries.isEmpty {
+                            Text("No Entries yet")
+                                .font(.muli(16, bold: true))
+                                .foregroundStyle(CuratrColor.gray)
+                                .padding(.top, CuratrSpacing.large)
+                        }
+                        ForEach(preview.entries) { entry in
+                            EntryRow(entry: entry, showsRating: preview.schema.ratingEnabled)
+                        }
+                    }
+                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                    .padding(.top, CuratrSpacing.large)
+                    .padding(.bottom, CuratrSpacing.floatingControlsClearance)
+                }
+                action(preview)
+                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                    .padding(.bottom, CuratrSpacing.large)
+            }
+        } else if let loadErrorMessage {
+            VStack(spacing: CuratrSpacing.medium) {
+                Text("Can't open this link")
+                    .font(.muli(18, bold: true))
+                    .foregroundStyle(CuratrColor.black)
+                Text(loadErrorMessage)
+                    .font(.muli(14))
+                    .foregroundStyle(CuratrColor.gray)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, CuratrSpacing.section)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func header(_ preview: SharedListPreview) -> some View {
+        VStack(spacing: CuratrSpacing.small) {
+            ListIconView(icon: preview.details.icon, symbolSize: 32)
+                .frame(width: 80, height: 80)
+                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                .clipShape(Circle())
+            Text(preview.details.name)
+                .font(.muli(22, bold: true))
+                .foregroundStyle(CuratrColor.black)
+                .multilineTextAlignment(.center)
+            if !preview.details.description.isEmpty {
+                Text(preview.details.description)
+                    .font(.muli(14))
+                    .foregroundStyle(CuratrColor.gray)
+                    .multilineTextAlignment(.center)
+            }
+            Text(invitationLine(preview))
+                .font(.muli(13))
+                .foregroundStyle(CuratrColor.gray)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.bottom, CuratrSpacing.medium)
+    }
+
+    private func invitationLine(_ preview: SharedListPreview) -> String {
+        switch (link, preview.permission) {
+        case (.grant, .edit): "You're invited to view and add Entries to this List."
+        case (.grant, .view): "You're invited to Watch this List."
+        case (.shareLink, _): "Watch this List to keep it with your own."
+        }
+    }
+
+    @ViewBuilder
+    private func action(_ preview: SharedListPreview) -> some View {
+        let verb = preview.permission == .edit && link.isGrant ? "Join" : "Watch"
+        if didWatch {
+            VStack(spacing: CuratrSpacing.small) {
+                Text("It's in your Lists now.")
+                    .font(.muli(14, bold: true))
+                    .foregroundStyle(CuratrColor.black)
+                CuratrPillButton(title: "Done", fillWidth: true) { dismiss() }
+            }
+        } else if isSignedIn {
+            CuratrPillButton(title: isWatching ? "\(verb)ing…" : "\(verb) List", fillWidth: true, action: watch)
+                .disabled(isWatching)
+        } else {
+            CuratrPillButton(title: "Sign In to \(verb)", fillWidth: true) {
+                onSignInToWatch()
+                dismiss()
+            }
+        }
+    }
+
+    private func load() async {
+        do {
+            preview = try await repository.open(link)
+            loadErrorMessage = nil
+            if watchOnOpen && isSignedIn {
+                watch()
+            }
+        } catch {
+            loadErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func watch() {
+        guard !isWatching else { return }
+        isWatching = true
+        Task {
+            defer { isWatching = false }
+            do {
+                _ = try await repository.watch(link)
+                didWatch = true
+                onWatched()
+            } catch {
+                watchErrorMessage = error.localizedDescription
+            }
+        }
+    }
+}

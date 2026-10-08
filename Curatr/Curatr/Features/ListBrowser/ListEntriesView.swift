@@ -13,6 +13,9 @@ import SwiftUI
 /// Entry is saved or deleted. So a Schema change made elsewhere shows on the next open: a renamed
 /// Field reads under its new name, a deleted Field's values are gone, and a Single-Select widened to
 /// Multi-Select reads as one.
+///
+/// A List reached by Watching it shows the same Entries, search, sort and filter as the owner's own
+/// (#22); only a view Permission takes Add Entry and editing away (`ListAccess.canEditEntries`).
 struct ListEntriesView<AddEntryContent: View>: View {
     let list: ListSummary
     let repository: SchemaRepository
@@ -67,12 +70,14 @@ struct ListEntriesView<AddEntryContent: View>: View {
                         .accessibilityLabel("Sort and Filter")
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { isAddingEntry = true } label: {
-                        Image(systemName: "plus")
+                if list.access.canEditEntries {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { isAddingEntry = true } label: {
+                            Image(systemName: "plus")
+                        }
+                        .accessibilityLabel("Add Entry")
+                        .disabled(loaded == nil)
                     }
-                    .accessibilityLabel("Add Entry")
-                    .disabled(loaded == nil)
                 }
             }
             .task { await load() }
@@ -91,7 +96,13 @@ struct ListEntriesView<AddEntryContent: View>: View {
             }
             .navigationDestination(item: $openedEntry) { entry in
                 if let loaded {
-                    EntryDetailView(entry: entry, schema: loaded.schema, entryRepository: entryRepository, onChanged: reload)
+                    EntryDetailView(
+                        entry: entry,
+                        schema: loaded.schema,
+                        entryRepository: entryRepository,
+                        canEdit: list.access.canEditEntries,
+                        onChanged: reload
+                    )
                 }
             }
             .alert(
@@ -171,7 +182,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
             Text("No Entries yet")
                 .font(.muli(18, bold: true))
                 .foregroundStyle(CuratrColor.black)
-            CuratrPillButton(title: "Add Entry") { isAddingEntry = true }
+            if list.access.canEditEntries {
+                CuratrPillButton(title: "Add Entry") { isAddingEntry = true }
+            }
         }
         .padding(.top, CuratrSpacing.large)
     }

@@ -9,9 +9,13 @@ import SwiftUI
 /// before a Field became Required can't be saved until that Field is filled (#13). A Number Field's
 /// bounds apply only to a value being changed: a stored value outside them shows, and saves, as it
 /// is (ADR-0002).
+///
+/// `canEdit` false — a view grant-holder or Share Link Watcher — leaves only viewing: no Edit, no
+/// Delete. The backend refuses those writes anyway; this keeps them from being offered.
 struct EntryDetailView: View {
     let schema: SchemaDraft
     let entryRepository: EntryRepository
+    var canEdit = true
     /// Called after a save or delete lands, so the Entry list behind this screen can refetch.
     var onChanged: () -> Void = {}
 
@@ -26,9 +30,16 @@ struct EntryDetailView: View {
     @State private var errorTitle = ""
     @State private var errorMessage: String?
 
-    init(entry: Entry, schema: SchemaDraft, entryRepository: EntryRepository, onChanged: @escaping () -> Void = {}) {
+    init(
+        entry: Entry,
+        schema: SchemaDraft,
+        entryRepository: EntryRepository,
+        canEdit: Bool = true,
+        onChanged: @escaping () -> Void = {}
+    ) {
         self.schema = schema
         self.entryRepository = entryRepository
+        self.canEdit = canEdit
         self.onChanged = onChanged
         _entry = State(initialValue: entry)
     }
@@ -81,7 +92,7 @@ struct EntryDetailView: View {
                     .bold()
                     .disabled(isSaving || !draft.validate(against: schema).isEmpty)
             }
-        } else {
+        } else if canEdit {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Edit") { draft = EntryDraft(entry: entry, schema: schema) }
                     .disabled(isDeleting)
@@ -119,11 +130,13 @@ struct EntryDetailView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        CuratrPillButton(title: isDeleting ? "Deleting…" : "Delete Entry", filled: false) {
-            isConfirmingDelete = true
+        if canEdit {
+            CuratrPillButton(title: isDeleting ? "Deleting…" : "Delete Entry", filled: false) {
+                isConfirmingDelete = true
+            }
+            .disabled(isDeleting)
+            .padding(.top, CuratrSpacing.large)
         }
-        .disabled(isDeleting)
-        .padding(.top, CuratrSpacing.large)
     }
 
     /// A stored value as the read-only screen shows it. Options are looked up on the Field as

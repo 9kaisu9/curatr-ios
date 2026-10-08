@@ -1,20 +1,23 @@
 import SwiftUI
 
 /// Every List the Account owns, newest first, pushed from home's "Lists ›" — the whole catalogue
-/// home only previews, and where searching Lists will live once it exists. Owned Lists only;
-/// Watched ones join once Watch exists (#88).
+/// home only previews, and where searching Lists will live once it exists. The Lists it Watches sit
+/// beneath its own, dead tiles included, so they need no screen of their own.
 ///
 /// Loads its own Lists rather than borrowing home's, fetch-on-open like everything else (#6). A
 /// List's Entries are reached through the `NavigationStack` `HomeView` owns, which registers that
 /// destination.
 struct ListBrowserView: View {
     let repository: SchemaRepository
+    let sharingRepository: SharingRepository
 
     /// nil until the first load lands, so "still loading" and "no Lists" never look alike.
     @State private var lists: [ListSummary]?
+    @State private var watchedLists: [WatchedList] = []
     @State private var loadErrorMessage: String?
     @State private var isCreatingList = false
     @State private var editingList: ListSummary?
+    @State private var sharingList: ListSummary?
 
     var body: some View {
         content
@@ -34,6 +37,9 @@ struct ListBrowserView: View {
             .sheet(item: $editingList, onDismiss: reload) { list in
                 EditListFlowView(listID: list.id, repository: repository)
             }
+            .sheet(item: $sharingList) { list in
+                SharingView(list: list, repository: sharingRepository)
+            }
             .alert(
                 "Couldn't load your Lists",
                 isPresented: Binding(
@@ -50,13 +56,16 @@ struct ListBrowserView: View {
     @ViewBuilder
     private var content: some View {
         if let lists {
-            if lists.isEmpty {
+            if lists.isEmpty && watchedLists.isEmpty {
                 NoListsView { isCreatingList = true }
             } else {
                 ScrollView {
-                    ListGrid(lists: lists) { editingList = $0 }
-                        .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                        .padding(.vertical, CuratrSpacing.large)
+                    VStack(alignment: .leading, spacing: CuratrSpacing.section) {
+                        ListGrid(lists: lists, onEdit: { editingList = $0 }, onShare: { sharingList = $0 })
+                        WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch)
+                    }
+                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                    .padding(.vertical, CuratrSpacing.large)
                 }
                 .refreshable { await load() }
             }
@@ -73,10 +82,23 @@ struct ListBrowserView: View {
 
     private func load() async {
         do {
-            lists = try await repository.loadOwnedLists()
+            async let ownedLists = repository.loadOwnedLists()
+            async let watched = sharingRepository.loadWatchedLists()
+            (lists, watchedLists) = try await (ownedLists, watched)
             loadErrorMessage = nil
         } catch {
             loadErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func dismissWatch(_ listID: ListID) {
+        Task {
+            do {
+                try await sharingRepository.dismissWatch(of: listID)
+                await load()
+            } catch {
+                loadErrorMessage = error.localizedDescription
+            }
         }
     }
 }

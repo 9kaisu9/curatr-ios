@@ -6,8 +6,8 @@ import SwiftUI
 /// browser, which owns showing every List. Recent Entries is left out until there is one.
 ///
 /// Fetch-on-open, no live sync (#6): Lists and recent Entries load whenever this screen appears — including on
-/// returning from anything pushed over it — and again after a create/edit sheet closes. Owned
-/// Lists only; Watched ones join once Watch exists (#88).
+/// returning from anything pushed over it — and again after a create/edit sheet closes, or
+/// `refreshID` changes. The Lists the Account Watches sit beneath its own, dead tiles included.
 ///
 /// Owns the app's one `NavigationStack`, so every destination — the List browser, a List's
 /// Entries — is registered here and reachable from anywhere pushed on top. What a List opens into
@@ -15,6 +15,10 @@ import SwiftUI
 struct HomeView<EntriesDestination: View>: View {
     let repository: SchemaRepository
     let entryRepository: EntryRepository
+    let sharingRepository: SharingRepository
+    /// Bumped by whoever learns the Account's Lists changed out from under this screen — a Watch
+    /// landing from a link — to refetch without a reappearance.
+    var refreshID = 0
     /// Provisional, DEBUG builds only (nil in Release): shows a Sign Out button in the header until
     /// a real Account screen owns signing out.
     var onDebugSignOut: (() -> Void)?
@@ -29,10 +33,12 @@ struct HomeView<EntriesDestination: View>: View {
 
     /// nil until the first load lands, so "still loading" and "no Lists" never look alike.
     @State private var lists: [ListSummary]?
+    @State private var watchedLists: [WatchedList] = []
     @State private var recentEntries: [RecentEntry] = []
     @State private var loadErrorMessage: String?
     @State private var isCreatingList = false
     @State private var editingList: ListSummary?
+    @State private var sharingList: ListSummary?
 
     var body: some View {
         NavigationStack {
@@ -42,11 +48,11 @@ struct HomeView<EntriesDestination: View>: View {
             }
             .background(CuratrColor.background)
             .toolbar(.hidden, for: .navigationBar)
-            .task { await load() }
+            .task(id: refreshID) { await load() }
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .allLists:
-                    ListBrowserView(repository: repository)
+                    ListBrowserView(repository: repository, sharingRepository: sharingRepository)
                 case .recentEntries:
                     RecentEntriesView(schemaRepository: repository, entryRepository: entryRepository)
                 }
@@ -65,6 +71,9 @@ struct HomeView<EntriesDestination: View>: View {
         }
         .sheet(item: $editingList, onDismiss: reload) { list in
             EditListFlowView(listID: list.id, repository: repository)
+        }
+        .sheet(item: $sharingList) { list in
+            SharingView(list: list, repository: sharingRepository)
         }
         .alert(
             "Couldn't load your Lists",
@@ -120,7 +129,7 @@ struct HomeView<EntriesDestination: View>: View {
     @ViewBuilder
     private var content: some View {
         if let lists {
-            if lists.isEmpty {
+            if lists.isEmpty && watchedLists.isEmpty {
                 NoListsView { isCreatingList = true }
             } else {
                 ScrollView {
@@ -138,8 +147,13 @@ struct HomeView<EntriesDestination: View>: View {
                         }
                         VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
                             SectionHeaderLink(title: "Lists", route: .allLists)
-                            ListGrid(lists: Array(lists.prefix(Self.homeListCount))) { editingList = $0 }
+                            ListGrid(
+                                lists: Array(lists.prefix(Self.homeListCount)),
+                                onEdit: { editingList = $0 },
+                                onShare: { sharingList = $0 }
+                            )
                         }
+                        WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch)
                     }
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.vertical, CuratrSpacing.large)
@@ -161,11 +175,23 @@ struct HomeView<EntriesDestination: View>: View {
     private func load() async {
         do {
             async let ownedLists = repository.loadOwnedLists()
+            async let watched = sharingRepository.loadWatchedLists()
             async let recent = entryRepository.loadRecent(limit: Self.homeRecentEntryCount)
-            (lists, recentEntries) = try await (ownedLists, recent)
+            (lists, watchedLists, recentEntries) = try await (ownedLists, watched, recent)
             loadErrorMessage = nil
         } catch {
             loadErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func dismissWatch(_ listID: ListID) {
+        Task {
+            do {
+                try await sharingRepository.dismissWatch(of: listID)
+                await load()
+            } catch {
+                loadErrorMessage = error.localizedDescription
+            }
         }
     }
 }
