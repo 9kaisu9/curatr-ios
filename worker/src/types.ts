@@ -106,3 +106,15 @@ export interface Profile {
   /** Newest first. */
   lists: ProfileList[];
 }
+
+/** `report_category`: what a Report may be about. Copyright isn't one -- a claim goes to the
+ * designated agent instead (CONTEXT.md, Report). */
+export const REPORT_CATEGORIES = [
+  "sexual_content",
+  "violence_or_hate",
+  "harassment",
+  "illegal",
+  "other",
+] as const;
+
+export type ReportCategory = typeof REPORT_CATEGORIES[number];

@@ -19,16 +19,26 @@ enum SchemaRepositoryError: Error, Equatable, Sendable {
     case loadFailed
     /// A delete didn't land: a dropped connection, a 5xx.
     case deleteFailed
+    /// The signed-in Account is in Quarantine ('CT012'): its Lists are read-only.
+    case accountQuarantined
+    /// An operator holds this List Private ('CT013'), so it can't be made Public for now.
+    case listHeldPrivate
 
     /// The owner-only List RPCs' "no such List for you" — `load_schema`'s, `save_schema`'s,
     /// `delete_list`'s and the rest — arrives as a `PostgrestError` carrying the SQLSTATE the
-    /// `schema_rpcs` migration reserves for it. Everything else — a dropped connection, a
+    /// `schema_rpcs` migration reserves for it ('CT002'); a Quarantined Account's write as 'CT012',
+    /// and making a held List Public as 'CT013' (the `report_and_quarantine` migration). Everything else — a dropped connection, a
     /// 5xx, a decoding failure, the 'CT003'/'CT004' client-bug rejections an owner can neither
     /// cause nor act on, and 'CT009' (regenerating a Private List's Share Link, which the edit flow
     /// never offers) — is whichever generic failure the caller was in the middle of.
     static func classify(_ error: Error, otherwise fallback: SchemaRepositoryError) -> SchemaRepositoryError {
-        if let postgrestError = error as? PostgrestError, postgrestError.code == "CT002" {
-            return .listNotFound
+        if let postgrestError = error as? PostgrestError {
+            switch postgrestError.code {
+            case "CT002": return .listNotFound
+            case "CT012": return .accountQuarantined
+            case "CT013": return .listHeldPrivate
+            default: break
+            }
         }
         return fallback
     }
@@ -45,6 +55,10 @@ extension SchemaRepositoryError: LocalizedError {
             return "Couldn't load this List. Check your connection and try again."
         case .deleteFailed:
             return "Couldn't delete this List. Check your connection and try again."
+        case .accountQuarantined:
+            return ModerationNotice.quarantinedWriteMessage
+        case .listHeldPrivate:
+            return "After a Report, this List can't be made Public for now. Questions? \(ModerationNotice.contactEmail)"
         }
     }
 }

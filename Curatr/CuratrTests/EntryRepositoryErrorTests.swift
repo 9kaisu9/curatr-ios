@@ -40,4 +40,9 @@ final class EntryRepositoryErrorTests: XCTestCase {
         XCTAssertFalse(message.localizedCaseInsensitiveContains("plan"))
         XCTAssertFalse(message.localizedCaseInsensitiveContains("usage"))
     }
+
+    func testClassifyReturnsAccountQuarantinedForPostgrestCT012() {
+        let error = PostgrestError(code: "CT012", message: "this Account is in Quarantine")
+        XCTAssertEqual(EntryRepositoryError.classify(error, otherwise: .saveFailed), .accountQuarantined)
+    }
 }

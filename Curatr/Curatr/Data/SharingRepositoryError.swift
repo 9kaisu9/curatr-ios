@@ -10,6 +10,8 @@ enum SharingRepositoryError: Error, Equatable, Sendable {
     /// Not one of the caller's Lists ('CT002'): Sharing's owner-only calls answer someone else's
     /// List exactly as a missing one.
     case listNotFound
+    /// The signed-in Account is in Quarantine ('CT012'), so it can't share anything.
+    case accountQuarantined
     case saveFailed
     case loadFailed
 
@@ -18,6 +20,7 @@ enum SharingRepositoryError: Error, Equatable, Sendable {
             switch postgrestError.code {
             case "CT010": return .linkNotFound
             case "CT002": return .listNotFound
+            case "CT012": return .accountQuarantined
             default: break
             }
         }
@@ -32,6 +35,8 @@ extension SharingRepositoryError: LocalizedError {
             return "This link has expired or has already been used."
         case .listNotFound:
             return "That List no longer exists."
+        case .accountQuarantined:
+            return ModerationNotice.quarantinedWriteMessage
         case .saveFailed:
             return "Couldn't save that. Check your connection and try again."
         case .loadFailed:

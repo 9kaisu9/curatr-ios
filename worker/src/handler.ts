@@ -5,17 +5,37 @@
 import {
   listPageEntries,
   mainPhoto,
+  MAX_REPORT_DETAILS,
   type PhotoUrls,
   profilePhotoIds,
+  renderCopyrightPage,
   renderEntryPage,
   renderErrorPage,
   renderNotFoundPage,
   renderNotOnAppStorePage,
   renderProfilePage,
+  renderReportEmailAddedPage,
+  renderReportFormPage,
+  renderReportReceivedPage,
   renderSharedListPage,
   type ShareLinkPageLinks,
 } from "./render.ts";
-import type { Profile, SharedList } from "./types.ts";
+import {
+  type Profile,
+  REPORT_CATEGORIES,
+  type ReportCategory,
+  type SharedList,
+} from "./types.ts";
+
+/** A Report as the Share Link page sends it: the token proves the reporter can see the List. */
+export interface SubmittedReport {
+  token: string;
+  /** Null for a Report on the List as a whole. */
+  entryId: string | null;
+  category: ReportCategory;
+  /** The reporter's account of the problem, trimmed and never empty. */
+  details: string;
+}
 
 export interface ShareLinkDeps {
   /** The List a Share Link token currently reaches, or null when it reaches none -- revoked,
@@ -29,6 +49,16 @@ export interface ShareLinkDeps {
    * one deleted since `openShareLink` read it, say, or no longer in a Public List. Throws only
    * when signing itself failed. */
   signPhotoUrls(photoIds: string[]): Promise<PhotoUrls>;
+  /** Records a Report (`submit_share_link_report`) and answers its id, or null when the token no
+   * longer reaches a List holding the Entry -- the dead link's answer. Throws only when saving
+   * itself failed. */
+  submitReport(report: SubmittedReport): Promise<string | null>;
+  /** Leaves the reporter's email address on their Report (`add_report_email`): "invalid" for one
+   * that isn't an address, "not_found" for a Report that's unknown, too old, or already has one. */
+  addReportEmail(
+    reportId: string,
+    email: string,
+  ): Promise<"added" | "invalid" | "not_found">;
   /** The origin those URLs are served from -- the Supabase project's -- and the only one the
    * pages may load images from. */
   photoOrigin: string;
@@ -61,9 +91,9 @@ function pageHeaders(photoOrigin: string): Record<string, string> {
     // link off it must not hand that URL on.
     "referrer-policy": "no-referrer",
     // No JavaScript, ever (#14/#22): the page's own inline styles and its Photos are all it may
-    // load.
+    // load. Its one kind of form, a Report's, posts back here.
     "content-security-policy":
-      `default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src ${photoOrigin}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+      `default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src ${photoOrigin}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
   };
 }
 
@@ -94,15 +124,28 @@ function appSiteAssociation(appleAppId: string): Response {
  *   Watching happens in the app only (#89).
  * - `/@<handle>` -- an Account's Profile: its name and its Public Lists, each opening its Share
  *   Link.
- * - `/.well-known/apple-app-site-association` -- the claim on those two paths.
+ * - `/report/<token>[/<entry id>]` -- reporting the List, or one of its Entries (#93), with no
+ *   Account. GET is the form; POST sends it.
+ * - `/report/<token>/received/<report id>` -- confirming the Report arrived, and asking for an
+ *   email address to tell the reporter what was decided. POST leaves it.
+ * - `/copyright` -- where a copyright claim goes instead of a Report.
+ * - `/.well-known/apple-app-site-association` -- the claim on the Share and Watch paths.
  *
  * Everything else is the uniform 404. */
 export async function handleShareLinkRequest(
   req: Request,
   deps: ShareLinkDeps,
 ): Promise<Response> {
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+  const url = new URL(req.url);
+  const isReport = url.pathname.startsWith("/report/");
+  if (
+    req.method !== "GET" && req.method !== "HEAD" &&
+    !(isReport && req.method === "POST")
+  ) {
+    return new Response(null, {
+      status: 405,
+      headers: { allow: isReport ? "GET, HEAD, POST" : "GET, HEAD" },
+    });
   }
 
   const headers = pageHeaders(deps.photoOrigin);
@@ -112,9 +155,14 @@ export async function handleShareLinkRequest(
   // issued, or not a Share Link at all -- so a visitor can never learn which (#14).
   const notFound = () => htmlResponse(404, renderNotFoundPage());
 
-  const url = new URL(req.url);
   if (url.pathname === "/.well-known/apple-app-site-association") {
     return appSiteAssociation(deps.appleAppId);
+  }
+  if (url.pathname === "/copyright") {
+    return htmlResponse(200, renderCopyrightPage());
+  }
+  if (isReport) {
+    return await handleReportRequest(req, url, deps, htmlResponse, notFound);
   }
 
   if (url.pathname.startsWith("/@")) {
@@ -170,6 +218,7 @@ export async function handleShareLinkRequest(
   const links: ShareLinkPageLinks = {
     listPath: `/share/${token}`,
     watchPath: `/watch/${token}`,
+    reportPath: `/report/${token}`,
     appBanner: deps.appStoreId === null ? null : {
       appStoreId: deps.appStoreId,
       appArgument: `${url.origin}/watch/${token}`,
@@ -194,6 +243,147 @@ export async function handleShareLinkRequest(
   // the Entry holds is one its page shows.
   const photoUrls = await signPhotos(deps, entry.photos.map((p) => p.id));
   return htmlResponse(200, renderEntryPage(list, entry, links, photoUrls));
+}
+
+/** The Report pages, under `/report/<token>`. A form, or a Report sent from one, for a token that
+ * reaches no List -- or an Entry its List doesn't hold -- is the uniform 404, as the List page
+ * itself would be. */
+async function handleReportRequest(
+  req: Request,
+  url: URL,
+  deps: ShareLinkDeps,
+  htmlResponse: (status: number, html: string) => Response,
+  notFound: () => Response,
+): Promise<Response> {
+  const [, token, ...rest] = url.pathname.split("/").slice(1);
+  if (!TOKEN_PATTERN.test(token ?? "")) return notFound();
+  const listPath = `/share/${token}`;
+
+  if (rest.length === 2 && rest[0] === "received") {
+    const reportId = rest[1];
+    if (!UUID_PATTERN.test(reportId)) return notFound();
+    const action = `/report/${token}/received/${reportId}`;
+    if (req.method !== "POST") {
+      return htmlResponse(
+        200,
+        renderReportReceivedPage({ action, listPath, email: "", error: null }),
+      );
+    }
+    const email = String((await formFields(req)).get("email") ?? "").trim();
+    let outcome: Awaited<ReturnType<ShareLinkDeps["addReportEmail"]>>;
+    try {
+      outcome = email === ""
+        ? "invalid"
+        : await deps.addReportEmail(reportId, email);
+    } catch (error) {
+      console.error("failed to add a Report's email", error);
+      return htmlResponse(500, renderErrorPage());
+    }
+    if (outcome === "not_found") return notFound();
+    if (outcome === "invalid") {
+      return htmlResponse(
+        400,
+        renderReportReceivedPage({
+          action,
+          listPath,
+          email,
+          error: "That doesn't look like an email address.",
+        }),
+      );
+    }
+    return htmlResponse(200, renderReportEmailAddedPage(email, listPath));
+  }
+
+  if (rest.length > 1) return notFound();
+  const entryId = rest[0] ?? null;
+  if (entryId !== null && !UUID_PATTERN.test(entryId)) return notFound();
+  const action = entryId === null
+    ? `/report/${token}`
+    : `/report/${token}/${entryId}`;
+
+  // What the form is about, by name -- and whether there's anything to report at all.
+  const subjectName = async (): Promise<string | null> => {
+    const list = await deps.openShareLink(token);
+    if (list === null) return null;
+    if (entryId === null) return list.details.name;
+    return list.entries.find((e) =>
+      e.id.toLowerCase() === entryId.toLowerCase()
+    )?.name ?? null;
+  };
+  const form = async (
+    status: number,
+    fields: { category: string; details: string; error: string | null },
+  ) => {
+    let name: string | null;
+    try {
+      name = await subjectName();
+    } catch (error) {
+      console.error("failed to open Share Link", error);
+      return htmlResponse(500, renderErrorPage());
+    }
+    if (name === null) return notFound();
+    return htmlResponse(
+      status,
+      renderReportFormPage({
+        subjectName: name,
+        about: entryId === null ? "list" : "entry",
+        action,
+        backPath: entryId === null ? listPath : `${listPath}/${entryId}`,
+        ...fields,
+      }),
+    );
+  };
+
+  if (req.method !== "POST") {
+    return await form(200, { category: "", details: "", error: null });
+  }
+
+  const fields = await formFields(req);
+  const category = String(fields.get("category") ?? "");
+  const details = String(fields.get("details") ?? "").trim();
+  if (!isReportCategory(category)) {
+    return await form(400, {
+      category,
+      details,
+      error: "Choose what's wrong.",
+    });
+  }
+  const error = details === ""
+    ? "Tell us what the problem is."
+    : details.length > MAX_REPORT_DETAILS
+    ? `Keep it under ${MAX_REPORT_DETAILS} characters.`
+    : null;
+  if (error !== null) return await form(400, { category, details, error });
+
+  let reportId: string | null;
+  try {
+    reportId = await deps.submitReport({ token, entryId, category, details });
+  } catch (error) {
+    console.error("failed to submit a Report", error);
+    return htmlResponse(500, renderErrorPage());
+  }
+  if (reportId === null) return notFound();
+  // Post/redirect/get, so reloading the confirmation doesn't send the Report again.
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: `/report/${token}/received/${reportId}`,
+      "cache-control": "no-store",
+    },
+  });
+}
+
+function isReportCategory(value: string): value is ReportCategory {
+  return (REPORT_CATEGORIES as readonly string[]).includes(value);
+}
+
+/** A form's fields, or none at all for a body that isn't one. */
+async function formFields(req: Request): Promise<FormData> {
+  try {
+    return await req.formData();
+  } catch {
+    return new FormData();
+  }
 }
 
 /** Signed URLs for the Photos a page is about to show. Asked for only once the token has reached

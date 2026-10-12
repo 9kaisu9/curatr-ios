@@ -1,5 +1,6 @@
-// The real `ShareLinkDeps.openShareLink`, `loadProfile` and `signPhotoUrls`: PostgREST calls to
-// `open_share_link` and `load_profile`, as the anonymous role, and one call to the
+// The real `ShareLinkDeps.openShareLink`, `loadProfile`, `submitReport`, `addReportEmail` and
+// `signPhotoUrls`: PostgREST calls to `open_share_link`, `load_profile`,
+// `submit_share_link_report` and `add_report_email`, as the anonymous role, and one call to the
 // `sign-photo-urls` Edge Function. Each decides for themselves what an anonymous visitor may have -- the function checks the token,
 // the Edge Function signs only Public Lists' live Photos -- so the Worker needs no key beyond the
 // public, publishable one the app already ships. It borrows nobody's access.
@@ -64,6 +65,54 @@ export function makeLoadProfile(
     if (body?.code === "CT010") return null;
     throw new Error(
       `failed to call load_profile: ${response.status} ${
+        body?.message ?? response.statusText
+      }`,
+    );
+  };
+}
+
+export function makeSubmitReport(
+  config: SupabaseConfig,
+): ShareLinkDeps["submitReport"] {
+  return async (report) => {
+    const response = await postJson(
+      config,
+      "rest/v1/rpc/submit_share_link_report",
+      {
+        p_token: report.token,
+        p_entry_id: report.entryId,
+        p_category: report.category,
+        p_details: report.details,
+      },
+    );
+    if (response.ok) return (await response.json()) as string;
+
+    const body = await response.json().catch(() => null);
+    // 'CT010': the token, or the Entry under it, reaches nothing -- the dead Share Link's answer.
+    if (body?.code === "CT010") return null;
+    throw new Error(
+      `failed to call submit_share_link_report: ${response.status} ${
+        body?.message ?? response.statusText
+      }`,
+    );
+  };
+}
+
+export function makeAddReportEmail(
+  config: SupabaseConfig,
+): ShareLinkDeps["addReportEmail"] {
+  return async (reportId, email) => {
+    const response = await postJson(config, "rest/v1/rpc/add_report_email", {
+      p_report_id: reportId,
+      p_email: email,
+    });
+    if (response.ok) return "added";
+
+    const body = await response.json().catch(() => null);
+    if (body?.code === "CT014") return "invalid";
+    if (body?.code === "CT010") return "not_found";
+    throw new Error(
+      `failed to call add_report_email: ${response.status} ${
         body?.message ?? response.statusText
       }`,
     );

@@ -1,7 +1,11 @@
 // deno-lint-ignore-file require-await -- fakeDeps's defaults satisfy an async interface
 // (ShareLinkDeps) with nothing to await; each test overrides only the fields it cares about.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { handleShareLinkRequest, type ShareLinkDeps } from "./handler.ts";
+import {
+  handleShareLinkRequest,
+  type ShareLinkDeps,
+  type SubmittedReport,
+} from "./handler.ts";
 import { escapeHtml } from "./render.ts";
 import type {
   Profile,
@@ -18,6 +22,8 @@ const ROUTE_66_ID = "3f1c2a9e-7b4d-4e8a-9c21-5d6e7f8a9b0c";
 const CURRY_ID = "8a7b6c5d-4e3f-4a1b-8c9d-0e1f2a3b4c5d";
 /** Well-formed, but no List's. */
 const DEAD_TOKEN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+/** What the fake `submitReport` answers. */
+const REPORT_ID = "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d";
 
 function field(overrides: Partial<SharedListField>): SharedListField {
   return {
@@ -94,10 +100,14 @@ function fakeDeps(
   opened: string[];
   signed: string[][];
   loadedProfiles: string[];
+  reports: SubmittedReport[];
+  emails: [string, string][];
 } {
   const opened: string[] = [];
   const signed: string[][] = [];
   const loadedProfiles: string[] = [];
+  const reports: SubmittedReport[] = [];
+  const emails: [string, string][] = [];
   return {
     openShareLink: async (token) => {
       opened.push(token);
@@ -112,12 +122,33 @@ function fakeDeps(
       signed.push(photoIds);
       return Object.fromEntries(photoIds.map((id) => [id, signedUrl(id)]));
     },
+    // As `submit_share_link_report` answers: a Report id while the token reaches a List holding
+    // the Entry, else nothing.
+    submitReport: async (report) => {
+      const list = lists[report.token];
+      if (
+        list === undefined ||
+        (report.entryId !== null &&
+          !list.entries.some((e) => e.id === report.entryId))
+      ) return null;
+      reports.push(report);
+      return REPORT_ID;
+    },
+    // As `add_report_email` answers.
+    addReportEmail: async (reportId, email) => {
+      if (!email.includes("@")) return "invalid";
+      if (reportId !== REPORT_ID) return "not_found";
+      emails.push([reportId, email]);
+      return "added";
+    },
     photoOrigin: PHOTO_ORIGIN,
     appStoreId: "6700000000",
     appleAppId: "7Z98QB2JNZ.io.curatr.Curatr",
     opened,
     signed,
     loadedProfiles,
+    reports,
+    emails,
     ...overrides,
   };
 }
@@ -960,4 +991,252 @@ Deno.test("a picture that won't sign shows the default icon", async () => {
     signPhotoUrls: async () => ({}),
   }, { kaisu: profile({ picture_photo_id: crypto.randomUUID() }) });
   assertStringIncludes(await profileHtml(deps), `class="picture default"`);
+});
+
+// -----------------------------------------------------------------------------------------------
+// Reports (#93)
+
+function postForm(path: string, fields: Record<string, string>): Request {
+  return new Request(`https://share.test${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(fields).toString(),
+  });
+}
+
+Deno.test("the List page and each Entry's page link to reporting it, and give the contact address", async () => {
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({ entries: [entry({ id: ROUTE_66_ID })] }),
+  });
+  const listHtml = await pageHtml(deps);
+  assertStringIncludes(listHtml, `href="/report/${TOKEN}"`);
+  assertStringIncludes(listHtml, "support@curatr.io");
+
+  const entryHtml = await entryPageHtml(deps, ROUTE_66_ID);
+  assertStringIncludes(entryHtml, `href="/report/${TOKEN}/${ROUTE_66_ID}"`);
+  assertStringIncludes(entryHtml, "support@curatr.io");
+});
+
+Deno.test("a Report form asks for a category and an account of the problem, and routes copyright away", async () => {
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({
+      entries: [entry({ id: ROUTE_66_ID, name: "Route 66 Steakhouse" })],
+    }),
+  });
+  const listForm = await handleShareLinkRequest(
+    request(`/report/${TOKEN}`),
+    deps,
+  );
+  assertEquals(listForm.status, 200);
+  const listHtml = await listForm.text();
+  assertStringIncludes(textOf(listHtml), "Report Burgers of Berlin");
+  assertStringIncludes(
+    listHtml,
+    `<form method="post" action="/report/${TOKEN}">`,
+  );
+  for (
+    const category of [
+      "sexual_content",
+      "violence_or_hate",
+      "harassment",
+      "illegal",
+      "other",
+    ]
+  ) {
+    assertStringIncludes(listHtml, `value="${category}"`);
+  }
+  assertStringIncludes(listHtml, `<textarea name="details"`);
+  // Copyright isn't a category: a valid claim needs what this form doesn't collect.
+  assert(!listHtml.includes(`value="copyright"`));
+  assertStringIncludes(listHtml, `href="/copyright"`);
+
+  const entryForm = await handleShareLinkRequest(
+    request(`/report/${TOKEN}/${ROUTE_66_ID}`),
+    deps,
+  );
+  assertEquals(entryForm.status, 200);
+  const entryHtml = await entryForm.text();
+  assertStringIncludes(textOf(entryHtml), "Report Route 66 Steakhouse");
+  assertStringIncludes(
+    entryHtml,
+    `<form method="post" action="/report/${TOKEN}/${ROUTE_66_ID}">`,
+  );
+});
+
+Deno.test("a Report form for a dead link, or an Entry its List doesn't hold, is the one 404", async () => {
+  const deps = fakeDeps();
+  const notFound = await (await handleShareLinkRequest(
+    request(`/share/${DEAD_TOKEN}`),
+    deps,
+  )).text();
+  for (
+    const path of [
+      `/report/${DEAD_TOKEN}`,
+      `/report/${TOKEN}/${crypto.randomUUID()}`,
+      `/report/not-a-token`,
+    ]
+  ) {
+    const response = await handleShareLinkRequest(request(path), deps);
+    assertEquals(response.status, 404, path);
+    assertEquals(await response.text(), notFound, path);
+  }
+});
+
+Deno.test("submitting a Report records it and leads to a page confirming its receipt", async () => {
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({ entries: [entry({ id: ROUTE_66_ID })] }),
+  });
+  const response = await handleShareLinkRequest(
+    postForm(`/report/${TOKEN}/${ROUTE_66_ID}`, {
+      category: "harassment",
+      details: "  Names my neighbour and insults her.  ",
+    }),
+    deps,
+  );
+  assertEquals(response.status, 303);
+  assertEquals(
+    response.headers.get("location"),
+    `/report/${TOKEN}/received/${REPORT_ID}`,
+  );
+  assertEquals(deps.reports, [{
+    token: TOKEN,
+    entryId: ROUTE_66_ID,
+    category: "harassment",
+    details: "Names my neighbour and insults her.",
+  }]);
+
+  const listReport = await handleShareLinkRequest(
+    postForm(`/report/${TOKEN}`, { category: "other", details: "Spam." }),
+    deps,
+  );
+  assertEquals(listReport.status, 303);
+  assertEquals(deps.reports[1].entryId, null);
+
+  const confirmation = await handleShareLinkRequest(
+    request(`/report/${TOKEN}/received/${REPORT_ID}`),
+    deps,
+  );
+  assertEquals(confirmation.status, 200);
+  const html = await confirmation.text();
+  const text = textOf(html);
+  assertStringIncludes(text, "We've received your report");
+  // DSA Article 16: the email field says what it's for.
+  assertStringIncludes(text, "so we can tell you what we decided");
+  assertStringIncludes(
+    html,
+    `<form method="post" action="/report/${TOKEN}/received/${REPORT_ID}">`,
+  );
+  assertStringIncludes(html, `type="email" name="email"`);
+  assertStringIncludes(html, `href="/share/${TOKEN}"`);
+});
+
+Deno.test("a Report missing its account of the problem, or with no real category, is sent back to fix", async () => {
+  const deps = fakeDeps();
+  for (
+    const fields of [
+      { category: "harassment", details: "   " } as Record<string, string>,
+      { category: "copyright", details: "This is my photo." },
+      { details: "No category." },
+    ]
+  ) {
+    const response = await handleShareLinkRequest(
+      postForm(`/report/${TOKEN}`, fields),
+      deps,
+    );
+    assertEquals(response.status, 400, JSON.stringify(fields));
+    const html = await response.text();
+    assertStringIncludes(
+      html,
+      `<form method="post" action="/report/${TOKEN}">`,
+    );
+    assertStringIncludes(html, `class="error"`);
+  }
+  assertEquals(deps.reports, []);
+
+  // What was typed comes back, so nothing is lost.
+  const kept = await handleShareLinkRequest(
+    postForm(`/report/${TOKEN}`, { details: "Typed <this>" }),
+    deps,
+  );
+  assertStringIncludes(await kept.text(), "Typed &lt;this&gt;</textarea>");
+});
+
+Deno.test("a Report through a link that's died since is the one 404", async () => {
+  const deps = fakeDeps();
+  const response = await handleShareLinkRequest(
+    postForm(`/report/${DEAD_TOKEN}`, { category: "other", details: "Late." }),
+    deps,
+  );
+  assertEquals(response.status, 404);
+});
+
+Deno.test("a Report that fails to save is a server error, and says so", async () => {
+  const deps = fakeDeps(undefined, {
+    submitReport: async () => {
+      throw new Error("db down");
+    },
+  });
+  const response = await handleShareLinkRequest(
+    postForm(`/report/${TOKEN}`, { category: "other", details: "Spam." }),
+    deps,
+  );
+  assertEquals(response.status, 500);
+  assert(!(await response.text()).includes("db down"));
+});
+
+Deno.test("the reporter can leave an email address on the confirmation", async () => {
+  const deps = fakeDeps();
+  const path = `/report/${TOKEN}/received/${REPORT_ID}`;
+
+  const invalid = await handleShareLinkRequest(
+    postForm(path, { email: "nope" }),
+    deps,
+  );
+  assertEquals(invalid.status, 400);
+  assertStringIncludes(await invalid.text(), `class="error"`);
+
+  const added = await handleShareLinkRequest(
+    postForm(path, { email: " reporter@example.com " }),
+    deps,
+  );
+  assertEquals(added.status, 200);
+  assertStringIncludes(textOf(await added.text()), "reporter@example.com");
+  assertEquals(deps.emails, [[REPORT_ID, "reporter@example.com"]]);
+
+  const unknown = await handleShareLinkRequest(
+    postForm(`/report/${TOKEN}/received/${crypto.randomUUID()}`, {
+      email: "reporter@example.com",
+    }),
+    deps,
+  );
+  assertEquals(unknown.status, 404);
+});
+
+Deno.test("copyright claims go to the designated agent, not a Report", async () => {
+  const response = await handleShareLinkRequest(
+    request("/copyright"),
+    fakeDeps(),
+  );
+  assertEquals(response.status, 200);
+  const html = await response.text();
+  const text = textOf(html);
+  assertStringIncludes(text, "Designated Agent");
+  assertStringIncludes(text, "support@curatr.io");
+  assertStringIncludes(text, "512(c)(3)");
+  assert(!html.includes("<form"));
+});
+
+Deno.test("Report pages may post their forms to this site and nowhere else; other pages still take no POST", async () => {
+  const deps = fakeDeps();
+  const form = await handleShareLinkRequest(request(`/report/${TOKEN}`), deps);
+  const csp = form.headers.get("content-security-policy") ?? "";
+  assertStringIncludes(csp, "form-action 'self'");
+  assertStringIncludes(csp, "script-src 'none'");
+  assertEquals(form.headers.get("cache-control"), "no-store");
+  assert(!/<script/i.test(await form.text()));
+
+  for (const path of [`/share/${TOKEN}`, "/@kaisu", "/copyright"]) {
+    const post = await handleShareLinkRequest(request(path, "POST"), deps);
+    assertEquals(post.status, 405, path);
+  }
 });

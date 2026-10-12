@@ -1,0 +1,34 @@
+import XCTest
+@testable import Curatr
+
+final class ReportDraftTests: XCTestCase {
+    func testABlankReportNeedsACategoryAndAnAccountOfTheProblem() {
+        XCTAssertEqual(ReportDraft().issues, [.noCategory, .noDetails])
+    }
+
+    func testWhitespaceIsNoAccountOfTheProblem() {
+        let draft = ReportDraft(category: .harassment, details: "  \n ")
+
+        XCTAssertEqual(draft.issues, [.noDetails])
+    }
+
+    func testAnAccountOfTheProblemHasAMaximumLength() {
+        let draft = ReportDraft(category: .other, details: String(repeating: "a", count: ReportDraft.maxDetailsLength + 1))
+
+        XCTAssertEqual(draft.issues, [.detailsTooLong])
+    }
+
+    func testAReportWithBothIsReadyToSendTrimmed() {
+        let draft = ReportDraft(category: .illegal, details: "  Sells something illegal. ")
+
+        XCTAssertEqual(draft.issues, [])
+        XCTAssertEqual(draft.trimmedDetails, "Sells something illegal.")
+    }
+
+    func testEveryCategoryIsNamedAsTheBackendNamesIt() {
+        XCTAssertEqual(
+            ReportCategory.allCases.map(\.rawValue),
+            ["sexual_content", "violence_or_hate", "harassment", "illegal", "other"]
+        )
+    }
+}

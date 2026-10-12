@@ -1,3 +1,4 @@
+import Supabase
 import XCTest
 @testable import Curatr
 
@@ -252,5 +253,17 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
 
     private func decodeSchema(_ json: String) throws -> LoadedSchema {
         try JSONDecoder().decode(LoadedSchema.self, from: Data(json.utf8))
+    }
+
+    func testAQuarantinedAccountsRejectionSaysSo() {
+        let error = PostgrestError(code: "CT012", message: "this Account is in Quarantine")
+
+        XCTAssertEqual(SchemaRepositoryError.classify(error, otherwise: .saveFailed), .accountQuarantined)
+    }
+
+    func testMakingAHeldListPublicSaysItIsHeld() {
+        let error = PostgrestError(code: "CT013", message: "List is held Private")
+
+        XCTAssertEqual(SchemaRepositoryError.classify(error, otherwise: .saveFailed), .listHeldPrivate)
     }
 }

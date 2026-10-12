@@ -12,9 +12,15 @@ import SwiftUI
 ///
 /// `canEdit` false — a view grant-holder or Share Link Watcher — leaves only viewing: no Edit, no
 /// Delete. The backend refuses those writes anyway; this keeps them from being offered.
+///
+/// Anyone who can see the Entry can report it, the List's own owner included: an Entry carries no
+/// authorship, and one an edit grant-holder added is exactly what an owner may need to tell Curatr
+/// about rather than just delete (#24).
 struct EntryDetailView: View {
     let schema: SchemaDraft
     let entryRepository: EntryRepository
+    /// The List holding the Entry, which is what a Report on it is sent through.
+    let listID: ListID
     var canEdit = true
     /// Called after a save or delete lands, so the Entry list behind this screen can refetch.
     var onChanged: () -> Void = {}
@@ -27,6 +33,7 @@ struct EntryDetailView: View {
     @State private var isSaving = false
     @State private var isDeleting = false
     @State private var isConfirmingDelete = false
+    @State private var isReporting = false
     @State private var errorTitle = ""
     @State private var errorMessage: String?
 
@@ -34,11 +41,13 @@ struct EntryDetailView: View {
         entry: Entry,
         schema: SchemaDraft,
         entryRepository: EntryRepository,
+        listID: ListID,
         canEdit: Bool = true,
         onChanged: @escaping () -> Void = {}
     ) {
         self.schema = schema
         self.entryRepository = entryRepository
+        self.listID = listID
         self.canEdit = canEdit
         self.onChanged = onChanged
         _entry = State(initialValue: entry)
@@ -66,6 +75,9 @@ struct EntryDetailView: View {
         } message: {
             Text("It will be removed from this List.")
         }
+        .sheet(isPresented: $isReporting) {
+            ReportView(subject: .entry(entry.id, in: listID), subjectName: entry.name)
+        }
         .alert(
             errorTitle,
             isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
@@ -92,10 +104,20 @@ struct EntryDetailView: View {
                     .bold()
                     .disabled(isSaving || !draft.validate(against: schema).isEmpty)
             }
-        } else if canEdit {
+        } else {
+            if canEdit {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Edit") { draft = EntryDraft(entry: entry, schema: schema) }
+                        .disabled(isDeleting)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Edit") { draft = EntryDraft(entry: entry, schema: schema) }
-                    .disabled(isDeleting)
+                Menu {
+                    Button("Report Entry", systemImage: "flag") { isReporting = true }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityLabel("More")
             }
         }
     }

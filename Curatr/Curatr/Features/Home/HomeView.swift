@@ -12,6 +12,8 @@ import SwiftUI
 /// The profile button at the top right, the Account's picture or the default icon, leads to its own
 /// Profile (CONTEXT.md, Profile).
 ///
+/// A Quarantined Account sees why beneath the header: the Report's category and where to ask.
+///
 /// Owns the app's one `NavigationStack`, so every destination — the List browser, a List's
 /// Entries, a Profile — is registered here and reachable from anywhere pushed on top. What a List opens into
 /// is `entriesDestination`'s business.
@@ -47,11 +49,20 @@ struct HomeView<EntriesDestination: View>: View {
     /// can't — the button shows the default icon then, and the rest of home is unaffected.
     @State private var ownProfile: Profile?
     @Environment(\.profileRepository) private var profileRepository
+    /// Quarantine's banner, when the Account is in it. Loaded beside the Lists and left nil if it
+    /// can't be, like the profile picture.
+    @State private var accountNotice: ModerationNotice?
+    @Environment(\.moderationRepository) private var moderationRepository
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 header
+                if let accountNotice {
+                    ModerationBanner(notice: accountNotice)
+                        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                        .padding(.top, CuratrSpacing.large)
+                }
                 content
             }
             .background(CuratrColor.background)
@@ -206,6 +217,9 @@ struct HomeView<EntriesDestination: View>: View {
         }
         if let profile = try? await profileRepository.loadOwnProfile() {
             ownProfile = profile
+        }
+        if let notices = try? await moderationRepository.loadNotices() {
+            accountNotice = notices.accountNotice
         }
     }
 

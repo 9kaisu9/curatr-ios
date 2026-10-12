@@ -118,7 +118,7 @@ struct RecentEntryDestination: View {
     var body: some View {
         Group {
             if let schema {
-                EntryDetailView(entry: recent.entry, schema: schema, entryRepository: entryRepository, onChanged: onChanged)
+                EntryDetailView(entry: recent.entry, schema: schema, entryRepository: entryRepository, listID: recent.listID, onChanged: onChanged)
             } else if let loadErrorMessage {
                 ListsLoadErrorView(title: "Couldn't open this Entry", message: loadErrorMessage) { Task { await load() } }
             } else {

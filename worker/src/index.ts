@@ -1,10 +1,12 @@
-// Entry point: wires the real Supabase lookups and Photo signing into `handleShareLinkRequest` and
+// Entry point: wires the real Supabase lookups, Reports and Photo signing into `handleShareLinkRequest` and
 // serves it. Deliberately the thinnest possible glue, mirroring the Edge Functions' index.ts.
 import { handleShareLinkRequest } from "./handler.ts";
 import {
+  makeAddReportEmail,
   makeLoadProfile,
   makeOpenShareLink,
   makeSignPhotoUrls,
+  makeSubmitReport,
 } from "./supabase.ts";
 
 interface Env {
@@ -27,6 +29,8 @@ export default {
       openShareLink: makeOpenShareLink(supabase),
       loadProfile: makeLoadProfile(supabase),
       signPhotoUrls: makeSignPhotoUrls(supabase),
+      submitReport: makeSubmitReport(supabase),
+      addReportEmail: makeAddReportEmail(supabase),
       photoOrigin: new URL(env.SUPABASE_URL).origin,
       appStoreId: env.APP_STORE_ID || null,
       appleAppId: env.APPLE_APP_ID,

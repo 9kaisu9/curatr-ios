@@ -1,0 +1,66 @@
+# Moderation: dealing with a Report
+
+There is no admin UI in v1 (#24). The `report` table is the queue, and the Supabase SQL editor,
+signed in as `postgres`, is where every action is taken. Nothing escalates by itself, and nothing
+here ever deletes: Account Deletion is the Account's own act, never a remedy.
+
+## Reading the queue
+
+```sql
+select id, created_at, category, details, list_id, entry_id, subject_account_id,
+       share_link_token is not null as via_share_link, reporter_account_id, reporter_email
+from report
+where resolved_at is null
+order by category in ('sexual_content', 'illegal') desc, created_at;
+```
+
+*Sexual content* and *illegal* are same-day; everything else within a few days. Act on a credible
+Report first, then investigate: every remedy below is reversible.
+
+"This Account keeps getting reported":
+
+```sql
+select subject_account_id, count(*) from report group by 1 order by 2 desc;
+```
+
+## The ladder, lowest rung first
+
+1. **One Entry.** The List's owner can delete it themselves. Ask them to, or move up a rung if they
+   don't.
+2. **One Public List** — hold it Private. Its Share Link ends, it leaves the Profile, and its owner
+   can't make it Public again until the hold is lifted. They're shown the category and
+   support@curatr.io on the List. An already-Private List has no link to sever, so this refuses it:
+   use Quarantine.
+
+   ```sql
+   select hold_list_private('<list id>', '<category>', '<report id>');
+   select lift_list_hold('<list id>');   -- the owner may then make it Public again
+   ```
+
+3. **The Account** — Quarantine. Every Public List it owns goes Private. Grants others hold on its
+   Lists stop working, and its Profile shows no Lists. It can still read its own Lists but can't
+   change, share or delete anything. It's shown the category and support@curatr.io. Entries it
+   added to other people's Lists are untouched; remove one of those with rung 1.
+
+   ```sql
+   select quarantine_account('<account id>', '<category>', '<report id>');
+   select lift_quarantine('<account id>');   -- grants work again; its Lists stay Private
+   ```
+
+Categories: `sexual_content`, `violence_or_hate`, `harassment`, `illegal`, `other`.
+
+## Closing a Report
+
+If the reporter left an email (`reporter_email`), send them one templated line with the outcome
+and how to ask for a review (DSA Article 16). Then:
+
+```sql
+update report set resolved_at = now() where id = '<report id>';
+```
+
+Retention (privacy policy): resolved Reports are deleted after 12 months.
+
+## Copyright
+
+A copyright claim isn't a Report. It reaches support@curatr.io as a § 512(c)(3) notice through the
+designated agent details on `/copyright` and in the Terms of Use, §7.

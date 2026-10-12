@@ -103,6 +103,7 @@ private struct SignedInRootView: View {
     @State private var entryRepository: EntryRepository
     @State private var sharingRepository: SharingRepository
     @State private var profileRepository: ProfileRepository
+    @State private var moderationRepository: ModerationRepository
     @Binding private var openedLink: OpenedLink?
     @Binding private var openedProfile: ProfileLink?
     @Binding private var linkToWatchAfterSignIn: SharingLink?
@@ -163,6 +164,7 @@ private struct SignedInRootView: View {
         _entryRepository = State(initialValue: SupabaseEntryRepository(accountSession: accountSession))
         _sharingRepository = State(initialValue: SupabaseSharingRepository(accountSession: accountSession))
         _profileRepository = State(initialValue: SupabaseProfileRepository(accountSession: accountSession))
+        _moderationRepository = State(initialValue: SupabaseModerationRepository(accountSession: accountSession))
         photoStore = SupabasePhotoStore(accountSession: accountSession)
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
         transcriber = SupabaseTranscriber(accountSession: accountSession)
@@ -197,6 +199,7 @@ private struct SignedInRootView: View {
             return SharedListPreview(listID: listID, permission: .view, details: details, schema: schema, entries: entries)
         }))
         _profileRepository = State(initialValue: FakeProfileRepository())
+        _moderationRepository = State(initialValue: FakeModerationRepository())
         photoStore = FakePhotoStore()
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
@@ -239,6 +242,7 @@ private struct SignedInRootView: View {
         .environment(photoUploads)
         .environment(\.photoStore, photoStore)
         .environment(\.profileRepository, profileRepository)
+        .environment(\.moderationRepository, moderationRepository)
         .sheet(item: $openedProfile) { opened in
             ProfileSheet(
                 handle: opened.handle,

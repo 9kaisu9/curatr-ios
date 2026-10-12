@@ -11,6 +11,7 @@ import type {
   Profile,
   ProfileList,
   ProfileSummary,
+  ReportCategory,
   SharedList,
   SharedListEntry,
   SharedListField,
@@ -218,6 +219,16 @@ dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .card-icon img { width: 100%; height: 100%; object-fit: cover; }
 .card-name { font-weight: 700; font-size: 17px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card-line { font-size: 13px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.footer { color: #666; font-size: 14px; margin: 32px 0 0; padding-top: 16px; border-top: 1px solid #D9D9D9; }
+.footer a { color: inherit; }
+fieldset { border: 0; margin: 0 0 20px; padding: 0; }
+legend, .label { display: block; font-weight: 700; margin: 0 0 8px; }
+.choice { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #000; border-radius: 14px; padding: 12px 14px; margin: 0 0 8px; }
+textarea, input[type=email] { width: 100%; font: inherit; background: #fff; border: 1px solid #000; border-radius: 14px; padding: 12px 14px; margin: 0 0 20px; }
+textarea { min-height: 140px; resize: vertical; }
+button { font: inherit; font-weight: 700; background: #000; color: #fff; border: 0; border-radius: 50px; padding: 12px 22px; }
+.error { color: #B3261E; font-weight: 700; margin: 0 0 16px; }
+.hint { color: #666; font-size: 14px; margin: -12px 0 20px; }
 `;
 
 function documentShell(title: string, body: string, extraHead = ""): string {
@@ -261,6 +272,8 @@ export interface ShareLinkPageLinks {
    * Safari, so from these pages it's the banner below that opens the app; the link opens the app
    * only when shared and tapped elsewhere (Messages, Notes). */
   watchPath: string;
+  /** Where reporting the List starts; an Entry's Report adds its id. */
+  reportPath: string;
   /** Safari's Smart App Banner, which opens the app at `appArgument` when it's installed and
    * offers the App Store when it isn't -- with no JavaScript. Null until Curatr is listed. */
   appBanner: { appStoreId: string; appArgument: string } | null;
@@ -304,7 +317,8 @@ ${
       rows.length === 0
         ? `<p class="empty">No Entries yet.</p>`
         : `<ol>\n${rows.join("\n")}\n</ol>`
-    }`,
+    }
+${footer(links.reportPath, "Report this List")}`,
     sharedHead(list, links),
   );
 }
@@ -331,8 +345,143 @@ export function renderEntryPage(
     }<div><h1>${escapeHtml(entry.name)}</h1>${
       ratingBadge(entry, list.schema)
     }</div></div>
-${fields.length === 0 ? "" : `<dl>${fields.join("")}</dl>`}`,
+${fields.length === 0 ? "" : `<dl>${fields.join("")}</dl>`}
+${footer(`${links.reportPath}/${entry.id}`, "Report this Entry")}`,
     sharedHead(list, links),
+  );
+}
+
+/** Where to reach Curatr: on every Share Link page (#24), since someone handed a QR code has never
+ * seen the App Store listing. */
+export const CONTACT_EMAIL = "support@curatr.io";
+
+/** A List or Entry page's foot: reporting it, and the contact address. */
+function footer(reportPath: string, reportLabel: string): string {
+  return `<footer class="footer"><a href="${escapeHtml(reportPath)}">${
+    escapeHtml(reportLabel)
+  }</a> · Questions? <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></footer>`;
+}
+
+/** Each Report category as the form offers it, in the order it offers them. */
+const REPORT_CATEGORY_LABELS: Record<ReportCategory, string> = {
+  sexual_content: "Sexual content",
+  violence_or_hate: "Violence or hate",
+  harassment: "Harassment",
+  illegal: "Something illegal",
+  other: "Something else",
+};
+
+/** The most a Report's account of the problem may run to, as `submit_share_link_report` allows. */
+export const MAX_REPORT_DETAILS = 5000;
+
+export interface ReportFormPage {
+  /** The List's or Entry's name. */
+  subjectName: string;
+  about: "list" | "entry";
+  /** Where the form posts. */
+  action: string;
+  /** The page being reported, to go back to. */
+  backPath: string;
+  /** What was chosen and typed last time, sent back when it needs fixing. */
+  category: string;
+  details: string;
+  error: string | null;
+}
+
+/** Reporting a List or an Entry: a category and the reporter's account of the problem. Copyright
+ * isn't a category -- it leads to the designated agent instead. */
+export function renderReportFormPage(page: ReportFormPage): string {
+  const choices = Object.entries(REPORT_CATEGORY_LABELS).map((
+    [value, label],
+  ) =>
+    `<label class="choice"><input type="radio" name="category" value="${value}"${
+      page.category === value ? " checked" : ""
+    } required> ${escapeHtml(label)}</label>`
+  );
+  return documentShell(
+    `Report ${page.subjectName}`,
+    `<a class="back" href="${escapeHtml(page.backPath)}">← Back</a>
+<h1>Report ${escapeHtml(page.subjectName)}</h1>
+<p class="description">Tell us what's wrong with this ${
+      page.about === "list" ? "List" : "Entry"
+    }. Whoever made it is never told who reported it, or what was said.</p>
+<p class="description">Is it your own work, used without permission? <a href="/copyright">Copyright claims go to our designated agent</a> instead.</p>
+${
+      page.error === null
+        ? ""
+        : `<p class="error">${escapeHtml(page.error)}</p>\n`
+    }<form method="post" action="${escapeHtml(page.action)}">
+<fieldset><legend>What's the problem?</legend>
+${choices.join("\n")}
+</fieldset>
+<label class="label" for="details">What happened?</label>
+<textarea name="details" id="details" maxlength="${MAX_REPORT_DETAILS}" required>${
+      escapeHtml(page.details)
+    }</textarea>
+<button type="submit">Send Report</button>
+</form>`,
+  );
+}
+
+export interface ReportReceivedPage {
+  /** Where the email form posts. */
+  action: string;
+  listPath: string;
+  email: string;
+  error: string | null;
+}
+
+/** Confirms the Report arrived (DSA Article 16), and asks for an address to tell the reporter what
+ * was decided -- saying that's what it's for. */
+export function renderReportReceivedPage(page: ReportReceivedPage): string {
+  return documentShell(
+    "Report received",
+    `<h1>We've received your report</h1>
+<p class="description">Thank you. We review every report promptly, and act on credible ones before we've finished looking into them.</p>
+${
+      page.error === null
+        ? ""
+        : `<p class="error">${escapeHtml(page.error)}</p>\n`
+    }<form method="post" action="${escapeHtml(page.action)}">
+<label class="label" for="email">Your email address</label>
+<p class="hint">Optional — so we can tell you what we decided. We use it for nothing else.</p>
+<input type="email" name="email" id="email" value="${
+      escapeHtml(page.email)
+    }" autocomplete="email" required>
+<button type="submit">Send</button>
+</form>
+<p class="footer"><a href="${
+      escapeHtml(page.listPath)
+    }">Back to the List</a></p>`,
+  );
+}
+
+export function renderReportEmailAddedPage(
+  email: string,
+  listPath: string,
+): string {
+  return documentShell(
+    "Report received",
+    `<h1>Thanks</h1>
+<p class="description">We'll write to ${
+      escapeHtml(email)
+    } once we've decided what to do about your report.</p>
+<p class="footer"><a href="${escapeHtml(listPath)}">Back to the List</a></p>`,
+  );
+}
+
+/** Where a copyright claim goes: the designated agent, as the Terms of Use (§7) publish them. */
+export function renderCopyrightPage(): string {
+  return documentShell(
+    "Copyright claims",
+    `<h1>Copyright claims</h1>
+<p class="description">If you believe something on Curatr infringes your copyright, send a notice to our designated agent rather than using the report form.</p>
+<dl>
+<dt>Designated Agent</dt><dd>Kai Su
+Joß-Fritz-Str. 2, 71034 Böblingen, Germany
+<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></dd>
+</dl>
+<p class="description">A valid notice under 17 U.S.C. § 512(c)(3) must identify the work, identify the material and where it is on Curatr, and include your contact details, a statement that you believe in good faith the use isn't authorised, a statement that the notice is accurate, and your signature.</p>`,
   );
 }
 

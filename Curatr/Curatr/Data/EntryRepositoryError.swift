@@ -10,6 +10,8 @@ enum EntryRepositoryError: Equatable, Sendable {
     /// The Entry being edited or deleted isn't there for this Account: never existed, already
     /// deleted, or in a List it can't edit — deliberately one answer, as `CT002` is for Lists.
     case entryNotFound
+    /// The signed-in Account is in Quarantine ('CT012'), so it can't add or change Entries anywhere.
+    case accountQuarantined
     case saveFailed
     case loadFailed
     case deleteFailed
@@ -27,6 +29,7 @@ enum EntryRepositoryError: Equatable, Sendable {
             switch postgrestError.code {
             case "CT001": return .entryCapReached
             case "CT005": return .entryNotFound
+            case "CT012": return .accountQuarantined
             default: break
             }
         }
@@ -41,6 +44,8 @@ extension EntryRepositoryError: LocalizedError {
             return "This List is full."
         case .entryNotFound:
             return "This Entry no longer exists."
+        case .accountQuarantined:
+            return ModerationNotice.quarantinedWriteMessage
         case .saveFailed:
             return "Couldn't save this Entry. Check your connection and try again."
         case .loadFailed:

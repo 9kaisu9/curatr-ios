@@ -16,6 +16,9 @@ import SwiftUI
 ///
 /// A List reached by Watching it shows the same Entries, search, sort and filter as the owner's own
 /// (#22); only a view Permission takes Add Entry and editing away (`ListAccess.canEditEntries`).
+///
+/// Someone else's List can be reported from here (#93). One of the Account's own carries a banner
+/// when an operator has acted on it — held it Private, or Quarantined the Account.
 struct ListEntriesView<AddEntryContent: View>: View {
     let list: ListSummary
     let repository: SchemaRepository
@@ -30,6 +33,11 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var openedEntry: Entry?
     @State private var query: EntryQuery
     @State private var isSortingAndFiltering = false
+    @State private var isReporting = false
+    /// An operator's action on this List, for its owner's banner. Loaded beside the Entries, and
+    /// left nil if it can't be: the List is worth showing without it.
+    @State private var moderationNotice: ModerationNotice?
+    @Environment(\.moderationRepository) private var moderationRepository
 
     init(
         list: ListSummary,
@@ -70,6 +78,16 @@ struct ListEntriesView<AddEntryContent: View>: View {
                         .accessibilityLabel("Sort and Filter")
                     }
                 }
+                if !list.access.isOwner {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            Button("Report List", systemImage: "flag") { isReporting = true }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                        }
+                        .accessibilityLabel("More")
+                    }
+                }
                 if list.access.canEditEntries {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { isAddingEntry = true } label: {
@@ -86,6 +104,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     addEntry(loaded.schema)
                 }
             }
+            .sheet(isPresented: $isReporting) {
+                ReportView(subject: .list(list.id), subjectName: list.details.name)
+            }
             .sheet(isPresented: $isSortingAndFiltering) {
                 if let loaded {
                     EntrySortFilterSheet(query: query, schema: loaded.schema, entries: loaded.entries) { sorts, filters in
@@ -100,6 +121,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
                         entry: entry,
                         schema: loaded.schema,
                         entryRepository: entryRepository,
+                        listID: list.id,
                         canEdit: list.access.canEditEntries,
                         onChanged: reload
                     )
@@ -180,6 +202,10 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     .foregroundStyle(CuratrColor.gray)
                     .multilineTextAlignment(.center)
             }
+            if let moderationNotice {
+                ModerationBanner(notice: moderationNotice)
+                    .padding(.top, CuratrSpacing.small)
+            }
         }
         .padding(.bottom, CuratrSpacing.medium)
     }
@@ -228,6 +254,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
             loadErrorMessage = nil
         } catch {
             loadErrorMessage = error.localizedDescription
+        }
+        if list.access.isOwner, let notices = try? await moderationRepository.loadNotices() {
+            moderationNotice = notices.notice(forOwnedList: list.id)
         }
     }
 }

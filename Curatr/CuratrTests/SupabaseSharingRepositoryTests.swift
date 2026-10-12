@@ -93,4 +93,10 @@ final class SupabaseSharingRepositoryTests: XCTestCase {
     func testAnyOtherFailureIsWhicheverTheCallerWasIn() {
         XCTAssertEqual(SharingRepositoryError.classify(URLError(.notConnectedToInternet), otherwise: .saveFailed), .saveFailed)
     }
+
+    func testAQuarantinedAccountsRejectionSaysSo() {
+        let error = PostgrestError(code: "CT012", message: "this Account is in Quarantine")
+
+        XCTAssertEqual(SharingRepositoryError.classify(error, otherwise: .saveFailed), .accountQuarantined)
+    }
 }
