@@ -7,6 +7,7 @@ import {
   mainPhoto,
   MAX_REPORT_DETAILS,
   type PhotoUrls,
+  profileName,
   profilePhotoIds,
   renderCopyrightPage,
   renderEntryPage,
@@ -18,6 +19,7 @@ import {
   renderReportFormPage,
   renderReportReceivedPage,
   renderSharedListPage,
+  type ReportBackLink,
   type ShareLinkPageLinks,
 } from "./render.ts";
 import {
@@ -32,6 +34,14 @@ export interface SubmittedReport {
   token: string;
   /** Null for a Report on the List as a whole. */
   entryId: string | null;
+  category: ReportCategory;
+  /** The reporter's account of the problem, trimmed and never empty. */
+  details: string;
+}
+
+/** A Report as a Profile's page sends it: a Profile is public, so its Handle is all it takes. */
+export interface SubmittedProfileReport {
+  handle: string;
   category: ReportCategory;
   /** The reporter's account of the problem, trimmed and never empty. */
   details: string;
@@ -53,6 +63,9 @@ export interface ShareLinkDeps {
    * longer reaches a List holding the Entry -- the dead link's answer. Throws only when saving
    * itself failed. */
   submitReport(report: SubmittedReport): Promise<string | null>;
+  /** Records a Report on a Profile (`submit_profile_report`) and answers its id, or null when no
+   * Account holds the Handle. Throws only when saving itself failed. */
+  submitProfileReport(report: SubmittedProfileReport): Promise<string | null>;
   /** Leaves the reporter's email address on their Report (`add_report_email`): "invalid" for one
    * that isn't an address, "not_found" for a Report that's unknown, too old, or already has one. */
   addReportEmail(
@@ -71,7 +84,10 @@ export interface ShareLinkDeps {
 /** `new_share_link_token`'s shape: 24 random bytes, base64url, no padding. */
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{32}$/;
 
-/** `/@<handle>`: a Handle's shape, `^[a-z0-9_]{3,20}$`, in any case -- `load_profile` folds it. */
+/** A Handle's shape, `^[a-z0-9_]{3,20}$`, in any case -- `load_profile` folds it. */
+const HANDLE_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
+
+/** `/@<handle>`. */
 const PROFILE_PATH_PATTERN = /^\/@([A-Za-z0-9_]{3,20})$/;
 
 const UUID_PATTERN =
@@ -126,8 +142,9 @@ function appSiteAssociation(appleAppId: string): Response {
  *   Link.
  * - `/report/<token>[/<entry id>]` -- reporting the List, or one of its Entries (#93), with no
  *   Account. GET is the form; POST sends it.
- * - `/report/<token>/received/<report id>` -- confirming the Report arrived, and asking for an
- *   email address to tell the reporter what was decided. POST leaves it.
+ * - `/report/@<handle>` -- reporting a Profile itself, its name or Handle (#94).
+ * - `/report/<token or @handle>/received/<report id>` -- confirming the Report arrived, and asking
+ *   for an email address to tell the reporter what was decided. POST leaves it.
  * - `/copyright` -- where a copyright claim goes instead of a Report.
  * - `/.well-known/apple-app-site-association` -- the claim on the Share and Watch paths.
  *
@@ -245,9 +262,30 @@ export async function handleShareLinkRequest(
   return htmlResponse(200, renderEntryPage(list, entry, links, photoUrls));
 }
 
-/** The Report pages, under `/report/<token>`. A form, or a Report sent from one, for a token that
- * reaches no List -- or an Entry its List doesn't hold -- is the uniform 404, as the List page
- * itself would be. */
+/** What a Report page is about: a List or one of its Entries, through a Share Link token, or a
+ * Profile, through its Handle. */
+interface ReportTarget {
+  /** `/report/<token>[/<entry id>]` or `/report/@<handle>`: where the form posts. */
+  path: string;
+  /** `/report/<token>` or `/report/@<handle>`: what the confirmation sits under, the Entry's
+   * included. */
+  root: string;
+  about: "list" | "entry" | "profile";
+  /** The page being reported, which the form goes back to. */
+  backPath: string;
+  /** Where the confirmation goes back to: the List, or the Profile. */
+  back: ReportBackLink;
+  /** The name the form shows, or null when there's nothing to report -- the uniform 404. Throws
+   * only when the lookup itself failed. */
+  subjectName(): Promise<string | null>;
+  /** The Report's id, or null when there's nothing to report any more. */
+  submit(category: ReportCategory, details: string): Promise<string | null>;
+}
+
+/** The Report pages: `/report/<token>[/<entry id>]` for a List or an Entry, `/report/@<handle>`
+ * for a Profile, each with a `/received/<report id>` confirmation. A form, or a Report sent from
+ * one, for a token that reaches no List -- an Entry its List doesn't hold, a Handle no Account
+ * holds -- is the uniform 404, as the page itself would be. */
 async function handleReportRequest(
   req: Request,
   url: URL,
@@ -255,18 +293,29 @@ async function handleReportRequest(
   htmlResponse: (status: number, html: string) => Response,
   notFound: () => Response,
 ): Promise<Response> {
-  const [, token, ...rest] = url.pathname.split("/").slice(1);
-  if (!TOKEN_PATTERN.test(token ?? "")) return notFound();
-  const listPath = `/share/${token}`;
+  const [, subject, ...rest] = url.pathname.split("/").slice(1);
+  const isReceived = rest.length === 2 && rest[0] === "received";
+  if (!isReceived && rest.length > 1) return notFound();
+  const target = reportTarget(
+    deps,
+    subject ?? "",
+    isReceived ? null : rest[0] ?? null,
+  );
+  if (target === null) return notFound();
 
-  if (rest.length === 2 && rest[0] === "received") {
+  if (isReceived) {
     const reportId = rest[1];
     if (!UUID_PATTERN.test(reportId)) return notFound();
-    const action = `/report/${token}/received/${reportId}`;
+    const action = `${target.root}/received/${reportId}`;
     if (req.method !== "POST") {
       return htmlResponse(
         200,
-        renderReportReceivedPage({ action, listPath, email: "", error: null }),
+        renderReportReceivedPage({
+          action,
+          back: target.back,
+          email: "",
+          error: null,
+        }),
       );
     }
     const email = String((await formFields(req)).get("email") ?? "").trim();
@@ -285,40 +334,24 @@ async function handleReportRequest(
         400,
         renderReportReceivedPage({
           action,
-          listPath,
+          back: target.back,
           email,
           error: "That doesn't look like an email address.",
         }),
       );
     }
-    return htmlResponse(200, renderReportEmailAddedPage(email, listPath));
+    return htmlResponse(200, renderReportEmailAddedPage(email, target.back));
   }
 
-  if (rest.length > 1) return notFound();
-  const entryId = rest[0] ?? null;
-  if (entryId !== null && !UUID_PATTERN.test(entryId)) return notFound();
-  const action = entryId === null
-    ? `/report/${token}`
-    : `/report/${token}/${entryId}`;
-
-  // What the form is about, by name -- and whether there's anything to report at all.
-  const subjectName = async (): Promise<string | null> => {
-    const list = await deps.openShareLink(token);
-    if (list === null) return null;
-    if (entryId === null) return list.details.name;
-    return list.entries.find((e) =>
-      e.id.toLowerCase() === entryId.toLowerCase()
-    )?.name ?? null;
-  };
   const form = async (
     status: number,
     fields: { category: string; details: string; error: string | null },
   ) => {
     let name: string | null;
     try {
-      name = await subjectName();
+      name = await target.subjectName();
     } catch (error) {
-      console.error("failed to open Share Link", error);
+      console.error("failed to look up what's being reported", error);
       return htmlResponse(500, renderErrorPage());
     }
     if (name === null) return notFound();
@@ -326,9 +359,9 @@ async function handleReportRequest(
       status,
       renderReportFormPage({
         subjectName: name,
-        about: entryId === null ? "list" : "entry",
-        action,
-        backPath: entryId === null ? listPath : `${listPath}/${entryId}`,
+        about: target.about,
+        action: target.path,
+        backPath: target.backPath,
         ...fields,
       }),
     );
@@ -357,7 +390,7 @@ async function handleReportRequest(
 
   let reportId: string | null;
   try {
-    reportId = await deps.submitReport({ token, entryId, category, details });
+    reportId = await target.submit(category, details);
   } catch (error) {
     console.error("failed to submit a Report", error);
     return htmlResponse(500, renderErrorPage());
@@ -367,10 +400,58 @@ async function handleReportRequest(
   return new Response(null, {
     status: 303,
     headers: {
-      location: `/report/${token}/received/${reportId}`,
+      location: `${target.root}/received/${reportId}`,
       "cache-control": "no-store",
     },
   });
+}
+
+/** What `/report/<subject>[/<entry id>]` is about, or null for an address that can't be one. */
+function reportTarget(
+  deps: ShareLinkDeps,
+  subject: string,
+  entryId: string | null,
+): ReportTarget | null {
+  if (subject.startsWith("@")) {
+    const handle = subject.slice(1).toLowerCase();
+    if (!HANDLE_PATTERN.test(handle) || entryId !== null) return null;
+    const profilePath = `/@${handle}`;
+    return {
+      path: `/report/@${handle}`,
+      root: `/report/@${handle}`,
+      about: "profile",
+      backPath: profilePath,
+      back: { path: profilePath, label: "Back to the Profile" },
+      subjectName: async () => {
+        const profile = await deps.loadProfile(handle);
+        return profile === null ? null : profileName(profile);
+      },
+      submit: (category, details) =>
+        deps.submitProfileReport({ handle, category, details }),
+    };
+  }
+
+  const token = subject;
+  if (!TOKEN_PATTERN.test(token)) return null;
+  if (entryId !== null && !UUID_PATTERN.test(entryId)) return null;
+  const listPath = `/share/${token}`;
+  return {
+    path: entryId === null ? `/report/${token}` : `/report/${token}/${entryId}`,
+    root: `/report/${token}`,
+    about: entryId === null ? "list" : "entry",
+    backPath: entryId === null ? listPath : `${listPath}/${entryId}`,
+    back: { path: listPath, label: "Back to the List" },
+    subjectName: async () => {
+      const list = await deps.openShareLink(token);
+      if (list === null) return null;
+      if (entryId === null) return list.details.name;
+      return list.entries.find((e) =>
+        e.id.toLowerCase() === entryId.toLowerCase()
+      )?.name ?? null;
+    },
+    submit: (category, details) =>
+      deps.submitReport({ token, entryId, category, details }),
+  };
 }
 
 function isReportCategory(value: string): value is ReportCategory {

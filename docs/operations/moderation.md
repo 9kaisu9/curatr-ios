@@ -14,6 +14,13 @@ where resolved_at is null
 order by category in ('sexual_content', 'illegal') desc, created_at;
 ```
 
+A Report with no `list_id` is about a Profile itself (#94): its display name, Handle, picture or
+bio, as `/@handle` shows them. `subject_account_id` is the Account the Profile belongs to:
+
+```sql
+select handle, display_name, bio from profile where account_id = '<subject account id>';
+```
+
 *Sexual content* and *illegal* are same-day; everything else within a few days. Act on a credible
 Report first, then investigate: every remedy below is reversible.
 
@@ -46,6 +53,10 @@ select subject_account_id, count(*) from report group by 1 order by 2 desc;
    select quarantine_account('<account id>', '<category>', '<report id>');
    select lift_quarantine('<account id>');   -- grants work again; its Lists stay Private
    ```
+
+None of these rungs changes a Profile's own name, Handle, picture or bio. Quarantine empties the
+Profile of Lists, but the page stays up, still showing its name, Handle, picture and bio, so it
+gives nothing away.
 
 Categories: `sexual_content`, `violence_or_hate`, `harassment`, `illegal`, `other`.
 

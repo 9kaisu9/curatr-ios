@@ -32,3 +32,16 @@ final class ReportDraftTests: XCTestCase {
         )
     }
 }
+
+final class ReportSubjectTests: XCTestCase {
+    func testTheFormNamesWhatsBeingReported() {
+        XCTAssertEqual(ReportSubject.list(ListID()).noun, "List")
+        XCTAssertEqual(ReportSubject.entry(EntryID(), in: ListID()).noun, "Entry")
+        XCTAssertEqual(ReportSubject.profile(handle: "kaisu").noun, "Profile")
+    }
+
+    func testAProfilesReportIsAboutWhatsOnThePageItself() {
+        XCTAssertTrue(ReportSubject.profile(handle: "kaisu").prompt.contains("its name, Handle, picture or bio"))
+        XCTAssertFalse(ReportSubject.list(ListID()).prompt.contains("Handle"))
+    }
+}

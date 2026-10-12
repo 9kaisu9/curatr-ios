@@ -191,7 +191,7 @@ _Avoid:_ "free tier" (an Account without a subscription still has one — the Tr
 
 A claim, submitted by someone who can see an **Entry**, a **List**, or an **Account**'s **Profile**, that its content breaches Curatr's terms. It carries a category and the reporter's account of the problem.
 
-Anyone who can see the content may submit one — including the holder of a **Share Link**, who has no **Account**, and the owner of a **List** about an Entry someone else authored in it. A Profile itself can also be the subject — a Report targeting an Account directly, with no List or Entry attached, for content on the Profile page itself (its display name or handle). A Report is never shown to the party it concerns, so reporting carries no risk of retaliation.
+Anyone who can see the content may submit one — including the holder of a **Share Link**, who has no **Account**, and the owner of a **List** about an Entry someone else authored in it. A Profile itself can also be the subject — a Report targeting an Account directly, with no List or Entry attached, for content on the Profile page itself (its display name, handle, picture or bio). A Report is never shown to the party it concerns, so reporting carries no risk of retaliation.
 
 Reporting is distinct from the remedy: a List owner who deletes an offending Entry has cleaned up their List, but has not told Curatr there is a person to deal with.
 

@@ -1,9 +1,10 @@
-// The real `ShareLinkDeps.openShareLink`, `loadProfile`, `submitReport`, `addReportEmail` and
-// `signPhotoUrls`: PostgREST calls to `open_share_link`, `load_profile`,
-// `submit_share_link_report` and `add_report_email`, as the anonymous role, and one call to the
-// `sign-photo-urls` Edge Function. Each decides for themselves what an anonymous visitor may have -- the function checks the token,
-// the Edge Function signs only Public Lists' live Photos -- so the Worker needs no key beyond the
-// public, publishable one the app already ships. It borrows nobody's access.
+// The real `ShareLinkDeps.openShareLink`, `loadProfile`, `submitReport`, `submitProfileReport`,
+// `addReportEmail` and `signPhotoUrls`: PostgREST calls to `open_share_link`, `load_profile`,
+// `submit_share_link_report`, `submit_profile_report` and `add_report_email`, as the anonymous
+// role, and one call to the `sign-photo-urls` Edge Function. Each decides for themselves what an
+// anonymous visitor may have -- the function checks the token, the Edge Function signs only Public
+// Lists' live Photos -- so the Worker needs no key beyond the public, publishable one the app
+// already ships. It borrows nobody's access.
 // Plain `fetch` rather than supabase-js, to keep the Worker free of npm dependencies.
 import type { ShareLinkDeps } from "./handler.ts";
 import type { Profile, SharedList } from "./types.ts";
@@ -92,6 +93,32 @@ export function makeSubmitReport(
     if (body?.code === "CT010") return null;
     throw new Error(
       `failed to call submit_share_link_report: ${response.status} ${
+        body?.message ?? response.statusText
+      }`,
+    );
+  };
+}
+
+export function makeSubmitProfileReport(
+  config: SupabaseConfig,
+): ShareLinkDeps["submitProfileReport"] {
+  return async (report) => {
+    const response = await postJson(
+      config,
+      "rest/v1/rpc/submit_profile_report",
+      {
+        p_handle: report.handle,
+        p_category: report.category,
+        p_details: report.details,
+      },
+    );
+    if (response.ok) return (await response.json()) as string;
+
+    const body = await response.json().catch(() => null);
+    // 'CT010': no Account holds this Handle -- the dead Share Link's answer.
+    if (body?.code === "CT010") return null;
+    throw new Error(
+      `failed to call submit_profile_report: ${response.status} ${
         body?.message ?? response.statusText
       }`,
     );

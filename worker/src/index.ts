@@ -6,6 +6,7 @@ import {
   makeLoadProfile,
   makeOpenShareLink,
   makeSignPhotoUrls,
+  makeSubmitProfileReport,
   makeSubmitReport,
 } from "./supabase.ts";
 
@@ -30,6 +31,7 @@ export default {
       loadProfile: makeLoadProfile(supabase),
       signPhotoUrls: makeSignPhotoUrls(supabase),
       submitReport: makeSubmitReport(supabase),
+      submitProfileReport: makeSubmitProfileReport(supabase),
       addReportEmail: makeAddReportEmail(supabase),
       photoOrigin: new URL(env.SUPABASE_URL).origin,
       appStoreId: env.APP_STORE_ID || null,

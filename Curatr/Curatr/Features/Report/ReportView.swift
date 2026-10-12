@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// Reporting a List or one of its Entries (CONTEXT.md, Report): a category and the reporter's
-/// account of the problem, then a confirmation that it arrived, asking for an email address to tell
-/// them what was decided — and saying that's what it's for (DSA Article 16).
+/// Reporting a List, one of its Entries, or a Profile itself (CONTEXT.md, Report): a category and
+/// the reporter's account of the problem, then a confirmation that it arrived, asking for an email
+/// address to tell them what was decided — and saying that's what it's for (DSA Article 16).
 ///
 /// Copyright isn't a category. It leads to the designated agent instead, since a valid claim carries
 /// things this form doesn't collect.
 struct ReportView: View {
     let subject: ReportSubject
-    /// The List's or Entry's name, as the sheet's title shows it.
+    /// The List's or Entry's name, or the Profile's, as the sheet's title shows it.
     let subjectName: String
 
     @Environment(\.moderationRepository) private var repository
@@ -55,7 +55,7 @@ struct ReportView: View {
             Text("Report \(subjectName)")
                 .font(.muli(22, bold: true))
                 .foregroundStyle(CuratrColor.black)
-            Text("Tell us what's wrong with this \(subject.entryID == nil ? "List" : "Entry"). Whoever made it is never told who reported it, or what was said.")
+            Text(subject.prompt)
                 .font(.muli(14))
                 .foregroundStyle(CuratrColor.gray)
         }

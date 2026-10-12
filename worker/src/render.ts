@@ -355,7 +355,7 @@ ${footer(`${links.reportPath}/${entry.id}`, "Report this Entry")}`,
  * seen the App Store listing. */
 export const CONTACT_EMAIL = "support@curatr.io";
 
-/** A List or Entry page's foot: reporting it, and the contact address. */
+/** A List's, an Entry's or a Profile's page foot: reporting it, and the contact address. */
 function footer(reportPath: string, reportLabel: string): string {
   return `<footer class="footer"><a href="${escapeHtml(reportPath)}">${
     escapeHtml(reportLabel)
@@ -375,9 +375,9 @@ const REPORT_CATEGORY_LABELS: Record<ReportCategory, string> = {
 export const MAX_REPORT_DETAILS = 5000;
 
 export interface ReportFormPage {
-  /** The List's or Entry's name. */
+  /** The List's or Entry's name, or the Profile's as visitors see it. */
   subjectName: string;
-  about: "list" | "entry";
+  about: "list" | "entry" | "profile";
   /** Where the form posts. */
   action: string;
   /** The page being reported, to go back to. */
@@ -388,7 +388,19 @@ export interface ReportFormPage {
   error: string | null;
 }
 
-/** Reporting a List or an Entry: a category and the reporter's account of the problem. Copyright
+/** What a Report form says it's asking about. A Profile is reported for what's on the page itself:
+ * its name, Handle, picture or bio. */
+function reportFormPrompt(about: ReportFormPage["about"]): string {
+  if (about === "profile") {
+    return "Tell us what's wrong with this Profile — its name, Handle, picture or bio. Its Account is never told who reported it, or what was said.";
+  }
+  return `Tell us what's wrong with this ${
+    about === "list" ? "List" : "Entry"
+  }. Whoever made it is never told who reported it, or what was said.`;
+}
+
+/** Reporting a List, an Entry or a Profile: a category and the reporter's account of the problem.
+ * Copyright
  * isn't a category -- it leads to the designated agent instead. */
 export function renderReportFormPage(page: ReportFormPage): string {
   const choices = Object.entries(REPORT_CATEGORY_LABELS).map((
@@ -402,9 +414,7 @@ export function renderReportFormPage(page: ReportFormPage): string {
     `Report ${page.subjectName}`,
     `<a class="back" href="${escapeHtml(page.backPath)}">← Back</a>
 <h1>Report ${escapeHtml(page.subjectName)}</h1>
-<p class="description">Tell us what's wrong with this ${
-      page.about === "list" ? "List" : "Entry"
-    }. Whoever made it is never told who reported it, or what was said.</p>
+<p class="description">${escapeHtml(reportFormPrompt(page.about))}</p>
 <p class="description">Is it your own work, used without permission? <a href="/copyright">Copyright claims go to our designated agent</a> instead.</p>
 ${
       page.error === null
@@ -423,10 +433,16 @@ ${choices.join("\n")}
   );
 }
 
+/** Where a Report's confirmation leads back to: the List, or the Profile. */
+export interface ReportBackLink {
+  path: string;
+  label: string;
+}
+
 export interface ReportReceivedPage {
   /** Where the email form posts. */
   action: string;
-  listPath: string;
+  back: ReportBackLink;
   email: string;
   error: string | null;
 }
@@ -450,15 +466,19 @@ ${
     }" autocomplete="email" required>
 <button type="submit">Send</button>
 </form>
-<p class="footer"><a href="${
-      escapeHtml(page.listPath)
-    }">Back to the List</a></p>`,
+${backFooter(page.back)}`,
   );
+}
+
+function backFooter(back: ReportBackLink): string {
+  return `<p class="footer"><a href="${escapeHtml(back.path)}">${
+    escapeHtml(back.label)
+  }</a></p>`;
 }
 
 export function renderReportEmailAddedPage(
   email: string,
-  listPath: string,
+  back: ReportBackLink,
 ): string {
   return documentShell(
     "Report received",
@@ -466,7 +486,7 @@ export function renderReportEmailAddedPage(
 <p class="description">We'll write to ${
       escapeHtml(email)
     } once we've decided what to do about your report.</p>
-<p class="footer"><a href="${escapeHtml(listPath)}">Back to the List</a></p>`,
+${backFooter(back)}`,
   );
 }
 
@@ -514,7 +534,7 @@ export function renderErrorPage(): string {
 
 /** How an Account is named to visitors: its display name, else its Handle -- never anything else
  * it signed in with. */
-function profileName(profile: ProfileSummary): string {
+export function profileName(profile: ProfileSummary): string {
   return profile.display_name ?? `@${profile.handle}`;
 }
 
@@ -662,7 +682,8 @@ ${
       cards.length === 0
         ? `<p class="empty">No Public Lists yet.</p>`
         : `<ul class="cards">\n${cards.join("\n")}\n</ul>`
-    }`,
+    }
+${footer(`/report/@${profile.handle}`, "Report this Profile")}`,
     `
 <meta property="og:title" content="${escapeHtml(name)}">
 <meta property="og:site_name" content="Curatr">`,

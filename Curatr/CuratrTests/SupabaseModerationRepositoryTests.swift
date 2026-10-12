@@ -10,7 +10,8 @@ final class SupabaseModerationRepositoryTests: XCTestCase {
         let listID = UUID()
         let entryID = UUID()
         let params = SubmitReportParams(
-            subject: .entry(EntryID(rawValue: entryID), in: ListID(rawValue: listID)),
+            listID: ListID(rawValue: listID),
+            entryID: EntryID(rawValue: entryID),
             category: .violenceOrHate,
             details: "Threatens someone."
         )
@@ -26,11 +27,23 @@ final class SupabaseModerationRepositoryTests: XCTestCase {
     }
 
     func testAReportOnAWholeListSendsNoEntry() throws {
-        let params = SubmitReportParams(subject: .list(ListID()), category: .other, details: "Spam.")
+        let params = SubmitReportParams(listID: ListID(), entryID: nil, category: .other, details: "Spam.")
 
         let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as? [String: Any]
 
         XCTAssertTrue(json?["p_entry_id"] is NSNull)
+    }
+
+    func testAProfilesReportIsSentByHandleUnderTheRPCsArgumentNames() throws {
+        let params = SubmitProfileReportParams(handle: "kaisu", category: .harassment, details: "The name is a slur.")
+
+        let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as? [String: String]
+
+        XCTAssertEqual(json, [
+            "p_handle": "kaisu",
+            "p_category": "harassment",
+            "p_details": "The name is a slur.",
+        ])
     }
 
     func testNoticesReadTheQuarantineAndEachHeldList() throws {

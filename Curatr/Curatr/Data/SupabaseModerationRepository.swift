@@ -3,9 +3,9 @@ import Supabase
 
 /// The real `ModerationRepository`: Reports and moderation notices against Postgres (#93).
 ///
-/// Every call is an RPC (see the `report_and_quarantine` migration): `report`, `quarantine` and
-/// `list_hold` have no client access at all, so a Report can't be read back by anyone the app
-/// signs in as.
+/// Every call is an RPC (see the `report_and_quarantine` and `report_a_profile` migrations):
+/// `report`, `quarantine` and `list_hold` have no client access at all, so a Report can't be read
+/// back by anyone the app signs in as.
 actor SupabaseModerationRepository: ModerationRepository {
     private let client: SupabaseClient
 
@@ -19,15 +19,24 @@ actor SupabaseModerationRepository: ModerationRepository {
 
     func submitReport(_ draft: ReportDraft, about subject: ReportSubject) async throws -> ReportID {
         guard draft.issues.isEmpty, let category = draft.category else { throw ModerationRepositoryError.saveFailed }
+        let details = draft.trimmedDetails
         do {
-            let reportID: UUID = try await client
-                .rpc("submit_report", params: SubmitReportParams(subject: subject, category: category, details: draft.trimmedDetails))
-                .execute()
-                .value
+            let reportID: UUID = switch subject {
+            case let .list(listID):
+                try await submit("submit_report", SubmitReportParams(listID: listID, entryID: nil, category: category, details: details))
+            case let .entry(entryID, listID):
+                try await submit("submit_report", SubmitReportParams(listID: listID, entryID: entryID, category: category, details: details))
+            case let .profile(handle):
+                try await submit("submit_profile_report", SubmitProfileReportParams(handle: handle, category: category, details: details))
+            }
             return ReportID(rawValue: reportID)
         } catch {
             throw ModerationRepositoryError.classify(error, otherwise: .saveFailed)
         }
+    }
+
+    private func submit(_ function: String, _ params: some Encodable & Sendable) async throws -> UUID {
+        try await client.rpc(function, params: params).execute().value
     }
 
     func addEmail(_ email: String, to report: ReportID) async throws {
@@ -58,7 +67,9 @@ actor SupabaseModerationRepository: ModerationRepository {
 /// Encoded under `submit_report`'s argument names, `p_entry_id` as an explicit null for a whole
 /// List — PostgREST matches an RPC by the arguments it's given.
 struct SubmitReportParams: Encodable, Sendable {
-    let subject: ReportSubject
+    let listID: ListID
+    /// Nil for a Report on the List as a whole.
+    let entryID: EntryID?
     let category: ReportCategory
     let details: String
 
@@ -71,14 +82,27 @@ struct SubmitReportParams: Encodable, Sendable {
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(subject.listID.rawValue, forKey: .listID)
-        if let entryID = subject.entryID {
+        try container.encode(listID.rawValue, forKey: .listID)
+        if let entryID {
             try container.encode(entryID.rawValue, forKey: .entryID)
         } else {
             try container.encodeNil(forKey: .entryID)
         }
         try container.encode(category, forKey: .category)
         try container.encode(details, forKey: .details)
+    }
+}
+
+/// Encoded under `submit_profile_report`'s argument names.
+struct SubmitProfileReportParams: Encodable, Sendable {
+    let handle: String
+    let category: ReportCategory
+    let details: String
+
+    enum CodingKeys: String, CodingKey {
+        case handle = "p_handle"
+        case category = "p_category"
+        case details = "p_details"
     }
 }
 

@@ -4,6 +4,7 @@ import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import {
   handleShareLinkRequest,
   type ShareLinkDeps,
+  type SubmittedProfileReport,
   type SubmittedReport,
 } from "./handler.ts";
 import { escapeHtml } from "./render.ts";
@@ -101,12 +102,14 @@ function fakeDeps(
   signed: string[][];
   loadedProfiles: string[];
   reports: SubmittedReport[];
+  profileReports: SubmittedProfileReport[];
   emails: [string, string][];
 } {
   const opened: string[] = [];
   const signed: string[][] = [];
   const loadedProfiles: string[] = [];
   const reports: SubmittedReport[] = [];
+  const profileReports: SubmittedProfileReport[] = [];
   const emails: [string, string][] = [];
   return {
     openShareLink: async (token) => {
@@ -134,6 +137,13 @@ function fakeDeps(
       reports.push(report);
       return REPORT_ID;
     },
+    // As `submit_profile_report` answers: a Report id while an Account holds the Handle, in any
+    // case, else nothing.
+    submitProfileReport: async (report) => {
+      if (profiles[report.handle.toLowerCase()] === undefined) return null;
+      profileReports.push(report);
+      return REPORT_ID;
+    },
     // As `add_report_email` answers.
     addReportEmail: async (reportId, email) => {
       if (!email.includes("@")) return "invalid";
@@ -148,6 +158,7 @@ function fakeDeps(
     signed,
     loadedProfiles,
     reports,
+    profileReports,
     emails,
     ...overrides,
   };
@@ -1239,4 +1250,123 @@ Deno.test("Report pages may post their forms to this site and nowhere else; othe
     const post = await handleShareLinkRequest(request(path, "POST"), deps);
     assertEquals(post.status, 405, path);
   }
+});
+
+Deno.test("a Profile links to reporting it, and gives the contact address", async () => {
+  const response = await handleShareLinkRequest(request("/@kaisu"), fakeDeps());
+  const html = await response.text();
+  assertStringIncludes(html, `href="/report/@kaisu"`);
+  assertStringIncludes(textOf(html), "Report this Profile");
+  assertStringIncludes(html, "support@curatr.io");
+});
+
+Deno.test("a Profile's Report form is about its name, and goes back to the Profile", async () => {
+  const response = await handleShareLinkRequest(
+    request("/report/@KaiSu"),
+    fakeDeps(),
+  );
+  assertEquals(response.status, 200);
+  const html = await response.text();
+  const text = textOf(html);
+  assertStringIncludes(text, "Report Kai Su");
+  assertStringIncludes(text, "this Profile");
+  assertStringIncludes(html, `<form method="post" action="/report/@kaisu">`);
+  assertStringIncludes(html, `href="/@kaisu"`);
+  assertStringIncludes(html, `value="harassment"`);
+  assertStringIncludes(html, `href="/copyright"`);
+});
+
+Deno.test("submitting a Profile's Report records it by Handle, with no List or Entry", async () => {
+  const deps = fakeDeps();
+  const response = await handleShareLinkRequest(
+    postForm("/report/@kaisu", {
+      category: "harassment",
+      details: "  The display name is a slur.  ",
+    }),
+    deps,
+  );
+  assertEquals(response.status, 303);
+  assertEquals(
+    response.headers.get("location"),
+    `/report/@kaisu/received/${REPORT_ID}`,
+  );
+  assertEquals(deps.profileReports, [{
+    handle: "kaisu",
+    category: "harassment",
+    details: "The display name is a slur.",
+  }]);
+  assertEquals(deps.reports, []);
+
+  const confirmation = await handleShareLinkRequest(
+    request(`/report/@kaisu/received/${REPORT_ID}`),
+    deps,
+  );
+  assertEquals(confirmation.status, 200);
+  const html = await confirmation.text();
+  assertStringIncludes(textOf(html), "We've received your report");
+  assertStringIncludes(
+    html,
+    `<form method="post" action="/report/@kaisu/received/${REPORT_ID}">`,
+  );
+  assertStringIncludes(html, `href="/@kaisu"`);
+  assertStringIncludes(textOf(html), "Back to the Profile");
+
+  const added = await handleShareLinkRequest(
+    postForm(`/report/@kaisu/received/${REPORT_ID}`, {
+      email: "reporter@example.com",
+    }),
+    deps,
+  );
+  assertEquals(added.status, 200);
+  assertStringIncludes(await added.text(), `href="/@kaisu"`);
+  assertEquals(deps.emails, [[REPORT_ID, "reporter@example.com"]]);
+});
+
+Deno.test("a Profile's Report missing its account of the problem is sent back to fix", async () => {
+  const deps = fakeDeps();
+  const response = await handleShareLinkRequest(
+    postForm("/report/@kaisu", { category: "other", details: " " }),
+    deps,
+  );
+  assertEquals(response.status, 400);
+  const html = await response.text();
+  assertStringIncludes(html, `<form method="post" action="/report/@kaisu">`);
+  assertStringIncludes(html, `class="error"`);
+  assertEquals(deps.profileReports, []);
+});
+
+Deno.test("reporting a Handle no Account holds, or one that isn't a Handle, is the one 404", async () => {
+  const deps = fakeDeps();
+  const notFound = await (await handleShareLinkRequest(
+    request(`/share/${DEAD_TOKEN}`),
+    deps,
+  )).text();
+  for (
+    const req of [
+      request("/report/@nobody"),
+      request("/report/@x"),
+      request("/report/@kaisu/extra"),
+      request(`/report/@kaisu/received/not-a-uuid`),
+      postForm("/report/@nobody", { category: "other", details: "Probing." }),
+    ]
+  ) {
+    const response = await handleShareLinkRequest(req, deps);
+    assertEquals(response.status, 404, `${req.method} ${req.url}`);
+    assertEquals(await response.text(), notFound, req.url);
+  }
+  assertEquals(deps.profileReports, []);
+});
+
+Deno.test("a Profile's Report that fails to save is a server error, and says so", async () => {
+  const deps = fakeDeps(undefined, {
+    submitProfileReport: async () => {
+      throw new Error("db down");
+    },
+  });
+  const response = await handleShareLinkRequest(
+    postForm("/report/@kaisu", { category: "other", details: "Spam." }),
+    deps,
+  );
+  assertEquals(response.status, 500);
+  assert(!(await response.text()).includes("db down"));
 });

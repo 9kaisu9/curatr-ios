@@ -21,6 +21,18 @@ final class FakeModerationRepositoryTests: XCTestCase {
         )])
     }
 
+    func testAProfileIsReportedByItsHandle() async throws {
+        let repository = FakeModerationRepository()
+
+        _ = try await repository.submitReport(
+            ReportDraft(category: .harassment, details: "The name is a slur."),
+            about: .profile(handle: "kaisu")
+        )
+
+        let submitted = await repository.submitted
+        XCTAssertEqual(submitted.map(\.subject), [.profile(handle: "kaisu")])
+    }
+
     func testAnIncompleteReportIsNotSent() async {
         let repository = FakeModerationRepository()
 

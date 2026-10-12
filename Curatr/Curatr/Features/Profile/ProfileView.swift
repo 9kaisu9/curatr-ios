@@ -11,6 +11,10 @@ struct ProfileRoute: Hashable {
 ///
 /// Reached only from a List's owner or a link to the Profile: there's no people search or directory
 /// of Accounts anywhere in the app. Fetch-on-open, like every other screen (#6).
+///
+/// The Profile itself — its name, Handle, picture or bio — can be reported from here (#94), with no
+/// List or Entry attached. Signed in only, as a List's Report is: a visitor reports from the
+/// Profile's web page instead.
 struct ProfileView: View {
     let handle: String
     let sharingRepository: SharingRepository
@@ -22,6 +26,7 @@ struct ProfileView: View {
     @State private var loaded: PublicProfile?
     @State private var loadErrorMessage: String?
     @State private var openedList: ProfileList?
+    @State private var isReporting = false
 
     var body: some View {
         content
@@ -30,6 +35,23 @@ struct ProfileView: View {
             .navigationTitle("@\(handle)")
             .navigationBarTitleDisplayMode(.inline)
             .task { await load() }
+            .toolbar {
+                if isSignedIn, loaded != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            Button("Report Profile", systemImage: "flag") { isReporting = true }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                        }
+                        .accessibilityLabel("More")
+                    }
+                }
+            }
+            .sheet(isPresented: $isReporting) {
+                if let profile = loaded?.profile {
+                    ReportView(subject: .profile(handle: profile.handle), subjectName: profile.summary.name)
+                }
+            }
             .sheet(item: $openedList) { list in
                 SharedListPreviewView(
                     link: list.shareLink,

@@ -21,22 +21,32 @@ enum ReportCategory: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// What a Report is about: a whole List, or one Entry in it. An Entry is reported through the List
-/// holding it, which is how the backend checks the reporter can see it.
+/// What a Report is about: a whole List, one Entry in it, or an Account's Profile itself. An Entry
+/// is reported through the List holding it, which is how the backend checks the reporter can see
+/// it; a Profile is public, so its Handle is all it takes.
 enum ReportSubject: Hashable, Sendable {
     case list(ListID)
     case entry(EntryID, in: ListID)
+    /// The Profile page's own content — its name, Handle, picture or bio — with no List or Entry
+    /// attached (#94).
+    case profile(handle: String)
 
-    var listID: ListID {
+    /// What the form calls it: "Report this …".
+    var noun: String {
         switch self {
-        case let .list(listID), let .entry(_, listID): listID
+        case .list: "List"
+        case .entry: "Entry"
+        case .profile: "Profile"
         }
     }
 
-    var entryID: EntryID? {
+    /// What the form asks, as the Share Link page's form asks it.
+    var prompt: String {
         switch self {
-        case .list: nil
-        case let .entry(entryID, _): entryID
+        case .list, .entry:
+            "Tell us what's wrong with this \(noun). Whoever made it is never told who reported it, or what was said."
+        case .profile:
+            "Tell us what's wrong with this Profile — its name, Handle, picture or bio. Its Account is never told who reported it, or what was said."
         }
     }
 }

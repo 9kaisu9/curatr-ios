@@ -4,7 +4,8 @@ import Supabase
 /// What the Report screens show when a `ModerationRepository` call fails.
 enum ModerationRepositoryError: Error, Equatable, Sendable {
     /// What was being reported isn't there for this Account any more ('CT002' for the List, 'CT005'
-    /// for the Entry), or — leaving an email — the Report already has one ('CT010').
+    /// for the Entry, 'CT010' for a Profile), or — leaving an email — the Report already has one
+    /// ('CT010').
     case notFound
     /// 'CT014', a Report input the backend won't accept. In practice only an email address meets
     /// it: the form checks a Report's category and account of the problem before sending.

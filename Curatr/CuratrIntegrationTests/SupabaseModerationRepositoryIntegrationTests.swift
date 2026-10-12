@@ -6,10 +6,11 @@ import XCTest
 /// Runs against a real local Supabase project: `supabase start`, then `supabase db reset`. Exercise
 /// via the `CuratrIntegrationTests` scheme, never `Curatr`'s.
 ///
-/// `report_and_quarantine.test.sql` proves the rules; these prove the Swift side of the round trip:
-/// a Report sent and an email left on it, and what an owner is told — and refused — once an operator
-/// has acted. The operator's actions run through the service-role client, standing in for the SQL
-/// editor.
+/// `report_and_quarantine.test.sql` and `report_a_profile.test.sql` prove the rules; these prove the
+/// Swift side of the round trip: a Report sent — on a List, or on the seeded owner's Profile
+/// (`@oliveowner`) — and an email left on it, and what an owner is told — and refused — once an
+/// operator has acted. The operator's actions run through the service-role client, standing in for
+/// the SQL editor.
 final class SupabaseModerationRepositoryIntegrationTests: XCTestCase {
     private var createdListIDs: [UUID] = []
 
@@ -28,6 +29,12 @@ final class SupabaseModerationRepositoryIntegrationTests: XCTestCase {
                 .from("list").delete().in("id", values: createdListIDs).execute()
             createdListIDs = []
         }
+        // A Profile's Reports name no List, so they go by the Account they're about.
+        try await IntegrationTestSupport.serviceRoleClient
+            .from("report").delete()
+            .eq("subject_account_id", value: IntegrationTestSupport.ownerAccountID)
+            .is("list_id", value: nil)
+            .execute()
     }
 
     private func createList(_ details: ListDetails) async throws -> ListID {
@@ -62,6 +69,21 @@ final class SupabaseModerationRepositoryIntegrationTests: XCTestCase {
             XCTFail("expected a failure")
         } catch {
             XCTAssertEqual(error as? ModerationRepositoryError, .notFound)
+        }
+    }
+
+    func testAProfileIsReportedByItsHandleAndTakesAnEmail() async throws {
+        let other = SupabaseModerationRepository(accountSession: otherSession)
+        let report = ReportDraft(category: .harassment, details: "The display name is a slur.")
+
+        let reportID = try await other.submitReport(report, about: .profile(handle: "OliveOwner"))
+        try await other.addEmail("other@example.com", to: reportID)
+
+        do {
+            _ = try await other.submitReport(report, about: .profile(handle: "nobody_holds_this"))
+            XCTFail("expected a failure")
+        } catch {
+            XCTAssertEqual(error as? ModerationRepositoryError, .notFound, "a Handle no Account holds")
         }
     }
 
