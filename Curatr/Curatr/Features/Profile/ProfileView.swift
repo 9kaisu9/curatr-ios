@@ -13,8 +13,8 @@ struct ProfileRoute: Hashable {
 /// of Accounts anywhere in the app. Fetch-on-open, like every other screen (#6).
 ///
 /// The Profile itself — its name, Handle, picture or bio — can be reported from here (#94), with no
-/// List or Entry attached. Signed in only, as a List's Report is: a visitor reports from the
-/// Profile's web page instead.
+/// List or Entry attached. Signed in only, as a List's Report is — a visitor reports from the
+/// Profile's web page instead — and never on the Account's own Profile.
 struct ProfileView: View {
     let handle: String
     let sharingRepository: SharingRepository
@@ -27,6 +27,8 @@ struct ProfileView: View {
     @State private var loadErrorMessage: String?
     @State private var openedList: ProfileList?
     @State private var isReporting = false
+    /// The signed-in Account's own Handle, so its own Profile doesn't offer Report; nil signed out.
+    @State private var viewerHandle: String?
 
     var body: some View {
         content
@@ -36,7 +38,7 @@ struct ProfileView: View {
             .navigationBarTitleDisplayMode(.inline)
             .task { await load() }
             .toolbar {
-                if isSignedIn, loaded != nil {
+                if loaded?.profile.offersReport(toViewerWithHandle: viewerHandle) == true {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button("Report Profile", systemImage: "flag") { isReporting = true }
@@ -141,6 +143,9 @@ struct ProfileView: View {
         do {
             loaded = try await repository.loadProfile(handle: handle)
             loadErrorMessage = nil
+            if isSignedIn, viewerHandle == nil {
+                viewerHandle = try? await repository.loadOwnProfile().handle
+            }
         } catch {
             loadErrorMessage = error.localizedDescription
         }

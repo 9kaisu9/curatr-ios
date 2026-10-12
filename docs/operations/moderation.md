@@ -54,9 +54,26 @@ select subject_account_id, count(*) from report group by 1 order by 2 desc;
    select lift_quarantine('<account id>');   -- grants work again; its Lists stay Private
    ```
 
-None of these rungs changes a Profile's own name, Handle, picture or bio. Quarantine empties the
+   A Quarantined Account can't edit its Profile either.
+
+## A Profile's own content
+
+The ladder above never changes a Profile's name, Handle, picture or bio. Quarantine empties the
 Profile of Lists, but the page stays up, still showing its name, Handle, picture and bio, so it
-gives nothing away.
+gives nothing away. When a Report on the Profile itself is upheld, hold the Profile instead, or as
+well. This clears its display name, bio and picture (the picture's bytes go at once), and its
+Account can't edit them until the hold is lifted. It's shown the category and support@curatr.io on
+its Profile. Its Lists are untouched.
+
+For an offensive Handle, pass `true` last. The Account gets a random `user_…` Handle. The old
+`/@handle` becomes a dead link and is retired: no Account is ever given it again. This is the one
+way a Handle ever changes.
+
+```sql
+select hold_profile('<account id>', '<category>', '<report id>');         -- name, bio, picture
+select hold_profile('<account id>', '<category>', '<report id>', true);   -- and the Handle
+select lift_profile_hold('<account id>');   -- it may edit again; nothing cleared comes back
+```
 
 Categories: `sexual_content`, `violence_or_hate`, `harassment`, `illegal`, `other`.
 

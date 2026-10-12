@@ -120,7 +120,8 @@ struct AddReportEmailParams: Encodable, Sendable {
 
 /// What `load_moderation_notices` returns.
 struct LoadedModerationNotices: Decodable, Sendable {
-    struct Quarantine: Decodable, Sendable {
+    /// Quarantine or a Profile hold: only ever the category.
+    struct Notice: Decodable, Sendable {
         let category: ReportCategory
     }
 
@@ -134,18 +135,21 @@ struct LoadedModerationNotices: Decodable, Sendable {
         }
     }
 
-    let quarantine: Quarantine?
+    let quarantine: Notice?
     let heldLists: [HeldList]
+    let profileHold: Notice?
 
     enum CodingKeys: String, CodingKey {
         case quarantine
         case heldLists = "held_lists"
+        case profileHold = "profile_hold"
     }
 
     var notices: ModerationNotices {
         ModerationNotices(
             quarantine: quarantine?.category,
-            heldLists: Dictionary(heldLists.map { (ListID(rawValue: $0.listID), $0.category) }, uniquingKeysWith: { first, _ in first })
+            heldLists: Dictionary(heldLists.map { (ListID(rawValue: $0.listID), $0.category) }, uniquingKeysWith: { first, _ in first }),
+            profileHold: profileHold?.category
         )
     }
 }

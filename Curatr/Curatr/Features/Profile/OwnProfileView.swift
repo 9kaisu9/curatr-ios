@@ -4,6 +4,9 @@ import SwiftUI
 /// edited — picture, display name, bio — alongside the Handle, which never changes, a link to share,
 /// and "View My Profile" for the page as others see it (CONTEXT.md, Profile).
 ///
+/// After a Report, an operator may hold the Profile, or Quarantine the Account: either way a banner
+/// says so, and the Profile can't be saved until it's lifted.
+///
 /// A new picture is staged in `PhotoUploads` when picked and uploaded once the Profile naming it
 /// has saved, as a List's photo icon is: the backend refuses bytes no row claims yet.
 struct OwnProfileView: View {
@@ -12,6 +15,8 @@ struct OwnProfileView: View {
 
     @Environment(\.profileRepository) private var repository
     @Environment(PhotoUploads.self) private var photoUploads
+    @Environment(\.moderationRepository) private var moderationRepository
+    @State private var moderationNotice: ModerationNotice?
     @State private var profile: Profile?
     @State private var edit: ProfileEdit?
     @State private var loadErrorMessage: String?
@@ -50,7 +55,7 @@ struct OwnProfileView: View {
 
     private var canSave: Bool {
         guard let profile, let edit else { return false }
-        return !isSaving && edit.issues.isEmpty && edit.hasChanges(from: profile)
+        return !isSaving && moderationNotice == nil && edit.issues.isEmpty && edit.hasChanges(from: profile)
     }
 
     @ViewBuilder
@@ -58,6 +63,9 @@ struct OwnProfileView: View {
         if let profile, let edit = Binding($edit) {
             ScrollView {
                 VStack(alignment: .leading, spacing: CuratrSpacing.section) {
+                    if let moderationNotice {
+                        ModerationBanner(notice: moderationNotice)
+                    }
                     pictureSection(edit)
                     displayNameField(edit, handle: profile.handle)
                     bioField(edit)
@@ -189,6 +197,10 @@ struct OwnProfileView: View {
             loadErrorMessage = nil
         } catch {
             loadErrorMessage = error.localizedDescription
+        }
+        // Best effort, as on a List: with no answer, a save is refused with the reason anyway.
+        if let notices = try? await moderationRepository.loadNotices() {
+            moderationNotice = notices.ownProfileNotice
         }
     }
 

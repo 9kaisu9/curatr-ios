@@ -21,6 +21,14 @@ final class SupabaseModerationRepositoryIntegrationTests: XCTestCase {
         try await IntegrationTestSupport.serviceRoleClient
             .rpc("lift_quarantine", params: ["p_account_id": IntegrationTestSupport.ownerAccountID])
             .execute()
+        try await IntegrationTestSupport.serviceRoleClient
+            .rpc("lift_profile_hold", params: ["p_account_id": IntegrationTestSupport.ownerAccountID])
+            .execute()
+        // As seed.sql left it, should a hold have cleared it.
+        try await IntegrationTestSupport.serviceRoleClient
+            .from("profile").update(["display_name": "Olive Owner"])
+            .eq("account_id", value: IntegrationTestSupport.ownerAccountID)
+            .execute()
         if !createdListIDs.isEmpty {
             // A Report has no foreign key on its List -- it outlives it -- so its rows go separately.
             try await IntegrationTestSupport.serviceRoleClient
@@ -102,6 +110,29 @@ final class SupabaseModerationRepositoryIntegrationTests: XCTestCase {
             XCTFail("expected a failure")
         } catch {
             XCTAssertEqual(error as? SchemaRepositoryError, .listHeldPrivate)
+        }
+    }
+
+    func testAHeldProfileIsClearedAndItsAccountIsToldWhyItCantEditIt() async throws {
+        try await IntegrationTestSupport.serviceRoleClient
+            .rpc("hold_profile", params: [
+                "p_account_id": IntegrationTestSupport.ownerAccountID.uuidString, "p_category": "harassment",
+            ])
+            .execute()
+
+        let notices = try await SupabaseModerationRepository(accountSession: ownerSession).loadNotices()
+        XCTAssertEqual(notices.ownProfileNotice, ModerationNotice(kind: .profileHeld, category: .harassment))
+
+        let profiles = SupabaseProfileRepository(accountSession: ownerSession)
+        let profile = try await profiles.loadOwnProfile()
+        XCTAssertNil(profile.displayName)
+        do {
+            var edit = ProfileEdit(profile: profile)
+            edit.displayName = "Olive Owner"
+            _ = try await profiles.saveOwnProfile(edit)
+            XCTFail("expected a failure")
+        } catch {
+            XCTAssertEqual(error as? ProfileRepositoryError, .profileHeld)
         }
     }
 

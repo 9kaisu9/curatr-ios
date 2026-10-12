@@ -61,6 +61,14 @@ final class SupabaseModerationRepositoryTests: XCTestCase {
         ))
     }
 
+    func testNoticesReadAHeldProfile() throws {
+        let json = #"{"quarantine": null, "held_lists": [], "profile_hold": {"category": "other"}}"#
+
+        let notices = try JSONDecoder().decode(LoadedModerationNotices.self, from: Data(json.utf8)).notices
+
+        XCTAssertEqual(notices, ModerationNotices(quarantine: nil, heldLists: [:], profileHold: .other))
+    }
+
     func testNoNoticesReadAsNone() throws {
         let json = #"{"quarantine": null, "held_lists": []}"#
 

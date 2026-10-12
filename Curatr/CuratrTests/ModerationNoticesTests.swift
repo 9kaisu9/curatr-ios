@@ -32,6 +32,25 @@ final class ModerationNoticesTests: XCTestCase {
         XCTAssertEqual(notices.notice(forOwnedList: heldListID), quarantine, "Quarantine is the broader state, so it's the one shown")
     }
 
+    func testAHeldProfileShowsOnTheAccountsOwnProfileOnly() {
+        let notices = ModerationNotices(quarantine: nil, heldLists: [:], profileHold: .harassment)
+
+        XCTAssertEqual(notices.ownProfileNotice, ModerationNotice(kind: .profileHeld, category: .harassment))
+        XCTAssertNil(notices.accountNotice)
+        XCTAssertNil(notices.notice(forOwnedList: heldListID))
+    }
+
+    func testQuarantineShowsOnTheOwnProfileToo() {
+        let notices = ModerationNotices(quarantine: .illegal, heldLists: [:], profileHold: .harassment)
+
+        XCTAssertEqual(
+            notices.ownProfileNotice,
+            ModerationNotice(kind: .quarantine, category: .illegal),
+            "Quarantine is the broader state, so it's the one shown"
+        )
+        XCTAssertNil(ModerationNotices.none.ownProfileNotice)
+    }
+
     func testANoticeNamesTheCategoryButNeverAnythingElseAboutTheReport() {
         let notice = ModerationNotice(kind: .listHeldPrivate, category: .violenceOrHate)
 

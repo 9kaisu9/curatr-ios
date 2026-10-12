@@ -31,6 +31,13 @@ struct Profile: Equatable, Sendable {
     var summary: ProfileSummary {
         ProfileSummary(handle: handle, displayName: displayName)
     }
+
+    /// Whether its page offers Report (#94): to a signed-in Account (`viewerHandle` non-nil), and
+    /// never on its own Profile. A visitor with no Account reports from the web page instead.
+    func offersReport(toViewerWithHandle viewerHandle: String?) -> Bool {
+        guard let viewerHandle else { return false }
+        return viewerHandle != handle
+    }
 }
 
 /// A Profile as anyone sees it: the Profile itself, and every List its Account owns or holds an

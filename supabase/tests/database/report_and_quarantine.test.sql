@@ -332,7 +332,7 @@ select lives_ok(
 
 select is(
     load_moderation_notices(),
-    '{"quarantine": {"category": "harassment"}, "held_lists": []}'::jsonb,
+    '{"quarantine": {"category": "harassment"}, "held_lists": [], "profile_hold": null}'::jsonb,
     'the Quarantined Account is told the category, never the Report'
 );
 
@@ -357,7 +357,7 @@ select is(
     '[null, null]'::jsonb,
     'both are dead tiles, identical to any other loss of access'
 );
-select is(load_moderation_notices(), '{"quarantine": null, "held_lists": []}'::jsonb, 'and nothing tells them why');
+select is(load_moderation_notices(), '{"quarantine": null, "held_lists": [], "profile_hold": null}'::jsonb, 'and nothing tells them why');
 
 -- ---------------------------------------------------------------------------------------------
 -- Lifting Quarantine
@@ -418,7 +418,7 @@ select lives_ok(
 );
 select is(
     load_moderation_notices(),
-    '{"quarantine": null, "held_lists": [{"list_id": "93939393-9393-9393-9393-939393939313", "category": "sexual_content"}]}'::jsonb,
+    '{"quarantine": null, "held_lists": [{"list_id": "93939393-9393-9393-9393-939393939313", "category": "sexual_content"}], "profile_hold": null}'::jsonb,
     'the owner is told which List, and the category'
 );
 

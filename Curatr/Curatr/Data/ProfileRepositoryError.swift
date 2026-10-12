@@ -5,12 +5,21 @@ import Supabase
 enum ProfileRepositoryError: Error, Equatable, Sendable {
     /// No Account holds that Handle ('CT010', the dead Share Link's answer).
     case profileNotFound
+    /// The signed-in Account is in Quarantine ('CT012'), which keeps its Profile from being edited.
+    case accountQuarantined
+    /// An operator holds this Profile ('CT015'), so it can't be edited for now.
+    case profileHeld
     case saveFailed
     case loadFailed
 
     static func classify(_ error: Error, otherwise fallback: ProfileRepositoryError) -> ProfileRepositoryError {
-        if let postgrestError = error as? PostgrestError, postgrestError.code == "CT010" {
-            return .profileNotFound
+        if let postgrestError = error as? PostgrestError {
+            switch postgrestError.code {
+            case "CT010": return .profileNotFound
+            case "CT012": return .accountQuarantined
+            case "CT015": return .profileHeld
+            default: break
+            }
         }
         return fallback
     }
@@ -21,6 +30,10 @@ extension ProfileRepositoryError: LocalizedError {
         switch self {
         case .profileNotFound:
             "There's no Profile at this address."
+        case .accountQuarantined:
+            ModerationNotice.quarantinedWriteMessage
+        case .profileHeld:
+            ModerationNotice.profileHeldWriteMessage
         case .saveFailed:
             "Couldn't save your Profile. Check your connection and try again."
         case .loadFailed:

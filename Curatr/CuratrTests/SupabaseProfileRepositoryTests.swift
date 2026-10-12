@@ -1,3 +1,4 @@
+import Supabase
 import XCTest
 @testable import Curatr
 
@@ -53,5 +54,25 @@ final class SupabaseProfileRepositoryTests: XCTestCase {
         let preview = try JSONDecoder().decode(LoadedSharedListPreview.self, from: Data(json.utf8)).preview
 
         XCTAssertEqual(preview.owner, ProfileSummary(handle: "kaisu", displayName: nil))
+    }
+
+    func testAnEditRefusedByQuarantineOrAHoldSaysWhy() {
+        XCTAssertEqual(
+            ProfileRepositoryError.classify(PostgrestError(code: "CT012", message: "quarantined"), otherwise: .saveFailed),
+            .accountQuarantined
+        )
+        XCTAssertEqual(
+            ProfileRepositoryError.classify(PostgrestError(code: "CT015", message: "held"), otherwise: .saveFailed),
+            .profileHeld
+        )
+        XCTAssertEqual(ProfileRepositoryError.accountQuarantined.errorDescription, ModerationNotice.quarantinedWriteMessage)
+    }
+
+    func testOnlySomeoneElsesProfileOffersReport() {
+        let profile = Profile(handle: "kaisu", displayName: "Kai Su")
+
+        XCTAssertTrue(profile.offersReport(toViewerWithHandle: "mia"))
+        XCTAssertFalse(profile.offersReport(toViewerWithHandle: "kaisu"), "an Account doesn't report itself")
+        XCTAssertFalse(profile.offersReport(toViewerWithHandle: nil), "a signed-out viewer reports nothing in the app")
     }
 }
