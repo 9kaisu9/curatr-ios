@@ -24,10 +24,13 @@ struct EditListFlowView: View {
     /// Visibility as last loaded or saved — what decides whether a Share Link exists to regenerate,
     /// as opposed to `visibility`, which is the unsaved selection.
     @State private var storedVisibility: Visibility = .private
+    /// The Name as last loaded or saved, for the delete confirmation — not an unsaved edit.
+    @State private var storedName = ""
     @State private var isConfirmingRegenerate = false
     @State private var isRegenerating = false
     @State private var regenerateErrorMessage: String?
     @State private var didRegenerate = false
+    @State private var deletingList: ListSummary?
     @State private var currentPage = 0
     @State private var isLoaded = false
     @State private var isSaving = false
@@ -90,6 +93,7 @@ struct EditListFlowView: View {
         } message: {
             Text(regenerateErrorMessage ?? "")
         }
+        .deleteListConfirmation($deletingList, repository: repository) { dismiss() }
         .alert("Share Link regenerated", isPresented: $didRegenerate) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -121,7 +125,8 @@ struct EditListFlowView: View {
                     canSubmit: canSave,
                     onRegenerateShareLink: storedVisibility == .public
                         ? { isConfirmingRegenerate = true }
-                        : nil
+                        : nil,
+                    onDeleteList: { deletingList = ListSummary(id: listID, details: ListDetails(name: storedName)) }
                 )
                 .tag(2)
             }
@@ -165,6 +170,7 @@ struct EditListFlowView: View {
             description = details.description
             visibility = details.visibility
             storedVisibility = details.visibility
+            storedName = details.name
             draft = schema
             isLoaded = true
         } catch {
@@ -184,6 +190,7 @@ struct EditListFlowView: View {
             do {
                 try await repository.saveListDetails(details, for: listID)
                 storedVisibility = details.visibility
+                storedName = details.name
                 didSave = true
                 uploadIconPhoto()
             } catch {

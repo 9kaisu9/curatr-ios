@@ -10,6 +10,8 @@ A List may carry a description: free-form plain text, optional, with no length l
 
 A List may also carry an icon: either a symbol from a fixed set, with its own color and its background's color each independently chosen from a fixed palette, or a photo taken or picked from the owner's library instead — one or the other, never both. Either way it is purely decorative — identifying the List at a glance in a list browser — and carries no other meaning; unset renders as a plain placeholder. A photo icon is held exactly as a **Photo** is — one reduced version, visible only to someone who can see the List, and gone completely within minutes of being replaced or removed — but it is not a Photo: it belongs to the List, not to an Entry.
 
+Only its owner may delete a List, and deleting one is outright — unlike an **Entry** or a **Field**, nothing is kept for recovery. Its Entries and **Photos** go with it, as does every grant and its **Share Link**; anyone Watching it, or holding a grant on it, is left a dead tile (see Watch). This is the same deletion **Account Deletion** applies to every List an Account owns (ADR-0009).
+
 _Avoid:_ "collection", "category", "board".
 
 ## Schema

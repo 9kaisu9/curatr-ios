@@ -281,6 +281,33 @@ final class SupabaseSchemaRepositoryIntegrationTests: XCTestCase {
         XCTAssertEqual(untouched, original)
     }
 
+    func testDeletingAListRemovesItAndItsShareLink() async throws {
+        let repository = ownerRepository
+        let listID = try await repository.create(list: ListDetails(name: "Coffee", visibility: .public), schema: SchemaDraft())
+        createdListIDs.append(listID.rawValue)
+
+        try await repository.delete(listID: listID)
+
+        let ownedLists = try await repository.loadOwnedLists()
+        XCTAssertFalse(ownedLists.contains { $0.id == listID })
+        let shareLink = try await shareLinkToken(for: listID)
+        XCTAssertNil(shareLink, "its Share Link goes with it")
+        await assertThrowsListNotFound { _ = try await repository.loadListDetails(listID: listID) }
+    }
+
+    func testAnotherAccountCannotDeleteTheOwnersList() async throws {
+        let listID = try await ownerRepository.create(list: ListDetails(name: "Coffee"), schema: SchemaDraft())
+        createdListIDs.append(listID.rawValue)
+        let intruder = SupabaseSchemaRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.otherAccountID)
+        )
+
+        await assertThrowsListNotFound { try await intruder.delete(listID: listID) }
+
+        let details = try await ownerRepository.loadListDetails(listID: listID)
+        XCTAssertEqual(details.name, "Coffee", "the List is still there")
+    }
+
     func testOwnedListsAreEveryListTheAccountOwnsNewestFirstWithTheirDetails() async throws {
         let repository = ownerRepository
         let olderDetails = ListDetails(

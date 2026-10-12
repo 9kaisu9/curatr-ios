@@ -5,11 +5,17 @@ struct ListGrid: View {
     let lists: [ListSummary]
     let onEdit: (ListSummary) -> Void
     let onShare: (ListSummary) -> Void
+    let onDelete: (ListSummary) -> Void
 
     var body: some View {
         ListGridLayout {
             ForEach(lists) { list in
-                ListCard(list: list, onEdit: { onEdit(list) }, onShare: { onShare(list) })
+                ListCard(
+                    list: list,
+                    onEdit: { onEdit(list) },
+                    onShare: { onShare(list) },
+                    onDelete: { onDelete(list) }
+                )
             }
         }
     }
@@ -26,7 +32,7 @@ struct WatchedListGrid: View {
             ForEach(watchedLists) { watched in
                 switch watched {
                 case let .available(list):
-                    ListCard(list: list, onEdit: {}, onShare: {})
+                    ListCard(list: list, onEdit: {}, onShare: {}, onDelete: {})
                 case let .unavailable(listID, name):
                     DeadListTile(name: name, onDismiss: { onDismiss(listID) })
                 }
@@ -106,12 +112,13 @@ struct DeadListTile: View {
 }
 
 /// One List in a two-column grid (home and the List browser alike). Tapping the card opens its
-/// Entries; long-pressing one the Account owns offers Edit List and Share List. A Watched List says
-/// so, and offers neither — both are the owner's alone.
+/// Entries; long-pressing one the Account owns offers Edit List, Share List and Delete List. A
+/// Watched List says so, and offers none of them — all three are the owner's alone.
 struct ListCard: View {
     let list: ListSummary
     let onEdit: () -> Void
     let onShare: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
         NavigationLink(value: list) {
@@ -125,6 +132,7 @@ struct ListCard: View {
             if list.access.isOwner {
                 Button("Edit List", systemImage: "pencil", action: onEdit)
                 Button("Share List", systemImage: "person.badge.plus", action: onShare)
+                Button("Delete List", systemImage: "trash", role: .destructive, action: onDelete)
             }
         }
     }

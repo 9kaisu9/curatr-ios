@@ -28,6 +28,11 @@ protocol SchemaRepository: Sendable {
     /// Account's List, and `.saveFailed` for a Private one, which has no Share Link to regenerate.
     func regenerateShareLink(for listID: ListID) async throws
 
+    /// Deletes one of the signed-in Account's Lists outright — its Entries, Fields, Photos, grants
+    /// and Share Link with it. Anyone Watching it, or holding a grant on it, keeps a dead tile
+    /// (CONTEXT.md, Watch). Throws `.listNotFound` for another Account's List, or one already gone.
+    func delete(listID: ListID) async throws
+
     /// Every List the signed-in Account owns, newest first — what home and the List browser show. Owned
     /// only: Watched Lists join this once Watch exists (#88).
     func loadOwnedLists() async throws -> [ListSummary]

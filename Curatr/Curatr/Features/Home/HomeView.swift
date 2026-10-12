@@ -42,6 +42,7 @@ struct HomeView<EntriesDestination: View>: View {
     @State private var isCreatingList = false
     @State private var editingList: ListSummary?
     @State private var sharingList: ListSummary?
+    @State private var deletingList: ListSummary?
     /// The Account's own Profile, for the profile button's picture. nil until it loads, or if it
     /// can't — the button shows the default icon then, and the rest of home is unaffected.
     @State private var ownProfile: Profile?
@@ -89,6 +90,7 @@ struct HomeView<EntriesDestination: View>: View {
         .sheet(item: $sharingList) { list in
             SharingView(list: list, repository: sharingRepository)
         }
+        .deleteListConfirmation($deletingList, repository: repository, onDeleted: reload)
         .alert(
             "Couldn't load your Lists",
             isPresented: Binding(
@@ -169,7 +171,8 @@ struct HomeView<EntriesDestination: View>: View {
                             ListGrid(
                                 lists: Array(lists.prefix(Self.homeListCount)),
                                 onEdit: { editingList = $0 },
-                                onShare: { sharingList = $0 }
+                                onShare: { sharingList = $0 },
+                                onDelete: { deletingList = $0 }
                             )
                         }
                         WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch)

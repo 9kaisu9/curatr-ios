@@ -107,6 +107,7 @@
 		8426C9014C8DDF6E0CA4B938 /* ListIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B5A5571341EAA64C2573B2 /* ListIconView.swift */; };
 		8599482A37A5CE80C5673279 /* MultiSelectFieldValueControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BE8D019CBFB8297A946D87C /* MultiSelectFieldValueControl.swift */; };
 		880C7DB52F0A1E0F851CAEAA /* SupabaseVoiceEntryTranscriptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBEACA46525964AA857BF6C2 /* SupabaseVoiceEntryTranscriptStore.swift */; };
+		885F3B45A05B34C2719D3301 /* DeleteListConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFB0F738DBC1561C06FFC7B9 /* DeleteListConfirmation.swift */; };
 		8A3811A867662766D08E6FC3 /* Entry.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E738D0F701387CA1604CE2 /* Entry.swift */; };
 		9200E254B6FCA3DD20D5973A /* FakeVoiceEntryConsentStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BF2D1806EA730FF831D58B7 /* FakeVoiceEntryConsentStoreTests.swift */; };
 		920BDE943AC84B63B7800992 /* FakeSharingRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18B07625B5848A04ED088683 /* FakeSharingRepository.swift */; };
@@ -367,6 +368,7 @@
 		CAB8BD3A5E064FA02544C629 /* FieldValueDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldValueDraftTests.swift; sourceTree = "<group>"; };
 		CB155546DF52E8D5E2C1C01F /* FieldValueDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldValueDraft.swift; sourceTree = "<group>"; };
 		CB5B08A514B1397C324A1E71 /* VoiceEntryRecorderTranscribeFallbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceEntryRecorderTranscribeFallbackTests.swift; sourceTree = "<group>"; };
+		CFB0F738DBC1561C06FFC7B9 /* DeleteListConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteListConfirmation.swift; sourceTree = "<group>"; };
 		D102585EA995941BE43C2782 /* ProfileLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileLinkTests.swift; sourceTree = "<group>"; };
 		D382DD825C781E2A493C4208 /* FakeVoiceEntryTranscriptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeVoiceEntryTranscriptStore.swift; sourceTree = "<group>"; };
 		D39A7BB6F1AEF276925E1F93 /* LocalDevJWT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalDevJWT.swift; sourceTree = "<group>"; };
@@ -543,6 +545,7 @@
 		7315508C14CDFCDCEBDD9CBD /* ListBrowser */ = {
 			isa = PBXGroup;
 			children = (
+				CFB0F738DBC1561C06FFC7B9 /* DeleteListConfirmation.swift */,
 				97DAE682C8FE375D02B68754 /* EntryQueryControls.swift */,
 				05FC9E703CB302CB75B46C3E /* ListBrowserView.swift */,
 				6D6B767A8CB076B978F3EB3A /* ListCard.swift */,
@@ -911,6 +914,7 @@
 				940C1AC1AA22F42DAF6BAB18 /* CuratrButtonStyle.swift in Sources */,
 				71C9AD402450A88111A63A29 /* CuratrCheckbox.swift in Sources */,
 				98D486D0D237B3F3C288A7AC /* DateFieldValueControl.swift in Sources */,
+				885F3B45A05B34C2719D3301 /* DeleteListConfirmation.swift in Sources */,
 				FDFAA578CA7A1F678744E7B4 /* EditListFixtures.swift in Sources */,
 				061CD38581288D1D629CFDD2 /* EditListFlowView.swift in Sources */,
 				8A3811A867662766D08E6FC3 /* Entry.swift in Sources */,

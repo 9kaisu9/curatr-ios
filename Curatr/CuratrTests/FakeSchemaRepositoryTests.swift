@@ -288,4 +288,36 @@ final class FakeSchemaRepositoryTests: XCTestCase {
         let regenerated = await repository.regeneratedShareLinks
         XCTAssertTrue(regenerated.isEmpty)
     }
+
+    func testADeletedListIsGoneFromOwnedListsAndCanNoLongerBeLoaded() async throws {
+        let repository = FakeSchemaRepository()
+        let keptID = try await repository.create(list: ListDetails(name: "Coffee"), schema: SchemaDraft())
+        let deletedID = try await repository.create(list: ListDetails(name: "Restaurants"), schema: SchemaDraft())
+
+        try await repository.delete(listID: deletedID)
+
+        let ownedLists = try await repository.loadOwnedLists()
+        XCTAssertEqual(ownedLists.map(\.id), [keptID])
+        let deleted = await repository.deletedListIDs
+        XCTAssertEqual(deleted, [deletedID])
+        do {
+            _ = try await repository.loadListDetails(listID: deletedID)
+            XCTFail("Expected a deleted List to be listNotFound")
+        } catch SchemaRepositoryError.listNotFound {
+            // expected
+        }
+    }
+
+    func testDeletingAnUnknownListIsListNotFound() async throws {
+        let repository = FakeSchemaRepository()
+
+        do {
+            try await repository.delete(listID: ListID())
+            XCTFail("Expected delete to throw for an unseeded List id")
+        } catch SchemaRepositoryError.listNotFound {
+            // expected
+        }
+        let deleted = await repository.deletedListIDs
+        XCTAssertTrue(deleted.isEmpty)
+    }
 }

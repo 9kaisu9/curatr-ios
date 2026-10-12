@@ -18,6 +18,7 @@ struct ListBrowserView: View {
     @State private var isCreatingList = false
     @State private var editingList: ListSummary?
     @State private var sharingList: ListSummary?
+    @State private var deletingList: ListSummary?
 
     var body: some View {
         content
@@ -40,6 +41,7 @@ struct ListBrowserView: View {
             .sheet(item: $sharingList) { list in
                 SharingView(list: list, repository: sharingRepository)
             }
+            .deleteListConfirmation($deletingList, repository: repository, onDeleted: reload)
             .alert(
                 "Couldn't load your Lists",
                 isPresented: Binding(
@@ -61,7 +63,12 @@ struct ListBrowserView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.section) {
-                        ListGrid(lists: lists, onEdit: { editingList = $0 }, onShare: { sharingList = $0 })
+                        ListGrid(
+                            lists: lists,
+                            onEdit: { editingList = $0 },
+                            onShare: { sharingList = $0 },
+                            onDelete: { deletingList = $0 }
+                        )
                         WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch)
                     }
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)

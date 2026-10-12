@@ -8,7 +8,8 @@ import SwiftUI
 ///
 /// `onRegenerateShareLink`, when set, adds the owner's one way to revoke a Share Link. Only the
 /// edit flow sets it, and only for a List already Public in storage — a List not yet saved Public
-/// has no token to regenerate.
+/// has no token to regenerate. `onDeleteList`, likewise the edit flow's alone, adds deleting the
+/// List.
 struct VisibilityPageView: View {
     @Binding var visibility: Visibility
     let name: String
@@ -19,6 +20,7 @@ struct VisibilityPageView: View {
     let onSubmit: () -> Void
     let canSubmit: Bool
     var onRegenerateShareLink: (() -> Void)?
+    var onDeleteList: (() -> Void)?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -49,6 +51,9 @@ struct VisibilityPageView: View {
                         shareLinkCard(onRegenerate: onRegenerateShareLink)
                     }
                     summaryCard
+                    if let onDeleteList {
+                        deleteListCard(onDelete: onDeleteList)
+                    }
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.top, CuratrSpacing.section)
@@ -105,6 +110,23 @@ struct VisibilityPageView: View {
                 Button("Regenerate Share Link", action: onRegenerate)
                     .font(.muli(14, bold: true))
                     .foregroundStyle(CuratrColor.black)
+                    .buttonStyle(.curatr)
+            }
+        }
+    }
+
+    private func deleteListCard(onDelete: @escaping () -> Void) -> some View {
+        CuratrCard {
+            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+                Text("Delete List")
+                    .font(.muli(16, bold: true))
+                    .foregroundStyle(CuratrColor.black)
+                Text("Deletes this List with its Entries and Photos, for you and everyone it's shared with.")
+                    .font(.muli(13))
+                    .foregroundStyle(CuratrColor.gray)
+                Button("Delete List", action: onDelete)
+                    .font(.muli(14, bold: true))
+                    .foregroundStyle(CuratrColor.error)
                     .buttonStyle(.curatr)
             }
         }

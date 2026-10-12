@@ -132,6 +132,16 @@ actor SupabaseSchemaRepository: SchemaRepository {
         }
     }
 
+    func delete(listID: ListID) async throws {
+        do {
+            try await client
+                .rpc("delete_list", params: DeleteListParams(listID: listID.rawValue))
+                .execute()
+        } catch {
+            throw SchemaRepositoryError.classify(error, otherwise: .deleteFailed)
+        }
+    }
+
     /// Filtered on `account_id` explicitly rather than left to RLS: today's `list` RLS is owner-only
     /// so the two agree, but once Sharing (#87/#88) lets an Account see Lists it doesn't own, RLS
     /// alone would quietly turn "owned" into "visible".
@@ -219,6 +229,14 @@ struct LoadSchemaParams: Encodable, Sendable {
 }
 
 struct RegenerateShareLinkParams: Encodable, Sendable {
+    let listID: UUID
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "p_list_id"
+    }
+}
+
+struct DeleteListParams: Encodable, Sendable {
     let listID: UUID
 
     enum CodingKeys: String, CodingKey {

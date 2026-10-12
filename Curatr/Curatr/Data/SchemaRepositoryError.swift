@@ -17,9 +17,12 @@ enum SchemaRepositoryError: Error, Equatable, Sendable {
     case saveFailed
     /// A load didn't come back, or came back in a shape this app can't read.
     case loadFailed
+    /// A delete didn't land: a dropped connection, a 5xx.
+    case deleteFailed
 
-    /// `load_schema`/`save_schema`'s "no such List for you" arrives as a `PostgrestError` carrying
-    /// the SQLSTATE their migration reserves for it. Everything else — a dropped connection, a
+    /// The owner-only List RPCs' "no such List for you" — `load_schema`'s, `save_schema`'s,
+    /// `delete_list`'s and the rest — arrives as a `PostgrestError` carrying the SQLSTATE the
+    /// `schema_rpcs` migration reserves for it. Everything else — a dropped connection, a
     /// 5xx, a decoding failure, the 'CT003'/'CT004' client-bug rejections an owner can neither
     /// cause nor act on, and 'CT009' (regenerating a Private List's Share Link, which the edit flow
     /// never offers) — is whichever generic failure the caller was in the middle of.
@@ -40,6 +43,8 @@ extension SchemaRepositoryError: LocalizedError {
             return "Couldn't save this List. Check your connection and try again."
         case .loadFailed:
             return "Couldn't load this List. Check your connection and try again."
+        case .deleteFailed:
+            return "Couldn't delete this List. Check your connection and try again."
         }
     }
 }
