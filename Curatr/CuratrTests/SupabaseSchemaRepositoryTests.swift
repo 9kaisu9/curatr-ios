@@ -266,4 +266,10 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
 
         XCTAssertEqual(SchemaRepositoryError.classify(error, otherwise: .saveFailed), .listHeldPrivate)
     }
+
+    func testARejectionDuringAccountDeletionSaysSo() {
+        let error = PostgrestError(code: "CT016", message: "this Account is being deleted")
+
+        XCTAssertEqual(SchemaRepositoryError.classify(error, otherwise: .saveFailed), .accountBeingDeleted)
+    }
 }

@@ -65,6 +65,15 @@ actor VoiceEntryTranscriptOutbox {
         }
     }
 
+    /// Erases every transcript `accountID` has waiting here, unsent: Account Deletion erases an
+    /// Account's transcripts the moment it's asked for (#95), and these are its transcripts too.
+    func forget(_ accountID: AccountID) {
+        items.removeAll { $0.accountID == accountID }
+        // A write that fails here leaves them on disk until the next successful write; they'd
+        // drain to a server that drops them on arrival meanwhile.
+        try? persist()
+    }
+
     private var items: [QueuedVoiceEntryTranscript] {
         get {
             if let cached { return cached }

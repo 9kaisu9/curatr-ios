@@ -12,6 +12,8 @@ enum SharingRepositoryError: Error, Equatable, Sendable {
     case listNotFound
     /// The signed-in Account is in Quarantine ('CT012'), so it can't share anything.
     case accountQuarantined
+    /// The signed-in Account is in Account Deletion's grace period ('CT016'), so it can't share anything.
+    case accountBeingDeleted
     case saveFailed
     case loadFailed
 
@@ -21,6 +23,7 @@ enum SharingRepositoryError: Error, Equatable, Sendable {
             case "CT010": return .linkNotFound
             case "CT002": return .listNotFound
             case "CT012": return .accountQuarantined
+            case "CT016": return .accountBeingDeleted
             default: break
             }
         }
@@ -37,6 +40,8 @@ extension SharingRepositoryError: LocalizedError {
             return "That List no longer exists."
         case .accountQuarantined:
             return ModerationNotice.quarantinedWriteMessage
+        case .accountBeingDeleted:
+            return AccountDeletion.inertWriteMessage
         case .saveFailed:
             return "Couldn't save that. Check your connection and try again."
         case .loadFailed:

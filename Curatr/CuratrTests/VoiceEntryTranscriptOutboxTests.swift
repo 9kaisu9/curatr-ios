@@ -117,4 +117,19 @@ final class VoiceEntryTranscriptOutboxTests: XCTestCase {
         let queued = await VoiceEntryTranscriptOutbox(fileURL: fileURL).queued()
         XCTAssertEqual(queued.map(\.transcript), ["Great pasta at Padella"])
     }
+
+    /// Account Deletion erases an Account's transcripts the moment it's requested (#95), the ones
+    /// still waiting on this device included.
+    func testForgettingAnAccountErasesOnlyItsQueuedTranscriptsForGood() async throws {
+        let outbox = VoiceEntryTranscriptOutbox(fileURL: fileURL)
+        try await outbox.enqueue("leaving", for: author)
+        try await outbox.enqueue("staying", for: otherAccount)
+
+        await outbox.forget(author)
+
+        let remaining = await outbox.queued()
+        XCTAssertEqual(remaining.map(\.transcript), ["staying"])
+        let remainingAfterRelaunch = await VoiceEntryTranscriptOutbox(fileURL: fileURL).queued()
+        XCTAssertEqual(remainingAfterRelaunch.map(\.transcript), ["staying"])
+    }
 }

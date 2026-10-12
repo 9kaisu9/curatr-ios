@@ -5,6 +5,9 @@ import SwiftUI
 /// with no email/OAuth/anonymous fallback. The raw nonce lives only as long as one request/response
 /// round trip: minted in `onRequest`, hashed for Apple, then handed to `store.signIn` unhashed in
 /// `onCompletion` so Supabase can verify it against the identity token's own nonce claim.
+///
+/// Straight after Account Deletion is asked for, it also says when the Account will be deleted, and
+/// that signing in before then keeps it (#95).
 struct SignInView: View {
     let store: AuthSessionStore
 
@@ -20,6 +23,17 @@ struct SignInView: View {
                 Text("Sign in to start recording Entries.")
                     .font(.muli(14))
                     .foregroundStyle(CuratrColor.gray)
+            }
+            if let closesAt = store.scheduledAccountDeletion {
+                VStack(spacing: CuratrSpacing.small) {
+                    Text(AccountDeletion.scheduledMessage(closesAt: closesAt))
+                        .font(.muli(14, bold: true))
+                    Text(AccountDeletion.subscriptionReminder)
+                        .font(.muli(13))
+                }
+                .foregroundStyle(CuratrColor.black)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
             }
             SignInWithAppleButton(.signIn, onRequest: configure, onCompletion: handle)
                 .signInWithAppleButtonStyle(.black)

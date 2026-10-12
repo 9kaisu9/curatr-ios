@@ -75,4 +75,11 @@ final class SupabaseProfileRepositoryTests: XCTestCase {
         XCTAssertFalse(profile.offersReport(toViewerWithHandle: "kaisu"), "an Account doesn't report itself")
         XCTAssertFalse(profile.offersReport(toViewerWithHandle: nil), "a signed-out viewer reports nothing in the app")
     }
+
+    func testAnEditRefusedDuringAccountDeletionSaysWhy() {
+        XCTAssertEqual(
+            ProfileRepositoryError.classify(PostgrestError(code: "CT016", message: "being deleted"), otherwise: .saveFailed),
+            .accountBeingDeleted
+        )
+    }
 }

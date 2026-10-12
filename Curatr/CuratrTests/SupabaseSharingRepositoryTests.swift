@@ -99,4 +99,10 @@ final class SupabaseSharingRepositoryTests: XCTestCase {
 
         XCTAssertEqual(SharingRepositoryError.classify(error, otherwise: .saveFailed), .accountQuarantined)
     }
+
+    func testARejectionDuringAccountDeletionSaysSo() {
+        let error = PostgrestError(code: "CT016", message: "this Account is being deleted")
+
+        XCTAssertEqual(SharingRepositoryError.classify(error, otherwise: .saveFailed), .accountBeingDeleted)
+    }
 }

@@ -213,7 +213,7 @@ _Avoid:_ "ban", "suspend" (both imply permanence), "block" (everywhere else that
 
 ## Account Deletion
 
-The permanent removal of an **Account**, chosen by the Account itself rather than imposed by Curatr. Required to be available in-app by App Store review, and takes effect only after a 30-day grace period: until then the Account can undo it simply by returning.
+The permanent removal of an **Account**, chosen by the Account itself rather than imposed by Curatr. Required to be available in-app by App Store review, and takes effect only after a 30-day grace period: until then the Account can undo it simply by returning — signing in again, on any device. Asking signs it out everywhere, so returning always means signing in.
 
 During the grace period the Account is inert in the same way **Quarantine** makes one inert — it cannot add or change **Entries**, Share anything, or grant **Permission** — but everything it already owns keeps working exactly as before, since nothing has actually been removed yet. When the window closes: every **List** the Account owns is deleted outright, whether or not anyone else holds a Permission grant on it — there is no transfer of ownership to a grant-holder. Entries the Account authored inside other people's Lists are untouched, since Curatr records no authorship on them. Voice Entry transcripts are the one exception to the 30 days: they are erased immediately, not held for the window, since there is no in-app way to undo their removal anyway.
 

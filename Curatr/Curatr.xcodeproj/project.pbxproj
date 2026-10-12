@@ -55,6 +55,7 @@
 		3CCDD4C96E8054B71748FF23 /* FakeEntryExtractorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE024E6BE1646F27DFAC88A6 /* FakeEntryExtractorTests.swift */; };
 		3DD20D0179343E9D72152896 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F4FCB8B6C2EE48A686D0F99 /* HomeView.swift */; };
 		3EB3233A5304B56E353DB8AF /* RatingFieldControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19495EB60C7F63D401267E35 /* RatingFieldControl.swift */; };
+		3F44ECE130808213922D444F /* AccountDeletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2AC42780ADAFFF24D2E766A /* AccountDeletion.swift */; };
 		3FD75596E82A3CA667ADE804 /* SchemaDraftIssue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413716AF204C742963B62BAD /* SchemaDraftIssue.swift */; };
 		428AED627869610DFC07709C /* NumberFieldValueControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CF1150633FB3BF953825F5C /* NumberFieldValueControl.swift */; };
 		44BEE4AE552A0DDC5BEFEC32 /* FieldDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8186261117BCBE8CC4F6F29E /* FieldDraftTests.swift */; };
@@ -388,6 +389,7 @@
 		C00D24949A5C337CD4032FBB /* SharedListPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedListPreviewView.swift; sourceTree = "<group>"; };
 		C127CDDB7D6754334C1372D9 /* EntryDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryDraftTests.swift; sourceTree = "<group>"; };
 		C1479B10084AF5EF7467AEC8 /* ReportDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportDraftTests.swift; sourceTree = "<group>"; };
+		C2AC42780ADAFFF24D2E766A /* AccountDeletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletion.swift; sourceTree = "<group>"; };
 		C2B8300DB9410C667A07270F /* CameraCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraCaptureView.swift; sourceTree = "<group>"; };
 		C3296D013058ADC6A4BDF4E7 /* FieldLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldLabel.swift; sourceTree = "<group>"; };
 		C406FF46EBF42C028FFF5E54 /* FieldDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldDraft.swift; sourceTree = "<group>"; };
@@ -623,6 +625,7 @@
 		8B33CA495E746F1443079F26 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				C2AC42780ADAFFF24D2E766A /* AccountDeletion.swift */,
 				382ABBDE53F838AD41354D6B /* AccountID.swift */,
 				F8B0EEE033DB21BF2615228F /* AccountSession.swift */,
 				E81BA80B215C26C5401AB3B3 /* CalendarDay.swift */,
@@ -950,6 +953,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3F44ECE130808213922D444F /* AccountDeletion.swift in Sources */,
 				7783FB205D25CAFDA7FABFC2 /* AccountID.swift in Sources */,
 				002FC9A5F1FBF7F238B2E70E /* AccountSession.swift in Sources */,
 				FB639F5AF984D4232EB3815D /* AddEntryView.swift in Sources */,

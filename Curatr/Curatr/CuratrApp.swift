@@ -42,6 +42,7 @@ struct CuratrApp: App {
                         linkToWatchAfterSignIn: $linkToWatchAfterSignIn,
                         onDebugSignOut: { Task { await authSessionStore.signOut() } }
                     )
+                    .environment(\.requestAccountDeletion) { try await authSessionStore.requestAccountDeletion() }
                     #else
                     SignedInRootView(
                         accountSession: accountSession,
@@ -49,6 +50,7 @@ struct CuratrApp: App {
                         openedProfile: $openedProfile,
                         linkToWatchAfterSignIn: $linkToWatchAfterSignIn
                     )
+                    .environment(\.requestAccountDeletion) { try await authSessionStore.requestAccountDeletion() }
                     #endif
                 } else {
                     SignInView(store: authSessionStore)

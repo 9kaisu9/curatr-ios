@@ -7,6 +7,8 @@ enum ProfileRepositoryError: Error, Equatable, Sendable {
     case profileNotFound
     /// The signed-in Account is in Quarantine ('CT012'), which keeps its Profile from being edited.
     case accountQuarantined
+    /// The signed-in Account is in Account Deletion's grace period ('CT016'), so its Profile can't be edited.
+    case accountBeingDeleted
     /// An operator holds this Profile ('CT015'), so it can't be edited for now.
     case profileHeld
     case saveFailed
@@ -17,6 +19,7 @@ enum ProfileRepositoryError: Error, Equatable, Sendable {
             switch postgrestError.code {
             case "CT010": return .profileNotFound
             case "CT012": return .accountQuarantined
+            case "CT016": return .accountBeingDeleted
             case "CT015": return .profileHeld
             default: break
             }
@@ -32,6 +35,8 @@ extension ProfileRepositoryError: LocalizedError {
             "There's no Profile at this address."
         case .accountQuarantined:
             ModerationNotice.quarantinedWriteMessage
+        case .accountBeingDeleted:
+            AccountDeletion.inertWriteMessage
         case .profileHeld:
             ModerationNotice.profileHeldWriteMessage
         case .saveFailed:

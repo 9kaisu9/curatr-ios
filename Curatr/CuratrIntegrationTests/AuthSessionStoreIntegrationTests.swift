@@ -59,6 +59,59 @@ final class AuthSessionStoreIntegrationTests: XCTestCase {
         XCTAssertNotNil(handle.wholeMatch(of: /[a-z0-9_]{3,20}/), "\(handle) isn't a valid Handle")
     }
 
+    /// Account Deletion (#95): asking signs the Account out, says when it'll be deleted, and
+    /// erases what this device still had queued of its transcripts; signing in again — returning —
+    /// cancels it.
+    func testRequestingAccountDeletionSignsOutAndSigningInAgainCancelsIt() async throws {
+        let email = "leaving-\(UUID().uuidString.lowercased())@example.com"
+        let password = "curatr-local-dev"
+        let user = try await IntegrationTestSupport.authAdmin.createUser(
+            attributes: AdminUserAttributes(email: email, emailConfirm: true, password: password)
+        )
+        addTeardownBlock {
+            try await IntegrationTestSupport.authAdmin.deleteUser(id: user.id)
+        }
+        let outboxURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: outboxURL) }
+        let outbox = VoiceEntryTranscriptOutbox(fileURL: outboxURL)
+        let store = AuthSessionStore(client: SupabaseConfig.client, transcriptOutbox: outbox)
+        await store.signIn(email: email, password: password)
+        let session = try await waitForAccountSession(on: store)
+        try await outbox.enqueue("Queued offline", for: session.accountID)
+
+        try await store.requestAccountDeletion()
+
+        XCTAssertNil(store.accountSession)
+        let closesAt = try XCTUnwrap(store.scheduledAccountDeletion)
+        XCTAssertEqual(closesAt.timeIntervalSinceNow, 30 * 24 * 60 * 60, accuracy: 60)
+        let queued = await outbox.queued()
+        XCTAssertTrue(queued.isEmpty, "the device's queued transcripts are erased too")
+        let pendingAfterRequest = try await isPendingDeletion(user.id)
+        XCTAssertTrue(pendingAfterRequest)
+
+        await store.signIn(email: email, password: password)
+        _ = try await waitForAccountSession(on: store)
+
+        XCTAssertNil(store.scheduledAccountDeletion)
+        let pendingAfterReturning = try await isPendingDeletion(user.id)
+        XCTAssertFalse(pendingAfterReturning, "signing in again cancels the deletion")
+    }
+
+    /// `account_deletion` has no client access, so this reads it as the operator would.
+    private func isPendingDeletion(_ accountID: UUID) async throws -> Bool {
+        let rows: [AccountDeletionRow] = try await IntegrationTestSupport.serviceRoleClient
+            .from("account_deletion").select("account_id").eq("account_id", value: accountID).execute().value
+        return !rows.isEmpty
+    }
+
+    private struct AccountDeletionRow: Decodable {
+        let accountID: UUID
+
+        enum CodingKeys: String, CodingKey {
+            case accountID = "account_id"
+        }
+    }
+
     private struct HandleRow: Decodable {
         let handle: String
     }

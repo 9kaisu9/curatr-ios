@@ -7,3 +7,9 @@ extension EnvironmentValues {
     /// owner, sheets included. The default is only ever seen by a preview.
     @Entry var profileRepository: ProfileRepository = FakeProfileRepository()
 }
+
+extension EnvironmentValues {
+    /// Asks for Account Deletion and signs out (`AuthSessionStore.requestAccountDeletion`, #95). Set
+    /// once, where the signed-in app is built; the default is only ever seen by a preview.
+    @Entry var requestAccountDeletion: @MainActor @Sendable () async throws -> Void = {}
+}

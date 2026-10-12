@@ -11,16 +11,24 @@ import Supabase
 final class AuthSessionStore {
     private(set) var accountSession: AccountSession?
     private(set) var signInFailure: SignInWithAppleFailure?
+    /// When the Account that just asked for Account Deletion will be deleted, for the sign-in
+    /// screen to say so. Cleared by the next sign-in, which is what cancels it (#95).
+    private(set) var scheduledAccountDeletion: Date?
 
     private let client: SupabaseClient
+    private let transcriptOutbox: VoiceEntryTranscriptOutbox
     private var authStateTask: Task<Void, Never>?
 
-    init(client: SupabaseClient) {
+    init(client: SupabaseClient, transcriptOutbox: VoiceEntryTranscriptOutbox = .shared) {
         self.client = client
+        self.transcriptOutbox = transcriptOutbox
         authStateTask = Task { @MainActor [weak self] in
             guard let self else { return }
             for await (event, session) in await client.auth.authStateChanges {
                 self.accountSession = session.map(Self.accountSession(for:))
+                if session != nil {
+                    self.scheduledAccountDeletion = nil
+                }
                 // A session restored at launch belongs to an Account that may never have had its
                 // Profile created — its first sign-in's call failing, say — so it gets another go.
                 // Apple's name is long gone by then; the Handle comes from whatever sign-in recorded.
@@ -55,6 +63,21 @@ final class AuthSessionStore {
     /// does (`ensure_profile`). A failure doesn't fail sign-in: the next launch tries again.
     private func ensureProfile(displayName: String?) async {
         _ = try? await client.rpc("ensure_profile", params: EnsureProfileParams(displayName: displayName)).execute()
+    }
+
+    /// Account Deletion (#95): asks the backend, which erases the Account's transcripts, ends every
+    /// session it has and starts the 30-day grace period; erases the transcripts still queued on
+    /// this device; and signs out here, leaving `scheduledAccountDeletion` for the sign-in screen.
+    /// Signing in again before the window closes cancels it — the backend sees to that, on any
+    /// sign-in. Throws if the backend couldn't be asked, leaving the Account signed in and intact.
+    func requestAccountDeletion() async throws {
+        guard let accountSession else { return }
+        let closesAt: Date = try await client.rpc("request_account_deletion").execute().value
+        await transcriptOutbox.forget(accountSession.accountID)
+        // The backend has already ended the session; this clears the Keychain's copy of it.
+        try? await client.auth.signOut(scope: .local)
+        scheduledAccountDeletion = closesAt
+        self.accountSession = nil
     }
 
     /// Called directly by `SignInView` when Apple's own sheet fails or is cancelled, before this

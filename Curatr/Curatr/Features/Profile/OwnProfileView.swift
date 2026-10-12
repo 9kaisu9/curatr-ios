@@ -9,6 +9,9 @@ import SwiftUI
 ///
 /// A new picture is staged in `PhotoUploads` when picked and uploaded once the Profile naming it
 /// has saved, as a List's photo icon is: the backend refuses bytes no row claims yet.
+///
+/// "Delete Account" sits at the bottom, reachable whatever else the screen shows — a Profile that
+/// won't load, a Quarantine — since App Store review requires it always be available (#95).
 struct OwnProfileView: View {
     /// After a save, so home's profile button shows the new picture.
     var onSaved: (Profile) -> Void = { _ in }
@@ -23,6 +26,10 @@ struct OwnProfileView: View {
     @State private var saveErrorMessage: String?
     @State private var isSaving = false
     @State private var isPickingPicture = false
+    @Environment(\.requestAccountDeletion) private var requestAccountDeletion
+    @State private var isConfirmingAccountDeletion = false
+    @State private var isRequestingAccountDeletion = false
+    @State private var accountDeletionErrorMessage: String?
 
     var body: some View {
         content
@@ -51,6 +58,22 @@ struct OwnProfileView: View {
             } message: {
                 Text(saveErrorMessage ?? "")
             }
+            .confirmationDialog("Delete your Account?", isPresented: $isConfirmingAccountDeletion, titleVisibility: .visible) {
+                Button("Delete Account", role: .destructive, action: deleteAccount)
+            } message: {
+                Text(AccountDeletion.confirmationMessage)
+            }
+            .alert(
+                "Couldn't delete your Account",
+                isPresented: Binding(
+                    get: { accountDeletionErrorMessage != nil },
+                    set: { if !$0 { accountDeletionErrorMessage = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) { accountDeletionErrorMessage = nil }
+            } message: {
+                Text(accountDeletionErrorMessage ?? "")
+            }
     }
 
     private var canSave: Bool {
@@ -70,6 +93,7 @@ struct OwnProfileView: View {
                     displayNameField(edit, handle: profile.handle)
                     bioField(edit)
                     handleSection(profile.handle)
+                    accountDeletionSection
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.vertical, CuratrSpacing.large)
@@ -84,6 +108,8 @@ struct OwnProfileView: View {
                     .foregroundStyle(CuratrColor.gray)
                     .multilineTextAlignment(.center)
                 CuratrPillButton(title: "Try Again") { Task { await load() } }
+                accountDeletionSection
+                    .padding(.top, CuratrSpacing.section)
             }
             .padding(.horizontal, CuratrSpacing.section)
         } else {
@@ -174,6 +200,30 @@ struct OwnProfileView: View {
                 .buttonStyle(.curatr)
             }
             .padding(.top, CuratrSpacing.small)
+        }
+    }
+
+    private var accountDeletionSection: some View {
+        Button(isRequestingAccountDeletion ? "Deleting…" : "Delete Account") {
+            isConfirmingAccountDeletion = true
+        }
+        .font(.muli(16, bold: true))
+        .foregroundStyle(CuratrColor.error)
+        .disabled(isRequestingAccountDeletion)
+        .frame(maxWidth: .infinity)
+        .padding(.top, CuratrSpacing.section)
+    }
+
+    /// On success the app signs out, taking this screen with it.
+    private func deleteAccount() {
+        isRequestingAccountDeletion = true
+        Task {
+            defer { isRequestingAccountDeletion = false }
+            do {
+                try await requestAccountDeletion()
+            } catch {
+                accountDeletionErrorMessage = "Nothing was deleted. Check your connection and try again."
+            }
         }
     }
 
