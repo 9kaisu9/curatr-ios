@@ -26,38 +26,6 @@ export function makeGetAccountId(
   };
 }
 
-export function makeGetTrialGrant(
-  admin: SupabaseClient,
-): ExtractDeps["getTrialGrant"] {
-  return async () => {
-    const { data, error } = await admin
-      .from("app_config")
-      .select("voice_entry_trial_grant")
-      .single();
-    if (error || !data) {
-      throw new Error(
-        `failed to read voice_entry_trial_grant: ${error?.message ?? "no row"}`,
-      );
-    }
-    return data.voice_entry_trial_grant as number;
-  };
-}
-
-export function makeCountUsage(
-  admin: SupabaseClient,
-): ExtractDeps["countUsage"] {
-  return async (accountId) => {
-    const { count, error } = await admin
-      .from("voice_entry_usage")
-      .select("*", { count: "exact", head: true })
-      .eq("account_id", accountId);
-    if (error) {
-      throw new Error(`failed to count voice_entry_usage: ${error.message}`);
-    }
-    return count ?? 0;
-  };
-}
-
 export function makeRecordUsage(
   admin: SupabaseClient,
 ): ExtractDeps["recordUsage"] {
@@ -68,5 +36,21 @@ export function makeRecordUsage(
     if (error) {
       throw new Error(`failed to record voice_entry_usage: ${error.message}`);
     }
+  };
+}
+
+export function makeGetRemainingVoiceEntries(
+  admin: SupabaseClient,
+): ExtractDeps["getRemainingVoiceEntries"] {
+  return async (accountId) => {
+    const { data, error } = await admin
+      .rpc("voice_entry_allowance", { p_account_id: accountId })
+      .single();
+    if (error || !data) {
+      throw new Error(
+        `failed to read voice_entry_allowance: ${error?.message ?? "no row"}`,
+      );
+    }
+    return (data as { remaining: number }).remaining;
   };
 }

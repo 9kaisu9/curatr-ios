@@ -18,8 +18,7 @@ function fakeDeps(overrides: Partial<ExtractDeps> = {}): ExtractDeps & {
   const extractCalls: { transcript: string; schema: ListSchema; currentDate: string }[] = [];
   return {
     getAccountId: async () => "account-1",
-    getTrialGrant: async () => 20,
-    countUsage: async () => 0,
+    getRemainingVoiceEntries: async () => 20,
     recordUsage: async (accountId: string) => {
       recordedUsageFor.push(accountId);
     },
@@ -83,8 +82,7 @@ Deno.test("rejects a body that fails schema validation as a 400", async () => {
 
 Deno.test("an exhausted allowance returns 402 with no model call and no usage recorded", async () => {
   const deps = fakeDeps({
-    getTrialGrant: async () => 20,
-    countUsage: async () => 20,
+    getRemainingVoiceEntries: async () => 0,
   });
   const response = await handleExtractRequest(postRequest(VALID_BODY), deps);
   assertEquals(response.status, 402);
@@ -95,8 +93,7 @@ Deno.test("an exhausted allowance returns 402 with no model call and no usage re
 
 Deno.test("allowance remaining calls extraction and a successful proposal is returned as 200", async () => {
   const deps = fakeDeps({
-    getTrialGrant: async () => 20,
-    countUsage: async () => 19,
+    getRemainingVoiceEntries: async () => 1,
   });
   const response = await handleExtractRequest(postRequest(VALID_BODY), deps);
   assertEquals(response.status, 200);

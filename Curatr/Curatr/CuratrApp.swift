@@ -129,6 +129,10 @@ private struct SignedInRootView: View {
     /// Real under `REAL_BACKEND`, so a consent decision actually follows the Account across
     /// devices.
     private let consentStore: VoiceEntryConsentStore
+    /// StoreKit under `REAL_BACKEND` — the App Store, or `Curatr.storekit` when run from the
+    /// `Curatr Real Backend` scheme — recording every purchase with the server (#92).
+    private let subscriptionStore: SubscriptionStore
+    private let allowanceStore: VoiceEntryAllowanceStore
     #if DEBUG
     private var onDebugSignOut: () -> Void = {}
     #endif
@@ -171,6 +175,8 @@ private struct SignedInRootView: View {
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
         transcriber = SupabaseTranscriber(accountSession: accountSession)
         consentStore = SupabaseVoiceEntryConsentStore(accountSession: accountSession)
+        subscriptionStore = StoreKitSubscriptionStore(accountSession: accountSession)
+        allowanceStore = SupabaseVoiceEntryAllowanceStore(accountSession: accountSession)
         fallbackTranscriber = OutboxingTranscriber(
             wrapping: AppleOnDeviceTranscriber(),
             outbox: transcriptOutbox,
@@ -206,6 +212,11 @@ private struct SignedInRootView: View {
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()
+        // One fake behind both, so buying turns the allowance monthly. It starts with the Trial
+        // Grant spent, so the paywall is one tap from launch; a fake purchase lasts the run.
+        let entitlement = FakeEntitlement(trialGrantRemaining: 0)
+        subscriptionStore = entitlement
+        allowanceStore = entitlement
         fallbackTranscriber = AppleOnDeviceTranscriber()
         transcriptStore = nil
         #endif
@@ -237,7 +248,9 @@ private struct SignedInRootView: View {
                     fallbackTranscriber: fallbackTranscriber,
                     entryExtractor: entryExtractor,
                     accountSession: accountSession,
-                    consentStore: consentStore
+                    consentStore: consentStore,
+                    allowanceStore: allowanceStore,
+                    subscriptionStore: subscriptionStore
                 )
             }
         }
@@ -268,6 +281,9 @@ private struct SignedInRootView: View {
                 openedLink = OpenedLink(link: link, watchOnOpen: true)
             }
         }
+        // Renewals, refunds and approved Ask to Buy purchases reach the server while the app is
+        // open, not only when someone next opens the paywall.
+        .task { await subscriptionStore.recordTransactionUpdates(for: accountSession.accountID) }
         // Drains on sign-in (the stream's first value, if online) and whenever the network comes
         // back. Coming back to the foreground drains too: the fallback runs when the cloud call
         // timed out or couldn't reach the host, which can happen with the path still "available",

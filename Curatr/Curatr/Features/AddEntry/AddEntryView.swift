@@ -14,10 +14,13 @@ struct AddEntryView: View {
     let entryExtractor: EntryExtractor
     let accountSession: AccountSession
     let consentStore: VoiceEntryConsentStore
+    let allowanceStore: VoiceEntryAllowanceStore
+    let subscriptionStore: SubscriptionStore
     var onSaved: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
     @Environment(PhotoUploads.self) private var photoUploads
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var entry: EntryDraft
     @State private var isSaving = false
@@ -35,6 +38,12 @@ struct AddEntryView: View {
     @State private var voiceEntryConsent: VoiceEntryConsentStatus?
     @State private var isPresentingConsent = false
     @State private var consentErrorMessage: String?
+    /// The server's count, re-read on open and after every Voice Entry and purchase. `nil` until
+    /// it loads, or if it can't: then recording is offered anyway, since the server refuses a
+    /// Voice Entry with nothing left whatever this says.
+    @State private var voiceEntryAllowance: VoiceEntryAllowance?
+    @State private var isPresentingPaywall = false
+    @State private var resetNotice: String?
 
     init(
         listID: ListID,
@@ -45,6 +54,8 @@ struct AddEntryView: View {
         entryExtractor: EntryExtractor,
         accountSession: AccountSession,
         consentStore: VoiceEntryConsentStore,
+        allowanceStore: VoiceEntryAllowanceStore,
+        subscriptionStore: SubscriptionStore,
         onSaved: @escaping () -> Void = {}
     ) {
         self.listID = listID
@@ -55,6 +66,8 @@ struct AddEntryView: View {
         self.entryExtractor = entryExtractor
         self.accountSession = accountSession
         self.consentStore = consentStore
+        self.allowanceStore = allowanceStore
+        self.subscriptionStore = subscriptionStore
         self.onSaved = onSaved
         self._entry = State(initialValue: EntryDraft(schema: schema))
     }
@@ -93,13 +106,21 @@ struct AddEntryView: View {
         .overlay(TopRoundedBorder(radius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .presentationCornerRadius(CuratrRadius.large)
         .task { await loadVoiceEntryConsent() }
+        .task { await loadVoiceEntryAllowance() }
+        // The server's count can move while the app is away — a renewal, the month turning over,
+        // a Voice Entry on another device — so it's re-read on coming back (#7).
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await loadVoiceEntryAllowance() }
+            }
+        }
         // Closed without saving: the Photos taken for this Entry have nowhere to go.
         .onDisappear {
             if !didSave {
                 photoUploads.discard(entry.photoIDs)
             }
         }
-        .sheet(isPresented: $isRecording) {
+        .sheet(isPresented: $isRecording, onDismiss: { Task { await loadVoiceEntryAllowance() } }) {
             VoiceEntryRecordingView(
                 recorder: recorder,
                 schema: schema,
@@ -116,9 +137,28 @@ struct AddEntryView: View {
             if let voiceTranscript {
                 VoiceEntryTranscriptView(transcript: voiceTranscript) {
                     isShowingTranscript = false
-                    isRecording = true
+                    startVoiceEntry()
                 }
             }
+        }
+        .sheet(isPresented: $isPresentingPaywall) {
+            if let voiceEntryAllowance {
+                PaywallView(
+                    subscriptionStore: subscriptionStore,
+                    accountID: accountSession.accountID,
+                    monthlyAllowance: voiceEntryAllowance.monthlyAllowance
+                ) {
+                    Task { await loadVoiceEntryAllowance() }
+                }
+            }
+        }
+        .alert(
+            "No Voice Entries left this month",
+            isPresented: Binding(get: { resetNotice != nil }, set: { if !$0 { resetNotice = nil } })
+        ) {
+            Button("OK", role: .cancel) { resetNotice = nil }
+        } message: {
+            Text(resetNotice ?? "")
         }
         .sheet(isPresented: $isPresentingConsent) {
             VoiceEntryConsentView(onDecision: handleConsentDecision)
@@ -173,6 +213,26 @@ struct AddEntryView: View {
         }
     }
 
+    // MARK: Voice Entry allowance
+
+    private func loadVoiceEntryAllowance() async {
+        voiceEntryAllowance = try? await allowanceStore.allowance()
+    }
+
+    /// Checks before recording, never after (#7): someone out of Voice Entries is told so before
+    /// they've said anything, rather than having their words taken and then refused.
+    private func startVoiceEntry() {
+        switch voiceEntryAllowance?.gate ?? .record {
+        case .record:
+            isRecording = true
+        case .paywall:
+            isPresentingPaywall = true
+        case .waitForReset(let resetsAt):
+            let moreArrive = resetsAt.map { " More arrive on \(VoiceEntryAllowance.resetDay($0, locale: .current))." } ?? ""
+            resetNotice = "You've used all of this month's Voice Entries.\(moreArrive) You can still type this Entry."
+        }
+    }
+
     // MARK: Fixed header
 
     /// "Record a Voice Entry" until one has completed once for this Entry, then "Show Voice Entry
@@ -180,13 +240,20 @@ struct AddEntryView: View {
     /// `VoiceEntryTranscriptView` rather than inline on the form, which is also where "record
     /// again" lives once there's already a transcript to replace.
     private var recordRow: some View {
-        Button(action: { voiceTranscript == nil ? (isRecording = true) : (isShowingTranscript = true) }) {
-            HStack(spacing: CuratrSpacing.small) {
-                Image(systemName: voiceTranscript == nil ? "mic.fill" : "doc.text.fill")
-                Text(voiceTranscript == nil ? "Record a Voice Entry" : "Show Voice Entry transcript")
-                    .font(.muli(14, bold: true))
+        Button(action: { voiceTranscript == nil ? startVoiceEntry() : (isShowingTranscript = true) }) {
+            VStack(spacing: CuratrSpacing.xs) {
+                HStack(spacing: CuratrSpacing.small) {
+                    Image(systemName: voiceTranscript == nil ? "mic.fill" : "doc.text.fill")
+                    Text(voiceTranscript == nil ? "Record a Voice Entry" : "Show Voice Entry transcript")
+                        .font(.muli(14, bold: true))
+                }
+                .foregroundStyle(CuratrColor.black)
+                if let voiceEntryAllowance {
+                    Text(voiceEntryAllowance.summary)
+                        .font(.muli(12))
+                        .foregroundStyle(CuratrColor.gray)
+                }
             }
-            .foregroundStyle(CuratrColor.black)
             .frame(maxWidth: .infinity)
             .padding(.vertical, CuratrSpacing.medium)
             .background(CuratrColor.white)

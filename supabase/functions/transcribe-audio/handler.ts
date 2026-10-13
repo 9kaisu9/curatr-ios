@@ -9,10 +9,9 @@ export interface TranscribeDeps {
   /** Resolves the calling Account's id from the request's Authorization header, or `null` if it's
    * missing/invalid. Never throws. */
   getAccountId(authHeader: string | null): Promise<string | null>;
-  /** The Trial Grant ceiling from `app_config.voice_entry_trial_grant`. */
-  getTrialGrant(): Promise<number>;
-  /** How many Voice Entries this Account has ever successfully extracted. */
-  countUsage(accountId: string): Promise<number>;
+  /** How many Voice Entries this Account has left, from `voice_entry_allowance` -- the Trial
+   * Grant's remainder, or this month's if it's subscribed (#92). */
+  getRemainingVoiceEntries(accountId: string): Promise<number>;
   callTranscription(
     args: { audioBytes: Uint8Array; mimeType: string },
   ): Promise<TranscriptionResult>;
@@ -100,11 +99,7 @@ export async function handleTranscribeRequest(
     });
   }
 
-  const [trialGrant, usageCount] = await Promise.all([
-    deps.getTrialGrant(),
-    deps.countUsage(accountId),
-  ]);
-  if (usageCount >= trialGrant) {
+  if (await deps.getRemainingVoiceEntries(accountId) <= 0) {
     return jsonResponse(402, { error: "quota_exhausted" });
   }
 

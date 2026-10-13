@@ -13,8 +13,7 @@ function fakeDeps(overrides: Partial<TranscribeDeps> = {}): TranscribeDeps & {
   const savedTranscripts: { accountId: string; transcript: string }[] = [];
   return {
     getAccountId: async () => "account-1",
-    getTrialGrant: async () => 20,
-    countUsage: async () => 0,
+    getRemainingVoiceEntries: async () => 20,
     callTranscription: async (args) => {
       transcribeCalls.push(args);
       return { outcome: "success", transcript: "A cozy Italian place." };
@@ -77,7 +76,7 @@ Deno.test("rejects an invalid body without calling transcription", async () => {
 });
 
 Deno.test("rejects a request from an Account with no allowance left, without calling transcription", async () => {
-  const deps = fakeDeps({ getTrialGrant: async () => 5, countUsage: async () => 5 });
+  const deps = fakeDeps({ getRemainingVoiceEntries: async () => 0 });
   const response = await handleTranscribeRequest(postRequest(VALID_BODY), deps);
   assertEquals(response.status, 402);
   assertEquals((await response.json()).error, "quota_exhausted");
@@ -125,7 +124,7 @@ Deno.test("persists no transcript for a refused request", async () => {
   await handleTranscribeRequest(postRequest(VALID_BODY), unauthorized);
   assertEquals(unauthorized.savedTranscripts.length, 0);
 
-  const exhausted = fakeDeps({ getTrialGrant: async () => 5, countUsage: async () => 5 });
+  const exhausted = fakeDeps({ getRemainingVoiceEntries: async () => 0 });
   await handleTranscribeRequest(postRequest(VALID_BODY), exhausted);
   assertEquals(exhausted.savedTranscripts.length, 0);
 

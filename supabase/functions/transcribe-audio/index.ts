@@ -5,9 +5,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { handleTranscribeRequest } from "./handler.ts";
 import { makeCallTranscription } from "./assemblyai.ts";
 import {
-  makeCountUsage,
   makeGetAccountId,
-  makeGetTrialGrant,
+  makeGetRemainingVoiceEntries,
   makeSaveTranscript,
 } from "./supabase.ts";
 
@@ -26,8 +25,7 @@ const assemblyAiApiKey = Deno.env.get("ASSEMBLYAI_API_KEY")!;
 Deno.serve((req) =>
   handleTranscribeRequest(req, {
     getAccountId: makeGetAccountId(supabaseUrl, anonKey),
-    getTrialGrant: makeGetTrialGrant(admin),
-    countUsage: makeCountUsage(admin),
+    getRemainingVoiceEntries: makeGetRemainingVoiceEntries(admin),
     callTranscription: makeCallTranscription(assemblyAiApiKey),
     saveTranscript: makeSaveTranscript(admin),
   })

@@ -33,6 +33,10 @@ settings:
     Release:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: REAL_BACKEND
 
+# In the navigator for editing, but in no target: only the scheme below reads it.
+fileGroups:
+  - Curatr.storekit
+
 packages:
   Supabase:
     url: https://github.com/supabase/supabase-swift.git
@@ -164,6 +168,12 @@ schemes:
         Curatr: all
     run:
       config: Debug Real Backend
+      # #92: StoreKit answers from this file instead of the App Store, so purchase, restore,
+      # renewal and billing grace can all be exercised on a free Personal Team — only when run from
+      # Xcode, which is what serves it. Its transactions are signed by Xcode, not Apple, so local
+      # `record-subscription` must be served with APP_STORE_ALLOW_XCODE=true to accept them.
+      # Family Sharing is off on both products, matching the App Store Connect setup it stands for.
+      storeKitConfiguration: Curatr.storekit
 
   CuratrIntegrationTests:
     build:

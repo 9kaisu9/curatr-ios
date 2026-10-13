@@ -8,9 +8,8 @@ import Anthropic from "npm:@anthropic-ai/sdk@0.128.0";
 import { handleExtractRequest } from "./handler.ts";
 import { makeCallExtraction } from "./claude.ts";
 import {
-  makeCountUsage,
   makeGetAccountId,
-  makeGetTrialGrant,
+  makeGetRemainingVoiceEntries,
   makeRecordUsage,
 } from "./supabase.ts";
 
@@ -27,8 +26,7 @@ const anthropic = new Anthropic();
 Deno.serve((req) =>
   handleExtractRequest(req, {
     getAccountId: makeGetAccountId(supabaseUrl, anonKey),
-    getTrialGrant: makeGetTrialGrant(admin),
-    countUsage: makeCountUsage(admin),
+    getRemainingVoiceEntries: makeGetRemainingVoiceEntries(admin),
     recordUsage: makeRecordUsage(admin),
     callExtraction: makeCallExtraction(anthropic),
   })

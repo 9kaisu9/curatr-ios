@@ -9,10 +9,9 @@ export interface ExtractDeps {
   /** Resolves the calling Account's id from the request's Authorization header, or `null` if it's
    * missing/invalid. Never throws. */
   getAccountId(authHeader: string | null): Promise<string | null>;
-  /** The Trial Grant ceiling from `app_config.voice_entry_trial_grant`. */
-  getTrialGrant(): Promise<number>;
-  /** How many Voice Entries this Account has ever successfully extracted. */
-  countUsage(accountId: string): Promise<number>;
+  /** How many Voice Entries this Account has left, from `voice_entry_allowance` -- the Trial
+   * Grant's remainder, or this month's if it's subscribed (#92). */
+  getRemainingVoiceEntries(accountId: string): Promise<number>;
   /** Records one successful extraction against the ledger. Called only on `outcome: "success"`. */
   recordUsage(accountId: string): Promise<void>;
   callExtraction(
@@ -65,13 +64,10 @@ export async function handleExtractRequest(
   // same Account both arriving right at the ceiling could both pass this check and both later
   // record, over-granting by one. Accepted deliberately, matching #7's own framing of an
   // equivalent race ("two devices may both believe one remains... rare, correct, survivable") --
-  // the Trial Grant is a one-time ~20-count safety net, not a billing-accurate ledger, so a rare
-  // off-by-one here isn't worth the added complexity of a reserve-and-compensate write path.
-  const [trialGrant, usageCount] = await Promise.all([
-    deps.getTrialGrant(),
-    deps.countUsage(accountId),
-  ]);
-  if (usageCount >= trialGrant) {
+  // the allowance bounds cost (a Voice Entry costs fractions of a cent), it isn't a billing-accurate
+  // ledger, so a rare off-by-one here isn't worth the added complexity of a reserve-and-compensate
+  // write path.
+  if (await deps.getRemainingVoiceEntries(accountId) <= 0) {
     return jsonResponse(402, { error: "quota_exhausted" });
   }
 

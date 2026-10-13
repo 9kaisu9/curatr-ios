@@ -1,0 +1,88 @@
+{
+  "identifier" : "6F1C2A4E",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21712001",
+      "localizations" : [
+
+      ],
+      "name" : "Voice Entry",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "2.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6754000001",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "100 Voice Entries every month.",
+              "displayName" : "Voice Entry Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "io.curatr.Curatr.voiceEntry.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Voice Entry Monthly",
+          "subscriptionGroupID" : "21712001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "29.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6754000002",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "100 Voice Entries every month, billed yearly.",
+              "displayName" : "Voice Entry Annual",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "io.curatr.Curatr.voiceEntry.annual",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Voice Entry Annual",
+          "subscriptionGroupID" : "21712001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
