@@ -18,6 +18,11 @@ import SwiftUI
 /// also immediately. Tapping a retired Option's chip restores it, immediately as well, unless a
 /// live Option has since taken its name, in which case this confirms first, naming the merge
 /// that's about to happen.
+///
+/// The header leads with a drag handle: dragging it carries the Field's id to another card's drop
+/// destination (`SchemaFieldListView` decides where it lands). The handle is the only drag source,
+/// so the card's own taps and text fields never start a drag. For VoiceOver, the handle offers
+/// "Move up" / "Move down" actions instead, present only when the caller passes them.
 struct FieldCardView: View {
     @Binding var field: FieldDraft
     var isExpanded: Bool
@@ -32,6 +37,10 @@ struct FieldCardView: View {
     /// Un-retires an Option, merging it with any live twin that has since taken its name — routed
     /// to `SchemaDraft.restoreOption(_:)` by the caller.
     var onRestoreOption: (FieldOptionDraft.ID) -> Void = { _ in }
+    /// Moves this Field one place up — `nil` when it's already first.
+    var onMoveUp: (() -> Void)?
+    /// Moves this Field one place down — `nil` when it's already last.
+    var onMoveDown: (() -> Void)?
 
     @State private var newOptionName = ""
     @State private var isRangeEnabled: Bool
@@ -54,7 +63,9 @@ struct FieldCardView: View {
         onDeleteRequested: @escaping () -> Void,
         onWidenToMultiSelect: @escaping () -> Void = {},
         onRetireOption: @escaping (FieldOptionDraft.ID) -> Void = { _ in },
-        onRestoreOption: @escaping (FieldOptionDraft.ID) -> Void = { _ in }
+        onRestoreOption: @escaping (FieldOptionDraft.ID) -> Void = { _ in },
+        onMoveUp: (() -> Void)? = nil,
+        onMoveDown: (() -> Void)? = nil
     ) {
         self._field = field
         self.isExpanded = isExpanded
@@ -63,6 +74,8 @@ struct FieldCardView: View {
         self.onWidenToMultiSelect = onWidenToMultiSelect
         self.onRetireOption = onRetireOption
         self.onRestoreOption = onRestoreOption
+        self.onMoveUp = onMoveUp
+        self.onMoveDown = onMoveDown
         _isRangeEnabled = State(
             initialValue: field.wrappedValue.lowerBound != nil || field.wrappedValue.upperBound != nil
         )
@@ -137,9 +150,8 @@ struct FieldCardView: View {
 
     private var header: some View {
         HStack {
-            Text(field.displayName)
-                .font(.muli(16, bold: true))
-                .foregroundStyle(CuratrColor.black)
+            dragHandle
+            title
             Spacer()
             if !isExpanded {
                 typePillLabel(field.type, isActive: true)
@@ -157,6 +169,37 @@ struct FieldCardView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: onToggleExpanded)
+    }
+
+    private var title: some View {
+        Text(field.displayName)
+            .font(.muli(16, bold: true))
+            .foregroundStyle(CuratrColor.black)
+    }
+
+    /// Its hit area reaches past the glyph so it's comfortably grabbable without growing the
+    /// header, and it swallows taps so a short press on it never expands or collapses the card.
+    private var dragHandle: some View {
+        Image(systemName: "line.3.horizontal")
+            .foregroundStyle(CuratrColor.gray)
+            .contentShape(Rectangle().inset(by: -CuratrSpacing.medium))
+            .onTapGesture {}
+            .draggable(field.id.uuidString) {
+                title
+                    .padding(CuratrSpacing.cardPadding)
+                    .background(CuratrColor.white, in: Capsule())
+            }
+            .accessibilityElement()
+            .accessibilityLabel("Reorder \(field.displayName)")
+            .accessibilityHint("Drag to move this Field, or use the actions to move it up or down.")
+            .accessibilityActions {
+                if let onMoveUp {
+                    Button("Move up", action: onMoveUp)
+                }
+                if let onMoveDown {
+                    Button("Move down", action: onMoveDown)
+                }
+            }
     }
 
     private var expandedContent: some View {

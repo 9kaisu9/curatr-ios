@@ -84,6 +84,66 @@ final class SchemaDraftTests: XCTestCase {
         XCTAssertEqual(draft.fields.map(\.position), [0, 1, 2])
     }
 
+    func testMoveFieldToPlaceOfAnEarlierFieldLandsBeforeIt() {
+        var draft = SchemaDraft()
+        let firstID = draft.addField(type: .text)
+        let secondID = draft.addField(type: .text)
+        let thirdID = draft.addField(type: .text)
+
+        draft.moveField(thirdID, toPlaceOf: secondID)
+
+        XCTAssertEqual(draft.fields.map(\.id), [firstID, thirdID, secondID])
+        XCTAssertEqual(draft.fields.map(\.position), [0, 1, 2])
+    }
+
+    func testMoveFieldToPlaceOfALaterFieldLandsAfterIt() {
+        var draft = SchemaDraft()
+        let firstID = draft.addField(type: .text)
+        let secondID = draft.addField(type: .text)
+        let thirdID = draft.addField(type: .text)
+
+        draft.moveField(firstID, toPlaceOf: thirdID)
+
+        XCTAssertEqual(draft.fields.map(\.id), [secondID, thirdID, firstID])
+        XCTAssertEqual(draft.fields.map(\.position), [0, 1, 2])
+    }
+
+    func testMoveFieldToPlaceOfKeepsTheFieldsOwnEdits() {
+        var draft = SchemaDraft()
+        let firstID = draft.addField(type: .text)
+        let secondID = draft.addField(type: .text)
+        var field = draft.fields[1]
+        field.name = "Neighbourhood"
+        draft.updateField(field)
+
+        draft.moveField(secondID, toPlaceOf: firstID)
+
+        XCTAssertEqual(draft.fields.first?.id, secondID)
+        XCTAssertEqual(draft.fields.first?.name, "Neighbourhood")
+    }
+
+    func testMoveFieldToPlaceOfAnUnknownFieldIsANoOp() {
+        var draft = SchemaDraft()
+        let firstID = draft.addField(type: .text)
+        let secondID = draft.addField(type: .text)
+        let before = draft
+
+        XCTAssertFalse(draft.moveField(firstID, toPlaceOf: UUID()))
+        XCTAssertFalse(draft.moveField(UUID(), toPlaceOf: secondID))
+        XCTAssertEqual(draft, before)
+    }
+
+    func testMoveFieldToPlaceOfItselfLeavesTheOrderAlone() {
+        var draft = SchemaDraft()
+        let firstID = draft.addField(type: .text)
+        draft.addField(type: .text)
+        let before = draft
+
+        draft.moveField(firstID, toPlaceOf: firstID)
+
+        XCTAssertEqual(draft, before)
+    }
+
     func testValidateBlocksABlankFieldName() {
         var draft = SchemaDraft()
         let id = draft.addField(type: .text)

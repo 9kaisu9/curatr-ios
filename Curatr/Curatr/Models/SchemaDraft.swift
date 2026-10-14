@@ -97,6 +97,18 @@ struct SchemaDraft: Equatable, Sendable {
         renumberPositions()
     }
 
+    /// Moves the Field `id` into the place `targetID` holds now — before it when moving up, after
+    /// it when moving down — which is where a drag dropped onto `targetID`'s card means. Returns
+    /// `false`, changing nothing, if either id isn't present.
+    @discardableResult
+    mutating func moveField(_ id: FieldDraft.ID, toPlaceOf targetID: FieldDraft.ID) -> Bool {
+        guard let sourceIndex = fields.firstIndex(where: { $0.id == id }),
+            let targetIndex = fields.firstIndex(where: { $0.id == targetID })
+        else { return false }
+        moveField(from: sourceIndex, to: targetIndex)
+        return true
+    }
+
     private mutating func renumberPositions() {
         for index in fields.indices {
             fields[index].position = index
