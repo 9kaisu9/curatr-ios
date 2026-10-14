@@ -23,8 +23,17 @@ actor StoreKitSubscriptionStore: SubscriptionStore {
         )
     }
 
+    /// Throws `.unavailable` rather than returning nothing when the App Store has none of the
+    /// products — as on any build StoreKit isn't serving `Curatr.storekit` to until they exist in
+    /// App Store Connect — so the paywall says so instead of showing no way to subscribe.
     func offers() async throws -> [SubscriptionOffer] {
-        let products = try await Product.products(for: Self.productIDs)
+        let products: [Product]
+        do {
+            products = try await Product.products(for: Self.productIDs)
+        } catch {
+            throw SubscriptionStoreError.unavailable
+        }
+        guard !products.isEmpty else { throw SubscriptionStoreError.unavailable }
         productsByID = Dictionary(uniqueKeysWithValues: products.map { ($0.id, $0) })
         return products
             .compactMap { product -> SubscriptionOffer? in
@@ -127,7 +136,7 @@ struct RecordSubscriptionBody: Encodable, Equatable {
 }
 
 enum SubscriptionStoreError: Equatable, Sendable {
-    /// The App Store has no such product, or couldn't be reached to ask.
+    /// The App Store has no subscription to offer, or couldn't be reached to ask.
     case unavailable
     /// The subscription was bought while signed in to a different Curatr Account: its
     /// `appAccountToken` names that one.
@@ -149,7 +158,7 @@ extension SubscriptionStoreError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unavailable:
-            return "Couldn't reach the App Store. Check your connection and try again."
+            return "Subscriptions aren't available right now. Check your connection and try again later."
         case .belongsToAnotherAccount:
             return "This Apple ID's subscription belongs to a different Curatr account. Sign in to that account to use it."
         case .notRecorded:

@@ -101,7 +101,13 @@ struct PaywallView: View {
     private func loadOffers() async {
         loadFailed = false
         do {
-            offers = try await subscriptionStore.offers()
+            let loaded = try await subscriptionStore.offers()
+            // Nothing to buy is no better than failing to ask: say so, never show an empty space.
+            if loaded.isEmpty {
+                loadFailed = true
+            } else {
+                offers = loaded
+            }
         } catch {
             loadFailed = true
         }
