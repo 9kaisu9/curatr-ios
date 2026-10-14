@@ -8,17 +8,29 @@ import {
   type SignPhotoUrlsDeps,
 } from "./handler.ts";
 
+/** A Public List's icon or a profile picture: signed without a token. */
 const PUBLIC_ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const PRIVATE_ID = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+/** A live Photo in the List `CURRENT_TOKEN` opens. */
+const SHARED_ID = "3b241101-e2bb-4255-8caf-4136c566a962";
+const CURRENT_TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz012-_9";
+const OLD_TOKEN = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz";
 
 function fakeDeps(
   overrides: Partial<SignPhotoUrlsDeps> = {},
 ): SignPhotoUrlsDeps & {
   signCalls: { photoIds: string[]; expiresIn: number }[];
+  publicLookups: string[][];
 } {
   const signCalls: { photoIds: string[]; expiresIn: number }[] = [];
+  const publicLookups: string[][] = [];
   return {
-    publicPhotoIds: async (ids) => ids.filter((id) => id === PUBLIC_ID),
+    publicPhotoIds: async (ids) => {
+      publicLookups.push(ids);
+      return ids.filter((id) => id === PUBLIC_ID);
+    },
+    shareLinkPhotoIds: async (token, ids) =>
+      token === CURRENT_TOKEN ? ids.filter((id) => id === SHARED_ID) : [],
     createSignedUrls: async (photoIds, expiresIn) => {
       signCalls.push({ photoIds, expiresIn });
       return Object.fromEntries(
@@ -26,6 +38,7 @@ function fakeDeps(
       );
     },
     signCalls,
+    publicLookups,
     ...overrides,
   };
 }
@@ -88,7 +101,7 @@ Deno.test("rejects more Photos than one page could ever show", async () => {
   assertEquals(deps.signCalls.length, 0);
 });
 
-Deno.test("signs only the Photos in Public Lists, for fifteen minutes, needing no Account", async () => {
+Deno.test("without a token, signs only Public List icons and profile pictures, for fifteen minutes, needing no Account", async () => {
   const deps = fakeDeps();
   const response = await handleSignPhotoUrlsRequest(
     postRequest({ photo_ids: [PUBLIC_ID, PRIVATE_ID] }),
@@ -135,6 +148,75 @@ Deno.test("reports a failed lookup as a server error, not as an empty answer", a
   });
   const response = await handleSignPhotoUrlsRequest(
     postRequest({ photo_ids: [PUBLIC_ID] }),
+    deps,
+  );
+  assertEquals(response.status, 500);
+  assertEquals(deps.signCalls.length, 0);
+});
+
+Deno.test("with a Share Link token, signs only the Photos of the List that token opens now", async () => {
+  const deps = fakeDeps();
+  const response = await handleSignPhotoUrlsRequest(
+    postRequest({
+      token: CURRENT_TOKEN,
+      photo_ids: [SHARED_ID, PUBLIC_ID, PRIVATE_ID],
+    }),
+    deps,
+  );
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), {
+    urls: { [SHARED_ID]: `https://storage.test/${SHARED_ID}?token=t` },
+  });
+  assertEquals(deps.signCalls, [{
+    photoIds: [SHARED_ID],
+    expiresIn: SIGNED_URL_TTL_SECONDS,
+  }]);
+  assertEquals(
+    deps.publicLookups,
+    [],
+    "a token never falls back to the token-less path",
+  );
+});
+
+Deno.test("a regenerated or Private List's old token signs nothing, even ids from its old page", async () => {
+  const deps = fakeDeps();
+  const response = await handleSignPhotoUrlsRequest(
+    postRequest({ token: OLD_TOKEN, photo_ids: [SHARED_ID] }),
+    deps,
+  );
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), { urls: {} });
+  assertEquals(deps.signCalls.length, 0);
+});
+
+Deno.test("rejects a token that isn't shaped like a Share Link's", async () => {
+  for (
+    const token of [
+      42,
+      "",
+      "short",
+      `${CURRENT_TOKEN}x`,
+      "a/b+c=" + "x".repeat(26),
+    ]
+  ) {
+    const deps = fakeDeps();
+    const response = await handleSignPhotoUrlsRequest(
+      postRequest({ token, photo_ids: [SHARED_ID] }),
+      deps,
+    );
+    assertEquals(response.status, 400, JSON.stringify(token));
+    assertEquals(deps.signCalls.length, 0);
+  }
+});
+
+Deno.test("reports a failed Share Link lookup as a server error", async () => {
+  const deps = fakeDeps({
+    shareLinkPhotoIds: async () => {
+      throw new Error("db down");
+    },
+  });
+  const response = await handleSignPhotoUrlsRequest(
+    postRequest({ token: CURRENT_TOKEN, photo_ids: [SHARED_ID] }),
     deps,
   );
   assertEquals(response.status, 500);

@@ -149,10 +149,12 @@ export function makeAddReportEmail(
 export function makeSignPhotoUrls(
   config: SupabaseConfig,
 ): ShareLinkDeps["signPhotoUrls"] {
-  return async (photoIds) => {
-    const response = await postJson(config, "functions/v1/sign-photo-urls", {
-      photo_ids: photoIds,
-    });
+  return async (photoIds, token) => {
+    const response = await postJson(
+      config,
+      "functions/v1/sign-photo-urls",
+      token === null ? { photo_ids: photoIds } : { token, photo_ids: photoIds },
+    );
     if (!response.ok) {
       const body = await response.json().catch(() => null);
       throw new Error(

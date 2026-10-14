@@ -134,18 +134,23 @@ final class SupabasePhotoStoreIntegrationTests: XCTestCase {
         try await assertBytesEventuallyGone(mainPhoto)
     }
 
-    func testTheShareLinkSignerSignsOnlyPublicListsPhotos() async throws {
+    func testTheShareLinkSignerSignsAListsPhotosOnlyForItsCurrentShareLink() async throws {
         let listID = try await insertedList()
         let (_, mainPhoto, _) = try await savedEntryWithPhotos(in: ListID(rawValue: listID))
         try await ownerStore.upload(try testJPEG(), for: mainPhoto)
 
-        let whilePrivate = try await signPhotoURLsAnonymously([mainPhoto])
-        XCTAssertEqual(whilePrivate, [:])
-
         try await IntegrationTestSupport.serviceRoleClient
             .from("list").update(["visibility": "public"]).eq("id", value: listID).execute()
-        let whilePublic = try await signPhotoURLsAnonymously([mainPhoto])
-        XCTAssertEqual(Array(whilePublic.keys), [mainPhoto.objectName])
+        let token = try await shareLinkToken(for: listID)
+        let withToken = try await signPhotoURLsAnonymously([mainPhoto], token: token)
+        XCTAssertEqual(Array(withToken.keys), [mainPhoto.objectName])
+        let withoutToken = try await signPhotoURLsAnonymously([mainPhoto])
+        XCTAssertEqual(withoutToken, [:], "a Public List's Photo is never signed without its Share Link (#111)")
+
+        try await IntegrationTestSupport.serviceRoleClient
+            .from("list").update(["visibility": "private"]).eq("id", value: listID).execute()
+        let afterPrivate = try await signPhotoURLsAnonymously([mainPhoto], token: token)
+        XCTAssertEqual(afterPrivate, [:])
     }
 
     // MARK: List icon photos (#105)
@@ -250,14 +255,35 @@ final class SupabasePhotoStoreIntegrationTests: XCTestCase {
         return listID.rawValue
     }
 
-    private func signPhotoURLsAnonymously(_ photoIDs: [PhotoID]) async throws -> [String: String] {
+    /// Signs as the Share Link page does with `token`, or as the web Profile does without one.
+    private func signPhotoURLsAnonymously(_ photoIDs: [PhotoID], token: String? = nil) async throws -> [String: String] {
         var request = URLRequest(url: SupabaseConfig.url.appendingPathComponent("functions/v1/sign-photo-urls"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(["photo_ids": photoIDs.map(\.objectName)])
+        request.httpBody = try JSONEncoder().encode(SignRequest(photoIDs: photoIDs.map(\.objectName), token: token))
         let (data, response) = try await URLSession.shared.data(for: request)
         XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
         return try JSONDecoder().decode([String: [String: String]].self, from: data)["urls"] ?? [:]
+    }
+
+    private struct SignRequest: Encodable {
+        let photoIDs: [String]
+        let token: String?
+
+        enum CodingKeys: String, CodingKey {
+            case photoIDs = "photo_ids"
+            case token
+        }
+    }
+
+    private struct ShareLinkTokenRow: Decodable {
+        let token: String
+    }
+
+    private func shareLinkToken(for listID: UUID) async throws -> String {
+        let rows: [ShareLinkTokenRow] = try await IntegrationTestSupport.serviceRoleClient
+            .from("share_link").select("token").eq("list_id", value: listID).execute().value
+        return try XCTUnwrap(rows.first?.token)
     }
 
     private func assertBytesEventuallyGone(_ photoID: PhotoID, file: StaticString = #filePath, line: UInt = #line) async throws {

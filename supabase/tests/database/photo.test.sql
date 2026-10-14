@@ -1,7 +1,8 @@
 -- SQL-level test suite for #86's Photo: the `photo` table and its limits, the Entry RPCs carrying
--- Photos, the Storage policies tying an object to its row, the purge trigger, and
--- `public_photo_ids`. Run with `supabase test db`. Fixtures are self-contained, independent of
--- supabase/seed.sql -- except for the purge's two Vault secrets, which only seed.sql can supply.
+-- Photos, the Storage policies tying an object to its row, the purge trigger, and which Photos
+-- the Share Link page may sign. Run with `supabase test db`. Fixtures are self-contained,
+-- independent of supabase/seed.sql -- except for the purge's two Vault secrets, which only seed.sql
+-- can supply.
 begin;
 create extension if not exists pgtap;
 
@@ -320,10 +321,11 @@ select is(
 update list set visibility = 'public' where id = '99999999-9999-9999-9999-999999999910';
 
 select is(
-    (select count(*)::integer from public_photo_ids(
+    (select count(*)::integer from share_link_photo_ids(
+        (select token from share_link where list_id = '99999999-9999-9999-9999-999999999910'),
         (select array_agg(id) from photo where entry_id = '99999999-9999-9999-9999-999999999931'))),
     10,
-    'a live Entry''s Photos in a Public List are public'
+    'a live Entry''s Photos in a Public List are signed for its Share Link (share_link_photo_ids.test.sql has the rest)'
 );
 
 -- A List deleted outright (Account Deletion's path) cascades its Photo rows away; each live one

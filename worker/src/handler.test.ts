@@ -100,6 +100,8 @@ function fakeDeps(
 ): ShareLinkDeps & {
   opened: string[];
   signed: string[][];
+  /** The Share Link token each signing was asked on the strength of, or null for none. */
+  signedWith: (string | null)[];
   loadedProfiles: string[];
   reports: SubmittedReport[];
   profileReports: SubmittedProfileReport[];
@@ -107,6 +109,7 @@ function fakeDeps(
 } {
   const opened: string[] = [];
   const signed: string[][] = [];
+  const signedWith: (string | null)[] = [];
   const loadedProfiles: string[] = [];
   const reports: SubmittedReport[] = [];
   const profileReports: SubmittedProfileReport[] = [];
@@ -121,8 +124,9 @@ function fakeDeps(
       loadedProfiles.push(handle);
       return profiles[handle.toLowerCase()] ?? null;
     },
-    signPhotoUrls: async (photoIds) => {
+    signPhotoUrls: async (photoIds, token) => {
       signed.push(photoIds);
+      signedWith.push(token);
       return Object.fromEntries(photoIds.map((id) => [id, signedUrl(id)]));
     },
     // As `submit_share_link_report` answers: a Report id while the token reaches a List holding
@@ -156,6 +160,7 @@ function fakeDeps(
     appleAppId: "7Z98QB2JNZ.io.curatr.Curatr",
     opened,
     signed,
+    signedWith,
     loadedProfiles,
     reports,
     profileReports,
@@ -664,6 +669,8 @@ Deno.test("the List page shows each Entry's Main Photo, signing only the ones it
   const html = await pageHtml(deps);
 
   assertEquals(deps.signed, [[route66Main.id, curryMain.id]]);
+  // On the strength of the link it was opened with, so a regenerated one signs nothing (#111).
+  assertEquals(deps.signedWith, [TOKEN]);
   assertEquals(imageSources(html), [
     signedUrl(route66Main.id),
     signedUrl(curryMain.id),
@@ -699,6 +706,7 @@ Deno.test("an Entry's page shows its Main Photo and each Photo Field's Photos, i
 
   // Only this Entry's Photos are asked for -- never another Entry's.
   assertEquals(deps.signed, [[main.id, first.id, second.id]]);
+  assertEquals(deps.signedWith, [TOKEN]);
   assertEquals(imageSources(html), [
     signedUrl(main.id),
     signedUrl(first.id),
@@ -905,6 +913,8 @@ Deno.test("a List with a photo icon shows it, signing only the Lists' icons", as
   const html = await profileHtml(deps);
   assertStringIncludes(html, escapeHtml(signedUrl(iconId)));
   assertEquals(deps.signed, [[iconId]]);
+  // A Profile is public: no Share Link token stands behind its Photos.
+  assertEquals(deps.signedWith, [null]);
 });
 
 Deno.test("a Handle nobody holds, or no Handle at all, is the same 404 as a dead Share Link", async () => {
@@ -989,6 +999,7 @@ Deno.test("a Profile shows its picture and bio above its Lists", async () => {
   assertStringIncludes(html, `class="picture"`);
   assertStringIncludes(html, escapeHtml(signedUrl(pictureId)));
   assertEquals(deps.signed, [[pictureId]]);
+  assertEquals(deps.signedWith, [null]);
 });
 
 Deno.test("a Profile with no picture shows the default profile icon, and no bio shows nothing", async () => {

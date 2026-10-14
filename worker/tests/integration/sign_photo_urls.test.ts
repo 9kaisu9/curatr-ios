@@ -34,7 +34,7 @@ const JPEG = new TextEncoder().encode("stand-in JPEG bytes");
 
 Deno.test({
   name:
-    "a Public List's live Photos sign to URLs that load from the project, and a deleted one stops loading",
+    "a Public List's live Photos sign for its current Share Link to URLs that load from the project, and a deleted one stops loading",
   sanitizeOps: false,
   sanitizeResources: false,
   fn: async () => {
@@ -67,9 +67,17 @@ Deno.test({
       if (error) throw new Error(error.message);
     }
 
+    const [{ token }] = await sql<{ token: string }[]>`
+      select token from share_link where list_id = ${publicListId}`;
+
     try {
-      const urls = await signPhotoUrls([publicPhotoId, privatePhotoId]);
-      assertEquals(Object.keys(urls), [publicPhotoId], "Public only");
+      const urls = await signPhotoUrls([publicPhotoId, privatePhotoId], token);
+      assertEquals(Object.keys(urls), [publicPhotoId], "its own List's only");
+      assertEquals(
+        await signPhotoUrls([publicPhotoId], null),
+        {},
+        "never without the token",
+      );
 
       const url = new URL(urls[publicPhotoId]);
       assertEquals(url.origin, new URL(supabaseUrl).origin);
@@ -78,7 +86,7 @@ Deno.test({
       assertEquals(new Uint8Array(await loaded.arrayBuffer()), JPEG);
 
       await sql`update photo set deleted_at = now() where id = ${publicPhotoId}`;
-      assertEquals(await signPhotoUrls([publicPhotoId]), {}, "deleted");
+      assertEquals(await signPhotoUrls([publicPhotoId], token), {}, "deleted");
       // ADR-0006: the bytes go within moments, so even the URL already handed out stops loading.
       let status = 200;
       for (let tries = 0; tries < 50 && status === 200; tries++) {
@@ -92,6 +100,54 @@ Deno.test({
       await photoBucket.remove([publicPhotoId, privatePhotoId]);
       await sql`delete from list where id in (${publicListId}, ${privateListId})`;
       await sql`delete from auth.users where id = ${accountId}`;
+    }
+  },
+});
+
+Deno.test({
+  name:
+    "a regenerated Share Link's old token signs nothing, even ids taken from its old page (#111)",
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const [accountId, listId, entryId, photoId] = Array.from(
+      { length: 4 },
+      () => crypto.randomUUID(),
+    );
+    await sql`insert into auth.users (instance_id, id, aud, role, email)
+      values ('00000000-0000-0000-0000-000000000000', ${accountId}, 'authenticated', 'authenticated', ${`${accountId}@share.test`})`;
+    await sql`insert into list (id, account_id, name, visibility)
+      values (${listId}, ${accountId}, 'Burgers of Berlin', 'public')`;
+    await sql`insert into entry (id, list_id, name) values (${entryId}, ${listId}, 'Burgermeister')`;
+    await sql`insert into photo (id, entry_id) values (${photoId}, ${entryId})`;
+    const { error } = await photoBucket.upload(photoId, JPEG, {
+      contentType: "image/jpeg",
+    });
+    if (error) throw new Error(error.message);
+
+    try {
+      const [{ token: oldToken }] = await sql<{ token: string }[]>`
+        select token from share_link where list_id = ${listId}`;
+      assertEquals(Object.keys(await signPhotoUrls([photoId], oldToken)), [
+        photoId,
+      ]);
+
+      // What `regenerate_share_link` does for the owner.
+      const [{ token: newToken }] = await sql<{ token: string }[]>`
+        update share_link set token = new_share_link_token(), issued_at = now()
+        where list_id = ${listId} returning token`;
+
+      assertEquals(await signPhotoUrls([photoId], oldToken), {}, "old token");
+      assertEquals(
+        Object.keys(await signPhotoUrls([photoId], newToken)),
+        [photoId],
+        "new token",
+      );
+    } finally {
+      await photoBucket.remove([photoId]);
+      await sql`delete from list where id = ${listId}`;
+      await sql`delete from auth.users where id = ${accountId}`;
+      // The last test here to need the database: Deno runs them in order.
       await sql.end();
     }
   },
@@ -104,7 +160,7 @@ Deno.test("signing Supabase can't answer throws, rather than passing for no Phot
   });
   let threw = false;
   try {
-    await unreachable([crypto.randomUUID()]);
+    await unreachable([crypto.randomUUID()], null);
   } catch {
     threw = true;
   }

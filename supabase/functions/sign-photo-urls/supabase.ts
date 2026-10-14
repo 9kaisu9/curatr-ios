@@ -1,4 +1,4 @@
-// Real `SignPhotoUrlsDeps` backed by supabase-js, both as service_role: `public_photo_ids` is
+// Real `SignPhotoUrlsDeps` backed by supabase-js, all as service_role: the two lookups are
 // executable by nobody else, and Storage would refuse an anonymous caller a signed URL for a
 // private bucket. The handler is what decides who gets URLs; these only carry its decision out.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.117.2";
@@ -13,6 +13,21 @@ export function makePublicPhotoIds(
     });
     if (error) {
       throw new Error(`failed to call public_photo_ids: ${error.message}`);
+    }
+    return (data ?? []) as string[];
+  };
+}
+
+export function makeShareLinkPhotoIds(
+  admin: SupabaseClient,
+): SignPhotoUrlsDeps["shareLinkPhotoIds"] {
+  return async (token, photoIds) => {
+    const { data, error } = await admin.rpc("share_link_photo_ids", {
+      p_token: token,
+      p_photo_ids: photoIds,
+    });
+    if (error) {
+      throw new Error(`failed to call share_link_photo_ids: ${error.message}`);
     }
     return (data ?? []) as string[];
   };

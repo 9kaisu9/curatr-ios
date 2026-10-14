@@ -56,9 +56,11 @@ export interface ShareLinkDeps {
    * the dead Share Link's answer). Throws only when the lookup itself failed. */
   loadProfile(handle: string): Promise<Profile | null>;
   /** A short-lived signed URL per Photo id (`sign-photo-urls`), leaving out any it won't sign --
-   * one deleted since `openShareLink` read it, say, or no longer in a Public List. Throws only
-   * when signing itself failed. */
-  signPhotoUrls(photoIds: string[]): Promise<PhotoUrls>;
+   * one deleted since `openShareLink` read it, say. A Share Link page's Photos are signed on the
+   * strength of its `token`, so one regenerated or set Private since signs nothing (#111); a
+   * Profile's, with no token, are only its picture and its Public Lists' icons. Throws only when
+   * signing itself failed. */
+  signPhotoUrls(photoIds: string[], token: string | null): Promise<PhotoUrls>;
   /** Records a Report (`submit_share_link_report`) and answers its id, or null when the token no
    * longer reaches a List holding the Entry -- the dead link's answer. Throws only when saving
    * itself failed. */
@@ -195,7 +197,7 @@ export async function handleShareLinkRequest(
     }
     if (profile === null) return notFound();
 
-    const photoUrls = await signPhotos(deps, profilePhotoIds(profile));
+    const photoUrls = await signPhotos(deps, profilePhotoIds(profile), null);
     return htmlResponse(200, renderProfilePage(profile, photoUrls));
   }
 
@@ -246,6 +248,7 @@ export async function handleShareLinkRequest(
     const photoUrls = await signPhotos(
       deps,
       listPageEntries(list).flatMap((entry) => mainPhoto(entry)?.id ?? []),
+      token,
     );
     return htmlResponse(200, renderSharedListPage(list, links, photoUrls));
   }
@@ -258,7 +261,11 @@ export async function handleShareLinkRequest(
   if (entry === undefined) return notFound();
   // `open_share_link` already leaves out deleted Photos and deleted Fields' ones, so every Photo
   // the Entry holds is one its page shows.
-  const photoUrls = await signPhotos(deps, entry.photos.map((p) => p.id));
+  const photoUrls = await signPhotos(
+    deps,
+    entry.photos.map((p) => p.id),
+    token,
+  );
   return htmlResponse(200, renderEntryPage(list, entry, links, photoUrls));
 }
 
@@ -473,10 +480,11 @@ async function formFields(req: Request): Promise<FormData> {
 async function signPhotos(
   deps: ShareLinkDeps,
   photoIds: string[],
+  token: string | null,
 ): Promise<PhotoUrls> {
   if (photoIds.length === 0) return {};
   try {
-    return await deps.signPhotoUrls(photoIds);
+    return await deps.signPhotoUrls(photoIds, token);
   } catch (error) {
     console.error("failed to sign Photo URLs", error);
     return {};
