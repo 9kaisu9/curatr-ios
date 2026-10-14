@@ -50,14 +50,17 @@ struct SignInView: View {
             // A personal (unpaid) Apple Developer team can't provision Sign in with Apple at
             // all, so the button above can never succeed there. A debug-only escape hatch — never
             // compiled into a Release build — landing on the Account that owns
-            // `supabase/seed.sql`'s List, so a REAL_BACKEND save passes RLS. A real password grant,
-            // so it works against the deployed project as well as the local stack (#75):
-            Button("Sign in as seeded test Account (DEBUG)") {
-                Task {
-                    await store.signIn(
-                        email: SeededEntryFixtures.ownerEmail,
-                        password: SeededEntryFixtures.ownerPassword
-                    )
+            // `supabase/seed.sql`'s List, so a REAL_BACKEND save passes RLS — or on any other test
+            // Account (`DebugTestAccount`). A real password grant, so it works against the deployed
+            // project as well as the local stack (#75):
+            Menu("Sign in as a test Account (DEBUG)") {
+                ForEach(DebugTestAccount.all) { account in
+                    Button {
+                        Task { await store.signIn(email: account.email, password: DebugTestAccount.password) }
+                    } label: {
+                        Text(account.purpose)
+                        Text(account.email)
+                    }
                 }
             }
             .font(.muli(13))
