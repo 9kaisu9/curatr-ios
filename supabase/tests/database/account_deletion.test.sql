@@ -8,11 +8,12 @@
 -- Accounts: 01 requests deletion, owning a Public List (L1, with Entry E1) and a Private one (L2),
 -- and holding an edit grant on L3, where it added Entry E3; 02 holds an edit grant on L1 and owns
 -- L3; 03 Watches L1 through its Share Link; 04 requests deletion and then signs in again; 05
--- requested deletion 29 days ago, so its window hasn't closed.
+-- requested deletion 29 days ago, so its window hasn't closed. 01 also holds an App Store
+-- subscription, bought with its id as the `appAccountToken`.
 begin;
 create extension if not exists pgtap;
 
-select plan(44);
+select plan(45);
 
 insert into auth.users (instance_id, id, aud, role, email)
 values
@@ -33,6 +34,12 @@ values
     ('95959595-9595-9595-9595-959595959501', 'Padella, cacio e pepe, ten out of ten'),
     ('95959595-9595-9595-9595-959595959501', 'Dishoom, black daal'),
     ('95959595-9595-9595-9595-959595959502', 'Bao, pork belly');
+
+insert into app_store_subscription (account_id, original_transaction_id, product_id, environment, expires_at, signed_at)
+values (
+    '95959595-9595-9595-9595-959595959501', 'otx-1', 'io.curatr.Curatr.voiceEntry.monthly', 'Xcode',
+    now() + interval '1 month', now()
+);
 
 create temp table remembered (key text primary key, value text) on commit drop;
 grant all on remembered to authenticated, anon;
@@ -310,6 +317,11 @@ select is(
     'its Profile is gone'
 );
 select is(
+    (select count(*)::int from app_store_subscription where account_id = '95959595-9595-9595-9595-959595959501'),
+    0,
+    'its App Store subscription is forgotten: a late notification has nothing to reconcile against'
+);
+select is(
     (select count(*)::int from auth.users where id = '95959595-9595-9595-9595-959595959501'),
     0,
     'and so is the Account itself'
@@ -345,9 +357,9 @@ select ok(
     'and the job is active'
 );
 
--- Whatever links a row to an Account -- `appAccountToken` included, once Entitlement stores one
--- (#92) -- goes with the Account, so nothing is left to reconcile a late App Store notification
--- against (ADR-0007).
+-- Whatever links a row to an Account -- `app_store_subscription`, keyed by the Account its
+-- `appAccountToken` names (#92), included -- goes with the Account, so nothing is left to
+-- reconcile a late App Store notification against (ADR-0007).
 select is(
     (
         select array_agg(c.conrelid::regclass::text order by c.conrelid::regclass::text)
