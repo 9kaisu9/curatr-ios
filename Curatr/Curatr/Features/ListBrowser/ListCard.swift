@@ -120,7 +120,7 @@ struct ListCard: View {
         NavigationLink(value: list) {
             ListCardFace(
                 details: list.details,
-                caption: list.access.isOwner ? nil : ListCardFace.Caption(text: "Watching", systemImage: "eye")
+                badge: badge
             )
         }
         .buttonStyle(.curatr)
@@ -134,19 +134,41 @@ struct ListCard: View {
     }
 }
 
+private extension ListCard {
+    var badge: ListCardFace.Badge? {
+        if case let .watching(permission) = list.access { .watching(permission) } else { nil }
+    }
+}
+
 /// What a List's card looks like wherever it appears — home, the List browser, a Profile —
 /// coloured by its own icon: a symbol icon's background becomes the card's, and its symbol colour
 /// the text's, so each List reads at a glance as itself. A photo icon, or none, keeps the plain
 /// white card with black text. What tapping it does is the caller's.
 struct ListCardFace: View {
-    /// A line under the name saying how the List is reached: "Watching", or whose it is.
+    /// A line under the name saying whose List it is, on a Profile.
     struct Caption {
         let text: String
         var systemImage: String?
     }
 
+    /// An icon alone in the card's top-right corner, saying how the List is reached.
+    struct Badge {
+        let systemImage: String
+        let accessibilityLabel: String
+
+        /// A Watched List's: an eye for one the Account can only view, a pencil for one it can add
+        /// to and change — so someone holding both kinds of grant can tell their Lists apart.
+        static func watching(_ permission: Permission) -> Badge {
+            switch permission {
+            case .view: Badge(systemImage: "eye", accessibilityLabel: "Watching")
+            case .edit: Badge(systemImage: "square.and.pencil", accessibilityLabel: "Watching, can edit")
+            }
+        }
+    }
+
     let details: ListDetails
     var caption: Caption?
+    var badge: Badge?
 
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
@@ -175,6 +197,15 @@ struct ListCardFace: View {
         }
         .padding(CuratrSpacing.cardPadding)
         .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
+        .overlay(alignment: .topTrailing) {
+            if let badge {
+                Image(systemName: badge.systemImage)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(foreground)
+                    .padding(CuratrSpacing.cardPadding)
+                    .accessibilityLabel(badge.accessibilityLabel)
+            }
+        }
         .background(background)
         .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
