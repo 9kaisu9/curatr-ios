@@ -18,18 +18,16 @@ struct SignInView: View {
             Spacer()
             VStack(spacing: CuratrSpacing.small) {
                 Text("Curatr")
-                    .font(.muli(28, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.screenTitle)
                 Text("Sign in to start recording Entries.")
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
             }
             if let closesAt = store.scheduledAccountDeletion {
                 VStack(spacing: CuratrSpacing.small) {
                     Text(AccountDeletion.scheduledMessage(closesAt: closesAt))
-                        .font(.muli(14, bold: true))
+                        .curatrText(.control)
                     Text(AccountDeletion.subscriptionReminder)
-                        .font(.muli(13))
+                        .curatrText(.secondary, color: CuratrColor.black)
                 }
                 .foregroundStyle(CuratrColor.black)
                 .multilineTextAlignment(.center)
@@ -41,8 +39,7 @@ struct SignInView: View {
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
             if let message = store.signInFailure?.message {
                 Text(message)
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.error)
+                    .curatrText(.secondary, color: CuratrColor.error)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
             }
@@ -63,12 +60,10 @@ struct SignInView: View {
                     }
                 }
             }
-            .font(.muli(13))
-            .foregroundStyle(CuratrColor.gray)
+            .curatrText(.caption)
             if let message = store.debugSignInFailureMessage {
                 Text(message)
-                    .font(.muli(12))
-                    .foregroundStyle(CuratrColor.error)
+                    .curatrText(.caption, color: CuratrColor.error)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
             }

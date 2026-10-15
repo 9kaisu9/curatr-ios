@@ -19,8 +19,7 @@ struct BooleanFieldValueControl: View {
     private func pill(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.muli(14, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.control)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, CuratrSpacing.medium)
                 .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)

@@ -31,26 +31,22 @@ struct PaywallView: View {
                 VStack(spacing: CuratrSpacing.section) {
                     VStack(spacing: CuratrSpacing.small) {
                         Text("You've used the Voice Entries you had to try")
-                            .font(.muli(20, bold: true))
-                            .foregroundStyle(CuratrColor.black)
+                            .curatrText(.modalTitle)
                             .multilineTextAlignment(.center)
                         Text("Subscribe for \(monthlyAllowance) Voice Entries every month. Typing an Entry is always free.")
-                            .font(.muli(14))
-                            .foregroundStyle(CuratrColor.gray)
+                            .curatrText(.secondary)
                             .multilineTextAlignment(.center)
                     }
                     offerButtons
                     if let notice {
                         Text(notice)
-                            .font(.muli(13))
-                            .foregroundStyle(CuratrColor.gray)
+                            .curatrText(.secondary)
                             .multilineTextAlignment(.center)
                     }
                     CuratrPillButton(title: "Restore Purchases", filled: false, fillWidth: true, action: restore)
                         .disabled(isWorking)
                     Text("Renews automatically until you cancel it in Settings › Apple Account › Subscriptions. \(monthlyAllowance) Voice Entries a calendar month, resetting on the 1st (UTC).")
-                        .font(.muli(12))
-                        .foregroundStyle(CuratrColor.gray)
+                        .curatrText(.caption)
                         .multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
@@ -81,8 +77,7 @@ struct PaywallView: View {
         } else if loadFailed {
             VStack(spacing: CuratrSpacing.medium) {
                 Text(SubscriptionStoreError.unavailable.localizedDescription)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.error)
+                    .curatrText(.secondary, color: CuratrColor.error)
                     .multilineTextAlignment(.center)
                 CuratrPillButton(title: "Try again", action: { Task { await loadOffers() } })
             }

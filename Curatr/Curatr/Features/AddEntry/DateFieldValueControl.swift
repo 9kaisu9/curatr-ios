@@ -12,8 +12,7 @@ struct DateFieldValueControl: View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Button(action: toggle) {
                 Text(displayText)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.body)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, CuratrSpacing.medium)
                     .frame(height: 50)

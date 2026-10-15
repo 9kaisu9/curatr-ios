@@ -13,7 +13,7 @@ struct BoundedDecimalField: View {
     var body: some View {
         TextField("Number", value: boundedBinding, format: format)
             .keyboardType(.decimalPad)
-            .font(.muli(14))
+            .curatrText(.body)
             .padding(.horizontal, CuratrSpacing.medium)
             .frame(height: 50)
             .background(CuratrColor.white)

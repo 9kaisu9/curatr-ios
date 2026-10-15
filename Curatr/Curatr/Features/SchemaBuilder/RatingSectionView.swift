@@ -11,8 +11,7 @@ struct RatingSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Rating")
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.fieldName)
             HStack(spacing: CuratrSpacing.medium) {
                 optionButton(title: "On", isSelected: draft.ratingEnabled) {
                     draft.setRatingEnabled(true)
@@ -31,8 +30,7 @@ struct RatingSectionView: View {
     private func optionButton(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.muli(14, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.control)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, CuratrSpacing.medium)
                 .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)

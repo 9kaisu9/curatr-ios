@@ -169,11 +169,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
         } else if let loadErrorMessage {
             VStack(spacing: CuratrSpacing.medium) {
                 Text("Couldn't load this List")
-                    .font(.muli(18, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.sectionTitle)
                 Text(loadErrorMessage)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
                     .multilineTextAlignment(.center)
                 CuratrPillButton(title: "Try Again", action: reload)
             }
@@ -198,8 +196,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             }
             if !list.details.description.isEmpty {
                 Text(list.details.description)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
                     .multilineTextAlignment(.center)
             }
             if let moderationNotice {
@@ -213,8 +210,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     private var noEntries: some View {
         VStack(spacing: CuratrSpacing.medium) {
             Text("No Entries yet")
-                .font(.muli(18, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.sectionTitle)
             if list.access.canEditEntries {
                 CuratrPillButton(title: "Add Entry") { isAddingEntry = true }
             }
@@ -225,8 +221,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     private var noMatches: some View {
         VStack(spacing: CuratrSpacing.medium) {
             Text("No Entries match")
-                .font(.muli(18, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.sectionTitle)
             CuratrPillButton(title: "Clear Search and Filters", filled: false) {
                 query.search = ""
                 query.filters = []
@@ -270,8 +265,7 @@ struct EntryRow: View {
         HStack(spacing: CuratrSpacing.medium) {
             MainPhotoThumbnail(photoID: entry.mainPhoto)
             Text(entry.name)
-                .font(.muli(16, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.rowTitle)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
             Spacer(minLength: 0)

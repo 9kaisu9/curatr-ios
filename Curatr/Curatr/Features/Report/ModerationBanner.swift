@@ -9,16 +9,13 @@ struct ModerationBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Label(notice.title, systemImage: "exclamationmark.shield")
-                .font(.muli(15, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.rowTitle)
             Text(notice.message)
-                .font(.muli(14))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.body)
                 .fixedSize(horizontal: false, vertical: true)
             if let mail = URL(string: "mailto:\(ModerationNotice.contactEmail)") {
                 Link("Questions? \(ModerationNotice.contactEmail)", destination: mail)
-                    .font(.muli(14, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.control)
                     .underline()
             }
         }

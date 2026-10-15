@@ -121,8 +121,7 @@ struct HomeView<EntriesDestination: View>: View {
         VStack(spacing: 0) {
             HStack {
                 Text("Home")
-                    .font(.muli(28, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.screenTitle)
                 Spacer()
                 NewListButton { isCreatingList = true }
                 NavigationLink(value: HomeRoute.ownProfile) {
@@ -140,8 +139,7 @@ struct HomeView<EntriesDestination: View>: View {
                 Spacer()
                 if let onDebugSignOut {
                     Button("Sign Out", action: onDebugSignOut)
-                        .font(.muli(13, bold: true))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.control)
                         .padding(.horizontal, CuratrSpacing.medium)
                         .frame(height: 28)
                         .background(CuratrColor.white)
@@ -252,7 +250,7 @@ private struct SectionHeaderLink: View {
         NavigationLink(value: route) {
             HStack(spacing: CuratrSpacing.xs) {
                 Text(title)
-                    .font(.muli(22, bold: true))
+                    .curatrText(.screenTitle)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(CuratrColor.gray)

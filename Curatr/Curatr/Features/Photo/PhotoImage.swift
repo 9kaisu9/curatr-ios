@@ -55,7 +55,7 @@ struct PhotoImage<Placeholder: View>: View {
                     Image(systemName: "arrow.clockwise")
                         .font(.system(size: 14, weight: .bold))
                     Text("Retry")
-                        .font(.muli(11, bold: true))
+                        .curatrText(.caption, color: CuratrColor.error)
                 }
                 .foregroundStyle(CuratrColor.error)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

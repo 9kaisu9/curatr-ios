@@ -40,7 +40,7 @@ struct OwnProfileView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(isSaving ? "Saving…" : "Save", action: save)
-                        .font(.muli(16, bold: true))
+                        .curatrFont(.button)
                         .disabled(!canSave)
                 }
             }
@@ -101,11 +101,9 @@ struct OwnProfileView: View {
         } else if let loadErrorMessage {
             VStack(spacing: CuratrSpacing.medium) {
                 Text("Couldn't load your Profile")
-                    .font(.muli(18, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.sectionTitle)
                 Text(loadErrorMessage)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
                     .multilineTextAlignment(.center)
                 CuratrPillButton(title: "Try Again") { Task { await load() } }
                 accountDeletionSection
@@ -153,14 +151,12 @@ struct OwnProfileView: View {
                 Spacer()
                 let remaining = edit.wrappedValue.bioCharactersRemaining
                 Text("\(remaining)")
-                    .font(.muli(13, bold: true))
-                    .foregroundStyle(remaining < 0 ? CuratrColor.error : CuratrColor.gray)
+                    .curatrText(.caption, color: remaining < 0 ? CuratrColor.error : CuratrColor.gray)
                     .accessibilityLabel("\(remaining) characters left")
             }
             CuratrCard {
                 TextField("A line or two about you", text: edit.bio, axis: .vertical)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.body)
                     .tint(CuratrColor.black)
                     .lineLimit(3...6)
             }
@@ -171,16 +167,13 @@ struct OwnProfileView: View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             fieldLabel("Handle")
             Text("@\(handle)")
-                .font(.muli(16, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.rowTitle)
             Text("Your Profile's address. It can't be changed.")
-                .font(.muli(13))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.caption)
             HStack(spacing: CuratrSpacing.small) {
                 ShareLink(item: ProfileLink(handle: handle).url) {
                     Label("Share Profile", systemImage: "square.and.arrow.up")
-                        .font(.muli(16, bold: true))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.button)
                         .padding(.horizontal, CuratrSpacing.large)
                         .frame(height: 44)
                         .background(CuratrColor.white)
@@ -190,8 +183,7 @@ struct OwnProfileView: View {
                 .buttonStyle(.curatr)
                 NavigationLink(value: ProfileRoute(handle: handle)) {
                     Text("View My Profile")
-                        .font(.muli(16, bold: true))
-                        .foregroundStyle(CuratrColor.white)
+                        .curatrText(.button, color: CuratrColor.white)
                         .padding(.horizontal, CuratrSpacing.large)
                         .frame(height: 44)
                         .background(CuratrColor.black)
@@ -207,8 +199,7 @@ struct OwnProfileView: View {
         Button(isRequestingAccountDeletion ? "Deleting…" : "Delete Account") {
             isConfirmingAccountDeletion = true
         }
-        .font(.muli(16, bold: true))
-        .foregroundStyle(CuratrColor.error)
+        .curatrText(.button, color: CuratrColor.error)
         .disabled(isRequestingAccountDeletion)
         .frame(maxWidth: .infinity)
         .padding(.top, CuratrSpacing.section)
@@ -229,14 +220,12 @@ struct OwnProfileView: View {
 
     private func fieldLabel(_ text: String) -> some View {
         Text(text)
-            .font(.muli(13, bold: true))
-            .foregroundStyle(CuratrColor.gray)
+            .curatrText(.fieldName)
     }
 
     private func issueText(_ text: String) -> some View {
         Text(text)
-            .font(.muli(13))
-            .foregroundStyle(CuratrColor.error)
+            .curatrText(.caption, color: CuratrColor.error)
     }
 
     private func load() async {

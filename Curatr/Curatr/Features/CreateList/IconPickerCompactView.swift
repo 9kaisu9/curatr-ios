@@ -27,8 +27,7 @@ struct IconPickerCompactView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Image")
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.fieldName)
             Button {
                 isChoiceDialogPresented = true
             } label: {

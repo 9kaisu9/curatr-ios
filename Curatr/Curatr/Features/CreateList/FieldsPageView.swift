@@ -18,11 +18,9 @@ struct FieldsPageView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: CuratrSpacing.large) {
                     Text("Custom Fields")
-                        .font(.muli(20, bold: true))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.modalTitle)
                     Text("Add custom fields to track additional information for each entry.")
-                        .font(.muli(14))
-                        .foregroundStyle(CuratrColor.gray)
+                        .curatrText(.secondary)
                     SchemaFieldListView(draft: $draft, expandedFieldIDs: $expandedFieldIDs)
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)

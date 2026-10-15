@@ -81,8 +81,7 @@ struct EntrySortFilterSheet: View {
 
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(.muli(20, bold: true))
-            .foregroundStyle(CuratrColor.black)
+            .curatrText(.modalTitle)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, CuratrSpacing.large)
             .background(CuratrColor.background)
@@ -124,8 +123,7 @@ struct EntrySortFilterSheet: View {
             // Once Date added is a factor it settles every tie itself, so the fallback never shows.
             if !query.sorts.contains(where: { $0.key == .dateAdded }) {
                 Text(query.sorts.isEmpty ? "Newest first" : "Then newest first")
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.caption)
             }
         }
         .curatrListRow()
@@ -137,8 +135,7 @@ struct EntrySortFilterSheet: View {
                 .foregroundStyle(CuratrColor.gray)
                 .accessibilityHidden(true)
             Text(sort.key.label(in: schema))
-                .font(.muli(16, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.rowTitle)
                 .lineLimit(1)
             Spacer(minLength: CuratrSpacing.small)
             Button { toggleDirection(of: sort.key) } label: {
@@ -148,8 +145,7 @@ struct EntrySortFilterSheet: View {
                 }
                 .lineLimit(1)
                 .fixedSize()
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
                 .background(CuratrColor.primaryActive)
@@ -171,8 +167,7 @@ struct EntrySortFilterSheet: View {
     /// The pill a "+ Sort By" or "+ Add Filter" menu opens from, matching an outline `CuratrPillButton`.
     private func addMenuLabel(_ title: String) -> some View {
         Text(title)
-            .font(.muli(16, bold: true))
-            .foregroundStyle(CuratrColor.black)
+            .curatrText(.button)
             .padding(.horizontal, CuratrSpacing.large)
             .frame(height: 44)
             .background(CuratrColor.white)
@@ -243,8 +238,7 @@ struct EntrySortFilterSheet: View {
             VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
                 HStack {
                     Text(label(for: subject))
-                        .font(.muli(16, bold: true))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.rowTitle)
                     Spacer(minLength: CuratrSpacing.small)
                     removeButton(accessibilityLabel: "Remove \(label(for: subject)) filter") {
                         setFilter(nil, for: subject)
@@ -320,8 +314,7 @@ struct EntrySortFilterSheet: View {
         HStack(spacing: CuratrSpacing.small) {
             BoundedDecimalField(value: rangeEnd(subject, isMin: true), lowerBound: lowerBound, upperBound: upperBound, fractionLength: fractionLength)
             Text("to")
-                .font(.muli(14))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.secondary)
             BoundedDecimalField(value: rangeEnd(subject, isMin: false), lowerBound: lowerBound, upperBound: upperBound, fractionLength: fractionLength)
         }
     }
@@ -429,8 +422,7 @@ struct EntrySortFilterSheet: View {
     private func pill(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
                 .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)

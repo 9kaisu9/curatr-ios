@@ -15,13 +15,11 @@ struct VoiceEntryTranscriptView: View {
     var body: some View {
         VStack(spacing: CuratrSpacing.large) {
             Text("Voice Entry Transcript")
-                .font(.muli(20, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.modalTitle)
                 .padding(.top, CuratrSpacing.section)
             ScrollView {
                 Text(transcript)
-                    .font(.muli(16))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.body)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
             }

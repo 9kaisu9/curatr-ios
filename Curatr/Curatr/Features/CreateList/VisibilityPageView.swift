@@ -27,11 +27,9 @@ struct VisibilityPageView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: CuratrSpacing.large) {
                     Text("Privacy Settings")
-                        .font(.muli(20, bold: true))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.modalTitle)
                     Text("Choose who can see this List.")
-                        .font(.muli(14))
-                        .foregroundStyle(CuratrColor.gray)
+                        .curatrText(.secondary)
                     VStack(spacing: CuratrSpacing.medium) {
                         optionCard(
                             icon: "lock.fill",
@@ -79,11 +77,9 @@ struct VisibilityPageView: View {
                     .font(.system(size: 28))
                     .foregroundStyle(isSelected ? CuratrColor.black : CuratrColor.gray)
                 Text(title)
-                    .font(.muli(16, bold: true))
-                    .foregroundStyle(isSelected ? CuratrColor.black : CuratrColor.gray)
+                    .curatrText(.rowTitle, color: isSelected ? CuratrColor.black : CuratrColor.gray)
                 Text(description)
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
@@ -102,14 +98,11 @@ struct VisibilityPageView: View {
         CuratrCard {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text("Share Link")
-                    .font(.muli(16, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.sectionTitle)
                 Text("Regenerating replaces this List's Share Link. Everyone holding the old link loses access at once.")
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
                 Button("Regenerate Share Link", action: onRegenerate)
-                    .font(.muli(14, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.control)
                     .buttonStyle(.curatr)
             }
         }
@@ -119,14 +112,11 @@ struct VisibilityPageView: View {
         CuratrCard {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text("Delete List")
-                    .font(.muli(16, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.sectionTitle)
                 Text("Deletes this List with its Entries and Photos, for you and everyone it's shared with.")
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
                 Button("Delete List", action: onDelete)
-                    .font(.muli(14, bold: true))
-                    .foregroundStyle(CuratrColor.error)
+                    .curatrText(.control, color: CuratrColor.error)
                     .buttonStyle(.curatr)
             }
         }
@@ -136,8 +126,7 @@ struct VisibilityPageView: View {
         CuratrCard {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text("List Summary")
-                    .font(.muli(16, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.sectionTitle)
                 summaryRow(label: "Name", value: name.isEmpty ? "Untitled" : name)
                 summaryRow(label: "Rating", value: ratingSummary)
                 summaryRow(label: "Fields", value: "\(fieldCount)")
@@ -149,12 +138,10 @@ struct VisibilityPageView: View {
     private func summaryRow(label: String, value: String) -> some View {
         HStack {
             Text(label)
-                .font(.muli(14))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.fieldName)
             Spacer()
             Text(value)
-                .font(.muli(14, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.body)
         }
     }
 }

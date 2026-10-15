@@ -26,12 +26,10 @@ struct RecentEntryRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(recent.entry.name)
-                        .font(.muli(16, bold: true))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.rowTitle)
                         .lineLimit(1)
                     Text(list.details.name)
-                        .font(.muli(13))
-                        .foregroundStyle(CuratrColor.gray)
+                        .curatrText(.caption)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -71,8 +69,7 @@ struct RecentEntriesView: View {
         if let rows {
             if rows.isEmpty {
                 Text("Entries you add or change will show here.")
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
             } else {
                 ScrollView {
                     VStack(spacing: CuratrSpacing.medium) {

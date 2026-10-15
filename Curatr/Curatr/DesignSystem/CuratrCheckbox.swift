@@ -25,8 +25,7 @@ struct CuratrCheckbox: View {
                     }
                 }
                 Text(title)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.body)
             }
         }
         .buttonStyle(.curatr)

@@ -1,0 +1,96 @@
+import SwiftUI
+
+/// Curatr's type scale (#110): every piece of text in the app is one of these roles, each a Muli
+/// size + weight + default color that scales with Dynamic Type via the system text style it sits
+/// nearest. Views set text with `.curatrText(_:)` rather than picking a size, so "a section title"
+/// or "a Field's name" looks like itself on every screen. The Share Link pages
+/// (`worker/src/render.ts`) mirror the same hierarchy.
+///
+/// | Role           | Muli         | Used for                                                      |
+/// |----------------|--------------|---------------------------------------------------------------|
+/// | `screenTitle`  | 22 bold      | a screen's own name: a List, an Entry, a Profile               |
+/// | `modalTitle`   | 20 bold      | a full-screen sheet's header                                  |
+/// | `sectionTitle` | 18 bold      | a heading over a group of controls or cards                   |
+/// | `rowTitle`     | 16 bold      | the name of the thing a row or card stands for                 |
+/// | `button`       | 16 bold      | a pill button's title                                         |
+/// | `body`         | 16           | a Field's value, typed input, reading text                     |
+/// | `control`      | 14 bold      | a chip, toggle or inline text button's label                   |
+/// | `secondary`    | 14 grey      | explanations and supporting text under a title                 |
+/// | `fieldName`    | 12 bold grey, UPPERCASE, tracked | a Field's name over its value — an eyebrow |
+/// | `caption`      | 12 grey      | counts, timestamps, fine print                                 |
+enum CuratrTextStyle: CaseIterable {
+    case screenTitle
+    case modalTitle
+    case sectionTitle
+    case rowTitle
+    case button
+    case body
+    case control
+    case secondary
+    case fieldName
+    case caption
+
+    var size: CGFloat {
+        switch self {
+        case .screenTitle: 22
+        case .modalTitle: 20
+        case .sectionTitle: 18
+        case .rowTitle, .button, .body: 16
+        case .control, .secondary: 14
+        case .fieldName, .caption: 12
+        }
+    }
+
+    var bold: Bool {
+        switch self {
+        case .screenTitle, .modalTitle, .sectionTitle, .rowTitle, .button, .control, .fieldName: true
+        case .body, .secondary, .caption: false
+        }
+    }
+
+    /// The color the role takes unless its context says otherwise (white on a filled button,
+    /// red for a destructive action).
+    var color: Color {
+        switch self {
+        case .secondary, .fieldName, .caption: CuratrColor.gray
+        default: CuratrColor.black
+        }
+    }
+
+    /// The system text style whose Dynamic Type scaling this role follows.
+    var relativeTo: Font.TextStyle {
+        switch self {
+        case .screenTitle: .title2
+        case .modalTitle: .title3
+        case .sectionTitle: .headline
+        case .rowTitle, .button, .body: .body
+        case .control, .secondary: .subheadline
+        case .fieldName, .caption: .caption
+        }
+    }
+
+    var uppercased: Bool { self == .fieldName }
+
+    var tracking: CGFloat { self == .fieldName ? 0.8 : 0 }
+
+    var font: Font {
+        .custom(bold ? "Muli-Bold" : "Muli-Regular", size: size, relativeTo: relativeTo)
+    }
+}
+
+extension View {
+    /// Sets this text in one of Curatr's type roles. `color` overrides the role's default for a
+    /// context that needs its own (white on black, red for destructive).
+    func curatrText(_ style: CuratrTextStyle, color: Color? = nil) -> some View {
+        curatrFont(style)
+            .foregroundStyle(color ?? style.color)
+    }
+
+    /// A role's type without its color, for a label whose color belongs to its control — a
+    /// toolbar button's tint, which dims itself when the button is disabled.
+    func curatrFont(_ style: CuratrTextStyle) -> some View {
+        font(style.font)
+            .tracking(style.tracking)
+            .textCase(style.uppercased ? .uppercase : nil)
+    }
+}
