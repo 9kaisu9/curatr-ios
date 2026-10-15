@@ -27,9 +27,8 @@ struct SignInView: View {
                     Text(AccountDeletion.scheduledMessage(closesAt: closesAt))
                         .curatrText(.control)
                     Text(AccountDeletion.subscriptionReminder)
-                        .curatrText(.secondary, color: CuratrColor.black)
+                        .curatrText(.body)
                 }
-                .foregroundStyle(CuratrColor.black)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
             }
