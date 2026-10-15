@@ -11,17 +11,21 @@ import SwiftUI
 /// is (ADR-0002).
 ///
 /// `canEdit` false — a view grant-holder or Share Link Watcher — leaves only viewing: no Edit, no
-/// Delete. The backend refuses those writes anyway; this keeps them from being offered.
+/// Delete. The backend refuses those writes anyway; this keeps them from being offered. No
+/// `entryRepository` at all — a link's preview, before anything is claimed or Watched — means the
+/// same.
 ///
 /// Anyone who can see the Entry can report it, the List's own owner included: an Entry carries no
 /// authorship, and one an edit grant-holder added is exactly what an owner may need to tell Curatr
-/// about rather than just delete (#24).
+/// about rather than just delete (#24). A link's preview is the exception (`canReport` false): the
+/// backend takes a Report only from someone who can see the List, which previewing isn't yet.
 struct EntryDetailView: View {
     let schema: SchemaDraft
-    let entryRepository: EntryRepository
+    let entryRepository: EntryRepository?
     /// The List holding the Entry, which is what a Report on it is sent through.
     let listID: ListID
     var canEdit = true
+    var canReport = true
     /// Called after a save or delete lands, so the Entry list behind this screen can refetch.
     var onChanged: () -> Void = {}
 
@@ -40,15 +44,17 @@ struct EntryDetailView: View {
     init(
         entry: Entry,
         schema: SchemaDraft,
-        entryRepository: EntryRepository,
+        entryRepository: EntryRepository?,
         listID: ListID,
         canEdit: Bool = true,
+        canReport: Bool = true,
         onChanged: @escaping () -> Void = {}
     ) {
         self.schema = schema
         self.entryRepository = entryRepository
         self.listID = listID
-        self.canEdit = canEdit
+        self.canEdit = canEdit && entryRepository != nil
+        self.canReport = canReport
         self.onChanged = onChanged
         _entry = State(initialValue: entry)
     }
@@ -111,13 +117,15 @@ struct EntryDetailView: View {
                         .disabled(isDeleting)
                 }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("Report Entry", systemImage: "flag") { isReporting = true }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
+            if canReport {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Report Entry", systemImage: "flag") { isReporting = true }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("More")
                 }
-                .accessibilityLabel("More")
             }
         }
     }
@@ -254,7 +262,7 @@ struct EntryDetailView: View {
     // MARK: Save and delete
 
     private func save() {
-        guard let draft, draft.validate(against: schema).isEmpty else { return }
+        guard let entryRepository, let draft, draft.validate(against: schema).isEmpty else { return }
         isSaving = true
         Task {
             defer { isSaving = false }
@@ -274,6 +282,7 @@ struct EntryDetailView: View {
     }
 
     private func delete() {
+        guard let entryRepository else { return }
         isDeleting = true
         Task {
             defer { isDeleting = false }
