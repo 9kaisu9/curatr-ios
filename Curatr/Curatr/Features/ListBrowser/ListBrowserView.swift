@@ -94,7 +94,7 @@ struct ListBrowserView: View {
             (lists, watchedLists) = try await (ownedLists, watched)
             loadErrorMessage = nil
         } catch {
-            loadErrorMessage = error.localizedDescription
+            if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
     }
 

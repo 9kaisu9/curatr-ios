@@ -246,7 +246,7 @@ struct OwnProfileView: View {
             edit = ProfileEdit(profile: loaded)
             loadErrorMessage = nil
         } catch {
-            loadErrorMessage = error.localizedDescription
+            if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
         // Best effort, as on a List: with no answer, a save is refused with the reason anyway.
         if let notices = try? await moderationRepository.loadNotices() {

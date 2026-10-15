@@ -253,7 +253,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             loaded = try await Loaded(schema: schema, entries: entries)
             loadErrorMessage = nil
         } catch {
-            loadErrorMessage = error.localizedDescription
+            if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
         if list.access.isOwner, let notices = try? await moderationRepository.loadNotices() {
             moderationNotice = notices.notice(forOwnedList: list.id)

@@ -213,7 +213,7 @@ struct HomeView<EntriesDestination: View>: View {
             (lists, watchedLists, recentEntries) = try await (ownedLists, watched, recent)
             loadErrorMessage = nil
         } catch {
-            loadErrorMessage = error.localizedDescription
+            if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
         if let profile = try? await profileRepository.loadOwnProfile() {
             ownProfile = profile

@@ -147,7 +147,7 @@ struct ProfileView: View {
                 viewerHandle = try? await repository.loadOwnProfile().handle
             }
         } catch {
-            loadErrorMessage = error.localizedDescription
+            if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
     }
 }
