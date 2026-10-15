@@ -8,11 +8,25 @@ import Foundation
 /// no delete: removing a Photo is an Entry edit, and the backend deletes the bytes itself when the
 /// row goes (ADR-0006), so a dropped connection can't leave them behind.
 protocol PhotoStore: Sendable {
-    /// Stores a Photo's downscaled JPEG under its id, replacing whatever an earlier, interrupted
-    /// attempt left. Only possible once the Entry holding the Photo has been saved.
-    func upload(_ jpeg: Data, for photoID: PhotoID) async throws
+    /// Stores one of a Photo's copies (`PhotoRendition`) under its id, replacing whatever an
+    /// earlier, interrupted attempt left. Only possible once the Entry holding the Photo has been
+    /// saved.
+    func upload(_ jpeg: Data, for photoID: PhotoID, as rendition: PhotoRendition) async throws
 
-    /// A URL to fetch each Photo by, valid for about an hour, for whichever of `photoIDs` this
-    /// Account can currently see and has bytes uploaded. The rest are simply absent.
-    func signedURLs(for photoIDs: [PhotoID]) async throws -> [PhotoID: URL]
+    /// A URL to fetch each Photo's `rendition` by, valid for about an hour, for whichever of
+    /// `photoIDs` this Account can currently see and has that copy uploaded. The rest are simply
+    /// absent.
+    func signedURLs(for photoIDs: [PhotoID], as rendition: PhotoRendition) async throws -> [PhotoID: URL]
+}
+
+extension PhotoStore {
+    /// The Photo's full bytes.
+    func upload(_ jpeg: Data, for photoID: PhotoID) async throws {
+        try await upload(jpeg, for: photoID, as: .full)
+    }
+
+    /// URLs to the Photos' full bytes.
+    func signedURLs(for photoIDs: [PhotoID]) async throws -> [PhotoID: URL] {
+        try await signedURLs(for: photoIDs, as: .full)
+    }
 }

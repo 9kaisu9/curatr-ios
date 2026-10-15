@@ -5,7 +5,9 @@ import Foundation
 /// can make chosen Photos' uploads fail, to drive the retry path.
 actor FakePhotoStore: PhotoStore {
     private(set) var uploadedJPEGs: [PhotoID: Data] = [:]
+    private(set) var uploadedThumbnails: [PhotoID: Data] = [:]
     private var failingPhotoIDs: Set<PhotoID> = []
+    private var failingThumbnailPhotoIDs: Set<PhotoID> = []
     private let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent("FakePhotoStore-\(UUID().uuidString)", isDirectory: true)
 
@@ -14,19 +16,33 @@ actor FakePhotoStore: PhotoStore {
         failingPhotoIDs = photoIDs
     }
 
-    func upload(_ jpeg: Data, for photoID: PhotoID) async throws {
-        if failingPhotoIDs.contains(photoID) {
-            throw URLError(.networkConnectionLost)
-        }
-        uploadedJPEGs[photoID] = jpeg
+    /// Makes every later thumbnail `upload` of these Photos throw, leaving their full bytes alone.
+    func failThumbnailUploads(of photoIDs: Set<PhotoID>) {
+        failingThumbnailPhotoIDs = photoIDs
     }
 
-    func signedURLs(for photoIDs: [PhotoID]) async throws -> [PhotoID: URL] {
+    func upload(_ jpeg: Data, for photoID: PhotoID, as rendition: PhotoRendition) async throws {
+        switch rendition {
+        case .full:
+            if failingPhotoIDs.contains(photoID) {
+                throw URLError(.networkConnectionLost)
+            }
+            uploadedJPEGs[photoID] = jpeg
+        case .thumbnail:
+            if failingThumbnailPhotoIDs.contains(photoID) {
+                throw URLError(.networkConnectionLost)
+            }
+            uploadedThumbnails[photoID] = jpeg
+        }
+    }
+
+    func signedURLs(for photoIDs: [PhotoID], as rendition: PhotoRendition) async throws -> [PhotoID: URL] {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let stored = rendition == .full ? uploadedJPEGs : uploadedThumbnails
         var urls: [PhotoID: URL] = [:]
         for photoID in photoIDs {
-            guard let jpeg = uploadedJPEGs[photoID] else { continue }
-            let url = directory.appendingPathComponent("\(photoID.objectName).jpg")
+            guard let jpeg = stored[photoID] else { continue }
+            let url = directory.appendingPathComponent("\(rendition.objectName(for: photoID)).jpg")
             try jpeg.write(to: url)
             urls[photoID] = url
         }

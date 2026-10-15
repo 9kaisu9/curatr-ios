@@ -24,9 +24,13 @@ final class PhotoImageCache: @unchecked Sendable {
 
     /// The Photo's picture, from here or else fetched through `store` and kept. `nil` for one with
     /// no URL to show (see `PhotoStore.signedURLs`), or whose fetch failed — tried again next time.
+    ///
+    /// Fetched from the Photo's thumbnail: every place a Photo shows is a tile. One with no
+    /// thumbnail — stored before thumbnails, or whose thumbnail upload failed — falls back to its
+    /// full bytes.
     func image(for photoID: PhotoID, from store: PhotoStore) async -> UIImage? {
         if let cached = cachedImage(for: photoID) { return cached }
-        guard let url = try? await store.signedURLs(for: [photoID])[photoID],
+        guard let url = await signedURL(for: photoID, from: store),
               let data = try? await fetch(url),
               let image = UIImage(data: data)
         else { return nil }
@@ -35,6 +39,13 @@ final class PhotoImageCache: @unchecked Sendable {
         images.setObject(prepared, forKey: photoID.rawValue as NSUUID, cost: prepared.decodedByteCount)
         return prepared
     }
+}
+
+private func signedURL(for photoID: PhotoID, from store: PhotoStore) async -> URL? {
+    if let thumbnail = try? await store.signedURLs(for: [photoID], as: .thumbnail)[photoID] {
+        return thumbnail
+    }
+    return try? await store.signedURLs(for: [photoID], as: .full)[photoID]
 }
 
 private extension UIImage {

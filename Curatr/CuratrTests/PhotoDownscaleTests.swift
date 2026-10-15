@@ -57,6 +57,26 @@ final class PhotoDownscaleTests: XCTestCase {
         XCTAssertEqual(try pixelSize(of: downscaled), CGSize(width: 1600, height: 1200))
     }
 
+    /// A thumbnail is made from the Photo as it leaves the phone, for the tiles every Photo shows in:
+    /// at most 400px, a few tens of KB, against the Photo's few hundred.
+    func testAPhotosThumbnailIsAJPEGWhoseLongEdgeIs400() throws {
+        let photo = try XCTUnwrap(PhotoDownscale.jpeg(from: encodedImage(width: 4032, height: 3024, type: .heic)))
+
+        let thumbnail = try XCTUnwrap(PhotoDownscale.thumbnailJPEG(from: photo))
+
+        XCTAssertEqual(try type(of: thumbnail), UTType.jpeg.identifier)
+        XCTAssertEqual(try pixelSize(of: thumbnail), CGSize(width: 400, height: 300))
+        XCTAssertLessThan(thumbnail.count, photo.count)
+    }
+
+    func testASmallPhotosThumbnailIsNeverScaledUp() throws {
+        let photo = try XCTUnwrap(PhotoDownscale.jpeg(from: encodedImage(width: 300, height: 200, type: .jpeg)))
+
+        let thumbnail = try XCTUnwrap(PhotoDownscale.thumbnailJPEG(from: photo))
+
+        XCTAssertEqual(try pixelSize(of: thumbnail), CGSize(width: 300, height: 200))
+    }
+
     func testDataThatIsNotAnImageProducesNothing() {
         XCTAssertNil(PhotoDownscale.jpeg(from: Data("not an image".utf8)))
     }

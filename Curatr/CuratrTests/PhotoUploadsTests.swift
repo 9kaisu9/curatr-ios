@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import Curatr
 
@@ -54,6 +55,38 @@ final class PhotoUploadsTests: XCTestCase {
         XCTAssertEqual(uploaded[flaky], jpeg)
     }
 
+    /// Each Photo's thumbnail follows it up, for the tiles that show it everywhere else.
+    func testASavedPhotosThumbnailIsUploadedAfterIt() async throws {
+        let store = FakePhotoStore()
+        let uploads = PhotoUploads(store: store)
+        let photo = try realJPEG()
+        let photoID = uploads.stage(photo)
+
+        await uploads.upload([photoID])
+
+        XCTAssertEqual(uploads.state(of: photoID), .uploaded)
+        let uploaded = await store.uploadedJPEGs
+        XCTAssertEqual(uploaded[photoID], photo)
+        let thumbnails = await store.uploadedThumbnails
+        let thumbnail = try XCTUnwrap(thumbnails[photoID])
+        XCTAssertLessThan(thumbnail.count, photo.count)
+    }
+
+    /// A thumbnail is only ever a faster way to show a Photo, never the Photo: one that doesn't
+    /// arrive leaves its Photo uploaded, shown from its full bytes instead.
+    func testAThumbnailThatFailsToUploadLeavesItsPhotoUploaded() async throws {
+        let store = FakePhotoStore()
+        let uploads = PhotoUploads(store: store)
+        let photoID = uploads.stage(try realJPEG())
+        await store.failThumbnailUploads(of: [photoID])
+
+        await uploads.upload([photoID])
+
+        XCTAssertEqual(uploads.state(of: photoID), .uploaded)
+        let thumbnails = await store.uploadedThumbnails
+        XCTAssertNil(thumbnails[photoID])
+    }
+
     func testUploadingIgnoresPhotosThisDeviceNeverStaged() async {
         let store = FakePhotoStore()
         let uploads = PhotoUploads(store: store)
@@ -100,5 +133,16 @@ final class PhotoUploadsTests: XCTestCase {
 
         XCTAssertEqual(Array(urls.keys), [stored])
         XCTAssertEqual(try Data(contentsOf: try XCTUnwrap(urls[stored])), jpeg)
+    }
+
+    /// A Photo as `PhotoDownscale` sends it, large enough that its thumbnail is smaller.
+    private func realJPEG() throws -> Data {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 1600, height: 1200)).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1600, height: 1200))
+            UIColor.systemPink.setFill()
+            context.fill(CGRect(x: 200, y: 200, width: 900, height: 600))
+        }
+        return try XCTUnwrap(PhotoDownscale.jpeg(from: image))
     }
 }

@@ -27,6 +27,32 @@ final class PhotoImageCacheTests: XCTestCase {
         XCTAssertEqual(fetches.count, 1)
     }
 
+    /// Every place a Photo shows is a tile, so its thumbnail is what's fetched — tens of KB rather
+    /// than the full Photo's hundreds.
+    func testAPhotoIsShownFromItsThumbnail() async throws {
+        let store = FakePhotoStore()
+        let photo = PhotoID()
+        try await store.upload(image(width: 40, height: 30), for: photo, as: .full)
+        try await store.upload(image(width: 4, height: 3), for: photo, as: .thumbnail)
+        let cache = PhotoImageCache(fetch: FetchCounter().fetch)
+
+        let shown = await cache.image(for: photo, from: store)
+
+        XCTAssertEqual(shown.map(pixelSize), CGSize(width: 4, height: 3))
+    }
+
+    /// A Photo stored before thumbnails existed, or whose thumbnail didn't arrive, still shows.
+    func testAPhotoWithNoThumbnailIsShownFromItsFullBytes() async throws {
+        let store = FakePhotoStore()
+        let photo = PhotoID()
+        try await store.upload(image(width: 40, height: 30), for: photo, as: .full)
+        let cache = PhotoImageCache(fetch: FetchCounter().fetch)
+
+        let shown = await cache.image(for: photo, from: store)
+
+        XCTAssertEqual(shown.map(pixelSize), CGSize(width: 40, height: 30))
+    }
+
     func testAPhotoTheStoreCannotSignHasNoImage() async {
         let store = FakePhotoStore()
         let photo = PhotoID()
@@ -51,6 +77,19 @@ final class PhotoImageCacheTests: XCTestCase {
         XCTAssertNil(image)
         XCTAssertNil(cache.cachedImage(for: photo))
     }
+}
+
+private func image(width: Int, height: Int) -> Data {
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    return UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).pngData { context in
+        UIColor.blue.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    }
+}
+
+private func pixelSize(_ image: UIImage) -> CGSize {
+    CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
 }
 
 /// Reads a URL's bytes from disk (`FakePhotoStore` signs file URLs), counting each read.
