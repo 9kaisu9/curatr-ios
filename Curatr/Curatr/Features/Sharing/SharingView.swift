@@ -194,7 +194,7 @@ struct SharingView: View {
             (membership, shareLink) = try await (loadedMembership, loadedShareLink)
             loadErrorMessage = nil
         } catch {
-            loadErrorMessage = error.localizedDescription
+            if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
     }
 

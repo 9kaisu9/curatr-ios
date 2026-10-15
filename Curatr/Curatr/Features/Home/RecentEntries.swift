@@ -99,7 +99,7 @@ struct RecentEntriesView: View {
             rows = try await pairRecentEntries(recent, with: lists)
             loadErrorMessage = nil
         } catch {
-            loadErrorMessage = error.localizedDescription
+            if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
     }
 }
@@ -136,7 +136,7 @@ struct RecentEntryDestination: View {
             schema = try await schemaRepository.load(listID: recent.listID)
             loadErrorMessage = nil
         } catch {
-            loadErrorMessage = error.localizedDescription
+            if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
     }
 }

@@ -160,7 +160,7 @@ struct SharedListPreviewView: View {
                 watch()
             }
         } catch {
-            loadErrorMessage = error.localizedDescription
+            if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
     }
 

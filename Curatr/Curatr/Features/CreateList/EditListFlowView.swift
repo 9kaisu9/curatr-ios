@@ -174,7 +174,7 @@ struct EditListFlowView: View {
             draft = schema
             isLoaded = true
         } catch {
-            loadErrorMessage = error.localizedDescription
+            if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
     }
 
