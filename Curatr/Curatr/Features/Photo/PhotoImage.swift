@@ -2,8 +2,9 @@ import SwiftUI
 
 /// A Photo's picture, filling whatever frame it's given, with no chrome of its own — `PhotoTile`
 /// and `ListIconView` each frame it their own way. One staged or uploaded on this device shows from
-/// memory; any other is fetched through a signed URL from `photoStore`. One with no URL to show —
-/// bytes that never arrived, or a List this Account no longer sees — renders as `placeholder`.
+/// memory; any other is fetched through a signed URL from `photoStore`, and kept in
+/// `photoImageCache` so it shows at once next time. One with no URL to show — bytes that never
+/// arrived, or a List this Account no longer sees — renders as `placeholder`.
 ///
 /// Over the picture, the upload's progress, or Retry for one that failed — only that Photo, never
 /// what holds it (CONTEXT.md, Photo).
@@ -13,28 +14,23 @@ struct PhotoImage<Placeholder: View>: View {
 
     @Environment(PhotoUploads.self) private var uploads
     @Environment(\.photoStore) private var photoStore
-    @State private var remoteURL: URL?
+    @Environment(\.photoImageCache) private var photoImageCache
+    @State private var remoteImage: UIImage?
 
     var body: some View {
         ZStack {
             image
             overlay
         }
-        .task(id: photoID) { await fetchRemoteURLIfNeeded() }
+        .task(id: photoID) { await fetchRemoteImageIfNeeded() }
     }
 
     @ViewBuilder
     private var image: some View {
         if let jpeg = uploads.localJPEG(for: photoID), let uiImage = UIImage(data: jpeg) {
             Image(uiImage: uiImage).resizable().scaledToFill()
-        } else if let remoteURL {
-            AsyncImage(url: remoteURL) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFill()
-                } else {
-                    placeholder()
-                }
-            }
+        } else if let remote = remoteImage ?? photoImageCache.cachedImage(for: photoID) {
+            Image(uiImage: remote).resizable().scaledToFill()
         } else {
             placeholder()
         }
@@ -68,8 +64,8 @@ struct PhotoImage<Placeholder: View>: View {
         }
     }
 
-    private func fetchRemoteURLIfNeeded() async {
+    private func fetchRemoteImageIfNeeded() async {
         guard uploads.localJPEG(for: photoID) == nil else { return }
-        remoteURL = try? await photoStore.signedURLs(for: [photoID])[photoID]
+        remoteImage = await photoImageCache.image(for: photoID, from: photoStore)
     }
 }

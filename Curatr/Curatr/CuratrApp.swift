@@ -111,7 +111,10 @@ private struct SignedInRootView: View {
     @Binding private var linkToWatchAfterSignIn: SharingLink?
     /// Bumped when a Watch lands from a link, so home refetches the Account's Lists.
     @State private var listsRefreshID = 0
-    private let photoStore: PhotoStore
+    /// State rather than a constant, as `photoImageCache` is: both are caches, and this view's
+    /// init runs again whenever its parent redraws, which would otherwise start them empty.
+    @State private var photoStore: PhotoStore
+    @State private var photoImageCache = PhotoImageCache()
     /// App-wide rather than per screen: a Photo's upload outlives the screen that started it.
     @State private var photoUploads: PhotoUploads
     private let entryExtractor: EntryExtractor
@@ -171,7 +174,11 @@ private struct SignedInRootView: View {
         _sharingRepository = State(initialValue: SupabaseSharingRepository(accountSession: accountSession))
         _profileRepository = State(initialValue: SupabaseProfileRepository(accountSession: accountSession))
         _moderationRepository = State(initialValue: SupabaseModerationRepository(accountSession: accountSession))
-        photoStore = SupabasePhotoStore(accountSession: accountSession)
+        // Reused for 50 of the URLs' 60 minutes, so none expires under a picture still loading.
+        let photoStore: PhotoStore = CachingPhotoStore(
+            base: SupabasePhotoStore(accountSession: accountSession),
+            reuseFor: TimeInterval(SupabasePhotoStore.signedURLLifetime - 10 * 60)
+        )
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
         transcriber = SupabaseTranscriber(accountSession: accountSession)
         consentStore = SupabaseVoiceEntryConsentStore(accountSession: accountSession)
@@ -208,7 +215,7 @@ private struct SignedInRootView: View {
         }))
         _profileRepository = State(initialValue: FakeProfileRepository())
         _moderationRepository = State(initialValue: FakeModerationRepository())
-        photoStore = FakePhotoStore()
+        let photoStore: PhotoStore = FakePhotoStore()
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()
@@ -220,6 +227,7 @@ private struct SignedInRootView: View {
         fallbackTranscriber = AppleOnDeviceTranscriber()
         transcriptStore = nil
         #endif
+        _photoStore = State(initialValue: photoStore)
         _photoUploads = State(initialValue: PhotoUploads(store: photoStore))
     }
 
@@ -256,6 +264,7 @@ private struct SignedInRootView: View {
         }
         .environment(photoUploads)
         .environment(\.photoStore, photoStore)
+        .environment(\.photoImageCache, photoImageCache)
         .environment(\.profileRepository, profileRepository)
         .environment(\.moderationRepository, moderationRepository)
         .sheet(item: $openedProfile) { opened in
