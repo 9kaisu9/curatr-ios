@@ -94,6 +94,58 @@ final class SupabasePhotoStoreIntegrationTests: XCTestCase {
         } catch {}
     }
 
+    /// A Photo's thumbnail is its Photo's in every respect: its owner stores and signs it, and
+    /// nobody who couldn't see the Photo can see or write it.
+    func testAPhotosThumbnailIsStoredAndSignedBesideItForItsOwnerOnly() async throws {
+        let (_, mainPhoto, _) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+        // Larger than a thumbnail, so the thumbnail really is a different, smaller copy.
+        let photo = try testJPEG(width: 800, height: 600)
+        let thumbnail = try XCTUnwrap(PhotoDownscale.thumbnailJPEG(from: photo))
+        XCTAssertNotEqual(thumbnail, photo, "the check below must tell the two copies apart")
+        try await ownerStore.upload(photo, for: mainPhoto)
+
+        try await ownerStore.upload(thumbnail, for: mainPhoto, as: .thumbnail)
+
+        let urls = try await ownerStore.signedURLs(for: [mainPhoto], as: .thumbnail)
+        let url = try XCTUnwrap(urls[mainPhoto])
+        let (fetched, _) = try await URLSession.shared.data(from: url)
+        XCTAssertEqual(fetched, thumbnail)
+        let otherStore = SupabasePhotoStore(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.otherAccountID)
+        )
+        let othersURLs = try await otherStore.signedURLs(for: [mainPhoto], as: .thumbnail)
+        XCTAssertEqual(othersURLs, [:])
+        do {
+            try await otherStore.upload(thumbnail, for: mainPhoto, as: .thumbnail)
+            XCTFail("another Account overwrote the owner's thumbnail")
+        } catch {}
+    }
+
+    /// A Photo stored before thumbnails has none: signing one gives it no URL, rather than failing
+    /// the request, so a tile falls back to the full bytes.
+    func testAPhotoWithNoThumbnailHasNoThumbnailURL() async throws {
+        let (_, mainPhoto, _) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+        try await ownerStore.upload(try testJPEG(), for: mainPhoto)
+
+        let urls = try await ownerStore.signedURLs(for: [mainPhoto], as: .thumbnail)
+
+        XCTAssertEqual(urls, [:])
+    }
+
+    func testRemovingAPhotoDeletesItsThumbnailWithIt() async throws {
+        let (entry, _, menuPhotos) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+        let photo = try testJPEG()
+        try await ownerStore.upload(photo, for: menuPhotos[0])
+        try await ownerStore.upload(try XCTUnwrap(PhotoDownscale.thumbnailJPEG(from: photo)), for: menuPhotos[0], as: .thumbnail)
+
+        var edit = entry
+        edit.setFieldValue(FieldValue.photos(menuPhotos, removing: menuPhotos[0]), for: Self.menuPhotosFieldID)
+        try await ownerRepository.update(entry: edit)
+
+        try await assertBytesEventuallyGone(menuPhotos[0])
+        try await assertBytesEventuallyGone(menuPhotos[0], as: .thumbnail)
+    }
+
     func testRemovingAPhotoDeletesItsBytes() async throws {
         let (entry, mainPhoto, menuPhotos) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
         try await ownerStore.upload(try testJPEG(), for: menuPhotos[0])
@@ -286,25 +338,31 @@ final class SupabasePhotoStoreIntegrationTests: XCTestCase {
         return try XCTUnwrap(rows.first?.token)
     }
 
-    private func assertBytesEventuallyGone(_ photoID: PhotoID, file: StaticString = #filePath, line: UInt = #line) async throws {
+    private func assertBytesEventuallyGone(
+        _ photoID: PhotoID,
+        as rendition: PhotoRendition = .full,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        let name = rendition.objectName(for: photoID)
         let deadline = Date().addingTimeInterval(10)
         while Date() < deadline {
             let remaining = try await IntegrationTestSupport.serviceRoleClient.storage.from("photo")
-                .list(options: SearchOptions(search: photoID.objectName))
-            if !remaining.contains(where: { $0.name == photoID.objectName }) {
+                .list(options: SearchOptions(search: name))
+            if !remaining.contains(where: { $0.name == name }) {
                 return
             }
             try await Task.sleep(for: .milliseconds(250))
         }
-        XCTFail("Photo \(photoID.objectName)'s bytes are still in Storage", file: file, line: line)
+        XCTFail("\(name) is still in Storage", file: file, line: line)
     }
 
-    private func testJPEG() throws -> Data {
+    private func testJPEG(width: Int = 40, height: Int = 30) throws -> Data {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30), format: format).image { context in
+        let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { context in
             UIColor.systemPink.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         }
         return try XCTUnwrap(PhotoDownscale.jpeg(from: image))
     }

@@ -78,6 +78,34 @@ final class CachingPhotoStoreTests: XCTestCase {
         XCTAssertEqual(requests, [[photo], [photo]])
     }
 
+    func testAPhotosThumbnailAndItsFullBytesHaveTheirOwnURLs() async throws {
+        let base = SigningSpy()
+        let store = CachingPhotoStore(base: base, reuseFor: 50 * 60, now: { Date(timeIntervalSince1970: 0) })
+
+        let full = try await store.signedURLs(for: [photo], as: .full)
+        let thumbnail = try await store.signedURLs(for: [photo], as: .thumbnail)
+        let thumbnailAgain = try await store.signedURLs(for: [photo], as: .thumbnail)
+
+        XCTAssertNotEqual(thumbnail[photo], full[photo])
+        XCTAssertEqual(thumbnailAgain, thumbnail)
+        let renditions = await base.renditions
+        XCTAssertEqual(renditions, [.full, .thumbnail])
+    }
+
+    func testUploadingAThumbnailForgetsOnlyTheThumbnailsURL() async throws {
+        let base = SigningSpy()
+        let store = CachingPhotoStore(base: base, reuseFor: 50 * 60, now: { Date(timeIntervalSince1970: 0) })
+        let full = try await store.signedURLs(for: [photo], as: .full)
+        let thumbnail = try await store.signedURLs(for: [photo], as: .thumbnail)
+
+        try await store.upload(Data([0xFF, 0xD8]), for: photo, as: .thumbnail)
+
+        let fullAfter = try await store.signedURLs(for: [photo], as: .full)
+        let thumbnailAfter = try await store.signedURLs(for: [photo], as: .thumbnail)
+        XCTAssertEqual(fullAfter, full)
+        XCTAssertNotEqual(thumbnailAfter, thumbnail)
+    }
+
     func testAskingForNothingAsksTheStoreForNothing() async throws {
         let base = SigningSpy()
         let store = CachingPhotoStore(base: base, reuseFor: 50 * 60, now: { Date(timeIntervalSince1970: 0) })
@@ -94,6 +122,7 @@ final class CachingPhotoStoreTests: XCTestCase {
 /// asked for.
 private actor SigningSpy: PhotoStore {
     private(set) var requests: [[PhotoID]] = []
+    private(set) var renditions: [PhotoRendition] = []
     private(set) var uploaded: [PhotoID] = []
     private let unsignable: Set<PhotoID>
 
@@ -101,15 +130,16 @@ private actor SigningSpy: PhotoStore {
         self.unsignable = unsignable
     }
 
-    func upload(_ jpeg: Data, for photoID: PhotoID) async throws {
+    func upload(_ jpeg: Data, for photoID: PhotoID, as rendition: PhotoRendition) async throws {
         uploaded.append(photoID)
     }
 
-    func signedURLs(for photoIDs: [PhotoID]) async throws -> [PhotoID: URL] {
+    func signedURLs(for photoIDs: [PhotoID], as rendition: PhotoRendition) async throws -> [PhotoID: URL] {
         requests.append(photoIDs)
+        renditions.append(rendition)
         var urls: [PhotoID: URL] = [:]
         for photoID in photoIDs where !unsignable.contains(photoID) {
-            urls[photoID] = URL(string: "https://storage.test/\(photoID.objectName)?token=\(requests.count)")!
+            urls[photoID] = URL(string: "https://storage.test/\(rendition.objectName(for: photoID))?token=\(requests.count)")!
         }
         return urls
     }

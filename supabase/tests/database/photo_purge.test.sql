@@ -40,7 +40,8 @@ $$;
 create function pg_temp.deletes_sent_for(p_photo_id uuid) returns integer
 language sql as $$
     select count(*)::integer from net.http_request_queue
-    where method = 'DELETE' and url like '%/storage/v1/object/photo/' || p_photo_id::text;
+    where method = 'DELETE' and url like '%/storage/v1/object/photo'
+      and (convert_from(body, 'UTF8')::jsonb -> 'prefixes' ->> 0) = p_photo_id::text;
 $$;
 
 -- Recording
@@ -55,8 +56,8 @@ select is(
 );
 
 select is(
-    (select url from net.http_request_queue where id = (pg_temp.purge('77777777-7777-7777-7777-7777777777a0')).request_id),
-    (select url from net.http_request_queue where method = 'DELETE' and url like '%/77777777-7777-7777-7777-7777777777a0'),
+    (select id from net.http_request_queue where id = (pg_temp.purge('77777777-7777-7777-7777-7777777777a0')).request_id),
+    (select id from net.http_request_queue where method = 'DELETE' and (convert_from(body, 'UTF8')::jsonb -> 'prefixes' ->> 0) = '77777777-7777-7777-7777-7777777777a0'),
     'a purge records the id of the Storage delete it sent'
 );
 

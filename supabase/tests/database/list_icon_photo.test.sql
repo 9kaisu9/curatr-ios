@@ -151,13 +151,13 @@ update list set icon = '{"kind":"photo","photo_id":"88888888-8888-8888-8888-8888
 where id = '88888888-8888-8888-8888-888888888810';
 
 select is(
-    (select array_agg(substring(url from '[^/]+$')) from net.http_request_queue where method = 'DELETE'),
+    (select array_agg((convert_from(body, 'UTF8')::jsonb -> 'prefixes' ->> 0)) from net.http_request_queue where method = 'DELETE'),
     array['88888888-8888-8888-8888-8888888888a0'],
     'replacing a photo icon queues a Storage delete of the old one'
 );
 
 select ok(
-    (select bool_and(url like '%/storage/v1/object/photo/%') from net.http_request_queue where method = 'DELETE'),
+    (select bool_and(url like '%/storage/v1/object/photo') from net.http_request_queue where method = 'DELETE'),
     'the icon purge targets the photo bucket through the Storage API'
 );
 
@@ -172,7 +172,7 @@ where id = '88888888-8888-8888-8888-888888888810';
 
 select is(
     (select count(*)::integer from net.http_request_queue
-     where method = 'DELETE' and url like '%88888888-8888-8888-8888-8888888888a1'),
+     where method = 'DELETE' and (convert_from(body, 'UTF8')::jsonb -> 'prefixes' ->> 0) = '88888888-8888-8888-8888-8888888888a1'),
     1,
     'swapping a photo icon for a symbol deletes the photo'
 );
@@ -183,7 +183,7 @@ update list set icon = null where id = '88888888-8888-8888-8888-888888888810';
 
 select is(
     (select count(*)::integer from net.http_request_queue
-     where method = 'DELETE' and url like '%88888888-8888-8888-8888-8888888888a2'),
+     where method = 'DELETE' and (convert_from(body, 'UTF8')::jsonb -> 'prefixes' ->> 0) = '88888888-8888-8888-8888-8888888888a2'),
     1,
     'removing a photo icon deletes the photo'
 );
@@ -220,7 +220,7 @@ delete from list where id = '88888888-8888-8888-8888-888888888810';
 
 select is(
     (select count(*)::integer from net.http_request_queue
-     where method = 'DELETE' and url like '%88888888-8888-8888-8888-8888888888a3'),
+     where method = 'DELETE' and (convert_from(body, 'UTF8')::jsonb -> 'prefixes' ->> 0) = '88888888-8888-8888-8888-8888888888a3'),
     1,
     'deleting a List deletes its icon photo'
 );

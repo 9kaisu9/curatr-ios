@@ -21,17 +21,20 @@ actor SupabasePhotoStore: PhotoStore {
         )
     }
 
-    func upload(_ jpeg: Data, for photoID: PhotoID) async throws {
+    func upload(_ jpeg: Data, for photoID: PhotoID, as rendition: PhotoRendition) async throws {
         try await client.storage.from("photo").upload(
-            photoID.objectName,
+            rendition.objectName(for: photoID),
             data: jpeg,
             options: FileOptions(contentType: "image/jpeg", upsert: true)
         )
     }
 
-    func signedURLs(for photoIDs: [PhotoID]) async throws -> [PhotoID: URL] {
+    func signedURLs(for photoIDs: [PhotoID], as rendition: PhotoRendition) async throws -> [PhotoID: URL] {
         guard !photoIDs.isEmpty else { return [:] }
-        let photoIDsByName = Dictionary(photoIDs.map { ($0.objectName, $0) }, uniquingKeysWith: { first, _ in first })
+        let photoIDsByName = Dictionary(
+            photoIDs.map { (rendition.objectName(for: $0), $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         let results = try await client.storage.from("photo").createSignedURLs(
             paths: Array(photoIDsByName.keys),
             expiresIn: Self.signedURLLifetime

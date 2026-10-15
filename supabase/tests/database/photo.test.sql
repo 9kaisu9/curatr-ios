@@ -173,14 +173,14 @@ select is(
 -- Purge (ADR-0006): each Photo that left queued exactly one Storage API delete for its object.
 
 select is(
-    (select array_agg(substring(url from '[^/]+$') order by url)
+    (select array_agg((convert_from(body, 'UTF8')::jsonb -> 'prefixes' ->> 0) order by (convert_from(body, 'UTF8')::jsonb -> 'prefixes' ->> 0))
      from net.http_request_queue where method = 'DELETE'),
     array['99999999-9999-9999-9999-9999999999a0', '99999999-9999-9999-9999-9999999999a2'],
     'removing a Photo queues a Storage delete of its object, and nothing else does'
 );
 
 select ok(
-    (select bool_and(url like '%/storage/v1/object/photo/%') from net.http_request_queue where method = 'DELETE'),
+    (select bool_and(url like '%/storage/v1/object/photo') from net.http_request_queue where method = 'DELETE'),
     'the purge targets the photo bucket through the Storage API'
 );
 

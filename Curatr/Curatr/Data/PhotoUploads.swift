@@ -84,6 +84,16 @@ final class PhotoUploads {
             states[photoID] = .uploaded
         } catch {
             states[photoID] = .failed
+            return
         }
+        await sendThumbnail(of: jpeg, for: photoID)
+    }
+
+    /// Best effort, after the Photo itself: a thumbnail only makes a Photo quicker to show, and a
+    /// Photo without one shows from its full bytes, so a failure here costs nothing to retry for.
+    private func sendThumbnail(of jpeg: Data, for photoID: PhotoID) async {
+        let thumbnail = await Task.detached(priority: .utility) { PhotoDownscale.thumbnailJPEG(from: jpeg) }.value
+        guard let thumbnail else { return }
+        try? await store.upload(thumbnail, for: photoID, as: .thumbnail)
     }
 }

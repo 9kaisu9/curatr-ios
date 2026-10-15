@@ -48,6 +48,7 @@
 		2CB36DD2BD42D5395F772A29 /* AppleSignInNonceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B20B04FA8ADB40BC09EBE46 /* AppleSignInNonceTests.swift */; };
 		2F6E40A9EBFE2F47027CCEBD /* VoiceEntryTranscriptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91A461C734A99DF50273365A /* VoiceEntryTranscriptView.swift */; };
 		30F1CDC3F6F348F51EC31ADC /* FakeProfileRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D16CE6BCAB584E445A228B8 /* FakeProfileRepositoryTests.swift */; };
+		3113E74854D838DE29FA840A /* PhotoRendition.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1BB466C0ECAF634291CCB46 /* PhotoRendition.swift */; };
 		341B2092508B398C2B264DE9 /* CreateListPageActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C09132B88EDF109156641C /* CreateListPageActions.swift */; };
 		346D4B667E167D6615F82D2F /* FakeModerationRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE2F3265B8939339778A4011 /* FakeModerationRepository.swift */; };
 		36B441986798FC1EE3181190 /* OutboxingTranscriberTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E1767744458E7D71914AB4 /* OutboxingTranscriberTests.swift */; };
@@ -449,6 +450,7 @@
 		DDB0BF12883C1D7B8709BE8C /* FakeEntryRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeEntryRepositoryTests.swift; sourceTree = "<group>"; };
 		DE024E6BE1646F27DFAC88A6 /* FakeEntryExtractorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeEntryExtractorTests.swift; sourceTree = "<group>"; };
 		DE2E895E56842A27489876BE /* Muli-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Muli-Bold.ttf"; sourceTree = "<group>"; };
+		E1BB466C0ECAF634291CCB46 /* PhotoRendition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoRendition.swift; sourceTree = "<group>"; };
 		E4DB295CB9EE0DD491769D55 /* StoreKitSubscriptionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreKitSubscriptionStore.swift; sourceTree = "<group>"; };
 		E56E0EB165DCC0C81A0E013F /* Profile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profile.swift; sourceTree = "<group>"; };
 		E5E78A5804D12837BBEE08D7 /* EditListFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditListFlowView.swift; sourceTree = "<group>"; };
@@ -700,6 +702,7 @@
 				4EB732896C334E02223304A7 /* Permission.swift */,
 				8DFEBF32BB3B49DBB153D1E7 /* PhotoDownscale.swift */,
 				8D92145C284164B7F07DB510 /* PhotoID.swift */,
+				E1BB466C0ECAF634291CCB46 /* PhotoRendition.swift */,
 				E56E0EB165DCC0C81A0E013F /* Profile.swift */,
 				FCA5195C22E599F4ED1DEC58 /* ProfileEdit.swift */,
 				1686EA5DA2936F4DED1C154C /* ProfileLink.swift */,
@@ -1108,6 +1111,7 @@
 				A61200E567DFC5585E8CA9E2 /* PhotoID.swift in Sources */,
 				0D9498C5E8DB1D72568FCB9D /* PhotoImage.swift in Sources */,
 				9CA4B9D824CD573D8E6C352A /* PhotoImageCache.swift in Sources */,
+				3113E74854D838DE29FA840A /* PhotoRendition.swift in Sources */,
 				BA64393AAFD649BF603A5162 /* PhotoSourcePicker.swift in Sources */,
 				2ACEA68145FF9FC4F2BC93E4 /* PhotoStore.swift in Sources */,
 				09F2CC3DE479C47E4948DDFC /* PhotoTile.swift in Sources */,

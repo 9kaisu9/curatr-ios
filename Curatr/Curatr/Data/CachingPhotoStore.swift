@@ -12,7 +12,12 @@ actor CachingPhotoStore: PhotoStore {
     private let base: PhotoStore
     private let reuseFor: TimeInterval
     private let now: @Sendable () -> Date
-    private var signed: [PhotoID: (url: URL, at: Date)] = [:]
+    private var signed: [Key: (url: URL, at: Date)] = [:]
+
+    private struct Key: Hashable {
+        let photoID: PhotoID
+        let rendition: PhotoRendition
+    }
 
     /// `reuseFor` should fall short of the URLs' lifetime, so one handed out is never about to
     /// expire under the image it's still loading.
@@ -22,16 +27,16 @@ actor CachingPhotoStore: PhotoStore {
         self.now = now
     }
 
-    func upload(_ jpeg: Data, for photoID: PhotoID) async throws {
-        signed[photoID] = nil
-        try await base.upload(jpeg, for: photoID)
+    func upload(_ jpeg: Data, for photoID: PhotoID, as rendition: PhotoRendition) async throws {
+        signed[Key(photoID: photoID, rendition: rendition)] = nil
+        try await base.upload(jpeg, for: photoID, as: rendition)
     }
 
-    func signedURLs(for photoIDs: [PhotoID]) async throws -> [PhotoID: URL] {
+    func signedURLs(for photoIDs: [PhotoID], as rendition: PhotoRendition) async throws -> [PhotoID: URL] {
         var urls: [PhotoID: URL] = [:]
         var unsigned: [PhotoID] = []
         for photoID in photoIDs {
-            if let entry = signed[photoID], now().timeIntervalSince(entry.at) < reuseFor {
+            if let entry = signed[Key(photoID: photoID, rendition: rendition)], now().timeIntervalSince(entry.at) < reuseFor {
                 urls[photoID] = entry.url
             } else {
                 unsigned.append(photoID)
@@ -39,8 +44,8 @@ actor CachingPhotoStore: PhotoStore {
         }
         guard !unsigned.isEmpty else { return urls }
         let signedAt = now()
-        for (photoID, url) in try await base.signedURLs(for: unsigned) {
-            signed[photoID] = (url, signedAt)
+        for (photoID, url) in try await base.signedURLs(for: unsigned, as: rendition) {
+            signed[Key(photoID: photoID, rendition: rendition)] = (url, signedAt)
             urls[photoID] = url
         }
         return urls

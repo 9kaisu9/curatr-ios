@@ -13,11 +13,23 @@ import UniformTypeIdentifiers
 /// never leaves the phone either.
 enum PhotoDownscale {
     static let maxLongEdge = 1600
+    /// A thumbnail's long edge: three pixels a point for the largest tile a Photo shows in (96pt),
+    /// with room to spare.
+    static let thumbnailMaxLongEdge = 400
     static let jpegQuality = 0.7
 
     /// `imageData` in any format ImageIO reads (HEIC, JPEG, PNG, …), downscaled; `nil` if it isn't
     /// an image at all.
     static func jpeg(from imageData: Data) -> Data? {
+        jpeg(from: imageData, maxLongEdge: maxLongEdge)
+    }
+
+    /// The thumbnail stored beside a Photo, made from `photoJPEG` as `jpeg(from:)` produced it.
+    static func thumbnailJPEG(from photoJPEG: Data) -> Data? {
+        jpeg(from: photoJPEG, maxLongEdge: thumbnailMaxLongEdge)
+    }
+
+    private static func jpeg(from imageData: Data, maxLongEdge: Int) -> Data? {
         guard let source = CGImageSourceCreateWithData(imageData as CFData, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
