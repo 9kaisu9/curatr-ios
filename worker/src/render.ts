@@ -270,11 +270,11 @@ function entryCount(shown: number, total: number): string {
 export interface ShareLinkPageLinks {
   /** The List page: where an Entry page leads back to, and the base of its rows' links. */
   listPath: string;
-  /** Where the List page's Watch link goes: the App Store, for anyone without the app. It's also
-   * a Universal Link the app claims -- but iOS keeps a tap on a link to the page's own domain in
-   * Safari, so from these pages it's the banner below that opens the app; the link opens the app
-   * only when shared and tapped elsewhere (Messages, Notes). */
-  watchPath: string;
+  /** Where the List page's Watch link goes: a Universal Link the app claims, and the App Store for
+   * anyone without the app. iOS keeps a tap on a link to the page's own domain in Safari, so it's
+   * on the app subdomain (`ShareLinkDeps.appLinkOrigin`) once there is one; till then only the
+   * banner below opens the app from these pages. */
+  watchUrl: string;
   /** Where reporting the List starts; an Entry's Report adds its id. */
   reportPath: string;
   /** Safari's Smart App Banner, which opens the app at `appArgument` when it's installed and
@@ -314,7 +314,7 @@ ${ownerLine(list.owner)}${
         : ""
     }<p class="count">${count}</p>
 <p class="watch"><a href="${
-      escapeHtml(links.watchPath)
+      escapeHtml(links.watchUrl)
     }">Watch in the Curatr app</a> to see this List as it changes.</p>
 ${
       rows.length === 0

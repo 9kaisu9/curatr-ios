@@ -78,9 +78,10 @@ targets:
         NSMicrophoneUsageDescription: "Curatr uses your microphone to record a Voice Entry."
         NSSpeechRecognitionUsageDescription: "Curatr uses speech recognition to transcribe a Voice Entry."
         # `curatr://grant/<token>` and `curatr://share/<token>` (`SharingLink`): a custom scheme,
-        # since Universal Links need both a web domain (#89) and the paid Developer Program's
-        # Associated Domains entitlement. Once both exist, `SharingLink.url` moves to https and this
-        # stays only so links already sent keep opening.
+        # since Universal Links need both a web domain (#35) and the paid Developer Program's
+        # Associated Domains entitlement, which Curatr.entitlements declares for Release (#108).
+        # Once both are live, `SharingLink.url` moves to https and this stays only so links already
+        # sent keep opening.
         CFBundleURLTypes:
           - CFBundleURLName: io.curatr.Curatr
             CFBundleURLSchemes:
@@ -101,12 +102,15 @@ targets:
         # otherwise persisted anywhere project.yml can see.
         DEVELOPMENT_TEAM: 7Z98QB2JNZ
       configs:
-        # Sign in with Apple (Curatr.entitlements) is listed per-config, not in `base`, because
-        # Apple restricts that capability to the paid Developer Program: with it in `base`, a free
-        # Personal Team couldn't sign ANY on-device build, which blocked device testing outright
-        # (#60).
+        # Sign in with Apple and Associated Domains (Curatr.entitlements) are listed per-config, not
+        # in `base`, because Apple restricts both to the paid Developer Program: with them in
+        # `base`, a free Personal Team couldn't sign ANY on-device build, which blocked device
+        # testing outright (#60).
         #
-        # Only Release declares it, because only Release actually depends on it: the DEBUG
+        # Associated Domains only lets https Share and Watch links open the app (#108); every
+        # config still opens `curatr://` links without it.
+        #
+        # Only Release declares Sign in with Apple, because only Release depends on it: the DEBUG
         # configs reach a session without Apple at all, via
         # `AuthSessionStore.skipSignInForDebugPreview()` (offline, local stack) or
         # `signIn(email:password:)` against `supabase/seed.sql`'s Account (a real password grant,

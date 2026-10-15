@@ -158,6 +158,7 @@ function fakeDeps(
     photoOrigin: PHOTO_ORIGIN,
     appStoreId: "6700000000",
     appleAppId: "7Z98QB2JNZ.io.curatr.Curatr",
+    appLinkOrigin: null,
     opened,
     signed,
     signedWith,
@@ -185,9 +186,16 @@ function textOf(html: string): string {
     .trim();
 }
 
-function request(path: string, method = "GET"): Request {
-  return new Request(`https://share.test${path}`, { method });
+function request(
+  path: string,
+  method = "GET",
+  origin = "https://share.test",
+): Request {
+  return new Request(`${origin}${path}`, { method });
 }
+
+/** The second subdomain the Watch link is served from, so iOS hands its tap to the app (#108). */
+const APP_LINK_ORIGIN = "https://app.share.test";
 
 /** The live Entry page's HTML for one Entry of `TOKEN`'s List. */
 async function entryPageHtml(
@@ -539,6 +547,85 @@ Deno.test("the app may claim Share and Watch links, through apple-app-site-assoc
       }],
     },
   });
+});
+
+Deno.test("with an app subdomain, the Watch link and the banner point there, so iOS opens the app", async () => {
+  const deps = fakeDeps(undefined, { appLinkOrigin: APP_LINK_ORIGIN });
+  const html = await pageHtml(deps);
+  assertStringIncludes(html, `href="${APP_LINK_ORIGIN}/watch/${TOKEN}"`);
+  assertStringIncludes(
+    html,
+    `<meta name="apple-itunes-app" content="app-id=6700000000, app-argument=${APP_LINK_ORIGIN}/watch/${TOKEN}">`,
+  );
+});
+
+Deno.test("the app subdomain's Watch link the app didn't take still goes to the App Store", async () => {
+  const deps = fakeDeps(undefined, { appLinkOrigin: APP_LINK_ORIGIN });
+  const response = await handleShareLinkRequest(
+    request(`/watch/${TOKEN}`, "GET", APP_LINK_ORIGIN),
+    deps,
+  );
+  assertEquals(response.status, 302);
+  assertEquals(
+    response.headers.get("location"),
+    "https://apps.apple.com/app/id6700000000",
+  );
+
+  const unlisted = await handleShareLinkRequest(
+    request(`/watch/${TOKEN}`, "GET", APP_LINK_ORIGIN),
+    fakeDeps(undefined, { appLinkOrigin: APP_LINK_ORIGIN, appStoreId: null }),
+  );
+  assertEquals(unlisted.status, 200);
+  assertStringIncludes(
+    textOf(await unlisted.text()),
+    "isn't on the App Store yet",
+  );
+});
+
+Deno.test("the app subdomain claims its own Share and Watch links for the app", async () => {
+  const response = await handleShareLinkRequest(
+    request("/.well-known/apple-app-site-association", "GET", APP_LINK_ORIGIN),
+    fakeDeps(undefined, { appLinkOrigin: APP_LINK_ORIGIN }),
+  );
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), {
+    applinks: {
+      details: [{
+        appIDs: ["7Z98QB2JNZ.io.curatr.Curatr"],
+        components: [{ "/": "/share/*" }, { "/": "/watch/*" }],
+      }],
+    },
+  });
+});
+
+Deno.test("the app subdomain serves only Watch links: no List, Profile or Report page", async () => {
+  const deps = fakeDeps(undefined, { appLinkOrigin: APP_LINK_ORIGIN });
+  for (
+    const path of [
+      `/share/${TOKEN}`,
+      "/@kaisu",
+      `/report/${TOKEN}`,
+      "/copyright",
+    ]
+  ) {
+    const response = await handleShareLinkRequest(
+      request(path, "GET", APP_LINK_ORIGIN),
+      deps,
+    );
+    assertEquals(response.status, 404, path);
+    await response.body?.cancel();
+  }
+  assertEquals(deps.opened, []);
+  assertEquals(deps.loadedProfiles, []);
+});
+
+Deno.test("the page's own domain still serves Watch links once an app subdomain exists", async () => {
+  const deps = fakeDeps(undefined, { appLinkOrigin: APP_LINK_ORIGIN });
+  const response = await handleShareLinkRequest(
+    request(`/watch/${TOKEN}`),
+    deps,
+  );
+  assertEquals(response.status, 302);
 });
 
 Deno.test("a link preview names the List but never shows a Photo", async () => {

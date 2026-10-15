@@ -71,8 +71,9 @@ struct CuratrApp: App {
                 }
             }
             .onOpenURL { url in
-                if let link = SharingLink(url: url) {
-                    openedLink = OpenedLink(link: link)
+                if let opening = SharingLink.opening(url) {
+                    // Signed out, a Watch link opens like any other and offers "Sign In to Watch".
+                    openedLink = OpenedLink(link: opening.link, watchOnOpen: opening.watchOnOpen)
                 } else if let link = ProfileLink(url: url) {
                     openedProfile = link
                 }

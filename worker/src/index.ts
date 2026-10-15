@@ -18,6 +18,8 @@ interface Env {
   APP_STORE_ID: string;
   /** Vars (wrangler.toml): `<Team ID>.<bundle id>`. */
   APPLE_APP_ID: string;
+  /** Vars (wrangler.toml): the Watch link's subdomain, `https://app.curatr.io`. Empty until #35. */
+  APP_LINK_ORIGIN: string;
 }
 
 export default {
@@ -36,6 +38,8 @@ export default {
       photoOrigin: new URL(env.SUPABASE_URL).origin,
       appStoreId: env.APP_STORE_ID || null,
       appleAppId: env.APPLE_APP_ID,
+      // Normalised, so a trailing slash in wrangler.toml can't stop the handler recognising it.
+      appLinkOrigin: env.APP_LINK_ORIGIN ? new URL(env.APP_LINK_ORIGIN).origin : null,
     });
   },
 };

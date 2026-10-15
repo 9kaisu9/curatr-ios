@@ -21,3 +21,14 @@ APP_STORE_ID = ""
 # <Team ID>.<bundle id>, as project.yml signs the app: the one app apple-app-site-association lets
 # claim /share/* and /watch/* as Universal Links.
 APPLE_APP_ID = "7Z98QB2JNZ.io.curatr.Curatr"
+# The origin the Share Link page's Watch link points at, e.g. "https://app.curatr.io" (#108): a
+# second subdomain, because iOS keeps a tap on a link to the page's own domain in Safari even when
+# the app claims it. Serving it needs this Worker on both custom domains, which #35 adds as
+#
+#   routes = [
+#     { pattern = "curatr.io", custom_domain = true },
+#     { pattern = "app.curatr.io", custom_domain = true },
+#   ]
+#
+# Empty points the Watch link at the page's own domain -- all workers.dev can do.
+APP_LINK_ORIGIN = ""

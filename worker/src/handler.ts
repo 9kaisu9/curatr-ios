@@ -81,6 +81,11 @@ export interface ShareLinkDeps {
   appStoreId: string | null;
   /** `<Team ID>.<bundle id>`: the app apple-app-site-association lets claim this domain's links. */
   appleAppId: string;
+  /** A second subdomain's origin (`https://app.curatr.io`) the Watch link points at, or null to
+   * point it at the page's own. iOS keeps a tap on a link to the page's own domain in Safari, even
+   * one the app claims, so only a link to another domain can open the app from the page (#108).
+   * That subdomain is this same Worker, serving nothing but Watch links and its own claim on them. */
+  appLinkOrigin: string | null;
 }
 
 /** `new_share_link_token`'s shape: 24 random bytes, base64url, no padding. */
@@ -150,7 +155,8 @@ function appSiteAssociation(appleAppId: string): Response {
  * - `/copyright` -- where a copyright claim goes instead of a Report.
  * - `/.well-known/apple-app-site-association` -- the claim on the Share and Watch paths.
  *
- * Everything else is the uniform 404. */
+ * Everything else is the uniform 404. On `appLinkOrigin`, only Watch links and the claim are
+ * served: it's where the Watch link points, never where a page lives. */
 export async function handleShareLinkRequest(
   req: Request,
   deps: ShareLinkDeps,
@@ -177,6 +183,8 @@ export async function handleShareLinkRequest(
   if (url.pathname === "/.well-known/apple-app-site-association") {
     return appSiteAssociation(deps.appleAppId);
   }
+  const isAppLinkOrigin = url.origin === deps.appLinkOrigin;
+  if (isAppLinkOrigin && !url.pathname.startsWith("/watch/")) return notFound();
   if (url.pathname === "/copyright") {
     return htmlResponse(200, renderCopyrightPage());
   }
@@ -234,13 +242,14 @@ export async function handleShareLinkRequest(
   }
   if (list === null) return notFound();
 
+  const watchPath = `/watch/${token}`;
   const links: ShareLinkPageLinks = {
     listPath: `/share/${token}`,
-    watchPath: `/watch/${token}`,
+    watchUrl: `${deps.appLinkOrigin ?? ""}${watchPath}`,
     reportPath: `/report/${token}`,
     appBanner: deps.appStoreId === null ? null : {
       appStoreId: deps.appStoreId,
-      appArgument: `${url.origin}/watch/${token}`,
+      appArgument: `${deps.appLinkOrigin ?? url.origin}${watchPath}`,
     },
   };
   if (entryId === undefined) {
