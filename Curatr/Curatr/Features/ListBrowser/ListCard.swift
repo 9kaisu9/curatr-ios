@@ -142,7 +142,7 @@ struct ListCard: View {
 
 private extension ListCard {
     var badge: ListCardFace.Badge? {
-        if case let .watching(permission) = list.access { .watching(permission) } else { nil }
+        if case let .watching(permission, _) = list.access { .watching(permission) } else { nil }
     }
 }
 
