@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Where a grant-link or Share Link opens: the List as it is, read-only, before anything is
 /// claimed or Watched. Opening it needs no Account and leaves no record (ADR-0004). Watching, or
-/// accepting an edit invite, does need one.
+/// accepting an edit invite, does need one. Each Entry opens to its own screen, every Field shown,
+/// as on the Share Link page — but nothing there to edit, delete or report.
 ///
 /// Signed out, the action is "Sign In to Watch": `onSignInToWatch` hands the link back so it can
 /// be Watched once sign-in lands. That path reopens this view with `watchOnOpen`, so the choice the
@@ -29,16 +30,34 @@ struct SharedListPreviewView: View {
     @State private var didWatch = false
     @State private var watchErrorMessage: String?
     @State private var ownerProfile: ProfileSummary?
+    @State private var openedEntry: Entry?
 
     var body: some View {
-        VStack(spacing: 0) {
-            CuratrModalHeader(title: title, onClose: { dismiss() })
-            content
-                .environment(\.photoStore, linkPhotoStore ?? fallbackPhotoStore)
+        NavigationStack {
+            VStack(spacing: 0) {
+                CuratrModalHeader(title: title, onClose: { dismiss() })
+                content
+            }
+            .background(CuratrColor.background)
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: $openedEntry) { entry in
+                if let preview {
+                    EntryDetailView(
+                        entry: entry,
+                        schema: preview.schema,
+                        entryRepository: nil,
+                        listID: preview.listID,
+                        canEdit: false,
+                        canReport: false
+                    )
+                }
+            }
         }
-        .background(CuratrColor.background)
+        // On the stack, so an opened Entry's Photos are signed by the link too.
+        .environment(\.photoStore, linkPhotoStore ?? fallbackPhotoStore)
         .task { await load() }
-        // A sheet has no navigation stack to push onto, so the owner's Profile opens over it.
+        // Over the preview rather than pushed, and outside the link's Photo store: a Profile's
+        // pictures are signed as any Profile's are, not by this link.
         .sheet(item: $ownerProfile) { owner in
             ProfileSheet(handle: owner.handle, sharingRepository: repository, isSignedIn: isSignedIn, onWatched: onWatched)
         }
@@ -69,7 +88,10 @@ struct SharedListPreviewView: View {
                                 .padding(.top, CuratrSpacing.large)
                         }
                         ForEach(preview.entries) { entry in
-                            EntryRow(entry: entry, showsRating: preview.schema.ratingEnabled)
+                            Button { openedEntry = entry } label: {
+                                EntryRow(entry: entry, showsRating: preview.schema.ratingEnabled)
+                            }
+                            .buttonStyle(.curatr)
                         }
                     }
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
