@@ -1,9 +1,11 @@
 // The unauthenticated Photo signed-URL endpoint (#23, #86): given Photo ids, mints short-lived
 // signed URLs for the ones a visitor with no Account may see. With a Share Link token, that's the
-// live Photos of the List the token opens right now -- so a regenerated or Private link signs
-// nothing, even for ids kept from its old page (#111). Without one, it's only what a web Profile
-// shows: Public Lists' photo icons (#105) and profile pictures, which share the bucket. The Share
-// Link page and the Profile page (worker/, #90, #91) call it for the Photos each page shows.
+// live Photos and icon of the List the token opens right now -- so a regenerated or Private link
+// signs nothing, even for ids kept from its old page (#111). With a grant-link token, it's the
+// same, for as long as that link opens the List to the caller (#107). Without either, it's only
+// what a web Profile shows: Public Lists' photo icons (#105) and profile pictures, which share the
+// bucket. The Share Link page and the Profile page (worker/, #90, #91) call it for the Photos each
+// page shows, and the app for a link's preview, signed in or out.
 //
 // Independent of Deno.serve and supabase-js: the lookup and the signing are `deps` functions, so
 // the request lifecycle is testable with fakes and no network, mirroring transcribe-audio and
@@ -18,8 +20,9 @@ export const SIGNED_URL_TTL_SECONDS = 15 * 60;
  * so one request can't ask Postgres and Storage about an unbounded list. */
 export const MAX_PHOTO_IDS = 1000;
 
-/** A Share Link token's shape: 24 random bytes, base64url, unpadded (`new_share_link_token`).
- * The Worker (worker/src/handler.ts) checks the same shape before it opens one. */
+/** A Share Link or grant-link token's shape: 24 random bytes, base64url, unpadded
+ * (`new_share_link_token`, which mints both). The Worker (worker/src/handler.ts) checks the same
+ * shape before it opens one. */
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{32}$/;
 
 const UUID_PATTERN =
@@ -31,10 +34,18 @@ export interface SignPhotoUrlsDeps {
   /** Which of `photoIds` are live Photos in live Entries of the List `token` opens now, or none
    * when it opens none (`share_link_photo_ids`). */
   shareLinkPhotoIds(token: string, photoIds: string[]): Promise<string[]>;
-  /** A signed URL per Photo id, valid for `expiresIn` seconds. Ids Storage couldn't sign (no bytes
-   * uploaded yet, say) are left out. */
-  createSignedUrls(
+  /** Which of `photoIds` are live Photos of the List grant-link `token` opens, or its icon, asked
+   * as whoever `authorization` names -- a link opens again to the Account that claimed it, and to
+   * nobody else (`grant_link_photo_ids`). Null asks as no Account. */
+  grantLinkPhotoIds(
+    token: string,
     photoIds: string[],
+    authorization: string | null,
+  ): Promise<string[]>;
+  /** A signed URL per object in the `photo` bucket, keyed by its name, valid for `expiresIn`
+   * seconds. Names Storage couldn't sign (no bytes uploaded yet, say) are left out. */
+  createSignedUrls(
+    objectNames: string[],
     expiresIn: number,
   ): Promise<Record<string, string>>;
 }
@@ -46,22 +57,56 @@ function jsonResponse(status: number, body: Record<string, unknown>): Response {
   });
 }
 
+/** Which of a Photo's copies to sign: its bytes, or the small thumbnail the app stores beside
+ * them as `<photo id>.thumb` (#122). */
+type Rendition = "full" | "thumbnail";
+
+/** What the Photos are signed on the strength of. */
+type Link =
+  | { kind: "shareLink"; token: string }
+  | { kind: "grantLink"; token: string }
+  | null;
+
 interface SignRequest {
   photoIds: string[];
-  /** The Share Link token the page was opened with, or null for a Profile's Photos. */
-  token: string | null;
+  /** The link the page or preview was opened with, or null for a Profile's Photos. */
+  link: Link;
+  rendition: Rendition;
+}
+
+function objectName(photoId: string, rendition: Rendition): string {
+  return rendition === "thumbnail" ? `${photoId}.thumb` : photoId;
 }
 
 function parseSignRequest(body: unknown): SignRequest | string {
   if (typeof body !== "object" || body === null) {
     return "body must be an object";
   }
-  const { photo_ids, token } = body as Record<string, unknown>;
+  const { photo_ids, token, grant_link_token, rendition } = body as Record<
+    string,
+    unknown
+  >;
   if (
     token !== undefined &&
     (typeof token !== "string" || !TOKEN_PATTERN.test(token))
   ) {
     return "token must be a Share Link token";
+  }
+  if (
+    grant_link_token !== undefined &&
+    (typeof grant_link_token !== "string" ||
+      !TOKEN_PATTERN.test(grant_link_token))
+  ) {
+    return "grant_link_token must be a grant-link token";
+  }
+  if (token !== undefined && grant_link_token !== undefined) {
+    return "send token or grant_link_token, not both";
+  }
+  if (
+    rendition !== undefined && rendition !== "full" &&
+    rendition !== "thumbnail"
+  ) {
+    return 'rendition must be "full" or "thumbnail"';
   }
   if (!Array.isArray(photo_ids)) return "photo_ids must be an array";
   if (photo_ids.length > MAX_PHOTO_IDS) {
@@ -76,16 +121,22 @@ function parseSignRequest(body: unknown): SignRequest | string {
   // a uuid lowercase.
   return {
     photoIds: [...new Set(photo_ids.map((id: string) => id.toLowerCase()))],
-    token: token ?? null,
+    link: typeof token === "string"
+      ? { kind: "shareLink", token }
+      : typeof grant_link_token === "string"
+      ? { kind: "grantLink", token: grant_link_token }
+      : null,
+    rendition: rendition ?? "full",
   };
 }
 
 /**
- * Handles one `POST /sign-photo-urls` with `{"photo_ids": [...], "token"?: "..."}`, answering
+ * Handles one `POST /sign-photo-urls` with `{"photo_ids": [...], "token"?: "...",
+ * "grant_link_token"?: "...", "rendition"?: "full" | "thumbnail"}`, answering
  * `{"urls": {"<photo id>": "<signed url>"}}`. A Photo that isn't public is simply absent from the
  * answer, exactly as one that doesn't exist is -- the response never says which, so it can't be
  * used to probe for Private Lists' Photos. Needs no Authorization: the whole point is a visitor
- * with no Account.
+ * with no Account. A grant-link's caller may send theirs, so a link they claimed still signs.
  */
 export async function handleSignPhotoUrlsRequest(
   req: Request,
@@ -109,17 +160,29 @@ export async function handleSignPhotoUrlsRequest(
   if (typeof request === "string") {
     return jsonResponse(400, { error: "invalid_request", message: request });
   }
-  const { photoIds, token } = request;
+  const { photoIds, link, rendition } = request;
 
   try {
     const allowed = photoIds.length === 0
       ? []
-      : token === null
+      : link === null
       ? await deps.publicPhotoIds(photoIds)
-      : await deps.shareLinkPhotoIds(token, photoIds);
-    const urls = allowed.length === 0
-      ? {}
-      : await deps.createSignedUrls(allowed, SIGNED_URL_TTL_SECONDS);
+      : link.kind === "shareLink"
+      ? await deps.shareLinkPhotoIds(link.token, photoIds)
+      : await deps.grantLinkPhotoIds(
+        link.token,
+        photoIds,
+        req.headers.get("authorization"),
+      );
+    const signed = allowed.length === 0 ? {} : await deps.createSignedUrls(
+      allowed.map((id) => objectName(id, rendition)),
+      SIGNED_URL_TTL_SECONDS,
+    );
+    const urls: Record<string, string> = {};
+    for (const id of allowed) {
+      const url = signed[objectName(id, rendition)];
+      if (url !== undefined) urls[id] = url;
+    }
     return jsonResponse(200, { urls });
   } catch (error) {
     console.error("failed to sign Photo URLs", error);

@@ -205,6 +205,34 @@ final class SupabasePhotoStoreIntegrationTests: XCTestCase {
         XCTAssertEqual(afterPrivate, [:])
     }
 
+    /// A Private List's grant-link preview, signed out: the link alone signs its Photos, thumbnails
+    /// and icon, served from a URL the device can reach (#107).
+    func testAGrantLinksPreviewSignsTheListsPhotosByTheLinkAloneSignedOut() async throws {
+        let icon = PhotoID()
+        let listID = try await insertedList(icon: .photo(icon))
+        let (_, mainPhoto, _) = try await savedEntryWithPhotos(in: ListID(rawValue: listID))
+        let photo = try testJPEG(width: 800, height: 600)
+        let thumbnail = try XCTUnwrap(PhotoDownscale.thumbnailJPEG(from: photo))
+        try await ownerStore.upload(photo, for: mainPhoto)
+        try await ownerStore.upload(thumbnail, for: mainPhoto, as: .thumbnail)
+        try await ownerStore.upload(try testJPEG(), for: icon)
+        let link = try await SupabaseSharingRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.ownerAccountID)
+        ).createGrantLink(for: ListID(rawValue: listID), permission: .view)
+        let previewStore = LinkPhotoStore(link: link, accountSession: nil)
+
+        let thumbnailURLs = try await previewStore.signedURLs(for: [mainPhoto, PhotoID()], as: .thumbnail)
+        let (fetched, _) = try await URLSession.shared.data(from: try XCTUnwrap(thumbnailURLs[mainPhoto]))
+        XCTAssertEqual(fetched, thumbnail)
+        XCTAssertEqual(Array(thumbnailURLs.keys), [mainPhoto], "an id from no List of the link's is refused")
+        let fullURLs = try await previewStore.signedURLs(for: [mainPhoto, icon])
+        XCTAssertEqual(Set(fullURLs.keys), [mainPhoto, icon])
+
+        let stale = LinkPhotoStore(link: .grant(token: String(repeating: "x", count: 32)), accountSession: nil)
+        let staleURLs = try await stale.signedURLs(for: [mainPhoto])
+        XCTAssertEqual(staleURLs, [:])
+    }
+
     // MARK: List icon photos (#105)
 
     func testAListIconPhotoIsStoredByReferenceAndSignedOnlyForItsOwner() async throws {

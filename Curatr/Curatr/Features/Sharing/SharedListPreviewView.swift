@@ -17,6 +17,11 @@ struct SharedListPreviewView: View {
     var onWatched: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.photoStore) private var inheritedPhotoStore
+
+    /// Where this preview's Photos come from: signed by the link, since whoever is looking can't see
+    /// the List yet (#107). Made once, so its signed URLs last as long as the preview does.
+    @State private var linkPhotoStore: PhotoStore?
 
     @State private var preview: SharedListPreview?
     @State private var loadErrorMessage: String?
@@ -29,6 +34,7 @@ struct SharedListPreviewView: View {
         VStack(spacing: 0) {
             CuratrModalHeader(title: title, onClose: { dismiss() })
             content
+                .environment(\.photoStore, linkPhotoStore ?? inheritedPhotoStore)
         }
         .background(CuratrColor.background)
         .task { await load() }
@@ -146,6 +152,9 @@ struct SharedListPreviewView: View {
     }
 
     private func load() async {
+        if linkPhotoStore == nil {
+            linkPhotoStore = repository.photoStore(for: link)
+        }
         do {
             preview = try await repository.open(link)
             loadErrorMessage = nil

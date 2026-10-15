@@ -14,8 +14,10 @@ import Supabase
 /// one.
 actor SupabaseSharingRepository: SharingRepository {
     private let client: SupabaseClient
+    private let accountSession: AccountSession?
 
     init(accountSession: AccountSession?) {
+        self.accountSession = accountSession
         client = SupabaseClient(
             supabaseURL: SupabaseConfig.url,
             supabaseKey: SupabaseConfig.anonKey,
@@ -89,6 +91,15 @@ actor SupabaseSharingRepository: SharingRepository {
         } catch {
             throw SharingRepositoryError.classify(error, otherwise: .loadFailed)
         }
+    }
+
+    /// One per preview, remembering each URL for 10 of its 15 minutes, so none expires under a
+    /// picture still loading.
+    nonisolated func photoStore(for link: SharingLink) -> PhotoStore {
+        CachingPhotoStore(
+            base: LinkPhotoStore(link: link, accountSession: accountSession),
+            reuseFor: TimeInterval(LinkPhotoStore.signedURLLifetime - 5 * 60)
+        )
     }
 
     func watch(_ link: SharingLink) async throws -> ListID {

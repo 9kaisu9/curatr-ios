@@ -13,23 +13,28 @@ actor FakeSharingRepository: SharingRepository {
     private var shareLinksByListID: [ListID: SharingLink]
     private var watchedLists: [WatchedList]
     private let previewSource: @Sendable (ListID) async -> SharedListPreview?
+    private let linkPhotoStore: PhotoStore
 
     /// - Parameters:
     ///   - previewsByLink: what `open` shows for a link it didn't generate itself.
     ///   - previewSource: what a link `createGrantLink` generates opens to, before its Permission is
     ///     applied. nil (the default) leaves those links opening nothing.
+    ///   - photoStore: where every link's preview fetches its Photos from. On the Simulator, the
+    ///     store the owner's own Photos went to, so a link to their List shows them.
     init(
         previewsByLink: [SharingLink: SharedListPreview] = [:],
         membershipByListID: [ListID: Membership] = [:],
         shareLinksByListID: [ListID: SharingLink] = [:],
         watchedLists: [WatchedList] = [],
-        previewSource: @escaping @Sendable (ListID) async -> SharedListPreview? = { _ in nil }
+        previewSource: @escaping @Sendable (ListID) async -> SharedListPreview? = { _ in nil },
+        photoStore: PhotoStore = FakePhotoStore()
     ) {
         self.previewsByLink = previewsByLink
         self.membershipByListID = membershipByListID
         self.shareLinksByListID = shareLinksByListID
         self.watchedLists = watchedLists
         self.previewSource = previewSource
+        linkPhotoStore = photoStore
     }
 
     func createGrantLink(for listID: ListID, permission: Permission) async throws -> SharingLink {
@@ -66,6 +71,10 @@ actor FakeSharingRepository: SharingRepository {
             throw SharingRepositoryError.linkNotFound
         }
         return preview
+    }
+
+    nonisolated func photoStore(for link: SharingLink) -> PhotoStore {
+        linkPhotoStore
     }
 
     /// Watching again — a retry, or after dismissing — puts the List back rather than adding it twice.

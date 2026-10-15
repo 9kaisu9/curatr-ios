@@ -1,7 +1,12 @@
-// Real `SignPhotoUrlsDeps` backed by supabase-js, all as service_role: the two lookups are
-// executable by nobody else, and Storage would refuse an anonymous caller a signed URL for a
-// private bucket. The handler is what decides who gets URLs; these only carry its decision out.
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.117.2";
+// Real `SignPhotoUrlsDeps` backed by supabase-js, nearly all as service_role: the Share Link and
+// public lookups are executable by nobody else, and Storage would refuse an anonymous caller a
+// signed URL for a private bucket. The grant-link lookup is the exception: it runs as the caller,
+// since whether a claimed link still opens depends on who's asking. The handler is what decides
+// who gets URLs; these only carry its decision out.
+import {
+  createClient,
+  type SupabaseClient,
+} from "npm:@supabase/supabase-js@2.117.2";
 import type { SignPhotoUrlsDeps } from "./handler.ts";
 
 export function makePublicPhotoIds(
@@ -33,12 +38,36 @@ export function makeShareLinkPhotoIds(
   };
 }
 
+/** Asks as the caller, forwarding their Authorization; with none, as no Account at all, under the
+ * anon key alone -- as the app's signed-out preview does. */
+export function makeGrantLinkPhotoIds(
+  supabaseUrl: string,
+  anonKey: string,
+): SignPhotoUrlsDeps["grantLinkPhotoIds"] {
+  return async (token, photoIds, authorization) => {
+    const client = createClient(supabaseUrl, anonKey, {
+      global: authorization
+        ? { headers: { Authorization: authorization } }
+        : {},
+      auth: { persistSession: false },
+    });
+    const { data, error } = await client.rpc("grant_link_photo_ids", {
+      p_token: token,
+      p_photo_ids: photoIds,
+    });
+    if (error) {
+      throw new Error(`failed to call grant_link_photo_ids: ${error.message}`);
+    }
+    return (data ?? []) as string[];
+  };
+}
+
 export function makeCreateSignedUrls(
   admin: SupabaseClient,
 ): SignPhotoUrlsDeps["createSignedUrls"] {
-  return async (photoIds, expiresIn) => {
+  return async (objectNames, expiresIn) => {
     const { data, error } = await admin.storage.from("photo").createSignedUrls(
-      photoIds,
+      objectNames,
       expiresIn,
     );
     if (error) {
