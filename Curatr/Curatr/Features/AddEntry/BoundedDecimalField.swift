@@ -68,10 +68,11 @@ enum BoundedDecimal {
     }
 }
 
-/// How `BoundedDecimalField` shows and reads its number. Shown in the region's own style; read
-/// with either a point or a comma as the decimal separator, because the decimal keypad offers the
-/// keyboard language's separator, which needn't be the region's — a German region on an English
-/// keyboard types "7.1", which the region's own format would read as 7,0.
+/// How `BoundedDecimalField`, and a Number Field's bounds in the Schema builder, show and read a
+/// number. Shown in the region's own style; read with either a point or a comma as the decimal
+/// separator, because the decimal keypad offers the keyboard language's separator, which needn't
+/// be the region's — a German region on an English keyboard types "7.1", which the region's own
+/// format would read as 7,0.
 ///
 /// Never grouped: whatever is shown is read back when the field loses focus, and a grouping
 /// separator would read as a decimal one ("1.234" for 1234 coming back as 1.234).
