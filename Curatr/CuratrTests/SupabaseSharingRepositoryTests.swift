@@ -41,7 +41,23 @@ final class SupabaseSharingRepositoryTests: XCTestCase {
         XCTAssertEqual(watched, [.available(ListSummary(
             id: ListID(rawValue: listID),
             details: ListDetails(name: "Coffee", visibility: .public),
-            access: .watching(.view)
+            access: .watching(.view, invited: false)
+        ))])
+    }
+
+    func testAWatchedListReachedThroughAGrantSaysSo() throws {
+        let json = """
+        [{"list_id": "\(listID)", "list_name": "Coffee",
+          "details": {"name": "Coffee", "description": "", "icon": null, "visibility": "private"},
+          "permission": "edit", "invited": true}]
+        """
+
+        let watched = try JSONDecoder().decode([LoadedWatchedList].self, from: Data(json.utf8)).map(\.watchedList)
+
+        XCTAssertEqual(watched, [.available(ListSummary(
+            id: ListID(rawValue: listID),
+            details: ListDetails(name: "Coffee"),
+            access: .watching(.edit, invited: true)
         ))])
     }
 

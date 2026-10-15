@@ -155,14 +155,14 @@ set role authenticated;
 set request.jwt.claims to '{"sub":"11211211-2112-1121-1211-211211211203","role":"authenticated"}';
 select is(
     load_watched_lists(),
-    '[{"list_id":"11211211-2112-1121-1211-211211211210","list_name":"Doomed","details":null,"permission":null,"owner":null}]'::jsonb,
+    '[{"list_id":"11211211-2112-1121-1211-211211211210","list_name":"Doomed","details":null,"permission":null,"owner":null,"invited":null}]'::jsonb,
     'a Watcher sees the deleted List as a dead tile, still named'
 );
 
 set request.jwt.claims to '{"sub":"11211211-2112-1121-1211-211211211202","role":"authenticated"}';
 select is(
     load_watched_lists(),
-    '[{"list_id":"11211211-2112-1121-1211-211211211210","list_name":"Doomed","details":null,"permission":null,"owner":null}]'::jsonb,
+    '[{"list_id":"11211211-2112-1121-1211-211211211210","list_name":"Doomed","details":null,"permission":null,"owner":null,"invited":null}]'::jsonb,
     'an edit grant-holder sees the deleted List as a dead tile, still named'
 );
 

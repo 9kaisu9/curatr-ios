@@ -81,7 +81,9 @@ actor FakeSharingRepository: SharingRepository {
     func watch(_ link: SharingLink) async throws -> ListID {
         let preview = try await open(link)
         if !watchedLists.contains(where: { $0.id == preview.listID }) {
-            let summary = ListSummary(id: preview.listID, details: preview.details, access: .watching(preview.permission))
+            let summary = ListSummary(
+                id: preview.listID, details: preview.details, access: .watching(preview.permission, invited: link.isGrant)
+            )
             watchedLists.insert(.available(summary), at: 0)
         }
         return preview.listID
@@ -89,6 +91,13 @@ actor FakeSharingRepository: SharingRepository {
 
     func loadWatchedLists() async throws -> [WatchedList] {
         watchedLists
+    }
+
+    /// Leaving a List reached through a grant uses up the invite that reached it, as the backend's
+    /// claimed link stops opening once its grant is gone.
+    func leave(_ listID: ListID) async throws {
+        watchedLists.removeAll { $0.id == listID }
+        previewsByLink = previewsByLink.filter { link, preview in !(link.isGrant && preview.listID == listID) }
     }
 
     func dismissWatch(of listID: ListID) async throws {

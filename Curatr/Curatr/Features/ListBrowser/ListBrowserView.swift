@@ -19,6 +19,7 @@ struct ListBrowserView: View {
     @State private var editingList: ListSummary?
     @State private var sharingList: ListSummary?
     @State private var deletingList: ListSummary?
+    @State private var leavingList: ListSummary?
 
     var body: some View {
         content
@@ -42,6 +43,7 @@ struct ListBrowserView: View {
                 SharingView(list: list, repository: sharingRepository)
             }
             .deleteListConfirmation($deletingList, repository: repository, onDeleted: reload)
+            .leaveListConfirmation($leavingList, repository: sharingRepository, onLeft: reload)
             .alert(
                 "Couldn't load your Lists",
                 isPresented: Binding(
@@ -69,7 +71,7 @@ struct ListBrowserView: View {
                             onShare: { sharingList = $0 },
                             onDelete: { deletingList = $0 }
                         )
-                        WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch)
+                        WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch, onLeave: { leavingList = $0 })
                     }
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.vertical, CuratrSpacing.large)

@@ -459,7 +459,7 @@ select throws_ok(
 
 select is(
     load_watched_lists(),
-    '[{"list_id": "88888888-8888-8888-8888-888888888810", "list_name": "Private one, renamed", "details": null, "permission": null, "owner": null}]'::jsonb,
+    '[{"list_id": "88888888-8888-8888-8888-888888888810", "list_name": "Private one, renamed", "details": null, "permission": null, "owner": null, "invited": null}]'::jsonb,
     'and it stays among their Watched Lists as a dead tile, under the name it last had'
 );
 

@@ -45,6 +45,7 @@ struct HomeView<EntriesDestination: View>: View {
     @State private var editingList: ListSummary?
     @State private var sharingList: ListSummary?
     @State private var deletingList: ListSummary?
+    @State private var leavingList: ListSummary?
     /// The Account's own Profile, for the profile button's picture. nil until it loads, or if it
     /// can't — the button shows the default icon then, and the rest of home is unaffected.
     @State private var ownProfile: Profile?
@@ -102,6 +103,7 @@ struct HomeView<EntriesDestination: View>: View {
             SharingView(list: list, repository: sharingRepository)
         }
         .deleteListConfirmation($deletingList, repository: repository, onDeleted: reload)
+        .leaveListConfirmation($leavingList, repository: sharingRepository, onLeft: reload)
         .alert(
             "Couldn't load your Lists",
             isPresented: Binding(
@@ -184,7 +186,7 @@ struct HomeView<EntriesDestination: View>: View {
                                 onDelete: { deletingList = $0 }
                             )
                         }
-                        WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch)
+                        WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch, onLeave: { leavingList = $0 })
                     }
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.vertical, CuratrSpacing.large)

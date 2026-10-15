@@ -52,7 +52,7 @@ final class SupabaseSharingRepositoryIntegrationTests: XCTestCase {
 
         let watched = try await other.loadWatchedLists()
         XCTAssertEqual(watched.first { $0.id == listID }, .available(ListSummary(
-            id: listID, details: ListDetails(name: "Coffee"), access: .watching(.view), owner: Self.owner
+            id: listID, details: ListDetails(name: "Coffee"), access: .watching(.view, invited: true), owner: Self.owner
         )))
         let schema = try await SupabaseSchemaRepository(accountSession: otherSession).load(listID: listID)
         XCTAssertEqual(schema.fields, [])
@@ -70,6 +70,22 @@ final class SupabaseSharingRepositoryIntegrationTests: XCTestCase {
         try await other.dismissWatch(of: listID)
         let afterDismiss = try await other.loadWatchedLists()
         XCTAssertFalse(afterDismiss.contains { $0.id == listID })
+    }
+
+    func testLeavingAListGivesUpItsGrantAndTheInviteDoesntBringItBack() async throws {
+        let listID = try await createList(ListDetails(name: "Coffee"))
+        let owner = SupabaseSharingRepository(accountSession: ownerSession)
+        let other = SupabaseSharingRepository(accountSession: otherSession)
+        let link = try await owner.createGrantLink(for: listID, permission: .edit)
+        _ = try await other.watch(link)
+
+        try await other.leave(listID)
+
+        let watched = try await other.loadWatchedLists()
+        XCTAssertFalse(watched.contains { $0.id == listID }, "no dead tile: leaving isn't losing access")
+        let membership = try await owner.loadMembership(for: listID)
+        XCTAssertEqual(membership.grants, [])
+        await assertThrows(.linkNotFound) { _ = try await other.watch(link) }
     }
 
     func testAnEditGrantLetsItsHolderAddEntries() async throws {
@@ -120,7 +136,7 @@ final class SupabaseSharingRepositoryIntegrationTests: XCTestCase {
         XCTAssertEqual(membership.watchers.map(\.name), ["Otto Other"])
         let watched = try await other.loadWatchedLists()
         XCTAssertEqual(watched.first { $0.id == listID }, .available(ListSummary(
-            id: listID, details: ListDetails(name: "Coffee", visibility: .public), access: .watching(.view), owner: Self.owner
+            id: listID, details: ListDetails(name: "Coffee", visibility: .public), access: .watching(.view, invited: false), owner: Self.owner
         )))
 
         try await SupabaseSchemaRepository(accountSession: ownerSession).regenerateShareLink(for: listID)

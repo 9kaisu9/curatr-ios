@@ -53,7 +53,7 @@ final class FakeSharingRepositoryTests: XCTestCase {
         let watched = try await repository.loadWatchedLists()
 
         XCTAssertEqual(watchedID, listID)
-        XCTAssertEqual(watched, [.available(ListSummary(id: listID, details: ListDetails(name: "Coffee"), access: .watching(.edit)))])
+        XCTAssertEqual(watched, [.available(ListSummary(id: listID, details: ListDetails(name: "Coffee"), access: .watching(.edit, invited: true)))])
     }
 
     func testWatchingAgainAfterDismissingPutsTheListBack() async throws {
@@ -88,6 +88,45 @@ final class FakeSharingRepositoryTests: XCTestCase {
 
         let membership = try await repository.loadMembership(for: listID)
         XCTAssertEqual(membership.grants, [ed])
+    }
+
+    func testAListWatchedThroughItsShareLinkIsntInvited() async throws {
+        let link = SharingLink.shareLink(token: "abc")
+        let repository = FakeSharingRepository(previewsByLink: [link: preview()])
+
+        _ = try await repository.watch(link)
+
+        let watched = try await repository.loadWatchedLists()
+        XCTAssertEqual(watched, [.available(ListSummary(id: listID, details: ListDetails(name: "Coffee"), access: .watching(.view, invited: false)))])
+    }
+
+    func testLeavingAListReachedThroughAGrantTakesItAwayForGood() async throws {
+        let link = SharingLink.grant(token: "abc")
+        let repository = FakeSharingRepository(previewsByLink: [link: preview(permission: .edit)])
+        _ = try await repository.watch(link)
+
+        try await repository.leave(listID)
+
+        let watched = try await repository.loadWatchedLists()
+        XCTAssertEqual(watched, [])
+        do {
+            _ = try await repository.watch(link)
+            XCTFail("the invite they claimed brought them back")
+        } catch {
+            XCTAssertEqual(error as? SharingRepositoryError, .linkNotFound)
+        }
+    }
+
+    func testStoppingWatchingThroughAShareLinkCanBeUndoneThroughItAgain() async throws {
+        let link = SharingLink.shareLink(token: "abc")
+        let repository = FakeSharingRepository(previewsByLink: [link: preview()])
+        _ = try await repository.watch(link)
+
+        try await repository.leave(listID)
+        _ = try await repository.watch(link)
+
+        let watched = try await repository.loadWatchedLists()
+        XCTAssertEqual(watched.map(\.id), [listID])
     }
 
     func testDismissingADeadTileRemovesIt() async throws {

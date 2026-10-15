@@ -130,6 +130,16 @@ actor SupabaseSharingRepository: SharingRepository {
         }
     }
 
+    func leave(_ listID: ListID) async throws {
+        do {
+            try await client
+                .rpc("leave_list", params: ListIDParam(listID: listID.rawValue))
+                .execute()
+        } catch {
+            throw SharingRepositoryError.classify(error, otherwise: .saveFailed)
+        }
+    }
+
     /// RLS lets a watcher delete only their own Watches, so this can't reach anyone else's.
     func dismissWatch(of listID: ListID) async throws {
         do {
@@ -226,14 +236,15 @@ struct LoadedSharedListPreview: Decodable, Sendable {
     }
 }
 
-/// One row of `load_watched_lists`: `details`, `permission` and `owner` are all there while the
-/// List can still be read, and all null once it's a dead tile.
+/// One row of `load_watched_lists`: `details`, `permission`, `owner` and `invited` are all there
+/// while the List can still be read, and all null once it's a dead tile.
 struct LoadedWatchedList: Decodable, Sendable {
     let listID: UUID
     let listName: String
     let details: ListDetailsRow?
     let permission: Permission?
     let owner: ProfileSummaryRow?
+    let invited: Bool?
 
     enum CodingKeys: String, CodingKey {
         case listID = "list_id"
@@ -241,6 +252,7 @@ struct LoadedWatchedList: Decodable, Sendable {
         case details
         case permission
         case owner
+        case invited
     }
 
     var watchedList: WatchedList {
@@ -249,7 +261,7 @@ struct LoadedWatchedList: Decodable, Sendable {
             return .unavailable(listID: id, name: listName)
         }
         return .available(ListSummary(
-            id: id, details: details.listDetails, access: .watching(permission), owner: owner?.summary
+            id: id, details: details.listDetails, access: .watching(permission, invited: invited ?? false), owner: owner?.summary
         ))
     }
 }

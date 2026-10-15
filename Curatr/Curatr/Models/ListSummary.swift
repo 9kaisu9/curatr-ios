@@ -12,14 +12,33 @@ struct ListSummary: Identifiable, Hashable, Sendable {
     var owner: ProfileSummary?
 }
 
-/// How the signed-in Account reaches a List: owning it, or Watching it with some Permission — a
-/// named grant's, or view through a Public List's Share Link.
+/// How the signed-in Account reaches a List: owning it, or Watching it with some Permission —
+/// `invited`, a named grant's, or otherwise view through a Public List's Share Link.
 enum ListAccess: Hashable, Sendable {
     case owner
-    case watching(Permission)
+    case watching(Permission, invited: Bool)
 
     var isOwner: Bool { self == .owner }
 
     /// Whether Entries may be added and changed — the owner's and an edit grant-holder's.
-    var canEditEntries: Bool { self != .watching(.view) }
+    var canEditEntries: Bool {
+        if case .watching(.view, _) = self { false } else { true }
+    }
+
+    /// How a Watched List is given up while it still works, or nil for the Account's own.
+    var departure: ListDeparture? {
+        switch self {
+        case .owner: nil
+        case .watching(_, invited: true): .leave
+        case .watching(_, invited: false): .stopWatching
+        }
+    }
+}
+
+/// Giving up a Watched List. Leaving one reached through a grant gives the grant up too, so coming
+/// back takes a new invite; stopping Watching one reached through its Share Link can be undone by
+/// Watching through the link again.
+enum ListDeparture: Hashable, Sendable {
+    case leave
+    case stopWatching
 }
