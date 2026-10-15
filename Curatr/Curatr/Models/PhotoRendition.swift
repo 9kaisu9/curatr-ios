@@ -10,6 +10,14 @@ enum PhotoRendition: Hashable, Sendable {
 
     /// The object's name in the `photo` bucket. The thumbnail's suffix is the one the backend's
     /// `photo_id_for_object` reads a Photo's id back out of.
+    /// How `sign-photo-urls` names this copy in a request.
+    var wireName: String {
+        switch self {
+        case .full: "full"
+        case .thumbnail: "thumbnail"
+        }
+    }
+
     func objectName(for photoID: PhotoID) -> String {
         switch self {
         case .full: photoID.objectName

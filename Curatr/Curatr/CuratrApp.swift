@@ -18,8 +18,9 @@ struct CuratrApp: App {
         FakeSharingRepository()
         #endif
     }()
-    /// Signed out, there's no Account to sign Photo URLs for, so a signed-out sheet's Photos and
-    /// profile pictures show as their placeholders — but `PhotoImage` still needs these to draw one.
+    /// Signed out, there's no Account to sign Photo URLs for, so a signed-out sheet's profile
+    /// pictures show as their placeholders — a link's preview signs its own Photos by the link
+    /// (`SharingRepository.photoStore(for:)`) — but `PhotoImage` still needs these to draw one.
     @State private var signedOutPhotoUploads = PhotoUploads(store: FakePhotoStore())
     /// Signed out, a Profile is as readable as on the web.
     @State private var signedOutProfileRepository: ProfileRepository = {
@@ -205,18 +206,18 @@ private struct SignedInRootView: View {
         )
         _schemaRepository = State(initialValue: fakeSchemaRepository)
         _entryRepository = State(initialValue: fakeEntryRepository)
-        // A grant-link generated here opens to the owner's own List, so the invitee's side can be
-        // seen on one Simulator.
+        let photoStore: PhotoStore = FakePhotoStore()
+        // A grant-link generated here opens to the owner's own List, Photos and all, so the
+        // invitee's side can be seen on one Simulator.
         _sharingRepository = State(initialValue: FakeSharingRepository(previewSource: { listID in
             guard let details = try? await fakeSchemaRepository.loadListDetails(listID: listID),
                   let schema = try? await fakeSchemaRepository.load(listID: listID),
                   let entries = try? await fakeEntryRepository.load(listID: listID)
             else { return nil }
             return SharedListPreview(listID: listID, permission: .view, details: details, schema: schema, entries: entries)
-        }))
+        }, photoStore: photoStore))
         _profileRepository = State(initialValue: FakeProfileRepository())
         _moderationRepository = State(initialValue: FakeModerationRepository())
-        let photoStore: PhotoStore = FakePhotoStore()
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()

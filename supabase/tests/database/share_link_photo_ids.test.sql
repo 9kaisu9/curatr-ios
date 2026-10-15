@@ -142,11 +142,12 @@ select set_eq(
     '... but a Public List''s icon still is, for the web Profile'
 );
 
-select is_empty(
+select set_eq(
     $$ select share_link_photo_ids(
         (select token from share_link where list_id = '5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a11'),
         array['5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5ac0']::uuid[]) $$,
-    'a Share Link signs no List icon: its page shows none'
+    array['5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5ac0']::uuid[],
+    'a Share Link signs its List''s icon too: the app''s preview of it shows one (#107)'
 );
 
 select * from finish();

@@ -29,6 +29,10 @@ protocol SharingRepository: Sendable {
     /// record. Throws `.linkNotFound` for one that's expired, already claimed or regenerated.
     func open(_ link: SharingLink) async throws -> SharedListPreview
 
+    /// Where the preview `open` shows fetches its Photos from: signed on the strength of the link,
+    /// since whoever is previewing can't see the List yet (#107). Signed out too.
+    func photoStore(for link: SharingLink) -> PhotoStore
+
     /// Claims a grant-link or Watches through a Share Link, whichever `link` is, and returns its List.
     /// Requires sign-in.
     func watch(_ link: SharingLink) async throws -> ListID
