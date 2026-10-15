@@ -10,8 +10,8 @@ func pairRecentEntries(_ recent: [RecentEntry], with lists: [ListSummary]) -> [(
     }
 }
 
-/// One of home's Recent Entries: its List's icon (standing in for the Entry's Main Photo until
-/// Photos exist, #86), Name, which List it is in, and its Rating when it has one. Tapping it opens
+/// One of home's Recent Entries: its Main Photo, Name, which List it is in, and its Rating when it
+/// has one. Tapping it opens
 /// the Entry, through the `RecentEntry` destination `HomeView` registers.
 struct RecentEntryRow: View {
     let recent: RecentEntry
@@ -20,10 +20,7 @@ struct RecentEntryRow: View {
     var body: some View {
         NavigationLink(value: recent) {
             HStack(spacing: CuratrSpacing.medium) {
-                ListIconView(icon: list.details.icon)
-                    .frame(width: 56, height: 56)
-                    .overlay(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding).stroke(CuratrColor.border, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding))
+                MainPhotoThumbnail(photoID: recent.entry.mainPhoto)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(recent.entry.name)
                         .curatrText(.rowTitle)
