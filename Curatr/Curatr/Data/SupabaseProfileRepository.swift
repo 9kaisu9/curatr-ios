@@ -16,7 +16,7 @@ actor SupabaseProfileRepository: ProfileRepository {
             supabaseKey: SupabaseConfig.anonKey,
             // nil leaves the client's default `Bearer <anon key>` in place, as
             // `SupabaseSharingRepository` explains.
-            options: SupabaseClientOptions(auth: .init(accessToken: { accountSession?.accessToken }))
+            options: SupabaseClientOptions(auth: .init(accessToken: { try await accountSession?.accessToken() }))
         )
     }
 

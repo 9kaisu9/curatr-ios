@@ -98,7 +98,7 @@ final class SupabaseVoiceEntryTranscriptStoreIntegrationTests: XCTestCase {
         let client = SupabaseClient(
             supabaseURL: SupabaseConfig.url,
             supabaseKey: SupabaseConfig.anonKey,
-            options: SupabaseClientOptions(auth: .init(accessToken: { session.accessToken }))
+            options: SupabaseClientOptions(auth: .init(accessToken: { try await session.accessToken() }))
         )
         return try await rows(id: id, readBy: client).count
     }

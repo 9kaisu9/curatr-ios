@@ -21,7 +21,7 @@ actor SupabaseSharingRepository: SharingRepository {
             supabaseKey: SupabaseConfig.anonKey,
             // nil leaves the client's default `Bearer <anon key>` in place. Without this option the
             // client would read whatever session the app last stored for this URL instead.
-            options: SupabaseClientOptions(auth: .init(accessToken: { accountSession?.accessToken }))
+            options: SupabaseClientOptions(auth: .init(accessToken: { try await accountSession?.accessToken() }))
         )
     }
 

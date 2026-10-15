@@ -22,7 +22,7 @@ enum IntegrationTestSupport {
     /// the local stack's well-known dev secret — RLS's `auth.uid()` accepts it exactly as it
     /// would a token issued by a real sign-in, since Postgres only ever checks the signature.
     static func accountSession(for accountID: UUID) -> AccountSession {
-        AccountSession(accountID: AccountID(rawValue: accountID), accessToken: LocalDevJWT.accessToken(for: accountID))
+        AccountSession(accountID: AccountID(rawValue: accountID), fixedAccessToken: LocalDevJWT.accessToken(for: accountID))
     }
 
     /// Bypasses RLS entirely (the `service_role` key), for seeding/asserting/cleaning up test data

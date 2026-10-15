@@ -17,7 +17,7 @@ actor SupabasePhotoStore: PhotoStore {
         client = SupabaseClient(
             supabaseURL: SupabaseConfig.url,
             supabaseKey: SupabaseConfig.anonKey,
-            options: SupabaseClientOptions(auth: .init(accessToken: { accountSession.accessToken }))
+            options: SupabaseClientOptions(auth: .init(accessToken: { try await accountSession.accessToken() }))
         )
     }
 
