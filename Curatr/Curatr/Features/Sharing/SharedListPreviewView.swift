@@ -17,7 +17,7 @@ struct SharedListPreviewView: View {
     var onWatched: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.photoStore) private var inheritedPhotoStore
+    @Environment(\.photoStore) private var fallbackPhotoStore
 
     /// Where this preview's Photos come from: signed by the link, since whoever is looking can't see
     /// the List yet (#107). Made once, so its signed URLs last as long as the preview does.
@@ -34,7 +34,7 @@ struct SharedListPreviewView: View {
         VStack(spacing: 0) {
             CuratrModalHeader(title: title, onClose: { dismiss() })
             content
-                .environment(\.photoStore, linkPhotoStore ?? inheritedPhotoStore)
+                .environment(\.photoStore, linkPhotoStore ?? fallbackPhotoStore)
         }
         .background(CuratrColor.background)
         .task { await load() }

@@ -39,6 +39,7 @@ as $$
 $$;
 
 revoke execute on function list_preview_photo_ids(uuid, uuid[]) from public, anon, authenticated;
+grant execute on function list_preview_photo_ids(uuid, uuid[]) to service_role;
 
 -- The List a grant-link opens to the caller right now, or null: one that exists, whose owner isn't
 -- Quarantined, and that is either unclaimed and unexpired, or claimed by the caller while they can
@@ -85,9 +86,9 @@ end;
 $$;
 
 -- Which of `p_photo_ids` a grant-link may have signed: those of its List's preview, while the link
--- opens it. Run as the caller, unlike `share_link_photo_ids`, because whether a claimed link still
--- opens depends on who is asking -- `sign-photo-urls` forwards the caller's own Authorization to
--- ask it. So anyone may: it names nothing `open_grant_link` doesn't already hand them.
+-- opens it. Called with the caller's own Authorization, unlike `share_link_photo_ids`, because
+-- whether a claimed link still opens depends on who is asking (`auth.uid()`) -- `sign-photo-urls`
+-- forwards it. So anyone may call it: it names nothing `open_grant_link` doesn't already hand them.
 create or replace function grant_link_photo_ids(p_token text, p_photo_ids uuid[])
 returns setof uuid
 language sql
@@ -107,7 +108,6 @@ create or replace function share_link_photo_ids(p_token text, p_photo_ids uuid[]
 returns setof uuid
 language sql
 stable
-security definer
 set search_path = public
 as $$
     select list_preview_photo_ids(l.id, p_photo_ids)

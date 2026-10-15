@@ -66,10 +66,7 @@ struct SignPhotoURLsRequestBody: Encodable, Sendable {
             grantLinkToken = token
         }
         self.photoIDs = photoIDs.map(\.objectName)
-        self.rendition = switch rendition {
-        case .full: "full"
-        case .thumbnail: "thumbnail"
-        }
+        self.rendition = rendition.wireName
     }
 
     enum CodingKeys: String, CodingKey {
