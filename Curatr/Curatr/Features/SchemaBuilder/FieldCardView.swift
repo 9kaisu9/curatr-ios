@@ -370,7 +370,7 @@ struct FieldCardView: View {
         HStack(spacing: CuratrSpacing.xs) {
             Text(label)
                 .curatrText(.caption)
-            TextField("none", value: value, format: .number)
+            TextField("none", value: value, format: DecimalInputFormat(fractionLength: nil, locale: .current))
                 .keyboardType(.decimalPad)
                 .curatrText(.body)
                 .padding(.horizontal, CuratrSpacing.small)
