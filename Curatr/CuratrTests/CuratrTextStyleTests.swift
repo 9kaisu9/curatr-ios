@@ -14,10 +14,10 @@ final class CuratrTextStyleTests: XCTestCase {
         XCTAssertGreaterThan(CuratrTextStyle.secondary.size, CuratrTextStyle.caption.size)
     }
 
-    /// The Field name is an eyebrow: small, bold, grey and spaced-out capitals, so it reads as a
-    /// label without competing with the value beneath it.
-    func testAFieldNameIsASmallBoldUppercaseEyebrowOverTheValue() {
-        let name = CuratrTextStyle.fieldName
+    /// A label — a Field's name, or a form's — is an eyebrow: small, bold, grey and spaced-out
+    /// capitals, so it reads as a label without competing with the value or input beneath it.
+    func testALabelIsASmallBoldUppercaseEyebrowOverItsValue() {
+        let name = CuratrTextStyle.label
         XCTAssertLessThan(name.size, CuratrTextStyle.body.size)
         XCTAssertTrue(name.bold)
         XCTAssertTrue(name.uppercased)
@@ -25,14 +25,14 @@ final class CuratrTextStyleTests: XCTestCase {
         XCTAssertEqual(name.color, CuratrColor.gray)
     }
 
-    func testOnlyTheFieldNameIsUppercased() {
+    func testOnlyALabelIsUppercased() {
         let uppercased = CuratrTextStyle.allCases.filter(\.uppercased)
-        XCTAssertEqual(uppercased, [.fieldName])
+        XCTAssertEqual(uppercased, [.label])
     }
 
     func testEveryStyleScalesWithTheDynamicTypeStyleOfItsRole() {
         XCTAssertEqual(CuratrTextStyle.screenTitle.relativeTo, .title2)
         XCTAssertEqual(CuratrTextStyle.body.relativeTo, .body)
-        XCTAssertEqual(CuratrTextStyle.fieldName.relativeTo, .caption)
+        XCTAssertEqual(CuratrTextStyle.label.relativeTo, .caption)
     }
 }

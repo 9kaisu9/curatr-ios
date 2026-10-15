@@ -157,7 +157,7 @@ struct SharingView: View {
                 }
                 if !membership.watchers.isEmpty {
                     Text("Watching through the Share Link")
-                        .curatrText(.fieldName)
+                        .curatrText(.label)
                         .padding(.top, CuratrSpacing.xs)
                     ForEach(membership.watchers) { watcher in
                         Text(watcher.name)

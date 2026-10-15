@@ -160,7 +160,7 @@ struct ReportView: View {
 
     private func fieldLabel(_ text: String) -> some View {
         Text(text)
-            .curatrText(.fieldName)
+            .curatrText(.label)
     }
 
     private func issueText(_ text: String) -> some View {

@@ -138,7 +138,7 @@ struct VisibilityPageView: View {
     private func summaryRow(label: String, value: String) -> some View {
         HStack {
             Text(label)
-                .curatrText(.fieldName)
+                .curatrText(.label)
             Spacer()
             Text(value)
                 .curatrText(.body)

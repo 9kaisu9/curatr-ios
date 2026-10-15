@@ -33,7 +33,7 @@ struct NameDetailsPageView: View {
         HStack(alignment: .bottom, spacing: CuratrSpacing.medium) {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text("List Name")
-                    .curatrText(.fieldName)
+                    .curatrText(.label)
                 CuratrTextField(placeholder: "e.g. Favorite Restaurants", text: $name)
             }
             IconPickerCompactView(icon: $icon)
@@ -43,7 +43,7 @@ struct NameDetailsPageView: View {
     private var descriptionField: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Description (Optional)")
-                .curatrText(.fieldName)
+                .curatrText(.label)
             CuratrCard {
                 TextField("What is this list for?", text: $description, axis: .vertical)
                     .curatrText(.body)

@@ -6,6 +6,7 @@
 // deleted Fields gone. Formats are one fixed English style, since the page has no device locale
 // to follow. A Photo -- the Main Photo or a Photo Field's -- shows through a short-lived signed URL
 // (#90); one with no URL is the app's empty tile.
+import { FONT_PATHS } from "./fonts.ts";
 import type {
   FieldType,
   Profile,
@@ -172,13 +173,16 @@ function entryRow(
   }</a></li>`;
 }
 
-// The app's type scale (`CuratrTextStyle`, #110), mirrored: screen title 22 bold, section 18 bold,
-// row title 16 bold, body 16, control 14 bold, secondary 14 grey, Field name 12 bold grey
-// uppercase tracked (an eyebrow over its value), caption 12 grey.
+// The app's type scale (`CuratrTextStyle`, #110), mirrored in the app's own Muli: screen title 22
+// bold, section 18 bold, row title 16 bold, body 16, control 14 bold, secondary 14 grey, label 12
+// bold grey uppercase tracked (an eyebrow over a value or input), caption 12 grey. Until Muli
+// arrives the system font stands in (`font-display: swap`), so text never waits on it.
 const STYLE = `
+@font-face { font-family: "Muli"; font-weight: 400; font-display: swap; src: url("${FONT_PATHS.regular}") format("woff2"); }
+@font-face { font-family: "Muli"; font-weight: 700; font-display: swap; src: url("${FONT_PATHS.bold}") format("woff2"); }
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
-body { margin: 0; background: #F5F3ED; color: #000; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+body { margin: 0; background: #F5F3ED; color: #000; font-size: 16px; line-height: 1.4; font-family: "Muli", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
 main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
 h1 { font-size: 22px; margin: 0 0 8px; overflow-wrap: anywhere; }
 .description { color: #666; margin: 0 0 8px; white-space: pre-line; overflow-wrap: anywhere; }
@@ -204,7 +208,8 @@ ol { list-style: none; margin: 0; padding: 0; }
 .entry-head h1 { margin: 0; }
 .tiles { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
 dl { margin: 0; }
-dt { color: #666; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 24px; }
+dt, legend, .label { color: #666; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+dt { margin-top: 24px; }
 dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .owner { margin: 0 0 8px; font-weight: 700; }
 .owner a { color: inherit; }
@@ -225,7 +230,7 @@ dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .footer { color: #666; font-size: 14px; margin: 32px 0 0; padding-top: 16px; border-top: 1px solid #D9D9D9; }
 .footer a { color: inherit; }
 fieldset { border: 0; margin: 0 0 20px; padding: 0; }
-legend, .label { display: block; color: #666; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin: 0 0 8px; }
+legend, .label { display: block; margin: 0 0 8px; }
 .choice { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #000; border-radius: 14px; padding: 12px 14px; margin: 0 0 8px; }
 textarea, input[type=email] { width: 100%; font: inherit; background: #fff; border: 1px solid #000; border-radius: 14px; padding: 12px 14px; margin: 0 0 20px; }
 textarea { min-height: 140px; resize: vertical; }

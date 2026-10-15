@@ -76,7 +76,7 @@ struct IconPickerModalView: View {
     private func colorRow(title: String, selection: Binding<ListIconColor>) -> some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             Text(title)
-                .curatrText(.fieldName)
+                .curatrText(.label)
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: CuratrSpacing.small) {
@@ -124,7 +124,7 @@ struct IconPickerModalView: View {
             }
         }
         .padding(.horizontal, CuratrSpacing.medium)
-        .frame(height: 50)
+        .frame(minHeight: 50)
         .background(CuratrColor.white)
         .overlay(
             RoundedRectangle(cornerRadius: CuratrRadius.large)
