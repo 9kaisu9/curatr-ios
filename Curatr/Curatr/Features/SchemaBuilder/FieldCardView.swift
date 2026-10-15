@@ -173,8 +173,7 @@ struct FieldCardView: View {
 
     private var title: some View {
         Text(field.displayName)
-            .font(.muli(16, bold: true))
-            .foregroundStyle(CuratrColor.black)
+            .curatrText(.rowTitle)
     }
 
     /// Its hit area reaches past the glyph so it's comfortably grabbable without growing the
@@ -219,8 +218,7 @@ struct FieldCardView: View {
                 CuratrCheckbox(title: "Required field", isOn: requiredBinding)
                 if showsMissingValuesNote, let note = field.missingValuesNote {
                     Text(note)
-                        .font(.muli(13))
-                        .foregroundStyle(CuratrColor.gray)
+                        .curatrText(.caption)
                 }
             }
         }
@@ -274,8 +272,7 @@ struct FieldCardView: View {
     private var widenToMultiButton: some View {
         Button(action: onWidenToMultiSelect) {
             Text("→ Multi")
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
                 .background(CuratrColor.white)
@@ -288,8 +285,7 @@ struct FieldCardView: View {
     /// collapsed header's read-only display of the current type.
     private func typePillLabel(_ type: FieldType, isActive: Bool) -> some View {
         Text(type.pillLabel)
-            .font(.muli(13, bold: true))
-            .foregroundStyle(CuratrColor.black)
+            .curatrText(.control)
             .padding(.horizontal, CuratrSpacing.medium)
             .padding(.vertical, CuratrSpacing.small)
             .background(isActive ? CuratrColor.primaryActive : CuratrColor.white)
@@ -312,8 +308,7 @@ struct FieldCardView: View {
                     "Narrowing Min/Max won't touch values already saved — "
                         + "they'll stay visible even if now out of range."
                 )
-                .font(.muli(13))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.caption)
             }
         }
     }
@@ -371,11 +366,10 @@ struct FieldCardView: View {
     private func boundField(label: String, value: Binding<Double?>) -> some View {
         HStack(spacing: CuratrSpacing.xs) {
             Text(label)
-                .font(.muli(13))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.caption)
             TextField("none", value: value, format: .number)
                 .keyboardType(.decimalPad)
-                .font(.muli(14))
+                .curatrText(.body)
                 .padding(.horizontal, CuratrSpacing.small)
                 .frame(width: 64, height: 36)
                 .background(CuratrColor.white)
@@ -415,7 +409,7 @@ struct FieldCardView: View {
         } label: {
             HStack(spacing: CuratrSpacing.xs) {
                 Text(option.name)
-                    .font(.muli(13, bold: true))
+                    .curatrText(.control)
                     .strikethrough(option.retired)
                 Image(systemName: option.retired ? "arrow.uturn.backward.circle.fill" : "xmark.circle.fill")
                     .font(.caption)

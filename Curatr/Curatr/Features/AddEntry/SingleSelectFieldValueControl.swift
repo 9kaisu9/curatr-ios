@@ -28,8 +28,7 @@ struct SingleSelectFieldValueControl: View {
             value = .singleSelect(option.id)
         } label: {
             Text(option.name)
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
                 .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)

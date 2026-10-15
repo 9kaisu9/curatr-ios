@@ -61,8 +61,7 @@ struct SchemaFieldListView: View {
     private var addFieldButton: some View {
         Button(action: addField) {
             Text("+ Add Custom Field")
-                .font(.muli(20))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.button, color: CuratrColor.gray)
                 .frame(maxWidth: .infinity)
                 .padding(CuratrSpacing.cardPadding)
                 .background(CuratrColor.white)

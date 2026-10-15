@@ -245,13 +245,12 @@ struct AddEntryView: View {
                 HStack(spacing: CuratrSpacing.small) {
                     Image(systemName: voiceTranscript == nil ? "mic.fill" : "doc.text.fill")
                     Text(voiceTranscript == nil ? "Record a Voice Entry" : "Show Voice Entry transcript")
-                        .font(.muli(14, bold: true))
+                        .curatrText(.control)
                 }
                 .foregroundStyle(CuratrColor.black)
                 if let voiceEntryAllowance {
                     Text(voiceEntryAllowance.summary)
-                        .font(.muli(12))
-                        .foregroundStyle(CuratrColor.gray)
+                        .curatrText(.caption)
                 }
             }
             .frame(maxWidth: .infinity)

@@ -130,8 +130,7 @@ struct EntryDetailView: View {
             MainPhotoThumbnail(photoID: entry.mainPhoto, size: 88)
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text(entry.name)
-                    .font(.muli(22, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.screenTitle)
                 if schema.ratingEnabled {
                     RatingBadge(rating: entry.rating)
                 }
@@ -140,17 +139,18 @@ struct EntryDetailView: View {
         ForEach(schema.fields) { field in
             VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
                 Text(field.displayName)
-                    .font(.muli(13, bold: true))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.fieldName)
                 if let photoIDs = entry.fieldValues[field.id]?.photoIDs {
                     PhotoFieldValueRow(photoIDs: photoIDs)
                 } else {
                     Text(entry.fieldValues[field.id].flatMap { Self.displayText(for: $0, in: field) } ?? "—")
-                        .font(.muli(16))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.body)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // An eyebrow name sits tight on its own value, so the room goes between Fields:
+            // each name/value pair reads as one unit rather than a run of alternating lines.
+            .padding(.top, CuratrSpacing.small)
         }
         if canEdit {
             CuratrPillButton(title: isDeleting ? "Deleting…" : "Delete Entry", filled: false) {
@@ -212,8 +212,7 @@ struct EntryDetailView: View {
         }
         if let missingNote {
             Text(missingNote)
-                .font(.muli(13))
-                .foregroundStyle(CuratrColor.error)
+                .curatrText(.caption, color: CuratrColor.error)
         }
     }
 

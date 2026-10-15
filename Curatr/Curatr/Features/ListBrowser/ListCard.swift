@@ -50,8 +50,7 @@ struct WatchingSection: View {
         if !watchedLists.isEmpty {
             VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
                 Text("Watching")
-                    .font(.muli(22, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.screenTitle)
                 WatchedListGrid(watchedLists: watchedLists, onDismiss: onDismiss)
             }
         }
@@ -88,15 +87,12 @@ struct DeadListTile: View {
                 .frame(height: 40)
             Spacer(minLength: CuratrSpacing.medium)
             Text(name)
-                .font(.muli(17, bold: true))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.rowTitle, color: CuratrColor.gray)
                 .lineLimit(2)
             Text("No longer available")
-                .font(.muli(13))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.caption)
             Button("Dismiss", action: onDismiss)
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.control)
                 .buttonStyle(.curatr)
                 .padding(.top, CuratrSpacing.xs)
         }
@@ -157,14 +153,12 @@ struct ListCardFace: View {
             iconArea
             Spacer(minLength: CuratrSpacing.medium)
             Text(details.name)
-                .font(.muli(17, bold: true))
-                .foregroundStyle(foreground)
+                .curatrText(.rowTitle, color: foreground)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
             if !details.description.isEmpty {
                 Text(details.description)
-                    .font(.muli(13))
-                    .foregroundStyle(foreground.opacity(0.75))
+                    .curatrText(.caption, color: foreground.opacity(0.75))
                     .lineLimit(1)
             }
             if let caption {
@@ -175,8 +169,7 @@ struct ListCardFace: View {
                         Text(caption.text)
                     }
                 }
-                .font(.muli(12, bold: true))
-                .foregroundStyle(foreground.opacity(0.75))
+                .curatrText(.caption, color: foreground.opacity(0.75))
                 .lineLimit(1)
             }
         }

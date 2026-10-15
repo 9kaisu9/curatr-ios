@@ -79,11 +79,9 @@ struct ProfileView: View {
         } else if let loadErrorMessage {
             VStack(spacing: CuratrSpacing.medium) {
                 Text("Couldn't load this Profile")
-                    .font(.muli(18, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.sectionTitle)
                 Text(loadErrorMessage)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
                     .multilineTextAlignment(.center)
                 CuratrPillButton(title: "Try Again") { Task { await load() } }
             }
@@ -97,18 +95,15 @@ struct ProfileView: View {
         VStack(spacing: CuratrSpacing.small) {
             ProfilePictureView(picture: profile.picture, size: 96)
             Text(profile.summary.name)
-                .font(.muli(22, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.screenTitle)
                 .multilineTextAlignment(.center)
             if profile.displayName != nil {
                 Text("@\(profile.handle)")
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
             }
             if let bio = profile.bio {
                 Text(bio)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.body)
                     .multilineTextAlignment(.center)
                     .padding(.top, CuratrSpacing.xs)
             }
@@ -120,8 +115,7 @@ struct ProfileView: View {
     private func lists(_ lists: [ProfileList]) -> some View {
         if lists.isEmpty {
             Text("No Public Lists yet")
-                .font(.muli(16, bold: true))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.sectionTitle, color: CuratrColor.gray)
         } else {
             ListGridLayout {
                 ForEach(lists) { list in
@@ -178,7 +172,7 @@ struct OwnerLinkLabel: View {
     var body: some View {
         HStack(spacing: CuratrSpacing.xs) {
             Text("by \(owner.name)")
-                .font(.muli(14, bold: true))
+                .curatrText(.control)
             Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(CuratrColor.gray)

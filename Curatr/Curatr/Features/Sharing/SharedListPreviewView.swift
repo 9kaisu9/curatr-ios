@@ -59,8 +59,7 @@ struct SharedListPreviewView: View {
                         header(preview)
                         if preview.entries.isEmpty {
                             Text("No Entries yet")
-                                .font(.muli(16, bold: true))
-                                .foregroundStyle(CuratrColor.gray)
+                                .curatrText(.sectionTitle, color: CuratrColor.gray)
                                 .padding(.top, CuratrSpacing.large)
                         }
                         ForEach(preview.entries) { entry in
@@ -78,11 +77,9 @@ struct SharedListPreviewView: View {
         } else if let loadErrorMessage {
             VStack(spacing: CuratrSpacing.medium) {
                 Text("Can't open this link")
-                    .font(.muli(18, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.sectionTitle)
                 Text(loadErrorMessage)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
                     .multilineTextAlignment(.center)
             }
             .padding(.horizontal, CuratrSpacing.section)
@@ -100,8 +97,7 @@ struct SharedListPreviewView: View {
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(Circle())
             Text(preview.details.name)
-                .font(.muli(22, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.screenTitle)
                 .multilineTextAlignment(.center)
             if let owner = preview.owner {
                 Button { ownerProfile = owner } label: {
@@ -111,13 +107,11 @@ struct SharedListPreviewView: View {
             }
             if !preview.details.description.isEmpty {
                 Text(preview.details.description)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
                     .multilineTextAlignment(.center)
             }
             Text(invitationLine(preview))
-                .font(.muli(13))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.caption)
                 .multilineTextAlignment(.center)
         }
         .padding(.bottom, CuratrSpacing.medium)
@@ -137,8 +131,7 @@ struct SharedListPreviewView: View {
         if didWatch {
             VStack(spacing: CuratrSpacing.small) {
                 Text("It's in your Lists now.")
-                    .font(.muli(14, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.rowTitle)
                 CuratrPillButton(title: "Done", fillWidth: true) { dismiss() }
             }
         } else if isSignedIn {

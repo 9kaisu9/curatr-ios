@@ -17,8 +17,7 @@ struct VoiceEntryRecordingView: View {
     var body: some View {
         VStack(spacing: CuratrSpacing.large) {
             Text("Speak clearly. Names may come out wrong — worth double-checking after.")
-                .font(.muli(14))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.top, CuratrSpacing.section)
@@ -38,8 +37,7 @@ struct VoiceEntryRecordingView: View {
         case .recording:
             VStack(spacing: CuratrSpacing.large) {
                 Text("Listening…")
-                    .font(.muli(16))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.body)
                 CuratrPillButton(title: "Stop", action: stop)
             }
         case .processing:
@@ -49,8 +47,7 @@ struct VoiceEntryRecordingView: View {
                 }
                 ProgressView()
                 Text(recorder.transcript.isEmpty ? "Working out what you said…" : "Filling in the Entry…")
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
             }
         case .failed(let message, let canRetryExtraction):
             VStack(spacing: CuratrSpacing.medium) {
@@ -58,8 +55,7 @@ struct VoiceEntryRecordingView: View {
                     transcriptView
                 }
                 Text(message)
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.error)
+                    .curatrText(.secondary, color: CuratrColor.error)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 HStack(spacing: CuratrSpacing.medium) {
@@ -76,8 +72,7 @@ struct VoiceEntryRecordingView: View {
     private var transcriptView: some View {
         ScrollView {
             Text(recorder.transcript)
-                .font(.muli(16))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.body)
         }
         .frame(maxHeight: 160)
         .padding(.horizontal, CuratrSpacing.screenHorizontal)

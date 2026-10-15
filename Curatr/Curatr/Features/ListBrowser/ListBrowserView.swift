@@ -138,11 +138,9 @@ struct NoListsView: View {
                 .font(.system(size: 44))
                 .foregroundStyle(CuratrColor.gray)
             Text("No Lists yet")
-                .font(.muli(18, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.sectionTitle)
             Text("A List holds everything you rate — restaurants, coffee, books. Start with one.")
-                .font(.muli(14))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.secondary)
                 .multilineTextAlignment(.center)
             CuratrPillButton(title: "Create Your First List", action: onCreate)
                 .padding(.top, CuratrSpacing.small)
@@ -161,11 +159,9 @@ struct ListsLoadErrorView: View {
     var body: some View {
         VStack(spacing: CuratrSpacing.medium) {
             Text(title)
-                .font(.muli(18, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.sectionTitle)
             Text(message)
-                .font(.muli(14))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.secondary)
                 .multilineTextAlignment(.center)
             CuratrPillButton(title: "Try Again", action: onRetry)
         }

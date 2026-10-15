@@ -76,8 +76,7 @@ struct IconPickerModalView: View {
     private func colorRow(title: String, selection: Binding<ListIconColor>) -> some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             Text(title)
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.fieldName)
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: CuratrSpacing.small) {
@@ -113,7 +112,7 @@ struct IconPickerModalView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(CuratrColor.lightGray)
             TextField("Search icons...", text: $searchQuery)
-                .font(.muli(14))
+                .curatrText(.body)
             if !searchQuery.isEmpty {
                 Button {
                     searchQuery = ""
@@ -181,8 +180,7 @@ struct IconPickerModalView: View {
                 .font(.system(size: 48))
                 .foregroundStyle(CuratrColor.lightGray)
             Text("No icons found")
-                .font(.muli(20))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.sectionTitle, color: CuratrColor.gray)
             Spacer()
         }
     }

@@ -13,15 +13,13 @@ struct VoiceEntryConsentView: View {
             Spacer()
             VStack(spacing: CuratrSpacing.small) {
                 Text("Voice Entry")
-                    .font(.muli(20, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.modalTitle)
                 Text(
                     "To turn what you say into an Entry, your recording is sent to AssemblyAI to make " +
                     "a transcript, then that transcript is sent to Anthropic's Claude. Nothing else " +
                     "about you or your Lists is shared."
                 )
-                .font(.muli(14))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
             }

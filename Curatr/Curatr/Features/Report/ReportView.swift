@@ -53,11 +53,9 @@ struct ReportView: View {
     private var form: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Report \(subjectName)")
-                .font(.muli(22, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.screenTitle)
             Text(subject.prompt)
-                .font(.muli(14))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.secondary)
         }
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             fieldLabel("What's the problem?")
@@ -79,8 +77,7 @@ struct ReportView: View {
                 fieldLabel("What happened?")
                 CuratrCard {
                     TextField("Tell us what the problem is", text: $draft.details, axis: .vertical)
-                        .font(.muli(14))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.body)
                         .tint(CuratrColor.black)
                         .lineLimit(4...10)
                 }
@@ -100,15 +97,12 @@ struct ReportView: View {
         CuratrCard {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text("Copyright claims go to our designated agent, not a Report.")
-                    .font(.muli(14, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.control)
                 Text("Kai Su\nJoß-Fritz-Str. 2, 71034 Böblingen, Germany\n\(ModerationNotice.contactEmail)")
-                    .font(.muli(14))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.body)
                     .textSelection(.enabled)
                 Text("A valid notice under 17 U.S.C. § 512(c)(3) identifies the work and where it is on Curatr, and includes your contact details, a good-faith statement and your signature.")
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.caption)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -120,8 +114,7 @@ struct ReportView: View {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                     .foregroundStyle(CuratrColor.black)
                 Text(title)
-                    .font(.muli(16))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.body)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
@@ -141,22 +134,18 @@ struct ReportView: View {
     private func received(_ reportID: ReportID) -> some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("We've received your report")
-                .font(.muli(22, bold: true))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.screenTitle)
             Text("Thank you. We review every report promptly, and act on credible ones before we've finished looking into them.")
-                .font(.muli(14))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.secondary)
         }
         if let savedEmail {
             Text("We'll write to \(savedEmail) once we've decided what to do about your report.")
-                .font(.muli(14))
-                .foregroundStyle(CuratrColor.black)
+                .curatrText(.body)
         } else {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 fieldLabel("Your email address")
                 Text("Optional — so we can tell you what we decided. We use it for nothing else.")
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.caption)
                 CuratrTextField(placeholder: "you@example.com", text: $email)
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
@@ -171,14 +160,12 @@ struct ReportView: View {
 
     private func fieldLabel(_ text: String) -> some View {
         Text(text)
-            .font(.muli(13, bold: true))
-            .foregroundStyle(CuratrColor.gray)
+            .curatrText(.fieldName)
     }
 
     private func issueText(_ text: String) -> some View {
         Text(text)
-            .font(.muli(13))
-            .foregroundStyle(CuratrColor.error)
+            .curatrText(.caption, color: CuratrColor.error)
     }
 
     private func send() {

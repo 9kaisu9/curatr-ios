@@ -15,8 +15,7 @@ struct NameDetailsPageView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: CuratrSpacing.large) {
                     Text("Basic Information")
-                        .font(.muli(20, bold: true))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.modalTitle)
                     nameAndIconRow
                     descriptionField
                     RatingSectionView(draft: $draft)
@@ -34,8 +33,7 @@ struct NameDetailsPageView: View {
         HStack(alignment: .bottom, spacing: CuratrSpacing.medium) {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text("List Name")
-                    .font(.muli(13, bold: true))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.fieldName)
                 CuratrTextField(placeholder: "e.g. Favorite Restaurants", text: $name)
             }
             IconPickerCompactView(icon: $icon)
@@ -45,11 +43,10 @@ struct NameDetailsPageView: View {
     private var descriptionField: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Description (Optional)")
-                .font(.muli(13, bold: true))
-                .foregroundStyle(CuratrColor.gray)
+                .curatrText(.fieldName)
             CuratrCard {
                 TextField("What is this list for?", text: $description, axis: .vertical)
-                    .font(.muli(14))
+                    .curatrText(.body)
                     .lineLimit(3...6)
             }
         }

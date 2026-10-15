@@ -172,12 +172,15 @@ function entryRow(
   }</a></li>`;
 }
 
+// The app's type scale (`CuratrTextStyle`, #110), mirrored: screen title 22 bold, section 18 bold,
+// row title 16 bold, body 16, control 14 bold, secondary 14 grey, Field name 12 bold grey
+// uppercase tracked (an eyebrow over its value), caption 12 grey.
 const STYLE = `
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; background: #F5F3ED; color: #000; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
 main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
-h1 { font-size: 28px; margin: 0 0 8px; overflow-wrap: anywhere; }
+h1 { font-size: 22px; margin: 0 0 8px; overflow-wrap: anywhere; }
 .description { color: #666; margin: 0 0 8px; white-space: pre-line; overflow-wrap: anywhere; }
 .count { color: #666; font-size: 14px; margin: 0 0 24px; }
 .empty { color: #666; }
@@ -193,15 +196,15 @@ ol { list-style: none; margin: 0; padding: 0; }
 .tile.large { width: 88px; height: 88px; }
 .tile.small svg { width: 20px; height: 20px; }
 .tile.large svg { width: 31px; height: 31px; }
-.rating { flex: none; display: inline-flex; align-items: center; height: 32px; background: #F7B15B; border: 1px solid #000; border-radius: 50px; padding: 0 12px; font-weight: 700; font-size: 15px; }
+.rating { flex: none; display: inline-flex; align-items: center; height: 32px; background: #F7B15B; border: 1px solid #000; border-radius: 50px; padding: 0 12px; font-weight: 700; font-size: 14px; }
 .rating.unrated { background: #fff; color: #666; }
 .back { display: inline-block; color: #000; font-weight: 700; text-decoration: none; margin: 0 0 20px; overflow-wrap: anywhere; }
 .entry-head { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
 .entry-head div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.entry-head h1 { font-size: 22px; margin: 0; }
+.entry-head h1 { margin: 0; }
 .tiles { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
 dl { margin: 0; }
-dt { color: #666; font-size: 13px; font-weight: 700; margin-top: 16px; }
+dt { color: #666; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 24px; }
 dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .owner { margin: 0 0 8px; font-weight: 700; }
 .owner a { color: inherit; }
@@ -217,12 +220,12 @@ dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .card:active { opacity: 0.8; }
 .card-icon { width: 44px; height: 44px; border: 1px solid #000; border-radius: 50%; overflow: hidden; margin-bottom: auto; }
 .card-icon img { width: 100%; height: 100%; object-fit: cover; }
-.card-name { font-weight: 700; font-size: 17px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.card-line { font-size: 13px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-name { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-line { font-size: 12px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .footer { color: #666; font-size: 14px; margin: 32px 0 0; padding-top: 16px; border-top: 1px solid #D9D9D9; }
 .footer a { color: inherit; }
 fieldset { border: 0; margin: 0 0 20px; padding: 0; }
-legend, .label { display: block; font-weight: 700; margin: 0 0 8px; }
+legend, .label { display: block; color: #666; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin: 0 0 8px; }
 .choice { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #000; border-radius: 14px; padding: 12px 14px; margin: 0 0 8px; }
 textarea, input[type=email] { width: 100%; font: inherit; background: #fff; border: 1px solid #000; border-radius: 14px; padding: 12px 14px; margin: 0 0 20px; }
 textarea { min-height: 140px; resize: vertical; }

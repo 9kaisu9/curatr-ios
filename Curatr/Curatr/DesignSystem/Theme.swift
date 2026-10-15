@@ -37,12 +37,6 @@ enum CuratrSpacing {
     static let floatingControlsClearance: CGFloat = 120
 }
 
-extension Font {
-    static func muli(_ size: CGFloat, bold: Bool = false) -> Font {
-        .custom(bold ? "Muli-Bold" : "Muli-Regular", size: size)
-    }
-}
-
 extension Color {
     init(hex: UInt32) {
         self.init(
@@ -97,8 +91,7 @@ struct CuratrPillButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.muli(16, bold: true))
-                .foregroundStyle(filled ? CuratrColor.white : CuratrColor.black)
+                .curatrText(.button, color: filled ? CuratrColor.white : CuratrColor.black)
                 .padding(.horizontal, CuratrSpacing.large)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
                 .frame(height: 44)
@@ -126,8 +119,7 @@ struct CuratrModalHeader: View {
                 Color.clear.frame(width: 40, height: 40)
                 Spacer()
                 Text(title)
-                    .font(.muli(20, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.modalTitle)
                 Spacer()
                 closeButton
             }
@@ -160,10 +152,10 @@ struct CuratrTextField: View {
 
     var body: some View {
         TextField(placeholder, text: $text)
-            .font(.muli(14))
-            // Stated rather than inherited: this field fixes its own background, so leaving the
-            // text it sits on to an ambient default is what let the two disagree.
-            .foregroundStyle(CuratrColor.black)
+            // `.curatrText` states the text color rather than inheriting it: this field fixes its
+            // own background, so leaving the text it sits on to an ambient default is what let the
+            // two disagree.
+            .curatrText(.body)
             .tint(CuratrColor.black)
             .padding(.horizontal, 12)
             .frame(height: 50)

@@ -85,24 +85,20 @@ struct SharingView: View {
         CuratrCard {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text("Invite Someone")
-                    .font(.muli(16, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.sectionTitle)
                 Text("Each invite link works once, for one person, and expires after 7 days. They sign in to accept it.")
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
                 if let invite {
                     ShareLink(item: invite.link.url) {
                         Label(
                             invite.permission == .edit ? "Send Edit Invite" : "Send View Invite",
                             systemImage: "square.and.arrow.up"
                         )
-                        .font(.muli(14, bold: true))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.control)
                     }
                     .buttonStyle(.curatr)
                     Button("New Invite") { self.invite = nil }
-                        .font(.muli(13))
-                        .foregroundStyle(CuratrColor.gray)
+                        .curatrText(.control, color: CuratrColor.gray)
                         .buttonStyle(.curatr)
                 } else {
                     HStack(spacing: CuratrSpacing.small) {
@@ -124,15 +120,12 @@ struct SharingView: View {
         CuratrCard {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text("Share Link")
-                    .font(.muli(16, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.sectionTitle)
                 Text("This List is Public. Anyone with its Share Link can view and Watch it.")
-                    .font(.muli(13))
-                    .foregroundStyle(CuratrColor.gray)
+                    .curatrText(.secondary)
                 ShareLink(item: link.url) {
                     Label("Share Link", systemImage: "square.and.arrow.up")
-                        .font(.muli(14, bold: true))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.control)
                 }
                 .buttonStyle(.curatr)
             }
@@ -143,44 +136,36 @@ struct SharingView: View {
         CuratrCard {
             VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
                 Text("People")
-                    .font(.muli(16, bold: true))
-                    .foregroundStyle(CuratrColor.black)
+                    .curatrText(.sectionTitle)
                 if membership.grants.isEmpty && membership.watchers.isEmpty {
                     Text("Nobody else has access yet.")
-                        .font(.muli(13))
-                        .foregroundStyle(CuratrColor.gray)
+                        .curatrText(.secondary)
                 }
                 ForEach(membership.grants) { grant in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(grant.name)
-                                .font(.muli(14, bold: true))
-                                .foregroundStyle(CuratrColor.black)
+                                .curatrText(.rowTitle)
                             Text(grant.permission == .edit ? "Can edit" : "Can view")
-                                .font(.muli(12))
-                                .foregroundStyle(CuratrColor.gray)
+                                .curatrText(.caption)
                         }
                         Spacer()
                         Button("Remove") { revoking = grant }
-                            .font(.muli(13, bold: true))
-                            .foregroundStyle(CuratrColor.error)
+                            .curatrText(.control, color: CuratrColor.error)
                             .buttonStyle(.curatr)
                     }
                 }
                 if !membership.watchers.isEmpty {
                     Text("Watching through the Share Link")
-                        .font(.muli(13, bold: true))
-                        .foregroundStyle(CuratrColor.gray)
+                        .curatrText(.fieldName)
                         .padding(.top, CuratrSpacing.xs)
                     ForEach(membership.watchers) { watcher in
                         Text(watcher.name)
-                            .font(.muli(14, bold: true))
-                            .foregroundStyle(CuratrColor.black)
+                            .curatrText(.rowTitle)
                     }
                     // No per-Watcher removal: an open link can't be revoked for one person (ADR-0004).
                     Text("To cut off everyone watching through the Share Link, regenerate it in Edit List.")
-                        .font(.muli(12))
-                        .foregroundStyle(CuratrColor.gray)
+                        .curatrText(.caption)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
