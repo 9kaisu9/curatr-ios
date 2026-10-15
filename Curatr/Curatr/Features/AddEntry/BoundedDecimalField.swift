@@ -21,9 +21,8 @@ struct BoundedDecimalField: View {
             .clipShape(Capsule())
     }
 
-    private var format: FloatingPointFormatStyle<Double> {
-        guard let fractionLength else { return .number }
-        return .number.precision(.fractionLength(fractionLength))
+    private var format: DecimalInputFormat {
+        DecimalInputFormat(fractionLength: fractionLength, locale: .current)
     }
 
     private var boundedBinding: Binding<Double?> {
@@ -66,5 +65,37 @@ enum BoundedDecimal {
             newValue = (newValue * scale).rounded() / scale
         }
         return newValue
+    }
+}
+
+/// How `BoundedDecimalField` shows and reads its number. Shown in the region's own style; read
+/// with either a point or a comma as the decimal separator, because the decimal keypad offers the
+/// keyboard language's separator, which needn't be the region's — a German region on an English
+/// keyboard types "7.1", which the region's own format would read as 7,0.
+///
+/// Never grouped: whatever is shown is read back when the field loses focus, and a grouping
+/// separator would read as a decimal one ("1.234" for 1234 coming back as 1.234).
+struct DecimalInputFormat: ParseableFormatStyle {
+    var fractionLength: Int?
+    var locale: Locale
+
+    func format(_ value: Double) -> String {
+        let style = FloatingPointFormatStyle<Double>(locale: locale).grouping(.never)
+        guard let fractionLength else { return style.format(value) }
+        return style.precision(.fractionLength(fractionLength)).format(value)
+    }
+
+    var parseStrategy: Strategy { Strategy() }
+
+    struct Strategy: ParseStrategy {
+        struct NotANumber: Error {}
+
+        func parse(_ value: String) throws -> Double {
+            let text = value.trimmingCharacters(in: .whitespaces)
+            guard text.wholeMatch(of: /-?(\d+([.,]\d*)?|[.,]\d+)/) != nil,
+                  let number = Double(text.replacingOccurrences(of: ",", with: "."))
+            else { throw NotANumber() }
+            return number
+        }
     }
 }
