@@ -26,13 +26,14 @@ struct ListGrid: View {
 struct WatchedListGrid: View {
     let watchedLists: [WatchedList]
     let onDismiss: (ListID) -> Void
+    let onLeave: (ListSummary) -> Void
 
     var body: some View {
         ListGridLayout {
             ForEach(watchedLists) { watched in
                 switch watched {
                 case let .available(list):
-                    ListCard(list: list, onEdit: {}, onShare: {}, onDelete: {})
+                    ListCard(list: list, onEdit: {}, onShare: {}, onDelete: {}, onLeave: { onLeave(list) })
                 case let .unavailable(listID, name):
                     DeadListTile(name: name, onDismiss: { onDismiss(listID) })
                 }
@@ -45,13 +46,14 @@ struct WatchedListGrid: View {
 struct WatchingSection: View {
     let watchedLists: [WatchedList]
     let onDismiss: (ListID) -> Void
+    let onLeave: (ListSummary) -> Void
 
     var body: some View {
         if !watchedLists.isEmpty {
             VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
                 Text("Watching")
                     .curatrText(.screenTitle)
-                WatchedListGrid(watchedLists: watchedLists, onDismiss: onDismiss)
+                WatchedListGrid(watchedLists: watchedLists, onDismiss: onDismiss, onLeave: onLeave)
             }
         }
     }
@@ -109,12 +111,14 @@ struct DeadListTile: View {
 
 /// One List in a two-column grid (home and the List browser alike). Tapping the card opens its
 /// Entries; long-pressing one the Account owns offers Edit List, Share List and Delete List. A
-/// Watched List says so, and offers none of them — all three are the owner's alone.
+/// Watched List says so, and offers none of them — all three are the owner's alone — only giving it
+/// up: Leave List, or Stop Watching (`ListAccess.departure`).
 struct ListCard: View {
     let list: ListSummary
     let onEdit: () -> Void
     let onShare: () -> Void
     let onDelete: () -> Void
+    var onLeave: () -> Void = {}
 
     var body: some View {
         NavigationLink(value: list) {
@@ -129,6 +133,8 @@ struct ListCard: View {
                 Button("Edit List", systemImage: "pencil", action: onEdit)
                 Button("Share List", systemImage: "person.badge.plus", action: onShare)
                 Button("Delete List", systemImage: "trash", role: .destructive, action: onDelete)
+            } else if let departure = list.access.departure {
+                Button(departure.title, systemImage: departure.systemImage, role: .destructive, action: onLeave)
             }
         }
     }

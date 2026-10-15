@@ -42,6 +42,11 @@ protocol SharingRepository: Sendable {
     /// Every List the caller Watches, newest first, dead tiles included.
     func loadWatchedLists() async throws -> [WatchedList]
 
+    /// Gives up a List that still works: the caller's Watch of it, and their named grant on it if
+    /// they hold one — Leave List, or Stop Watching for one reached through its Share Link. Doing
+    /// it again succeeds.
+    func leave(_ listID: ListID) async throws
+
     /// Takes a List out of the caller's Watched Lists — how a dead tile is dismissed.
     func dismissWatch(of listID: ListID) async throws
 }
