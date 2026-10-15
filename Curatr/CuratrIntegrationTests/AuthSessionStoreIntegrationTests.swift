@@ -27,7 +27,32 @@ final class AuthSessionStoreIntegrationTests: XCTestCase {
         XCTAssertNil(store.debugSignInFailureMessage)
         let session = try await waitForAccountSession(on: store)
         XCTAssertEqual(session.accountID.rawValue, SeededEntryFixtures.ownerAccountID)
-        XCTAssertFalse(session.accessToken.isEmpty)
+        let accessToken = try await session.accessToken()
+        XCTAssertFalse(accessToken.isEmpty)
+    }
+
+    /// The signed-in app builds its repositories once, from the `AccountSession` it had then, and
+    /// an access token lasts an hour. If that session held the token itself, every request after
+    /// the first renewal went out with the expired one — "Couldn't load this List" on every
+    /// screen until the app was relaunched. So a session handed out before a renewal must
+    /// authenticate with the renewed token.
+    func testASessionHandedOutBeforeItsTokenIsRenewedAuthenticatesWithTheRenewedToken() async throws {
+        let store = makeStore()
+        await store.signIn(email: SeededEntryFixtures.ownerEmail, password: SeededEntryFixtures.ownerPassword)
+        // The shared client keeps its session in the Keychain, where the next test's store would
+        // restore it — and a test expecting to start signed out would find itself signed in.
+        addTeardownBlock { await store.signOut() }
+        let session = try await waitForAccountSession(on: store)
+        let original = try await session.accessToken()
+
+        // A token's issued-at is in whole seconds: renewing within the same one can mint an
+        // identical token, which would pass this test for the wrong reason.
+        try await Task.sleep(for: .seconds(1.1))
+        let renewed = try await SupabaseConfig.client.auth.refreshSession().accessToken
+
+        XCTAssertNotEqual(renewed, original)
+        let current = try await session.accessToken()
+        XCTAssertEqual(current, renewed)
     }
 
     func testAWrongPasswordReportsAFailureAndLeavesNoSession() async throws {

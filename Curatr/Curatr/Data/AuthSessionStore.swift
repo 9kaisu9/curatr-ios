@@ -25,7 +25,7 @@ final class AuthSessionStore {
         authStateTask = Task { @MainActor [weak self] in
             guard let self else { return }
             for await (event, session) in await client.auth.authStateChanges {
-                self.accountSession = session.map(Self.accountSession(for:))
+                self.accountSession = session.map(self.makeAccountSession(for:))
                 if session != nil {
                     self.scheduledAccountDeletion = nil
                 }
@@ -86,8 +86,14 @@ final class AuthSessionStore {
         signInFailure = .classify(error)
     }
 
-    private static func accountSession(for session: Session) -> AccountSession {
-        AccountSession(accountID: AccountID(rawValue: session.user.id), accessToken: session.accessToken)
+    /// The session's token is asked of the auth client at each request rather than taken from
+    /// `session` now: `auth.session` hands back the current one, renewing it first if it has
+    /// expired, which a token copied here would never be.
+    private func makeAccountSession(for session: Session) -> AccountSession {
+        let auth = client.auth
+        return AccountSession(accountID: AccountID(rawValue: session.user.id)) {
+            try await auth.session.accessToken
+        }
     }
 
     #if DEBUG
