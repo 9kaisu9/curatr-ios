@@ -264,11 +264,9 @@ private struct SignedInRootView: View {
                 )
             }
         }
-        .environment(photoUploads)
-        .environment(\.photoStore, photoStore)
-        .environment(\.photoImageCache, photoImageCache)
-        .environment(\.profileRepository, profileRepository)
-        .environment(\.moderationRepository, moderationRepository)
+        // The sheets sit inside the environment below, not outside it: a sheet's content gets the
+        // environment where `.sheet` is attached, so attached after these it got none of them, and
+        // the first Photo in a link's preview crashed reaching for `PhotoUploads`.
         .sheet(item: $openedProfile) { opened in
             ProfileSheet(
                 handle: opened.handle,
@@ -286,6 +284,11 @@ private struct SignedInRootView: View {
                 onWatched: { listsRefreshID += 1 }
             )
         }
+        .environment(photoUploads)
+        .environment(\.photoStore, photoStore)
+        .environment(\.photoImageCache, photoImageCache)
+        .environment(\.profileRepository, profileRepository)
+        .environment(\.moderationRepository, moderationRepository)
         .task {
             if let link = linkToWatchAfterSignIn {
                 linkToWatchAfterSignIn = nil
