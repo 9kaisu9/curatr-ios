@@ -22,6 +22,7 @@ import {
   type ReportBackLink,
   type ShareLinkPageLinks,
 } from "./render.ts";
+import { fontAt } from "./fonts.ts";
 import {
   type Profile,
   REPORT_CATEGORIES,
@@ -113,10 +114,10 @@ function pageHeaders(photoOrigin: string): Record<string, string> {
     // The token is the Share Link's whole secret and sits in this page's URL, so following any
     // link off it must not hand that URL on.
     "referrer-policy": "no-referrer",
-    // No JavaScript, ever (#14/#22): the page's own inline styles and its Photos are all it may
-    // load. Its one kind of form, a Report's, posts back here.
+    // No JavaScript, ever (#14/#22): the page's own inline styles, its typeface and its Photos are
+    // all it may load. Its one kind of form, a Report's, posts back here.
     "content-security-policy":
-      `default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src ${photoOrigin}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+      `default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src ${photoOrigin}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
   };
 }
 
@@ -154,9 +155,11 @@ function appSiteAssociation(appleAppId: string): Response {
  *   for an email address to tell the reporter what was decided. POST leaves it.
  * - `/copyright` -- where a copyright claim goes instead of a Report.
  * - `/.well-known/apple-app-site-association` -- the claim on the Share and Watch paths.
+ * - `/fonts/muli-<weight>.v<n>.woff2` -- the app's typeface, which every page is set in (#110).
  *
- * Everything else is the uniform 404. On `appLinkOrigin`, only Watch links and the claim are
- * served: it's where the Watch link points, never where a page lives. */
+ * Everything else is the uniform 404. On `appLinkOrigin`, only Watch links, the claim and the
+ * typeface its fallback page is set in are served: it's where the Watch link points, never where
+ * a page lives. */
 export async function handleShareLinkRequest(
   req: Request,
   deps: ShareLinkDeps,
@@ -182,6 +185,18 @@ export async function handleShareLinkRequest(
 
   if (url.pathname === "/.well-known/apple-app-site-association") {
     return appSiteAssociation(deps.appleAppId);
+  }
+  const font = fontAt(url.pathname);
+  if (font) {
+    return new Response(font, {
+      status: 200,
+      // A path names one version of the file for good (see FONT_PATHS), so it never needs asking
+      // for again.
+      headers: {
+        "content-type": "font/woff2",
+        "cache-control": "public, max-age=31536000, immutable",
+      },
+    });
   }
   const isAppLinkOrigin = url.origin === deps.appLinkOrigin;
   if (isAppLinkOrigin && !url.pathname.startsWith("/watch/")) return notFound();

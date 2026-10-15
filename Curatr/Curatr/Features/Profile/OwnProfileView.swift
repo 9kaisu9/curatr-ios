@@ -175,7 +175,7 @@ struct OwnProfileView: View {
                     Label("Share Profile", systemImage: "square.and.arrow.up")
                         .curatrText(.button)
                         .padding(.horizontal, CuratrSpacing.large)
-                        .frame(height: 44)
+                        .frame(minHeight: 44)
                         .background(CuratrColor.white)
                         .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
                         .clipShape(Capsule())
@@ -185,7 +185,7 @@ struct OwnProfileView: View {
                     Text("View My Profile")
                         .curatrText(.button, color: CuratrColor.white)
                         .padding(.horizontal, CuratrSpacing.large)
-                        .frame(height: 44)
+                        .frame(minHeight: 44)
                         .background(CuratrColor.black)
                         .clipShape(Capsule())
                 }
@@ -220,7 +220,7 @@ struct OwnProfileView: View {
 
     private func fieldLabel(_ text: String) -> some View {
         Text(text)
-            .curatrText(.fieldName)
+            .curatrText(.label)
     }
 
     private func issueText(_ text: String) -> some View {

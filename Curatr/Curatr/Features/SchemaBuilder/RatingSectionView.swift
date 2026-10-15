@@ -11,7 +11,7 @@ struct RatingSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Rating")
-                .curatrText(.fieldName)
+                .curatrText(.label)
             HStack(spacing: CuratrSpacing.medium) {
                 optionButton(title: "On", isSelected: draft.ratingEnabled) {
                     draft.setRatingEnabled(true)

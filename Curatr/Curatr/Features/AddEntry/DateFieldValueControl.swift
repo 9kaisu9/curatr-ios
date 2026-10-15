@@ -15,7 +15,7 @@ struct DateFieldValueControl: View {
                     .curatrText(.body)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, CuratrSpacing.medium)
-                    .frame(height: 50)
+                    .frame(minHeight: 50)
                     .background(CuratrColor.white)
                     .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
                     .clipShape(Capsule())

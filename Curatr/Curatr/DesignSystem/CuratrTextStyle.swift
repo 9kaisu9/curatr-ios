@@ -3,7 +3,7 @@ import SwiftUI
 /// Curatr's type scale (#110): every piece of text in the app is one of these roles, each a Muli
 /// size + weight + default color that scales with Dynamic Type via the system text style it sits
 /// nearest. Views set text with `.curatrText(_:)` rather than picking a size, so "a section title"
-/// or "a Field's name" looks like itself on every screen. The Share Link pages
+/// or "a label" looks like itself on every screen. The Share Link pages
 /// (`worker/src/render.ts`) mirror the same hierarchy.
 ///
 /// | Role           | Muli         | Used for                                                      |
@@ -16,7 +16,7 @@ import SwiftUI
 /// | `body`         | 16           | a Field's value, typed input, reading text                     |
 /// | `control`      | 14 bold      | a chip, toggle or inline text button's label                   |
 /// | `secondary`    | 14 grey      | explanations and supporting text under a title                 |
-/// | `fieldName`    | 12 bold grey, UPPERCASE, tracked | a Field's name over its value — an eyebrow |
+/// | `label`        | 12 bold grey, UPPERCASE, tracked | an eyebrow over a value or an input: a Field's name, a form's |
 /// | `caption`      | 12 grey      | counts, timestamps, fine print                                 |
 enum CuratrTextStyle: CaseIterable {
     case screenTitle
@@ -27,7 +27,7 @@ enum CuratrTextStyle: CaseIterable {
     case body
     case control
     case secondary
-    case fieldName
+    case label
     case caption
 
     var size: CGFloat {
@@ -37,13 +37,13 @@ enum CuratrTextStyle: CaseIterable {
         case .sectionTitle: 18
         case .rowTitle, .button, .body: 16
         case .control, .secondary: 14
-        case .fieldName, .caption: 12
+        case .label, .caption: 12
         }
     }
 
     var bold: Bool {
         switch self {
-        case .screenTitle, .modalTitle, .sectionTitle, .rowTitle, .button, .control, .fieldName: true
+        case .screenTitle, .modalTitle, .sectionTitle, .rowTitle, .button, .control, .label: true
         case .body, .secondary, .caption: false
         }
     }
@@ -52,7 +52,7 @@ enum CuratrTextStyle: CaseIterable {
     /// red for a destructive action).
     var color: Color {
         switch self {
-        case .secondary, .fieldName, .caption: CuratrColor.gray
+        case .secondary, .label, .caption: CuratrColor.gray
         default: CuratrColor.black
         }
     }
@@ -65,13 +65,13 @@ enum CuratrTextStyle: CaseIterable {
         case .sectionTitle: .headline
         case .rowTitle, .button, .body: .body
         case .control, .secondary: .subheadline
-        case .fieldName, .caption: .caption
+        case .label, .caption: .caption
         }
     }
 
-    var uppercased: Bool { self == .fieldName }
+    var uppercased: Bool { self == .label }
 
-    var tracking: CGFloat { self == .fieldName ? 0.8 : 0 }
+    var tracking: CGFloat { self == .label ? 0.8 : 0 }
 
     var font: Font {
         .custom(bold ? "Muli-Bold" : "Muli-Regular", size: size, relativeTo: relativeTo)

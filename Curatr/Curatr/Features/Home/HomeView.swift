@@ -141,7 +141,7 @@ struct HomeView<EntriesDestination: View>: View {
                     Button("Sign Out", action: onDebugSignOut)
                         .curatrText(.control)
                         .padding(.horizontal, CuratrSpacing.medium)
-                        .frame(height: 28)
+                        .frame(minHeight: 28)
                         .background(CuratrColor.white)
                         .curatrPillShape()
                         .buttonStyle(.curatr)

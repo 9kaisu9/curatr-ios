@@ -11,10 +11,10 @@ struct FieldLabel: View {
     var body: some View {
         HStack(spacing: CuratrSpacing.xs) {
             Text(text)
-                .curatrText(.fieldName)
+                .curatrText(.label)
             if isRequired {
                 Text("*")
-                    .curatrText(.fieldName, color: CuratrColor.error)
+                    .curatrText(.label, color: CuratrColor.error)
             }
         }
     }

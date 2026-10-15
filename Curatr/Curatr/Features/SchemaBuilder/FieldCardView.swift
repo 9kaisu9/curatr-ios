@@ -42,6 +42,9 @@ struct FieldCardView: View {
     /// Moves this Field one place down — `nil` when it's already last.
     var onMoveDown: (() -> Void)?
 
+    /// A Min/Max box's width, grown with the text inside it, so a large Dynamic Type size widens the
+    /// box rather than cutting the number off.
+    @ScaledMetric(relativeTo: .body) private var boundFieldWidth: CGFloat = 64
     @State private var newOptionName = ""
     @State private var isRangeEnabled: Bool
     @State private var showsTypeLockedAlert = false
@@ -371,7 +374,8 @@ struct FieldCardView: View {
                 .keyboardType(.decimalPad)
                 .curatrText(.body)
                 .padding(.horizontal, CuratrSpacing.small)
-                .frame(width: 64, height: 36)
+                .frame(width: boundFieldWidth)
+                .frame(minHeight: 36)
                 .background(CuratrColor.white)
                 .curatrPillShape()
         }

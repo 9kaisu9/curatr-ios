@@ -15,7 +15,7 @@ struct BoundedDecimalField: View {
             .keyboardType(.decimalPad)
             .curatrText(.body)
             .padding(.horizontal, CuratrSpacing.medium)
-            .frame(height: 50)
+            .frame(minHeight: 50)
             .background(CuratrColor.white)
             .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
             .clipShape(Capsule())

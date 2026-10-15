@@ -169,7 +169,7 @@ struct EntrySortFilterSheet: View {
         Text(title)
             .curatrText(.button)
             .padding(.horizontal, CuratrSpacing.large)
-            .frame(height: 44)
+            .frame(minHeight: 44)
             .background(CuratrColor.white)
             .curatrPillShape()
     }

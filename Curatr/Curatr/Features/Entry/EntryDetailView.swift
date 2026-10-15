@@ -139,7 +139,7 @@ struct EntryDetailView: View {
         ForEach(schema.fields) { field in
             VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
                 Text(field.displayName)
-                    .curatrText(.fieldName)
+                    .curatrText(.label)
                 if let photoIDs = entry.fieldValues[field.id]?.photoIDs {
                     PhotoFieldValueRow(photoIDs: photoIDs)
                 } else {

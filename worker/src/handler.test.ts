@@ -1468,3 +1468,62 @@ Deno.test("a Profile's Report that fails to save is a server error, and says so"
   assertEquals(response.status, 500);
   assert(!(await response.text()).includes("db down"));
 });
+
+Deno.test("the pages set their text in Muli, the app's typeface, served from here", async () => {
+  const response = await handleShareLinkRequest(
+    request(`/share/${TOKEN}`),
+    fakeDeps(),
+  );
+  // From this domain only: a font host elsewhere would learn every visitor's address.
+  assertStringIncludes(
+    response.headers.get("content-security-policy") ?? "",
+    "font-src 'self'",
+  );
+  const html = await response.text();
+  assertStringIncludes(
+    html,
+    `src: url("/fonts/muli-400.v1.woff2") format("woff2")`,
+  );
+  assertStringIncludes(
+    html,
+    `src: url("/fonts/muli-700.v1.woff2") format("woff2")`,
+  );
+  assertStringIncludes(html, `font-family: "Muli", -apple-system`);
+});
+
+Deno.test("Muli's two weights are served as WOFF2, cached for good", async () => {
+  for (const weight of ["400", "700"]) {
+    for (const origin of [undefined, APP_LINK_ORIGIN]) {
+      const response = await handleShareLinkRequest(
+        request(`/fonts/muli-${weight}.v1.woff2`, "GET", origin),
+        fakeDeps(undefined, { appLinkOrigin: APP_LINK_ORIGIN }),
+      );
+      assertEquals(
+        response.status,
+        200,
+        `${weight} on ${origin ?? "the Share Link origin"}`,
+      );
+      assertEquals(response.headers.get("content-type"), "font/woff2");
+      assertEquals(
+        response.headers.get("cache-control"),
+        "public, max-age=31536000, immutable",
+      );
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      // Every WOFF2 file opens with the signature "wOF2".
+      assertEquals(new TextDecoder().decode(bytes.slice(0, 4)), "wOF2");
+    }
+  }
+});
+
+Deno.test("a font this domain doesn't have is the uniform 404", async () => {
+  for (
+    const path of [
+      "/fonts/muli-900.v1.woff2",
+      "/fonts/",
+      "/fonts/muli-400.woff2",
+    ]
+  ) {
+    const response = await handleShareLinkRequest(request(path), fakeDeps());
+    assertEquals(response.status, 404, path);
+  }
+});
