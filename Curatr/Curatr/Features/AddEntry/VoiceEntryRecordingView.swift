@@ -36,10 +36,12 @@ struct VoiceEntryRecordingView: View {
             ProgressView()
         case .recording:
             VStack(spacing: CuratrSpacing.large) {
+                promptView
                 Text("Listening…")
                     .curatrText(.body)
                 CuratrPillButton(title: "Stop", action: stop)
             }
+            .padding(.bottom, CuratrSpacing.section)
         case .processing:
             VStack(spacing: CuratrSpacing.medium) {
                 if !recorder.transcript.isEmpty {
@@ -63,6 +65,31 @@ struct VoiceEntryRecordingView: View {
                     CuratrPillButton(title: "Retry", action: canRetryExtraction ? retryExtraction : restart)
                 }
             }
+        }
+    }
+
+    /// The List's Fields to talk about (#131), so nobody has to remember the Schema mid-recording.
+    /// Scrolls within whatever height is left, so Stop below it stays reachable on a long Schema.
+    private var promptView: some View {
+        let prompt = VoiceEntryPrompt(schema: schema)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                ForEach(Array(prompt.toCover.enumerated()), id: \.offset) { _, item in
+                    VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+                        FieldLabel(text: item.name, isRequired: item.isRequired)
+                        if let hint = item.hint {
+                            Text(hint)
+                                .curatrText(.secondary)
+                        }
+                    }
+                }
+                if !prompt.addAfter.isEmpty {
+                    Text("Add after: \(prompt.addAfter.joined(separator: ", "))")
+                        .curatrText(.caption)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, CuratrSpacing.screenHorizontal)
         }
     }
 
