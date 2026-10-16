@@ -48,7 +48,7 @@ final class VoiceEntryPromptTests: XCTestCase {
     }
 
     func testBooleanFieldHintsYesOrNo() {
-        XCTAssertEqual(hint(for: FieldDraft(name: "Vegan", type: .boolean, position: 0)), "Yes or No")
+        XCTAssertEqual(hint(for: FieldDraft(name: "Vegan", type: .boolean, position: 0)), "Yes/No")
     }
 
     func testNumberFieldHintsItsBounds() {
@@ -118,7 +118,13 @@ final class VoiceEntryPromptTests: XCTestCase {
         let prompt = VoiceEntryPrompt(schema: schema)
 
         XCTAssertEqual(prompt.toCover.map(\.name), ["Name", "Cuisine"])
-        XCTAssertEqual(prompt.addAfter, ["Menu", "Receipt"])
+        XCTAssertEqual(
+            prompt.addAfter,
+            [
+                .init(name: "Menu", hint: nil, isRequired: false),
+                .init(name: "Receipt", hint: nil, isRequired: true),
+            ]
+        )
     }
 
     private func hint(for field: FieldDraft) -> String? {

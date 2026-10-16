@@ -69,28 +69,37 @@ struct VoiceEntryRecordingView: View {
     }
 
     /// The List's Fields to talk about (#131), so nobody has to remember the Schema mid-recording.
-    /// Scrolls within whatever height is left, so Stop below it stays reachable on a long Schema.
+    /// Sits at its natural height when it fits, keeping the screen centred; scrolls within whatever
+    /// height is left once it doesn't, so Stop below it stays reachable on a long Schema.
     private var promptView: some View {
+        ViewThatFits(in: .vertical) {
+            promptList
+            ScrollView { promptList }
+        }
+    }
+
+    private var promptList: some View {
         let prompt = VoiceEntryPrompt(schema: schema)
-        return ScrollView {
-            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-                ForEach(Array(prompt.toCover.enumerated()), id: \.offset) { _, item in
-                    VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-                        FieldLabel(text: item.name, isRequired: item.isRequired)
-                        if let hint = item.hint {
-                            Text(hint)
-                                .curatrText(.secondary)
-                        }
+        return VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+            ForEach(Array(prompt.toCover.enumerated()), id: \.offset) { _, item in
+                VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+                    FieldLabel(text: item.name, isRequired: item.isRequired)
+                    if let hint = item.hint {
+                        Text(hint)
+                            .curatrText(.secondary)
                     }
                 }
-                if !prompt.addAfter.isEmpty {
-                    Text("Add after: \(prompt.addAfter.joined(separator: ", "))")
-                        .curatrText(.caption)
+            }
+            if !prompt.addAfter.isEmpty {
+                Text("Add after")
+                    .curatrText(.caption)
+                ForEach(Array(prompt.addAfter.enumerated()), id: \.offset) { _, item in
+                    FieldLabel(text: item.name, isRequired: item.isRequired)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, CuratrSpacing.screenHorizontal)
     }
 
     /// What `SupabaseTranscriber` (or the on-device fallback) actually heard — shown as soon as it's
