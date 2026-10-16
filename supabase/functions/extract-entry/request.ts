@@ -2,14 +2,14 @@
 // any quota check or model call is attempted -- a malformed request should never spend a Voice
 // Entry allowance or reach Claude at all.
 import { FIELD_TYPES } from "./schema.ts";
-import type { FieldSchema, FieldType, ListSchema } from "./types.ts";
+import type { ExtractionArgs, FieldSchema, FieldType, FilledValue } from "./types.ts";
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export type ParsedExtractRequest =
   | {
     ok: true;
-    value: { transcript: string; schema: ListSchema; currentDate: string };
+    value: ExtractionArgs;
   }
   | { ok: false; message: string };
 
@@ -47,6 +47,22 @@ function parseField(value: unknown, index: number): FieldSchema | string {
   };
 }
 
+/** `already_filled` is optional -- a first recording, and any app version from before it existed,
+ * sends none -- so absent means an empty list. */
+function parseAlreadyFilled(value: unknown): FilledValue[] | string {
+  if (value === undefined) return [];
+  if (
+    !Array.isArray(value) ||
+    !value.every((item) =>
+      typeof item === "object" && item !== null &&
+      typeof item.name === "string" && typeof item.value === "string"
+    )
+  ) {
+    return "already_filled must be an array of {name, value} strings";
+  }
+  return value.map(({ name, value }) => ({ name, value }));
+}
+
 /** Parses and validates a request body into `{transcript, schema}` -- returns a discriminated
  * result rather than throwing, so `handler.ts` can turn a failure straight into a 400 response. */
 export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
@@ -54,7 +70,12 @@ export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
     return { ok: false, message: "request body must be a JSON object" };
   }
 
-  const { transcript, schema, current_date: currentDate } = body as Record<
+  const {
+    transcript,
+    schema,
+    current_date: currentDate,
+    already_filled: rawAlreadyFilled,
+  } = body as Record<
     string,
     unknown
   >;
@@ -93,12 +114,18 @@ export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
     parsedFields.push(parsed);
   }
 
+  const alreadyFilled = parseAlreadyFilled(rawAlreadyFilled);
+  if (typeof alreadyFilled === "string") {
+    return { ok: false, message: alreadyFilled };
+  }
+
   return {
     ok: true,
     value: {
       transcript,
       schema: { fields: parsedFields, ratingEnabled },
       currentDate,
+      alreadyFilled,
     },
   };
 }

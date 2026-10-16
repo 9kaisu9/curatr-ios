@@ -16,6 +16,8 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
     private(set) var nameWasProposedByVoice: Bool
     private(set) var mainPhoto: PhotoID?
     private(set) var rating: Double?
+    /// Whether Voice Entry proposed the current `rating` and the user hasn't edited it since.
+    private(set) var ratingWasProposedByVoice: Bool
     /// One value per Field the Entry's List's Schema defines, in Schema order.
     private(set) var fieldValues: [FieldValueDraft]
 
@@ -25,6 +27,7 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         nameWasProposedByVoice: Bool = false,
         mainPhoto: PhotoID? = nil,
         rating: Double? = nil,
+        ratingWasProposedByVoice: Bool = false,
         fieldValues: [FieldValueDraft] = []
     ) {
         self.id = id
@@ -32,6 +35,7 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         self.nameWasProposedByVoice = nameWasProposedByVoice
         self.mainPhoto = mainPhoto
         self.rating = rating
+        self.ratingWasProposedByVoice = ratingWasProposedByVoice
         self.fieldValues = fieldValues
     }
 
@@ -59,8 +63,17 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         nameWasProposedByVoice = true
     }
 
+    /// Sets the Entry's Rating as the user's own, clearing `ratingWasProposedByVoice`.
     mutating func setRating(_ newValue: Double?) {
         rating = newValue
+        ratingWasProposedByVoice = false
+    }
+
+    /// Sets the Entry's Rating as Voice Entry extraction proposed it, flagged until the user edits
+    /// it via `setRating(_:)`.
+    mutating func setProposedRating(_ newValue: Double) {
+        rating = newValue
+        ratingWasProposedByVoice = true
     }
 
     mutating func setMainPhoto(_ newValue: PhotoID?) {
@@ -72,16 +85,21 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         [mainPhoto].compactMap { $0 } + fieldValues.flatMap { $0.value?.photoIDs ?? [] }
     }
 
-    /// This draft — a Voice Entry proposal — with the Photos already attached to `current` carried
-    /// over. Extraction never proposes a Photo, so a proposal replacing the form wholesale would
-    /// otherwise drop every one the user took before recording.
-    func keepingPhotos(from current: EntryDraft) -> EntryDraft {
+    /// This draft — the form as it stands — with a Voice Entry proposal laid over it. A proposal
+    /// only adds or corrects: whatever it left blank keeps the value already here (so a second
+    /// recording fills what the first missed, and Photos, which extraction never proposes, stay
+    /// put), and a value it repeats unchanged keeps its typed-or-voiced origin.
+    func merging(voiceProposal proposal: EntryDraft) -> EntryDraft {
         var merged = self
-        merged.mainPhoto = current.mainPhoto
-        for fieldValue in current.fieldValues {
-            if let photos = fieldValue.value?.photoIDs {
-                merged.setFieldValue(.photo(photos), for: fieldValue.fieldID)
-            }
+        if !proposal.trimmedName.isEmpty, proposal.name != name {
+            merged.setProposedName(proposal.name)
+        }
+        if let rating = proposal.rating, rating != self.rating {
+            merged.setProposedRating(rating)
+        }
+        for proposed in proposal.fieldValues {
+            guard let value = proposed.value, value != fieldValue(for: proposed.fieldID)?.value else { continue }
+            merged.setProposedFieldValue(value, for: proposed.fieldID)
         }
         return merged
     }

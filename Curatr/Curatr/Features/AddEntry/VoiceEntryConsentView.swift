@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The one-time screen Add Entry shows before the record control is ever offered for an Account,
-/// per Apple Guideline 5.1.2(i) (#18 item 6): names both the transcription and extraction providers
+/// The screen a tap on Add Entry's mic shows until the Account has allowed Voice Entry, per Apple
+/// Guideline 5.1.2(i) (#18 item 6): names both the transcription and extraction providers
 /// explicitly and gates the very first recording this Account would ever send. Accepting or
 /// declining is handed back to `AddEntryView`, which persists the decision via
-/// `VoiceEntryConsentStore` and never presents this screen again for the deciding Account.
+/// `VoiceEntryConsentStore`; once allowed it never shows again, while "Not now" lets the next tap
+/// on the mic ask again.
 struct VoiceEntryConsentView: View {
     var onDecision: (Bool) -> Void
 

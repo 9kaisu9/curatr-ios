@@ -59,3 +59,31 @@ extension FieldValue {
         photos(existing.filter { $0 != removed }, adding: [])
     }
 }
+
+extension FieldValue {
+    /// This value as text, for the read-only Entry screen and Voice Entry's result checklist.
+    /// Options are looked up on the Field as loaded, retired ones included — an Entry holding a
+    /// retired Option keeps showing it. `nil` for a Photo value, which has no text form.
+    func displayText(in field: FieldDraft) -> String? {
+        func optionName(_ id: FieldOptionDraft.ID) -> String? {
+            field.options.first { $0.id == id }?.name
+        }
+        switch self {
+        case let .text(text):
+            return text
+        case let .number(number):
+            return number.formatted()
+        case let .date(date):
+            return CalendarDay.formatted(date)
+        case let .boolean(boolean):
+            return boolean ? "Yes" : "No"
+        case let .singleSelect(id):
+            return optionName(id)
+        case let .multiSelect(ids):
+            let names = ids.compactMap(optionName)
+            return names.isEmpty ? nil : names.joined(separator: ", ")
+        case .photo:
+            return nil
+        }
+    }
+}

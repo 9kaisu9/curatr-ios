@@ -3,7 +3,7 @@
 // the whole request lifecycle (auth -> validate -> quota check -> extract -> record usage) is
 // testable with fakes and no network call. `index.ts` wires the real implementations in.
 import { parseExtractRequestBody } from "./request.ts";
-import type { ExtractionResult, ListSchema } from "./types.ts";
+import type { ExtractionArgs, ExtractionResult } from "./types.ts";
 
 export interface ExtractDeps {
   /** Resolves the calling Account's id from the request's Authorization header, or `null` if it's
@@ -14,9 +14,7 @@ export interface ExtractDeps {
   getRemainingVoiceEntries(accountId: string): Promise<number>;
   /** Records one successful extraction against the ledger. Called only on `outcome: "success"`. */
   recordUsage(accountId: string): Promise<void>;
-  callExtraction(
-    args: { transcript: string; schema: ListSchema; currentDate: string },
-  ): Promise<ExtractionResult>;
+  callExtraction(args: ExtractionArgs): Promise<ExtractionResult>;
 }
 
 function jsonResponse(status: number, body: Record<string, unknown>): Response {
@@ -71,11 +69,7 @@ export async function handleExtractRequest(
     return jsonResponse(402, { error: "quota_exhausted" });
   }
 
-  const result = await deps.callExtraction({
-    transcript: parsed.value.transcript,
-    schema: parsed.value.schema,
-    currentDate: parsed.value.currentDate,
-  });
+  const result = await deps.callExtraction(parsed.value);
 
   switch (result.outcome) {
     case "success": {

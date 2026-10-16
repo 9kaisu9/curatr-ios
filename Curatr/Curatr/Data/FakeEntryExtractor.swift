@@ -13,7 +13,7 @@ actor FakeEntryExtractor: EntryExtractor {
         self.results = results
     }
 
-    func extract(transcript: String, schema: SchemaDraft) async throws -> EntryDraft {
+    func extract(transcript: String, schema: SchemaDraft, alreadyFilled: EntryDraft?) async throws -> EntryDraft {
         receivedTranscripts.append((transcript, schema))
         guard !results.isEmpty else {
             throw FakeEntryExtractorError.noScriptedResult

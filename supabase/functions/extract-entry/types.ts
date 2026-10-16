@@ -25,6 +25,22 @@ export interface ListSchema {
   ratingEnabled: boolean;
 }
 
+/** One value an earlier recording (or the user) already put on the Entry, as the app shows it --
+ * e.g. `{name: "Cuisine", value: "Italian"}`. Context for a follow-up recording only: the model is
+ * told to leave these null unless the new transcript changes them. */
+export interface FilledValue {
+  name: string;
+  value: string;
+}
+
+/** Everything one extraction call needs beyond the Schema-derived system prompt. */
+export interface ExtractionArgs {
+  transcript: string;
+  schema: ListSchema;
+  currentDate: string;
+  alreadyFilled: FilledValue[];
+}
+
 /** A successfully parsed and schema-validated extraction proposal. */
 export interface ExtractionProposal {
   name: string | null;

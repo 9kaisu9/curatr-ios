@@ -6,5 +6,15 @@ import Foundation
 protocol EntryExtractor: Sendable {
     /// Maps `transcript` onto `schema`, proposing a value for each Field it can fill. A Field
     /// genuinely not mentioned comes back with no value, exactly as if the user had typed nothing.
-    func extract(transcript: String, schema: SchemaDraft) async throws -> EntryDraft
+    ///
+    /// `alreadyFilled` is the Entry as it stands before this recording, for a follow-up ("Add
+    /// more"): extraction leaves what it holds blank unless the transcript changes it, and the
+    /// caller merges the proposal over it (`EntryDraft.merging(voiceProposal:)`).
+    func extract(transcript: String, schema: SchemaDraft, alreadyFilled: EntryDraft?) async throws -> EntryDraft
+}
+
+extension EntryExtractor {
+    func extract(transcript: String, schema: SchemaDraft) async throws -> EntryDraft {
+        try await extract(transcript: transcript, schema: schema, alreadyFilled: nil)
+    }
 }

@@ -5,10 +5,11 @@ import SwiftUI
 struct FieldValueRowView: View {
     let field: FieldDraft
     @Binding var value: FieldValue?
+    var isVoiceFilled: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            FieldLabel(text: field.displayName, isRequired: field.isRequired)
+            FieldLabel(text: field.displayName, isRequired: field.isRequired, isVoiceFilled: isVoiceFilled)
             control
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -4,6 +4,7 @@ import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import {
   buildExtractionJsonSchema,
   buildSchemaDescription,
+  buildUserMessage,
   EXTRACTION_SYSTEM_INSTRUCTIONS,
   parseExtractionText,
 } from "./schema.ts";
@@ -200,4 +201,32 @@ Deno.test("EXTRACTION_SYSTEM_INSTRUCTIONS is frozen text with no per-call interp
   // Byte-identical across calls is what makes it cacheable -- guard against an accidental
   // timestamp/UUID creeping in and silently invalidating the cache (see shared/prompt-caching.md).
   assertEquals(EXTRACTION_SYSTEM_INSTRUCTIONS.includes("${"), false);
+});
+
+Deno.test("buildUserMessage gives the reference date and the transcript", () => {
+  assertEquals(
+    buildUserMessage({
+      transcript: "Padella, eight out of ten",
+      currentDate: "2026-09-30",
+      alreadyFilled: [],
+    }),
+    "Reference date (today): 2026-09-30\n\nTranscript: Padella, eight out of ten",
+  );
+});
+
+Deno.test("buildUserMessage lists what an earlier recording already filled", () => {
+  assertEquals(
+    buildUserMessage({
+      transcript: "also it was loud",
+      currentDate: "2026-09-30",
+      alreadyFilled: [
+        { name: "Name", value: "Padella" },
+        { name: "Rating", value: "8.0" },
+      ],
+    }),
+    "Reference date (today): 2026-09-30\n\n" +
+      "Already filled (return null for these unless the transcript changes them):\n" +
+      "- Name: Padella\n- Rating: 8.0\n\n" +
+      "Transcript: also it was loud",
+  );
 });

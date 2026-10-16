@@ -5,14 +5,14 @@ final class VoiceEntryPromptTests: XCTestCase {
     func testNameAlwaysComesFirstAndIsRequired() {
         let prompt = VoiceEntryPrompt(schema: SchemaDraft(ratingEnabled: false))
 
-        XCTAssertEqual(prompt.toCover, [.init(name: "Name", hint: nil, isRequired: true)])
+        XCTAssertEqual(prompt.toCover.map(\.summary), [.init(name: "Name", hint: nil, isRequired: true)])
     }
 
     func testRatingFollowsNameWhenTheListUsesRatings() {
         let prompt = VoiceEntryPrompt(schema: SchemaDraft(ratingEnabled: true, ratingRequired: true))
 
         XCTAssertEqual(prompt.toCover.map(\.name), ["Name", "Rating"])
-        XCTAssertEqual(prompt.toCover[1], .init(name: "Rating", hint: "0 to 10", isRequired: true))
+        XCTAssertEqual(prompt.toCover[1].summary, .init(name: "Rating", hint: "0 to 10", isRequired: true))
     }
 
     func testRatingIsLeftOutWhenTheListDoesNotUseRatings() {
@@ -33,7 +33,7 @@ final class VoiceEntryPromptTests: XCTestCase {
         let prompt = VoiceEntryPrompt(schema: schema)
 
         XCTAssertEqual(
-            prompt.toCover.dropFirst(),
+            prompt.toCover.dropFirst().map(\.summary),
             [
                 .init(name: "Cuisine", hint: nil, isRequired: true),
                 .init(name: "Visited", hint: nil, isRequired: false),
@@ -119,7 +119,7 @@ final class VoiceEntryPromptTests: XCTestCase {
 
         XCTAssertEqual(prompt.toCover.map(\.name), ["Name", "Cuisine"])
         XCTAssertEqual(
-            prompt.addAfter,
+            prompt.addAfter.map(\.summary),
             [
                 .init(name: "Menu", hint: nil, isRequired: false),
                 .init(name: "Receipt", hint: nil, isRequired: true),
@@ -127,7 +127,54 @@ final class VoiceEntryPromptTests: XCTestCase {
         )
     }
 
+    func testEachRowIsKeyedByWhatItStandsFor() {
+        let field = FieldDraft(name: "Cuisine", type: .text, position: 0)
+        let prompt = VoiceEntryPrompt(schema: SchemaDraft(fields: [field], ratingEnabled: true))
+
+        XCTAssertEqual(prompt.toCover.map(\.id), [.name, .rating, .field(field.id)])
+    }
+
+    func testValueReadsWhatTheEntryHoldsForEachRow() {
+        let cuisine = FieldDraft(name: "Cuisine", type: .text, position: 0)
+        let area = FieldDraft(
+            name: "Area",
+            type: .singleSelect,
+            options: [FieldOptionDraft(name: "North"), FieldOptionDraft(name: "South")],
+            position: 1
+        )
+        let schema = SchemaDraft(fields: [cuisine, area], ratingEnabled: true)
+        var entry = EntryDraft(schema: schema)
+        entry.setName("Padella")
+        entry.setRating(8)
+        entry.setFieldValue(.singleSelect(area.options[1].id), for: area.id)
+
+        let prompt = VoiceEntryPrompt(schema: schema)
+
+        XCTAssertEqual(
+            prompt.toCover.map { prompt.value(of: $0, in: entry) },
+            ["Padella", "8.0", nil, "South"]
+        )
+    }
+
+    func testBlankNameHasNoValue() {
+        var entry = EntryDraft()
+        entry.setName("   ")
+        let prompt = VoiceEntryPrompt(schema: SchemaDraft(ratingEnabled: false))
+
+        XCTAssertNil(prompt.value(of: prompt.toCover[0], in: entry))
+    }
+
     private func hint(for field: FieldDraft) -> String? {
         VoiceEntryPrompt(schema: SchemaDraft(fields: [field], ratingEnabled: false)).toCover.last?.hint
     }
+}
+
+private struct Summary: Equatable {
+    let name: String
+    let hint: String?
+    let isRequired: Bool
+}
+
+private extension VoiceEntryPrompt.Item {
+    var summary: Summary { Summary(name: name, hint: hint, isRequired: isRequired) }
 }
