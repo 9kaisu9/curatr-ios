@@ -144,3 +144,43 @@ Deno.test("parseExtractRequestBody rejects a non-boolean rating_enabled", () => 
   });
   assertEquals(result.ok, false);
 });
+
+Deno.test("parseExtractRequestBody reads no already_filled as an empty list", () => {
+  const result = parseExtractRequestBody({
+    transcript: "hello",
+    current_date: TODAY,
+    schema: { fields: [], rating_enabled: false },
+  });
+  assertEquals(result.ok && result.value.alreadyFilled, []);
+});
+
+Deno.test("parseExtractRequestBody accepts already_filled name/value pairs", () => {
+  const alreadyFilled = [
+    { name: "Name", value: "Padella" },
+    { name: "Cuisine", value: "Italian" },
+  ];
+  const result = parseExtractRequestBody({
+    transcript: "also it was loud",
+    current_date: TODAY,
+    schema: { fields: [], rating_enabled: false },
+    already_filled: alreadyFilled,
+  });
+  assertEquals(result.ok && result.value.alreadyFilled, alreadyFilled);
+});
+
+Deno.test("parseExtractRequestBody rejects a malformed already_filled", () => {
+  const cases = [
+    "Name: Padella",
+    [{ name: "Name" }],
+    [{ name: 1, value: "Padella" }],
+  ];
+  for (const alreadyFilled of cases) {
+    const result = parseExtractRequestBody({
+      transcript: "hello",
+      current_date: TODAY,
+      schema: { fields: [], rating_enabled: false },
+      already_filled: alreadyFilled,
+    });
+    assertEquals(result.ok, false);
+  }
+});

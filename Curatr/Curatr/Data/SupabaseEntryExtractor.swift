@@ -19,11 +19,13 @@ actor SupabaseEntryExtractor: EntryExtractor {
         )
     }
 
-    func extract(transcript: String, schema: SchemaDraft) async throws -> EntryDraft {
+    func extract(transcript: String, schema: SchemaDraft, alreadyFilled: EntryDraft?) async throws -> EntryDraft {
+        let filled = alreadyFilled.map { ExtractFilledValue.list(from: $0, schema: schema) } ?? []
         let body = ExtractRequestBody(
             transcript: transcript,
             currentDate: Self.currentDateFormatter.string(from: Date()),
-            schema: ExtractRequestSchema(schema: schema)
+            schema: ExtractRequestSchema(schema: schema),
+            alreadyFilled: filled.isEmpty ? nil : filled
         )
         let response: ExtractResponse
         do {
@@ -44,7 +46,7 @@ actor SupabaseEntryExtractor: EntryExtractor {
             entry.setProposedName(name)
         }
         if let rating = response.rating {
-            entry.setRating(rating)
+            entry.setProposedRating(rating)
         }
         for field in schema.fields {
             guard let value = fieldValue(for: field, raw: response.fieldValues[field.id.uuidString]) else { continue }
@@ -115,7 +117,7 @@ actor SupabaseEntryExtractor: EntryExtractor {
 // MARK: - Request
 
 /// `extract-entry`'s request body, matching `supabase/functions/extract-entry/request.ts`'s
-/// `{transcript, current_date, schema}` contract verbatim.
+/// `{transcript, current_date, schema, already_filled?}` contract verbatim.
 struct ExtractRequestBody: Encodable, Sendable {
     let transcript: String
     /// Today's date in the device's own local timezone (`yyyy-MM-dd`) — lets the model resolve a
@@ -124,11 +126,30 @@ struct ExtractRequestBody: Encodable, Sendable {
     /// prompt's cacheability if it lived there instead.
     let currentDate: String
     let schema: ExtractRequestSchema
+    /// What the Entry already holds, for a follow-up recording — omitted entirely on a first one.
+    var alreadyFilled: [ExtractFilledValue]? = nil
 
     enum CodingKeys: String, CodingKey {
         case transcript
         case currentDate = "current_date"
         case schema
+        case alreadyFilled = "already_filled"
+    }
+}
+
+/// One value an Entry already holds, named and worded as the Voice Entry checklist shows it — the
+/// model reads it as context, so readable text beats the wire format of each Field Type.
+struct ExtractFilledValue: Encodable, Equatable, Sendable {
+    let name: String
+    let value: String
+
+    /// Every value `entry` holds for something extraction can fill: Name, Rating and each
+    /// non-Photo Field, in checklist order.
+    static func list(from entry: EntryDraft, schema: SchemaDraft) -> [ExtractFilledValue] {
+        let prompt = VoiceEntryPrompt(schema: schema)
+        return prompt.toCover.compactMap { item in
+            prompt.value(of: item, in: entry).map { ExtractFilledValue(name: item.name, value: $0) }
+        }
     }
 }
 

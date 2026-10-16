@@ -26,15 +26,11 @@ struct AddEntryView: View {
     @State private var isSaving = false
     @State private var didSave = false
     @State private var saveErrorMessage: String?
-    @State private var recorder = VoiceEntryRecorder()
-    @State private var isRecording = false
-    @State private var isShowingTranscript = false
-    /// The transcript behind `entry`'s current voice-proposed values — `nil` until a Voice Entry
-    /// has completed once. Kept around (not shown inline) so `VoiceEntryTranscriptView` has
-    /// something to show on demand instead of cluttering the form with it directly.
-    @State private var voiceTranscript: String?
-    /// `nil` until `loadVoiceEntryConsent()` resolves, or if it fails outright — either way the
-    /// record control stays hidden (fail closed) rather than risk offering it un-consented.
+    @State private var isPresentingVoiceEntry = false
+    /// `false` until `loadVoiceEntryConsent()` resolves, and for good if it fails outright — the mic
+    /// stays hidden (fail closed) rather than risk recording on an unknown consent status.
+    @State private var hasLoadedVoiceEntryConsent = false
+    /// `nil` once loaded means the Account has never decided.
     @State private var voiceEntryConsent: VoiceEntryConsentStatus?
     @State private var isPresentingConsent = false
     @State private var consentErrorMessage: String?
@@ -78,15 +74,16 @@ struct AddEntryView: View {
             ZStack(alignment: .bottom) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-                        if voiceEntryConsent == .accepted {
-                            recordRow
-                        }
                         nameAndMainPhotoRow
                         if schema.ratingEnabled {
                             ratingField
                         }
                         ForEach(schema.fields) { field in
-                            FieldValueRowView(field: field, value: fieldValueBinding(for: field))
+                            FieldValueRowView(
+                                field: field,
+                                value: fieldValueBinding(for: field),
+                                isVoiceFilled: entry.fieldValue(for: field.id)?.wasProposedByVoice ?? false
+                            )
                         }
                     }
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
@@ -95,11 +92,14 @@ struct AddEntryView: View {
                 }
                 .background(CuratrColor.background)
                 CreateListPageActions(
-                    onBack: nil,
                     primaryTitle: isSaving ? "Saving…" : "Save",
                     primaryAction: save,
                     primaryDisabled: !canSave
-                )
+                ) {
+                    if hasLoadedVoiceEntryConsent {
+                        micButton
+                    }
+                }
             }
         }
         .background(CuratrColor.background)
@@ -120,26 +120,17 @@ struct AddEntryView: View {
                 photoUploads.discard(entry.photoIDs)
             }
         }
-        .sheet(isPresented: $isRecording, onDismiss: { Task { await loadVoiceEntryAllowance() } }) {
-            VoiceEntryRecordingView(
-                recorder: recorder,
+        .sheet(isPresented: $isPresentingVoiceEntry, onDismiss: { Task { await loadVoiceEntryAllowance() } }) {
+            VoiceEntryView(
                 schema: schema,
+                entry: entry,
+                allowance: voiceEntryAllowance,
                 transcriber: transcriber,
                 fallbackTranscriber: fallbackTranscriber,
                 extractor: entryExtractor,
-                onProposed: { proposed, transcript in
-                    entry = proposed.keepingPhotos(from: entry)
-                    voiceTranscript = transcript
-                }
+                loadAllowance: { try? await allowanceStore.allowance() },
+                onContinue: { entry = $0 }
             )
-        }
-        .sheet(isPresented: $isShowingTranscript) {
-            if let voiceTranscript {
-                VoiceEntryTranscriptView(transcript: voiceTranscript) {
-                    isShowingTranscript = false
-                    startVoiceEntry()
-                }
-            }
         }
         .sheet(isPresented: $isPresentingPaywall) {
             if let voiceEntryAllowance {
@@ -160,7 +151,13 @@ struct AddEntryView: View {
         } message: {
             Text(resetNotice ?? "")
         }
-        .sheet(isPresented: $isPresentingConsent) {
+        // Recording starts only once the consent sheet has gone — presenting a second sheet while
+        // the first is still dismissing would be dropped.
+        .sheet(isPresented: $isPresentingConsent, onDismiss: {
+            if voiceEntryConsent == .accepted {
+                startVoiceEntry()
+            }
+        }) {
             VoiceEntryConsentView(onDecision: handleConsentDecision)
         }
         .alert(
@@ -183,19 +180,14 @@ struct AddEntryView: View {
 
     // MARK: Voice Entry consent
 
-    /// The first time an Account with no persisted decision opens Add Entry, this presents
-    /// `VoiceEntryConsentView` before the record control is ever shown — cloud transcription has
-    /// no locale restriction of its own, so unlike before, this no longer depends on the device's
-    /// spoken locale. An Account that already decided (either way) never sees it again —
-    /// `voiceEntryConsent` reflects that decision straight away instead.
+    /// Only loads the decision: `VoiceEntryConsentView` waits for a tap on the mic, so it answers
+    /// something the user just asked for rather than interrupting everyone who only types.
     private func loadVoiceEntryConsent() async {
         do {
-            let status = try await consentStore.status(for: accountSession.accountID)
-            voiceEntryConsent = status
-            isPresentingConsent = status == nil
+            voiceEntryConsent = try await consentStore.status(for: accountSession.accountID)
+            hasLoadedVoiceEntryConsent = true
         } catch {
-            // Fail closed: leave voiceEntryConsent nil and the sheet unpresented, so a network
-            // hiccup hides the record control this visit rather than risk offering it (or
+            // Fail closed: the mic stays hidden this visit rather than risk recording (or
             // re-prompting) on an unknown consent status.
         }
     }
@@ -224,7 +216,7 @@ struct AddEntryView: View {
     private func startVoiceEntry() {
         switch voiceEntryAllowance?.gate ?? .record {
         case .record:
-            isRecording = true
+            isPresentingVoiceEntry = true
         case .paywall:
             isPresentingPaywall = true
         case .waitForReset(let resetsAt):
@@ -235,38 +227,32 @@ struct AddEntryView: View {
 
     // MARK: Fixed header
 
-    /// "Record a Voice Entry" until one has completed once for this Entry, then "Show Voice Entry
-    /// transcript" in its place — the transcript itself lives one tap away on
-    /// `VoiceEntryTranscriptView` rather than inline on the form, which is also where "record
-    /// again" lives once there's already a transcript to replace.
-    private var recordRow: some View {
-        Button(action: { voiceTranscript == nil ? startVoiceEntry() : (isShowingTranscript = true) }) {
-            VStack(spacing: CuratrSpacing.xs) {
-                HStack(spacing: CuratrSpacing.small) {
-                    Image(systemName: voiceTranscript == nil ? "mic.fill" : "doc.text.fill")
-                    Text(voiceTranscript == nil ? "Record a Voice Entry" : "Show Voice Entry transcript")
-                        .curatrText(.control)
-                }
-                .foregroundStyle(CuratrColor.black)
-                if let voiceEntryAllowance {
-                    Text(voiceEntryAllowance.summary)
-                        .curatrText(.caption)
-                }
+    /// The bottom bar's mic, beside Save. Until the Account has said yes to Voice Entry — never
+    /// asked, or "Not now" last time — a tap asks first; a yes goes straight on to recording.
+    private var micButton: some View {
+        Button {
+            if voiceEntryConsent == .accepted {
+                startVoiceEntry()
+            } else {
+                isPresentingConsent = true
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, CuratrSpacing.medium)
-            .background(CuratrColor.white)
-            .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        } label: {
+            Image(systemName: "mic.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(CuratrColor.black)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(CuratrColor.white))
+                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
         }
         .buttonStyle(.curatr)
+        .accessibilityLabel("Record a Voice Entry")
     }
 
     /// Name and Main Photo side by side, mirroring `NameDetailsPageView`'s own Name-plus-Image row.
     private var nameAndMainPhotoRow: some View {
         HStack(alignment: .bottom, spacing: CuratrSpacing.medium) {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-                FieldLabel(text: "Name", isRequired: true)
+                FieldLabel(text: "Name", isRequired: true, isVoiceFilled: entry.nameWasProposedByVoice)
                 CuratrTextField(placeholder: "e.g. Padella", text: nameBinding)
             }
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
@@ -286,7 +272,7 @@ struct AddEntryView: View {
 
     private var ratingField: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            FieldLabel(text: "Rating", isRequired: schema.ratingRequired)
+            FieldLabel(text: "Rating", isRequired: schema.ratingRequired, isVoiceFilled: entry.ratingWasProposedByVoice)
             RatingFieldControl(rating: ratingBinding)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -5,6 +5,8 @@ import Foundation
 /// independent of any real extraction call.
 actor FakeEntryExtractor: EntryExtractor {
     private(set) var receivedTranscripts: [(transcript: String, schema: SchemaDraft)] = []
+    /// What each `extract` call was told was already filled, in call order.
+    private(set) var receivedAlreadyFilled: [EntryDraft?] = []
     private var results: [Result<EntryDraft, Error>]
 
     /// - Parameter results: what successive `extract` calls return, consumed in order. Empty by
@@ -13,8 +15,9 @@ actor FakeEntryExtractor: EntryExtractor {
         self.results = results
     }
 
-    func extract(transcript: String, schema: SchemaDraft) async throws -> EntryDraft {
+    func extract(transcript: String, schema: SchemaDraft, alreadyFilled: EntryDraft?) async throws -> EntryDraft {
         receivedTranscripts.append((transcript, schema))
+        receivedAlreadyFilled.append(alreadyFilled)
         guard !results.isEmpty else {
             throw FakeEntryExtractorError.noScriptedResult
         }

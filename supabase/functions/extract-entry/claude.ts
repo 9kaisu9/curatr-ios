@@ -5,10 +5,11 @@ import Anthropic from "npm:@anthropic-ai/sdk@0.128.0";
 import {
   buildExtractionJsonSchema,
   buildSchemaDescription,
+  buildUserMessage,
   EXTRACTION_SYSTEM_INSTRUCTIONS,
   parseExtractionText,
 } from "./schema.ts";
-import type { ExtractionResult, ListSchema } from "./types.ts";
+import type { ExtractionArgs, ExtractionResult } from "./types.ts";
 
 const MODEL = "claude-haiku-4-5";
 
@@ -18,10 +19,9 @@ const MAX_TOKENS = 4096;
 
 export function makeCallExtraction(
   client: Anthropic,
-): (
-  args: { transcript: string; schema: ListSchema; currentDate: string },
-) => Promise<ExtractionResult> {
-  return async ({ transcript, schema, currentDate }) => {
+): (args: ExtractionArgs) => Promise<ExtractionResult> {
+  return async (args) => {
+    const { schema } = args;
     const { jsonSchema, fieldIds } = buildExtractionJsonSchema(schema);
 
     let response;
@@ -55,13 +55,9 @@ export function makeCallExtraction(
         output_config: {
           format: { type: "json_schema", schema: jsonSchema },
         },
-        // `currentDate` varies every day, so it can't live in either cached system block above --
-        // it goes in the per-call user message instead, labeled separately from the transcript so
-        // the model doesn't mistake it for something the speaker said (e.g. as the Entry's Name).
-        messages: [{
-          role: "user",
-          content: `Reference date (today): ${currentDate}\n\nTranscript: ${transcript}`,
-        }],
+        // The date, transcript and anything already filled vary per call, so they can't live in
+        // either cached system block above -- see `buildUserMessage`.
+        messages: [{ role: "user", content: buildUserMessage(args) }],
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

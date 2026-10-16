@@ -11,10 +11,11 @@ import AVFoundation
 ///
 /// Recording no longer streams a live partial transcript: `SupabaseTranscriber` is a batch call
 /// against a recorded file, not a streaming one, so there's nothing to show until the whole
-/// recording is captured and sent. `.recording` is a plain "still listening" state rather than one
-/// carrying a growing transcript, a deliberate trade for cloud transcription's better accuracy on
-/// proper nouns at a fraction of streaming's cost — see the ticket's Testing Decisions for the
-/// research this traded off against.
+/// recording is captured and sent. `.recording` carries no growing transcript, a deliberate trade
+/// for cloud transcription's better accuracy on proper nouns at a fraction of streaming's cost —
+/// see the ticket's Testing Decisions for the research this traded off against. What it does carry
+/// is the microphone's live `levels` and the `elapsed` time, so the screen shows it's hearing you;
+/// `VoiceEntryRecordingClock` holds the rules both are read through.
 ///
 /// The recorded file itself is deleted once transcription finishes, succeeding or not — Voice
 /// Entry's own rule is that the recording is never retained, only its transcript (`CONTEXT.md`).
@@ -27,7 +28,10 @@ import AVFoundation
 @Observable
 final class VoiceEntryRecorder {
     enum State: Equatable {
-        case idle
+        /// Nothing recording — before the first tap, after a discard, and once a proposal is back.
+        case ready
+        /// Microphone access was refused; only Settings can change that now.
+        case microphoneDenied
         case recording
         case processing
         /// `canRetryExtraction` is true once a transcript already exists (extraction itself
@@ -40,7 +44,14 @@ final class VoiceEntryRecorder {
     private static let audioSetupFailureMessage =
         "Curatr couldn't set up audio for a Voice Entry on this device."
 
-    private(set) var state: State = .idle
+    /// How many level samples the waveform keeps — its width in bars.
+    static let levelCount = 48
+    private static let levelSampleInterval: Duration = .milliseconds(60)
+
+    private(set) var state: State
+    /// The microphone's most recent levels, oldest first, each 0–1; flat while not recording.
+    private(set) var levels = Array(repeating: 0.0, count: levelCount)
+    private(set) var elapsed: TimeInterval = 0
     /// The transcript from the most recent recording, once transcription has finished — set before
     /// extraction runs, so a caller can show it (e.g. while extraction is still in flight, or
     /// alongside the proposed fields afterward) without waiting on the whole pipeline. Empty before
@@ -49,17 +60,25 @@ final class VoiceEntryRecorder {
 
     private var audioRecorder: AVAudioRecorder?
     private var recordingURL: URL?
+    private var meteringTask: Task<Void, Never>?
+
+    /// Starts `.microphoneDenied` when access was already refused, so the screen can say so before
+    /// a tap rather than after one.
+    init() {
+        state = AVAudioApplication.shared.recordPermission == .denied ? .microphoneDenied : .ready
+    }
 
     /// Starts a fresh recording: requests microphone permission, then captures audio to a
     /// temporary `.m4a` file. Nothing is transcribed until `stopRecording` — there is no live
     /// partial transcript in the cloud-primary design (see this type's header).
     func startRecording() async {
-        state = .idle
+        state = .ready
         transcript = ""
         recordingURL = nil
+        resetMeters()
 
         guard await requestMicrophonePermission() else {
-            state = .failed(message: "Curatr needs microphone access to record a Voice Entry.", canRetryExtraction: false)
+            state = .microphoneDenied
             return
         }
 
@@ -78,6 +97,7 @@ final class VoiceEntryRecorder {
                 AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
             ]
             let recorder = try AVAudioRecorder(url: url, settings: settings)
+            recorder.isMeteringEnabled = true
             guard recorder.record() else {
                 state = .failed(message: Self.audioSetupFailureMessage, canRetryExtraction: false)
                 return
@@ -86,6 +106,7 @@ final class VoiceEntryRecorder {
             audioRecorder = recorder
             recordingURL = url
             state = .recording
+            startMetering(recorder)
         } catch {
             state = .failed(message: error.localizedDescription, canRetryExtraction: false)
         }
@@ -96,12 +117,12 @@ final class VoiceEntryRecorder {
     /// after moving `state` to `.failed`.
     func stopRecording(
         schema: SchemaDraft,
+        alreadyFilled: EntryDraft?,
         transcriber: Transcriber,
         fallbackTranscriber: Transcriber,
         extractor: EntryExtractor
     ) async -> EntryDraft? {
-        audioRecorder?.stop()
-        audioRecorder = nil
+        stopCapture()
         guard let recordingURL else {
             state = .failed(message: Self.audioSetupFailureMessage, canRetryExtraction: false)
             return nil
@@ -120,13 +141,43 @@ final class VoiceEntryRecorder {
             return nil
         }
 
-        return await runExtraction(schema: schema, extractor: extractor)
+        return await runExtraction(schema: schema, alreadyFilled: alreadyFilled, extractor: extractor)
     }
 
     /// Re-runs extraction against the transcript already captured, without re-recording or
     /// re-transcribing — the mitigation for a flaky connection story 26 asks for.
-    func retryExtraction(schema: SchemaDraft, extractor: EntryExtractor) async -> EntryDraft? {
-        await runExtraction(schema: schema, extractor: extractor)
+    func retryExtraction(schema: SchemaDraft, alreadyFilled: EntryDraft?, extractor: EntryExtractor) async -> EntryDraft? {
+        await runExtraction(schema: schema, alreadyFilled: alreadyFilled, extractor: extractor)
+    }
+
+    /// Holds the recording (and its clock) still — while "Discard recording?" is up, so the
+    /// two-minute stop can't send it from under the question.
+    func pauseRecording() {
+        guard state == .recording else { return }
+        audioRecorder?.pause()
+    }
+
+    func resumeRecording() {
+        guard state == .recording else { return }
+        audioRecorder?.record()
+    }
+
+    /// Re-reads microphone access after a trip to Settings: allowing it there frees a screen stuck
+    /// on "Open Settings" without reopening it.
+    func refreshMicrophonePermission() {
+        guard state == .microphoneDenied, AVAudioApplication.shared.recordPermission != .denied else { return }
+        state = .ready
+    }
+
+    /// Throws the recording in progress away: nothing is transcribed, so nothing is sent and no
+    /// Voice Entry is used.
+    func discardRecording() {
+        stopCapture()
+        if let recordingURL {
+            try? FileManager.default.removeItem(at: recordingURL)
+        }
+        recordingURL = nil
+        state = .ready
     }
 
     /// Tries `transcriber` first; falls back to `fallbackTranscriber` only on
@@ -145,11 +196,11 @@ final class VoiceEntryRecorder {
         }
     }
 
-    private func runExtraction(schema: SchemaDraft, extractor: EntryExtractor) async -> EntryDraft? {
+    private func runExtraction(schema: SchemaDraft, alreadyFilled: EntryDraft?, extractor: EntryExtractor) async -> EntryDraft? {
         state = .processing
         do {
-            let entry = try await extractor.extract(transcript: transcript, schema: schema)
-            state = .idle
+            let entry = try await extractor.extract(transcript: transcript, schema: schema, alreadyFilled: alreadyFilled)
+            state = .ready
             return entry
         } catch {
             // A quota-exhausted allowance won't change on retry until it resets, so "Retry"
@@ -158,6 +209,34 @@ final class VoiceEntryRecorder {
             let canRetry = (error as? EntryExtractorError) != .quotaExhausted
             state = .failed(message: error.localizedDescription, canRetryExtraction: canRetry)
             return nil
+        }
+    }
+
+    private func stopCapture() {
+        meteringTask?.cancel()
+        meteringTask = nil
+        audioRecorder?.stop()
+        audioRecorder = nil
+        resetMeters()
+    }
+
+    private func resetMeters() {
+        levels = Array(repeating: 0, count: Self.levelCount)
+        elapsed = 0
+    }
+
+    /// Samples `recorder`'s level and time until recording stops, sliding each new level onto the
+    /// end of `levels`.
+    private func startMetering(_ recorder: AVAudioRecorder) {
+        meteringTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.state == .recording else { return }
+                recorder.updateMeters()
+                let level = VoiceEntryRecordingClock.level(fromDecibels: recorder.averagePower(forChannel: 0))
+                self.levels = Array(self.levels.dropFirst()) + [level]
+                self.elapsed = recorder.currentTime
+                try? await Task.sleep(for: Self.levelSampleInterval)
+            }
         }
     }
 

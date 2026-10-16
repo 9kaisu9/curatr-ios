@@ -246,7 +246,7 @@ final class EntryDraftTests: XCTestCase {
         XCTAssertNil(FieldValue.text("Pici").photoIDs)
     }
 
-    func testAVoiceEntryProposalKeepsThePhotosAlreadyAttached() {
+    func testMergingAVoiceProposalKeepsThePhotosAlreadyAttached() {
         var schema = SchemaDraft()
         let snapsID = schema.addField(type: .photo)
         let notesID = schema.addField(type: .text)
@@ -259,15 +259,73 @@ final class EntryDraftTests: XCTestCase {
         proposed.setProposedName("Padella")
         proposed.setProposedFieldValue(.text("Pici"), for: notesID)
 
-        let merged = proposed.keepingPhotos(from: typed)
+        let merged = typed.merging(voiceProposal: proposed)
 
-        XCTAssertEqual(merged.id, proposed.id)
+        XCTAssertEqual(merged.id, typed.id)
         XCTAssertEqual(merged.name, "Padella")
         XCTAssertTrue(merged.nameWasProposedByVoice)
         XCTAssertEqual(merged.mainPhoto, mainPhoto)
         XCTAssertEqual(merged.fieldValue(for: snapsID)?.value, .photo([snap]))
         XCTAssertEqual(merged.fieldValue(for: notesID)?.value, .text("Pici"))
         XCTAssertTrue(merged.fieldValue(for: notesID)!.wasProposedByVoice)
+    }
+
+    func testMergingAVoiceProposalKeepsWhatItLeftBlank() {
+        var schema = SchemaDraft(ratingEnabled: true)
+        let notesID = schema.addField(type: .text)
+        var typed = EntryDraft(schema: schema)
+        typed.setName("Padella")
+        typed.setRating(8)
+        typed.setFieldValue(.text("Pici"), for: notesID)
+
+        let merged = typed.merging(voiceProposal: EntryDraft(schema: schema))
+
+        XCTAssertEqual(merged, typed)
+    }
+
+    func testMergingAVoiceProposalTakesACorrection() {
+        var schema = SchemaDraft(ratingEnabled: true)
+        let notesID = schema.addField(type: .text)
+        var typed = EntryDraft(schema: schema)
+        typed.setRating(8)
+        typed.setFieldValue(.text("Pici"), for: notesID)
+        var proposed = EntryDraft(schema: schema)
+        proposed.setProposedRating(7)
+        proposed.setProposedFieldValue(.text("Cacio e pepe"), for: notesID)
+
+        let merged = typed.merging(voiceProposal: proposed)
+
+        XCTAssertEqual(merged.rating, 7)
+        XCTAssertTrue(merged.ratingWasProposedByVoice)
+        XCTAssertEqual(merged.fieldValue(for: notesID)?.value, .text("Cacio e pepe"))
+        XCTAssertTrue(merged.fieldValue(for: notesID)!.wasProposedByVoice)
+    }
+
+    func testMergingAVoiceProposalThatRepeatsATypedValueLeavesItTyped() {
+        var schema = SchemaDraft()
+        let notesID = schema.addField(type: .text)
+        var typed = EntryDraft(schema: schema)
+        typed.setName("Padella")
+        typed.setFieldValue(.text("Pici"), for: notesID)
+        var proposed = EntryDraft(schema: schema)
+        proposed.setProposedName("Padella")
+        proposed.setProposedFieldValue(.text("Pici"), for: notesID)
+
+        let merged = typed.merging(voiceProposal: proposed)
+
+        XCTAssertFalse(merged.nameWasProposedByVoice)
+        XCTAssertFalse(merged.fieldValue(for: notesID)!.wasProposedByVoice)
+    }
+
+    func testSetRatingClearsRatingWasProposedByVoice() {
+        var draft = EntryDraft()
+        draft.setProposedRating(6.5)
+        XCTAssertTrue(draft.ratingWasProposedByVoice)
+
+        draft.setRating(7)
+
+        XCTAssertEqual(draft.rating, 7)
+        XCTAssertFalse(draft.ratingWasProposedByVoice)
     }
 
     func testEveryPhotoADraftHoldsMainPhotoFirst() {

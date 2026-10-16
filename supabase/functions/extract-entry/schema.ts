@@ -4,6 +4,7 @@
 // Kept separate from claude.ts so both directions -- building the request, parsing the response --
 // are testable with no network call and no Anthropic SDK involved.
 import type {
+  ExtractionArgs,
   ExtractionProposal,
   FieldSchema,
   FieldType,
@@ -129,6 +130,7 @@ Rules:
 - For a date Field, return an ISO 8601 date (YYYY-MM-DD) if the transcript states either an explicit date ("March 3rd 2026") or a relative one ("yesterday", "last Tuesday", "this morning") -- resolve a relative expression against the reference date given at the start of the user message. Return null only if neither was stated; never guess a date from context alone.
 - The Entry's Name is the thing being entered -- typically the first proper noun or subject of the sentence (e.g. a restaurant, book, or place name). Propose it even when nothing else in the transcript maps to a Field.
 - If asked for a Rating, return it only when the speaker states an explicit rating (e.g. "eight out of ten", "4 out of 5 stars", "a solid seven"). This List's Rating is always on a 0-10 scale: convert an explicitly stated rating given on a different scale onto 0-10 proportionally (e.g. "4 out of 5" becomes 8), but never infer a Rating from general sentiment alone ("it was amazing" is not a Rating on its own), and never round beyond one decimal place.
+- If the user message lists values already filled, the speaker is adding to an Entry they've started: return null for each of those unless this transcript clearly changes it ("actually, make it a seven"), and don't take a new Name from a passing mention.
 - Respond with nothing but the JSON object the response format requires -- no commentary before or after it.`;
 
 /** The Schema-derived prefix named in #18/#67: byte-identical across every Voice Entry for a
@@ -146,6 +148,26 @@ export function buildSchemaDescription(schema: ListSchema): string {
     "This List's Fields. Propose exactly one value per id below, keyed by that id in field_values:",
     ...lines,
   ].join("\n");
+}
+
+/** The per-call user message: the reference date and the transcript, plus -- for a follow-up
+ * recording -- what's already filled. All of it varies per call, so none of it can live in the
+ * cached system blocks; it's labelled so the model doesn't mistake any of it for something the
+ * speaker said. */
+export function buildUserMessage(
+  { transcript, currentDate, alreadyFilled }: Omit<ExtractionArgs, "schema">,
+): string {
+  const parts = [`Reference date (today): ${currentDate}`];
+  if (alreadyFilled.length > 0) {
+    parts.push(
+      [
+        "Already filled (return null for these unless the transcript changes them):",
+        ...alreadyFilled.map(({ name, value }) => `- ${name}: ${value}`),
+      ].join("\n"),
+    );
+  }
+  parts.push(`Transcript: ${transcript}`);
+  return parts.join("\n\n");
 }
 
 /** Parses and shape-checks the model's raw text response against `fieldIds`. `strict` mode

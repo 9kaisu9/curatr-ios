@@ -68,6 +68,42 @@ final class SupabaseEntryExtractorTests: XCTestCase {
         XCTAssertEqual(json["current_date"] as? String, "2026-09-30")
     }
 
+    func testRequestBodyOmitsAlreadyFilledOnAFirstRecording() throws {
+        let body = ExtractRequestBody(
+            transcript: "hello",
+            currentDate: "2026-09-30",
+            schema: ExtractRequestSchema(schema: SchemaDraft())
+        )
+
+        let data = try JSONEncoder().encode(body)
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        XCTAssertNil(json["already_filled"])
+    }
+
+    func testAlreadyFilledListsWhatTheEntryHoldsAsTheAppShowsIt() throws {
+        let cuisine = FieldDraft(name: "Cuisine", type: .text, position: 0)
+        let notes = FieldDraft(name: "Notes", type: .text, position: 1)
+        let snaps = FieldDraft(name: "Snaps", type: .photo, position: 2)
+        let schema = SchemaDraft(fields: [cuisine, notes, snaps], ratingEnabled: true)
+        var entry = EntryDraft(schema: schema)
+        entry.setName("Padella")
+        entry.setRating(8)
+        entry.setFieldValue(.text("Italian"), for: cuisine.id)
+        entry.setFieldValue(.photo([PhotoID()]), for: snaps.id)
+
+        let filled = ExtractFilledValue.list(from: entry, schema: schema)
+
+        XCTAssertEqual(
+            filled,
+            [
+                ExtractFilledValue(name: "Name", value: "Padella"),
+                ExtractFilledValue(name: "Rating", value: "8.0"),
+                ExtractFilledValue(name: "Cuisine", value: "Italian"),
+            ]
+        )
+    }
+
     func testRequestSchemaCarriesTheListsRatingEnabledFlag() {
         var enabled = SchemaDraft()
         enabled.setRatingEnabled(true)

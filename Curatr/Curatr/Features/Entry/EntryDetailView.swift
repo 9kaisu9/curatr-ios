@@ -151,7 +151,7 @@ struct EntryDetailView: View {
                 if let photoIDs = entry.fieldValues[field.id]?.photoIDs {
                     PhotoFieldValueRow(photoIDs: photoIDs)
                 } else {
-                    Text(entry.fieldValues[field.id].flatMap { Self.displayText(for: $0, in: field) } ?? "—")
+                    Text(entry.fieldValues[field.id].flatMap { $0.displayText(in: field) } ?? "—")
                         .curatrText(.body)
                 }
             }
@@ -166,31 +166,6 @@ struct EntryDetailView: View {
             }
             .disabled(isDeleting)
             .padding(.top, CuratrSpacing.large)
-        }
-    }
-
-    /// A stored value as the read-only screen shows it. Options are looked up on the Field as
-    /// loaded, retired ones included — an Entry holding a retired Option keeps showing it.
-    static func displayText(for value: FieldValue, in field: FieldDraft) -> String? {
-        func optionName(_ id: FieldOptionDraft.ID) -> String? {
-            field.options.first { $0.id == id }?.name
-        }
-        switch value {
-        case let .text(text):
-            return text
-        case let .number(number):
-            return number.formatted()
-        case let .date(date):
-            return CalendarDay.formatted(date)
-        case let .boolean(boolean):
-            return boolean ? "Yes" : "No"
-        case let .singleSelect(id):
-            return optionName(id)
-        case let .multiSelect(ids):
-            let names = ids.compactMap(optionName)
-            return names.isEmpty ? nil : names.joined(separator: ", ")
-        case .photo:
-            return nil
         }
     }
 
