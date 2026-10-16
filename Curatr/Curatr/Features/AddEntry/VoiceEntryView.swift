@@ -15,6 +15,7 @@ struct VoiceEntryView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var recorder = VoiceEntryRecorder()
     /// The form's Entry with every proposal so far merged over it.
@@ -29,6 +30,7 @@ struct VoiceEntryView: View {
     @State private var revealedCount = 0
     @State private var allowance: VoiceEntryAllowance?
     @State private var isConfirmingDiscard = false
+    @State private var revealTask: Task<Void, Never>?
 
     private let prompt: VoiceEntryPrompt
 
@@ -91,6 +93,11 @@ struct VoiceEntryView: View {
                 stop()
             }
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                recorder.refreshMicrophonePermission()
+            }
+        }
         .confirmationDialog("Discard recording?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
             Button("Discard", role: .destructive) {
                 recorder.discardRecording()
@@ -100,7 +107,9 @@ struct VoiceEntryView: View {
                     dismiss()
                 }
             }
-            Button("Keep Recording", role: .cancel) {}
+            Button("Keep Recording", role: .cancel) {
+                recorder.resumeRecording()
+            }
         }
     }
 
@@ -109,7 +118,7 @@ struct VoiceEntryView: View {
     private var checklist: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
             ForEach(Array(prompt.toCover.enumerated()), id: \.element.id) { index, item in
-                checklistRow(item, isRevealed: hasResult && index < revealedCount)
+                checklistRow(item, isRevealed: showsTicks && index < revealedCount)
             }
             if !prompt.addAfter.isEmpty {
                 Text("Add after")
@@ -130,7 +139,7 @@ struct VoiceEntryView: View {
     private func checklistRow(_ item: VoiceEntryPrompt.Item, isRevealed: Bool) -> some View {
         let value = isRevealed ? prompt.value(of: item, in: entry) : nil
         return HStack(alignment: .firstTextBaseline, spacing: CuratrSpacing.small) {
-            if hasResult {
+            if showsTicks {
                 Image(systemName: value == nil ? "circle" : "checkmark.circle.fill")
                     .foregroundStyle(value == nil ? CuratrColor.gray : CuratrColor.black)
                     .contentTransition(.symbolEffect(.replace))
@@ -264,6 +273,14 @@ struct VoiceEntryView: View {
         hasResult && recorder.state == .ready
     }
 
+    /// Ticks show from the first result on — so a follow-up recording sees what's already hit —
+    /// except over a failure, whose message stands in for them.
+    private var showsTicks: Bool {
+        guard hasResult else { return false }
+        if case .failed = recorder.state { return false }
+        return true
+    }
+
     /// A swipe-down mustn't lose a recording, a result, or work in flight — those leave through
     /// the screen's own buttons (and Close, which asks before discarding a recording).
     private var blocksDismissal: Bool {
@@ -281,6 +298,7 @@ struct VoiceEntryView: View {
     private func close() {
         switch recorder.state {
         case .recording:
+            recorder.pauseRecording()
             isConfirmingDiscard = true
         case .processing:
             break
@@ -307,26 +325,26 @@ struct VoiceEntryView: View {
     }
 
     private func record() {
+        revealTask?.cancel()
+        revealedCount = prompt.toCover.count
         entryBeforeRecording = entry
         Task { await recorder.startRecording() }
     }
 
+    /// Every recording sends what the Entry already holds — typed, or from an earlier recording —
+    /// so extraction leaves it be unless the new words change it (`SupabaseEntryExtractor` omits it
+    /// when there's nothing yet).
     private func stop() {
         guard recorder.state == .recording else { return }
         Task {
             let proposed = await recorder.stopRecording(
                 schema: schema,
-                alreadyFilled: hasResult ? entryBeforeRecording : nil,
+                alreadyFilled: entryBeforeRecording,
                 transcriber: transcriber,
                 fallbackTranscriber: fallbackTranscriber,
                 extractor: extractor
             )
-            if !recorder.transcript.isEmpty {
-                transcripts.append(recorder.transcript)
-            }
-            if let proposed {
-                await land(proposed)
-            }
+            if let proposed { land(proposed) }
         }
     }
 
@@ -334,24 +352,27 @@ struct VoiceEntryView: View {
         Task {
             let proposed = await recorder.retryExtraction(
                 schema: schema,
-                alreadyFilled: hasResult ? entryBeforeRecording : nil,
+                alreadyFilled: entryBeforeRecording,
                 extractor: extractor
             )
-            if let proposed {
-                await land(proposed)
-            }
+            if let proposed { land(proposed) }
         }
     }
 
-    /// Merges `proposed` in, then ticks the checklist one row at a time.
-    private func land(_ proposed: EntryDraft) async {
+    /// Merges `proposed` in and keeps what was heard, then ticks the checklist one row at a time
+    /// while the allowance re-reads alongside.
+    private func land(_ proposed: EntryDraft) {
         entry = entryBeforeRecording.merging(voiceProposal: proposed)
+        transcripts.append(recorder.transcript)
         revealedCount = 0
         hasResult = true
-        allowance = await loadAllowance()
-        for index in prompt.toCover.indices {
-            try? await Task.sleep(for: .milliseconds(140))
-            withAnimation(.snappy) { revealedCount = index + 1 }
+        Task { allowance = await loadAllowance() }
+        revealTask = Task {
+            for index in prompt.toCover.indices {
+                try? await Task.sleep(for: .milliseconds(140))
+                guard !Task.isCancelled else { return }
+                withAnimation(.snappy) { revealedCount = index + 1 }
+            }
         }
     }
 }

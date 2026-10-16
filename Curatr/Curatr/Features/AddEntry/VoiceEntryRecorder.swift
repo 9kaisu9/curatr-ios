@@ -150,6 +150,25 @@ final class VoiceEntryRecorder {
         await runExtraction(schema: schema, alreadyFilled: alreadyFilled, extractor: extractor)
     }
 
+    /// Holds the recording (and its clock) still — while "Discard recording?" is up, so the
+    /// two-minute stop can't send it from under the question.
+    func pauseRecording() {
+        guard state == .recording else { return }
+        audioRecorder?.pause()
+    }
+
+    func resumeRecording() {
+        guard state == .recording else { return }
+        audioRecorder?.record()
+    }
+
+    /// Re-reads microphone access after a trip to Settings: allowing it there frees a screen stuck
+    /// on "Open Settings" without reopening it.
+    func refreshMicrophonePermission() {
+        guard state == .microphoneDenied, AVAudioApplication.shared.recordPermission != .denied else { return }
+        state = .ready
+    }
+
     /// Throws the recording in progress away: nothing is transcribed, so nothing is sent and no
     /// Voice Entry is used.
     func discardRecording() {

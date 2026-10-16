@@ -1,4 +1,5 @@
-// Validates the incoming HTTP request body against #67's `{transcript, schema}` contract, before
+// Validates the incoming HTTP request body against #67's `{transcript, schema}` contract (plus
+// `current_date`, and `already_filled` for a follow-up recording), before
 // any quota check or model call is attempted -- a malformed request should never spend a Voice
 // Entry allowance or reach Claude at all.
 import { FIELD_TYPES } from "./schema.ts";
@@ -63,7 +64,7 @@ function parseAlreadyFilled(value: unknown): FilledValue[] | string {
   return value.map(({ name, value }) => ({ name, value }));
 }
 
-/** Parses and validates a request body into `{transcript, schema}` -- returns a discriminated
+/** Parses and validates a request body into `{transcript, schema, currentDate, alreadyFilled}` -- returns a discriminated
  * result rather than throwing, so `handler.ts` can turn a failure straight into a 400 response. */
 export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
   if (typeof body !== "object" || body === null) {
