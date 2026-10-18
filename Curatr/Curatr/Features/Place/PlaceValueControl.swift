@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// An Entry's Place on the Add Entry and Edit Entry forms: what's picked, with Change and Remove,
-/// or a button to pick one. A new pick replaces the whole snapshot (CONTEXT.md, Place).
+/// An Entry's Place on the Add Entry and Edit Entry forms: what's picked — tap it to pick again,
+/// or × to remove it — or a button to pick one. A new pick replaces the whole snapshot (CONTEXT.md,
+/// Place). The same 50pt pill as the Rating box beside it, so the Place shows as one line.
 struct PlaceValueControl: View {
     @Binding var place: Place?
 
@@ -10,25 +11,37 @@ struct PlaceValueControl: View {
     var body: some View {
         Group {
             if let place {
-                CuratrCard {
-                    HStack(spacing: CuratrSpacing.medium) {
-                        Image(systemName: "mappin.and.ellipse")
-                            .foregroundStyle(CuratrColor.black)
-                        PlaceTitle(place: place)
-                        Spacer(minLength: 0)
-                        Button("Change") { isPicking = true }
-                            .curatrText(.control)
-                            .buttonStyle(.curatr)
-                        Button {
-                            self.place = nil
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(CuratrColor.gray)
+                // A pill the Rating box's height, like every input on the form, so the two sit
+                // level: one line, the Place's title (name, else address).
+                HStack(spacing: CuratrSpacing.small) {
+                    Button {
+                        isPicking = true
+                    } label: {
+                        HStack(spacing: CuratrSpacing.small) {
+                            Image(systemName: "mappin.and.ellipse")
+                                .foregroundStyle(CuratrColor.black)
+                            Text(place.title)
+                                .curatrText(.body)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
                         }
-                        .buttonStyle(.curatr)
-                        .accessibilityLabel("Remove Place")
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.curatr)
+                    .accessibilityHint("Choose a different Place")
+                    Button {
+                        self.place = nil
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(CuratrColor.gray)
+                    }
+                    .buttonStyle(.curatr)
+                    .accessibilityLabel("Remove Place")
                 }
+                .padding(.horizontal, 12)
+                .frame(minHeight: 50)
+                .background(CuratrColor.white)
+                .curatrPillShape()
             } else {
                 Button {
                     isPicking = true
@@ -36,7 +49,8 @@ struct PlaceValueControl: View {
                     Label("Choose a Place", systemImage: "mappin.and.ellipse")
                         .curatrText(.control)
                         .padding(.horizontal, CuratrSpacing.large)
-                        .frame(minHeight: 44)
+                        // The Rating box's height, so the two sit level when they share a row.
+                        .frame(maxWidth: .infinity, minHeight: 50)
                         .background(CuratrColor.white)
                         .curatrPillShape()
                 }

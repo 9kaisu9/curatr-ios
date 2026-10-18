@@ -76,12 +76,12 @@ struct AddEntryView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.large) {
                         nameAndMainPhotoRow
-                        if schema.ratingEnabled {
-                            ratingField
-                        }
-                        if schema.placesEnabled {
-                            PlaceFormRow(place: Binding(get: { entry.place }, set: { entry.setPlace($0) }))
-                        }
+                        RatingAndPlaceRow(
+                            schema: schema,
+                            rating: ratingBinding,
+                            place: Binding(get: { entry.place }, set: { entry.setPlace($0) }),
+                            isRatingVoiceFilled: entry.ratingWasProposedByVoice
+                        )
                         ForEach(schema.fields) { field in
                             FieldValueRowView(
                                 field: field,
@@ -272,14 +272,6 @@ struct AddEntryView: View {
 
     private var mainPhotoBinding: Binding<PhotoID?> {
         Binding(get: { entry.mainPhoto }, set: { entry.setMainPhoto($0) })
-    }
-
-    private var ratingField: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            FieldLabel(text: "Rating", isRequired: schema.ratingRequired, isVoiceFilled: entry.ratingWasProposedByVoice)
-            RatingFieldControl(rating: ratingBinding)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var ratingBinding: Binding<Double?> {
