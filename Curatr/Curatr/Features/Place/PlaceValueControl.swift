@@ -44,7 +44,7 @@ struct PlaceValueControl: View {
             }
         }
         .sheet(isPresented: $isPicking) {
-            PlacePickerView { place = $0 }
+            PlacePickerView(current: place) { place = $0 }
         }
     }
 }

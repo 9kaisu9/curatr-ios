@@ -94,7 +94,7 @@ _Avoid:_ "score", "stars", "review".
 
 ## Place
 
-Where an **Entry** happened — Padella in Borough, a viewpoint — picked from Apple's places or taken from where the phone is standing. An Entry has at most one. It is a snapshot taken when picked: always its point on the map, plus its name and address where known — a spot taken from where you stand has no name, and one whose address can't be looked up is just a point. A place that later renames or closes leaves the Entry as recorded.
+Where an **Entry** happened — Padella in Borough, a viewpoint — picked from Apple's places, dropped as a pin on the map, or taken from where the phone is standing. An Entry has at most one. It is a snapshot taken when picked: always its point on the map, plus its name and address where known. The name is Apple's for one of its places, or whatever the user gave a pin; a spot nobody named has none, and one whose address can't be looked up is just a point, shown as a "Dropped spot". A place that later renames or closes leaves the Entry as recorded.
 
 Like **Rating**, a Place's value belongs to the Entry, and whether a List uses Places at all — and requires one — is the **Schema**'s concern, switched on and off by the same non-destructive rule. It is shown exactly wherever the Entry is visible, the **Share Link** page included: a Public List of restaurants is worth sharing precisely because it says which ones.
 

@@ -3,16 +3,33 @@ import SwiftUI
 
 /// The sheet that picks an Entry's Place: type, pick a suggestion, done. Picking resolves the
 /// suggestion to a real place first, so what's stored always has its point (CONTEXT.md, Place).
+/// A spot Apple's places don't have is dropped as a pin instead, via "Pick on map".
 struct PlacePickerView: View {
+    /// The Place being changed, if any — where "Pick on map" opens.
+    let current: Place?
     let onPick: (Place) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var search = PlaceSearch()
     @State private var resolving: MKLocalSearchCompletion?
     @State private var didFailToResolve = false
+    @State private var isDroppingPin = false
     @FocusState private var isQueryFocused: Bool
 
     var body: some View {
+        NavigationStack {
+            searchContent
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(isPresented: $isDroppingPin) {
+                    PinDropView(startingAt: current) { place in
+                        onPick(place)
+                        dismiss()
+                    }
+                }
+        }
+    }
+
+    private var searchContent: some View {
         VStack(spacing: 0) {
             CuratrModalHeader(title: "Choose a Place", onClose: { dismiss() })
             VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
@@ -23,6 +40,14 @@ struct PlacePickerView: View {
                     Text("Couldn't search right now. Check your connection and try again.")
                         .curatrText(.caption, color: CuratrColor.error)
                 }
+                Button {
+                    isQueryFocused = false
+                    isDroppingPin = true
+                } label: {
+                    Label("Not listed? Pick it on the map", systemImage: "mappin.and.ellipse")
+                        .curatrText(.control)
+                }
+                .buttonStyle(.curatr)
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
             .padding(.vertical, CuratrSpacing.large)

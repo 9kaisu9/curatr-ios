@@ -120,6 +120,28 @@ final class PlaceTests: XCTestCase {
         XCTAssertEqual(Place(mapItem: mapItem), Place(latitude: 51.5, longitude: -0.1, name: nil, address: "1 High St, London"))
     }
 
+    // MARK: - Dropped as a pin
+
+    func testAPinnedSpotTakesTheNameGivenItAndTheAddressFoundForIt() {
+        XCTAssertEqual(
+            Place(pinnedAt: CLLocationCoordinate2D(latitude: 51.53, longitude: -0.16), name: "  Grandma's bench ", address: "Primrose Hill, London"),
+            Place(latitude: 51.53, longitude: -0.16, name: "Grandma's bench", address: "Primrose Hill, London")
+        )
+    }
+
+    func testAPinnedSpotWithNoNameOrAddressIsJustAPoint() {
+        let place = Place(pinnedAt: CLLocationCoordinate2D(latitude: 51.53, longitude: -0.16), name: "   ", address: nil)
+
+        XCTAssertEqual(place, Place(latitude: 51.53, longitude: -0.16, name: nil, address: nil))
+        XCTAssertEqual(place.title, "Dropped spot")
+    }
+
+    func testAPinnedSpotsNameIsCutToWhatTheServerAccepts() {
+        let place = Place(pinnedAt: CLLocationCoordinate2D(latitude: 0, longitude: 0), name: String(repeating: "x", count: 250), address: nil)
+
+        XCTAssertEqual(place.name?.count, 200)
+    }
+
     // MARK: - Payloads
 
     func testSavingAnEntrySendsItsPlace() throws {

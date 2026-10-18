@@ -61,6 +61,29 @@ private extension String {
 }
 
 extension Place {
+    /// A spot dropped as a pin: its point, the name the user gave it if any, and whatever address
+    /// could be found for it. A blank name is none; one too long for the server is cut to fit.
+    init(pinnedAt coordinate: CLLocationCoordinate2D, name: String, address: String?) {
+        self.init(
+            latitude: coordinate.latitude,
+            longitude: coordinate.longitude,
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty.map { String($0.prefix(200)) },
+            address: address?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty.map { String($0.prefix(500)) }
+        )
+    }
+
+    /// The one-line address Apple has for a point, or `nil` when it has none or can't be reached —
+    /// a pin is kept either way.
+    static func address(at coordinate: CLLocationCoordinate2D) async -> String? {
+        let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        guard let request = MKReverseGeocodingRequest(location: location),
+            let mapItem = try? await request.mapItems.first
+        else { return nil }
+        return mapItem.address?.shortAddress ?? mapItem.address?.fullAddress
+    }
+}
+
+extension Place {
     /// A snapshot of one of Apple's places as it is now: its point, its name, and its address on
     /// one line. A name that only repeats the address — what a search for a street address returns —
     /// is left out, so an address reads as an address rather than as a place called one. A blank
