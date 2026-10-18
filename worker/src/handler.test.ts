@@ -15,6 +15,7 @@ import type {
   SharedListEntry,
   SharedListField,
   SharedListPhoto,
+  SharedListPlace,
   SharedListValue,
 } from "./types.ts";
 
@@ -44,6 +45,7 @@ function entry(overrides: Partial<SharedListEntry>): SharedListEntry {
     rating: null,
     values: [],
     photos: [],
+    place: null,
     ...overrides,
   };
 }
@@ -59,7 +61,13 @@ function sharedList(overrides: Partial<SharedList> = {}): SharedList {
       visibility: "public",
     },
     owner: null,
-    schema: { rating_enabled: true, rating_required: false, fields: [] },
+    schema: {
+      rating_enabled: true,
+      rating_required: false,
+      places_enabled: false,
+      places_required: false,
+      fields: [],
+    },
     entries: [],
     ...overrides,
   };
@@ -348,7 +356,13 @@ Deno.test("the List page lists each Entry as the app does: Name and Rating, link
   }];
   const deps = fakeDeps({
     [TOKEN]: sharedList({
-      schema: { rating_enabled: true, rating_required: false, fields: [notes] },
+      schema: {
+        rating_enabled: true,
+        rating_required: false,
+        places_enabled: false,
+        places_required: false,
+        fields: [notes],
+      },
       entries: [route66, burgermeister, curry],
     }),
   });
@@ -409,6 +423,8 @@ Deno.test("an Entry's page shows its Rating and every Field, in Schema order", a
       schema: {
         rating_enabled: true,
         rating_required: false,
+        places_enabled: false,
+        places_required: false,
         fields: [cuisine, extras, price, visited, vegan, notes, hours],
       },
       entries: [
@@ -456,7 +472,13 @@ Deno.test("an Entry's page shows its Rating and every Field, in Schema order", a
 Deno.test("a List that has turned Ratings off shows none, though its Entries still hold them", async () => {
   const deps = fakeDeps({
     [TOKEN]: sharedList({
-      schema: { rating_enabled: false, rating_required: false, fields: [] },
+      schema: {
+        rating_enabled: false,
+        rating_required: false,
+        places_enabled: false,
+        places_required: false,
+        fields: [],
+      },
       entries: [
         entry({ id: ROUTE_66_ID, name: "Route 66 Steakhouse", rating: 7.5 }),
       ],
@@ -472,6 +494,142 @@ Deno.test("a List that has turned Ratings off shows none, though its Entries sti
     assert(!text.includes("7.5"));
     assert(!text.includes("Unrated"));
   }
+});
+
+/** A List that uses Places, with one Entry, Route 66, at `place`. */
+function placesList(
+  place: SharedListPlace | null,
+  placesEnabled = true,
+): SharedList {
+  return sharedList({
+    schema: {
+      rating_enabled: true,
+      rating_required: false,
+      places_enabled: placesEnabled,
+      places_required: false,
+      fields: [field({ name: "Notes", position: 0 })],
+    },
+    entries: [entry({ id: ROUTE_66_ID, name: "Route 66 Steakhouse", place })],
+  });
+}
+
+/** The Entry page's link to Apple Maps, if it has one: its href and its text. */
+function mapsLink(html: string): { href: string; text: string } | null {
+  const match = /<a class="place" href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/.exec(
+    html,
+  );
+  if (!match) return null;
+  return { href: match[1].replaceAll("&amp;", "&"), text: textOf(match[2]) };
+}
+
+Deno.test("an Entry's page shows its Place's name and address, linking to Apple Maps", async () => {
+  const html = await entryPageHtml(
+    fakeDeps({
+      [TOKEN]: placesList({
+        latitude: 51.505,
+        longitude: -0.0911,
+        name: "Padella & <Co>",
+        address: "6 Southwark St, London SE1 1TQ",
+      }),
+    }),
+    ROUTE_66_ID,
+  );
+  const link = mapsLink(html);
+  assert(link, "the Place links to Apple Maps");
+  assertEquals(link.text, "Padella & <Co> 6 Southwark St, London SE1 1TQ");
+  const url = new URL(link.href);
+  assertEquals(url.origin, "https://maps.apple.com");
+  assertEquals(url.searchParams.get("ll"), "51.505,-0.0911");
+  assertEquals(url.searchParams.get("q"), "Padella & <Co>");
+  // A name is user text like any other, escaped and never markup.
+  assert(!html.includes("<Co>"));
+  // Labelled like a Field, after every Field, as the app shows its map below them.
+  assertStringIncludes(textOf(html), "Notes — Place Padella & <Co>");
+  // A link, not an embedded map: the page still loads nothing from anywhere new.
+  assert(!html.includes("<iframe"));
+});
+
+Deno.test("a Place with an address but no name shows the address alone", async () => {
+  const html = await entryPageHtml(
+    fakeDeps({
+      [TOKEN]: placesList({
+        latitude: 52.52,
+        longitude: 13.405,
+        name: null,
+        address: "Alexanderplatz, 10178 Berlin",
+      }),
+    }),
+    ROUTE_66_ID,
+  );
+  const link = mapsLink(html);
+  assert(link);
+  assertEquals(link.text, "Alexanderplatz, 10178 Berlin");
+  assertEquals(
+    new URL(link.href).searchParams.get("q"),
+    "Alexanderplatz, 10178 Berlin",
+  );
+});
+
+Deno.test("a Place with neither name nor address is a Dropped spot, with its coordinates", async () => {
+  const html = await entryPageHtml(
+    fakeDeps({
+      [TOKEN]: placesList({
+        latitude: 46.557712,
+        longitude: 8.561234,
+        name: null,
+        address: null,
+      }),
+    }),
+    ROUTE_66_ID,
+  );
+  const link = mapsLink(html);
+  assert(link);
+  assertEquals(link.text, "Dropped spot 46.55771, 8.56123");
+  const url = new URL(link.href);
+  assertEquals(url.searchParams.get("ll"), "46.557712,8.561234");
+  assertEquals(url.searchParams.get("q"), "Dropped spot");
+});
+
+Deno.test("an Entry with no Place, in a List that uses them, shows the Place as empty", async () => {
+  const html = await entryPageHtml(
+    fakeDeps({ [TOKEN]: placesList(null) }),
+    ROUTE_66_ID,
+  );
+  assertEquals(mapsLink(html), null);
+  assertStringIncludes(textOf(html), "Place —");
+});
+
+Deno.test("a List that has turned Places off shows none, though its Entries still hold them", async () => {
+  const deps = fakeDeps({
+    [TOKEN]: placesList(
+      { latitude: 51.505, longitude: -0.0911, name: "Padella", address: null },
+      false,
+    ),
+  });
+  for (
+    const html of [
+      await pageHtml(deps),
+      await entryPageHtml(deps, ROUTE_66_ID),
+    ]
+  ) {
+    assertStringIncludes(textOf(html), "Route 66 Steakhouse");
+    assert(!textOf(html).includes("Padella"));
+    assert(!textOf(html).includes("Place"));
+    assertEquals(mapsLink(html), null);
+  }
+});
+
+Deno.test("the List page leaves Places to each Entry's page", async () => {
+  const html = await pageHtml(fakeDeps({
+    [TOKEN]: placesList({
+      latitude: 51.505,
+      longitude: -0.0911,
+      name: "Padella",
+      address: null,
+    }),
+  }));
+  assertStringIncludes(textOf(html), "Route 66 Steakhouse");
+  assert(!textOf(html).includes("Padella"));
 });
 
 Deno.test("a long List shows only its newest 200 Entries, and says so", async () => {
@@ -693,6 +851,8 @@ Deno.test("an Entry's page labels each Photo Field, with a tile per Photo it hol
       schema: {
         rating_enabled: false,
         rating_required: false,
+        places_enabled: false,
+        places_required: false,
         fields: [gallery, plates, unnamed],
       },
       entries: [entry({
@@ -748,6 +908,8 @@ Deno.test("the List page shows each Entry's Main Photo, signing only the ones it
       schema: {
         rating_enabled: true,
         rating_required: false,
+        places_enabled: false,
+        places_required: false,
         fields: [gallery],
       },
       entries,
@@ -781,6 +943,8 @@ Deno.test("an Entry's page shows its Main Photo and each Photo Field's Photos, i
       schema: {
         rating_enabled: true,
         rating_required: false,
+        places_enabled: false,
+        places_required: false,
         fields: [gallery],
       },
       entries: [

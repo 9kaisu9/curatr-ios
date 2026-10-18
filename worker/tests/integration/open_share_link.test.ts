@@ -28,6 +28,59 @@ async function tokenFor(listId: string): Promise<string | undefined> {
   return row?.token;
 }
 
+// Before the test below, which closes the connection.
+Deno.test({
+  name:
+    "a Share Link carries each Entry's Place while the List uses Places, and none once it doesn't",
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const [accountId, listId, padellaId, spotId] = Array.from(
+      { length: 4 },
+      () => crypto.randomUUID(),
+    );
+    await sql`insert into auth.users (instance_id, id, aud, role, email)
+      values ('00000000-0000-0000-0000-000000000000', ${accountId}, 'authenticated', 'authenticated', ${`${accountId}@share.test`})`;
+    await sql`insert into list (id, account_id, name, visibility, places_enabled) values (${listId}, ${accountId}, 'Lunch spots', 'public', true)`;
+    await sql`insert into entry (id, list_id, name, place_latitude, place_longitude, place_name, place_address)
+      values (${padellaId}, ${listId}, 'Padella', 51.505, -0.0911, 'Padella', '6 Southwark St, London')`;
+    await sql`insert into entry (id, list_id, name, place_latitude, place_longitude) values (${spotId}, ${listId}, 'Viewpoint', 46.5577, 8.5612)`;
+
+    try {
+      const token = await tokenFor(listId);
+      assert(token);
+      const placeOf = async (entryId: string) =>
+        (await openShareLink(token))?.entries.find((e) => e.id === entryId)
+          ?.place;
+
+      const list = await openShareLink(token);
+      assertEquals(list?.schema.places_enabled, true);
+      assertEquals(await placeOf(padellaId), {
+        latitude: 51.505,
+        longitude: -0.0911,
+        name: "Padella",
+        address: "6 Southwark St, London",
+      });
+      assertEquals(await placeOf(spotId), {
+        latitude: 46.5577,
+        longitude: 8.5612,
+        name: null,
+        address: null,
+      });
+
+      await sql`update list set places_enabled = false where id = ${listId}`;
+      assertEquals(
+        (await openShareLink(token))?.schema.places_enabled,
+        false,
+      );
+      assertEquals(await placeOf(padellaId), null, "hidden, though still held");
+    } finally {
+      await sql`delete from list where id = ${listId}`;
+      await sql`delete from auth.users where id = ${accountId}`;
+    }
+  },
+});
+
 Deno.test({
   name:
     "a Share Link reaches its List anonymously only while it's the List's current, Public one",
