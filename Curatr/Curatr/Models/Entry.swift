@@ -30,6 +30,12 @@ struct Entry: Identifiable, Hashable, Sendable {
         self.fieldValues = fieldValues
     }
 
+    /// The Entry's Place as `schema` shows it: none while the List has Places off, though the Entry
+    /// keeps the one it holds (ADR-0002).
+    func place(in schema: SchemaDraft) -> Place? {
+        schema.placesEnabled ? place : nil
+    }
+
     /// Every Photo this Entry holds: its Main Photo first, then each Photo Field's. Unordered
     /// across Fields, since a stored Entry isn't laid out in Schema order.
     var photoIDs: [PhotoID] {

@@ -28,6 +28,44 @@ final class EntryQueryTests: XCTestCase {
         XCTAssertEqual(shown, [])
     }
 
+    func testSearchAlsoMatchesThePlaceNameWhenTheListUsesPlaces() {
+        let schema = SchemaDraft(placesEnabled: true)
+        let entries = [
+            entry("Pasta night", place: Place(latitude: 51.5, longitude: -0.09, name: "Padella Borough", address: nil)),
+            entry("Bao"),
+            entry("Padella", place: Place(latitude: 51.5, longitude: -0.12, name: "Padella Shoreditch", address: nil)),
+        ]
+
+        let shown = EntryQuery(search: "pádella").apply(to: entries, schema: schema)
+
+        XCTAssertEqual(shown.map(\.name), ["Pasta night", "Padella"])
+    }
+
+    func testSearchNeverMatchesAPlacesAddress() {
+        let schema = SchemaDraft(placesEnabled: true)
+        let entries = [
+            entry("Padella", place: Place(latitude: 51.5, longitude: -0.09, name: "Padella", address: "6 Southwark St")),
+            entry("Viewpoint", place: Place(latitude: 51.5, longitude: -0.09, name: nil, address: "Southwark Bridge")),
+        ]
+
+        let shown = EntryQuery(search: "southwark").apply(to: entries, schema: schema)
+
+        XCTAssertEqual(shown, [])
+    }
+
+    func testSearchIgnoresPlaceNamesWhileTheListHasPlacesOff() {
+        let entries = [entry("Pasta night", place: Place(latitude: 51.5, longitude: -0.09, name: "Padella", address: nil))]
+
+        let shown = EntryQuery(search: "padella").apply(to: entries, schema: SchemaDraft(placesEnabled: false))
+
+        XCTAssertEqual(shown, [])
+    }
+
+    func testTheSearchPromptNamesWhatSearchMatches() {
+        XCTAssertEqual(EntryQuery.searchPrompt(for: SchemaDraft()), "Search by Name")
+        XCTAssertEqual(EntryQuery.searchPrompt(for: SchemaDraft(placesEnabled: true)), "Search by Name or Place")
+    }
+
     func testSortingByNameIsAlphabeticalIgnoringCase() {
         let entries = [entry("dishoom"), entry("Bao"), entry("Éclair Bar"), entry("Padella")]
 
@@ -404,7 +442,9 @@ final class EntryQueryTests: XCTestCase {
         try! Date(iso + "T12:00:00Z", strategy: .iso8601)
     }
 
-    private func entry(_ name: String, rating: Double? = nil, _ fieldValues: [FieldDraft.ID: FieldValue] = [:]) -> Entry {
-        Entry(id: EntryID(), name: name, rating: rating, fieldValues: fieldValues)
+    private func entry(
+        _ name: String, rating: Double? = nil, place: Place? = nil, _ fieldValues: [FieldDraft.ID: FieldValue] = [:]
+    ) -> Entry {
+        Entry(id: EntryID(), name: name, rating: rating, place: place, fieldValues: fieldValues)
     }
 }
