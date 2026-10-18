@@ -10,6 +10,7 @@ struct Entry: Identifiable, Hashable, Sendable {
     var name: String
     var rating: Double?
     var mainPhoto: PhotoID?
+    var place: Place?
     /// Every value the Entry holds for a live Field, a Photo Field's Photos included.
     var fieldValues: [FieldDraft.ID: FieldValue]
 
@@ -18,12 +19,14 @@ struct Entry: Identifiable, Hashable, Sendable {
         name: String,
         rating: Double?,
         mainPhoto: PhotoID? = nil,
+        place: Place? = nil,
         fieldValues: [FieldDraft.ID: FieldValue]
     ) {
         self.id = id
         self.name = name
         self.rating = rating
         self.mainPhoto = mainPhoto
+        self.place = place
         self.fieldValues = fieldValues
     }
 
@@ -40,15 +43,19 @@ struct Entry: Identifiable, Hashable, Sendable {
         self = updated(with: draft)
     }
 
-    /// This Entry once `draft` — an edit of it — has been saved. Name, Main Photo and Rating are replaced, as is
-    /// the value of every Field the draft carries, cleared ones included. A value for any Field the
-    /// draft doesn't carry is kept: the draft was laid out against one Schema, and a value outside
-    /// it isn't something the edit could have meant to remove.
+    /// This Entry once `draft` — an edit of it — has been saved. Name, Main Photo and Rating are
+    /// replaced, as is the value of every Field the draft carries, cleared ones included, and the
+    /// Place if the draft covers it. A value for any Field the draft doesn't carry is kept: the draft
+    /// was laid out against one Schema, and a value outside it isn't something the edit could have
+    /// meant to remove.
     func updated(with draft: EntryDraft) -> Entry {
         var updated = self
         updated.name = draft.trimmedName
         updated.rating = draft.rating
         updated.mainPhoto = draft.mainPhoto
+        if draft.coversPlace {
+            updated.place = draft.place
+        }
         for fieldValue in draft.fieldValues {
             updated.fieldValues[fieldValue.fieldID] = fieldValue.value
         }
@@ -68,7 +75,9 @@ extension EntryDraft {
             name: entry.name,
             mainPhoto: entry.mainPhoto,
             rating: entry.rating,
-            fieldValues: schema.fields.map { FieldValueDraft(fieldID: $0.id, value: entry.fieldValues[$0.id]) }
+            fieldValues: schema.fields.map { FieldValueDraft(fieldID: $0.id, value: entry.fieldValues[$0.id]) },
+            place: entry.place,
+            coversPlace: schema.placesEnabled
         )
     }
 }

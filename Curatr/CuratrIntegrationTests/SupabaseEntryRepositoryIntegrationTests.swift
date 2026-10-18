@@ -7,6 +7,7 @@ import XCTest
 final class SupabaseEntryRepositoryIntegrationTests: XCTestCase {
     private var insertedEntryIDs: [UUID] = []
     private var originalEntryCap: Int?
+    private var didSwitchPlacesOn = false
 
     override func tearDown() async throws {
         if !insertedEntryIDs.isEmpty {
@@ -24,6 +25,10 @@ final class SupabaseEntryRepositoryIntegrationTests: XCTestCase {
                 .eq("id", value: true)
                 .execute()
             self.originalEntryCap = nil
+        }
+        if didSwitchPlacesOn {
+            try await setSeededListPlacesEnabled(false)
+            didSwitchPlacesOn = false
         }
     }
 
@@ -224,6 +229,62 @@ final class SupabaseEntryRepositoryIntegrationTests: XCTestCase {
         )
         let intrudersRecent = try await intruder.loadRecent(limit: 50)
         XCTAssertFalse(intrudersRecent.contains { $0.id.rawValue == entry.id })
+    }
+
+    func testAPlaceIsSavedChangedAndClearedAndEachLoadShowsIt() async throws {
+        try await setSeededListPlacesEnabled(true)
+        didSwitchPlacesOn = true
+        let schema = SchemaDraft(fields: SeededEntryFixtures.schema.fields, placesEnabled: true)
+        let repository = ownerRepository()
+        let padella = Place(latitude: 51.5055, longitude: -0.0904, name: "Padella", address: "6 Southwark St, London")
+        var entry = EntryDraft(schema: schema)
+        entry.setName("Padella")
+        entry.setPlace(padella)
+        insertedEntryIDs.append(entry.id)
+
+        _ = try await repository.save(entry: entry, to: SeededEntryFixtures.listID)
+        var loaded = try await repository.load(listID: SeededEntryFixtures.listID).first { $0.id.rawValue == entry.id }
+        XCTAssertEqual(loaded?.place, padella)
+
+        var edit = EntryDraft(entry: try XCTUnwrap(loaded), schema: schema)
+        let viewpoint = Place(latitude: 51.5, longitude: -0.1, name: nil, address: nil)
+        edit.setPlace(viewpoint)
+        try await repository.update(entry: edit)
+        loaded = try await repository.load(listID: SeededEntryFixtures.listID).first { $0.id.rawValue == entry.id }
+        XCTAssertEqual(loaded?.place, viewpoint)
+
+        edit.setPlace(nil)
+        try await repository.update(entry: edit)
+        loaded = try await repository.load(listID: SeededEntryFixtures.listID).first { $0.id.rawValue == entry.id }
+        XCTAssertNil(loaded?.place)
+    }
+
+    func testAnEditMadeWithPlacesOffKeepsTheStoredPlace() async throws {
+        try await setSeededListPlacesEnabled(true)
+        didSwitchPlacesOn = true
+        let repository = ownerRepository()
+        var entry = EntryDraft(schema: SchemaDraft(fields: SeededEntryFixtures.schema.fields, placesEnabled: true))
+        entry.setName("Padella")
+        entry.setPlace(Place(latitude: 51.5055, longitude: -0.0904, name: "Padella", address: nil))
+        insertedEntryIDs.append(entry.id)
+        _ = try await repository.save(entry: entry, to: SeededEntryFixtures.listID)
+
+        let stale = EntryDraft(
+            entry: Entry(draft: entry),
+            schema: SchemaDraft(fields: SeededEntryFixtures.schema.fields, placesEnabled: false)
+        )
+        try await repository.update(entry: stale)
+
+        let loaded = try await repository.load(listID: SeededEntryFixtures.listID).first { $0.id.rawValue == entry.id }
+        XCTAssertEqual(loaded?.place?.name, "Padella")
+    }
+
+    private func setSeededListPlacesEnabled(_ isEnabled: Bool) async throws {
+        try await IntegrationTestSupport.serviceRoleClient
+            .from("list")
+            .update(["places_enabled": isEnabled])
+            .eq("id", value: SeededEntryFixtures.listID.rawValue)
+            .execute()
     }
 
     private func ownerRepository() -> SupabaseEntryRepository {

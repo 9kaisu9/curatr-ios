@@ -1,18 +1,27 @@
 import Foundation
 
-/// An in-memory, in-progress Schema: an ordered collection of Fields plus the List's Rating
-/// configuration. Pure Swift — no SwiftUI, no networking, no persistence. The one seam both the
+/// An in-memory, in-progress Schema: an ordered collection of Fields plus the List's Rating and
+/// Place configuration. Pure Swift — no SwiftUI, no networking, no persistence. The one seam both the
 /// create-List and edit-List flows route through; every mutation Curatr can make to a Schema is
 /// expressed here, so the UI layer stays a thin renderer over it.
 struct SchemaDraft: Equatable, Sendable {
     private(set) var fields: [FieldDraft]
     private(set) var ratingEnabled: Bool
     private(set) var ratingRequired: Bool
+    /// Whether this List's Entries each hold a Place. Off for a new List: plenty of Lists aren't
+    /// about places at all.
+    private(set) var placesEnabled: Bool
 
-    init(fields: [FieldDraft] = [], ratingEnabled: Bool = true, ratingRequired: Bool = false) {
+    init(
+        fields: [FieldDraft] = [],
+        ratingEnabled: Bool = true,
+        ratingRequired: Bool = false,
+        placesEnabled: Bool = false
+    ) {
         self.fields = fields
         self.ratingEnabled = ratingEnabled
         self.ratingRequired = ratingRequired
+        self.placesEnabled = placesEnabled
     }
 
     /// The Field with `id`, or `nil` when the Schema has none — e.g. it's been deleted since.
@@ -137,6 +146,12 @@ struct SchemaDraft: Equatable, Sendable {
     mutating func setRatingRequired(_ isRequired: Bool) {
         guard ratingEnabled else { return }
         ratingRequired = isRequired
+    }
+
+    /// Turns Places on or off for this List. Off hides the Places Entries hold without discarding
+    /// them, as with Ratings (ADR-0002).
+    mutating func setPlacesEnabled(_ isEnabled: Bool) {
+        placesEnabled = isEnabled
     }
 
     /// Blocking issues that gate whether this draft is savable: a blank Field name, or a

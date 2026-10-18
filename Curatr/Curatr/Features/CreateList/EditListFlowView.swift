@@ -119,6 +119,7 @@ struct EditListFlowView: View {
                     name: trimmedName,
                     fieldCount: draft.fields.count,
                     ratingSummary: ratingSummary,
+                    placesEnabled: draft.placesEnabled,
                     onBack: goBack,
                     actionTitle: isSaving ? "Saving…" : "Save",
                     onSubmit: save,

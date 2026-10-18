@@ -28,7 +28,8 @@ actor SupabaseEntryRepository: EntryRepository {
             name: entry.trimmedName,
             rating: entry.rating,
             fieldValues: Self.fieldValueParams(from: entry),
-            photos: Self.photoParams(from: entry)
+            photos: Self.photoParams(from: entry),
+            place: entry.place
         )
         do {
             try await client.rpc("save_entry", params: params).execute()
@@ -136,7 +137,7 @@ actor SupabaseEntryRepository: EntryRepository {
 /// one uses `encodeIfPresent` for an optional, so an Entry with no Rating sent no `p_rating` key at
 /// all — and PostgREST resolves an RPC by the argument names it was given, so the call failed to
 /// find `save_entry` rather than pass it a null. Every Entry in a List with Rating switched off,
-/// and every optional Rating left blank, hit that.
+/// and every optional Rating left blank, hit that. `place` is always sent too, null for none.
 struct SaveEntryParams: Encodable, Sendable {
     let entryID: UUID
     let listID: UUID
@@ -144,6 +145,7 @@ struct SaveEntryParams: Encodable, Sendable {
     let rating: Double?
     let fieldValues: [FieldValueParam]
     let photos: [PhotoParam]
+    let place: Place?
 
     enum CodingKeys: String, CodingKey {
         case entryID = "p_entry_id"
@@ -152,6 +154,7 @@ struct SaveEntryParams: Encodable, Sendable {
         case rating = "p_rating"
         case fieldValues = "p_field_values"
         case photos = "p_photos"
+        case place = "p_place"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -162,6 +165,7 @@ struct SaveEntryParams: Encodable, Sendable {
         try container.encode(rating, forKey: .rating)
         try container.encode(fieldValues, forKey: .fieldValues)
         try container.encode(photos, forKey: .photos)
+        try container.encode(place, forKey: .place)
     }
 }
 
@@ -227,6 +231,10 @@ struct PhotoParam: Encodable, Sendable, Equatable {
 /// holds, Main Photo included: one stored for a covered Field (or as Main Photo) that it no longer
 /// names is removed, and its bytes with it. `encode(to:)` is written out for the same `p_rating`
 /// reason as `SaveEntryParams`.
+///
+/// `place` says what the edit does to the Place: null leaves it as stored — a draft that doesn't
+/// cover it (Places were off when it was laid out) never showed it — an empty object clears it,
+/// and a Place replaces it whole.
 struct UpdateEntryParams: Encodable, Sendable {
     let entryID: UUID
     let name: String
@@ -234,6 +242,23 @@ struct UpdateEntryParams: Encodable, Sendable {
     let fieldIDs: [UUID]
     let fieldValues: [FieldValueParam]
     let photos: [PhotoParam]
+    let place: PlaceUpdate?
+
+    /// What an edit sends as `p_place` when it covers the Place.
+    enum PlaceUpdate: Encodable, Sendable, Equatable {
+        case set(Place)
+        case clear
+
+        func encode(to encoder: Encoder) throws {
+            switch self {
+            case let .set(place):
+                try place.encode(to: encoder)
+            case .clear:
+                // An empty object: any key type would do, since none is written.
+                _ = encoder.container(keyedBy: CodingKeys.self)
+            }
+        }
+    }
 
     init(entry: EntryDraft) {
         entryID = entry.id
@@ -242,6 +267,7 @@ struct UpdateEntryParams: Encodable, Sendable {
         fieldIDs = entry.fieldValues.map(\.fieldID)
         fieldValues = SupabaseEntryRepository.fieldValueParams(from: entry)
         photos = SupabaseEntryRepository.photoParams(from: entry)
+        place = entry.coversPlace ? entry.place.map(PlaceUpdate.set) ?? .clear : nil
     }
 
     enum CodingKeys: String, CodingKey {
@@ -251,6 +277,7 @@ struct UpdateEntryParams: Encodable, Sendable {
         case fieldIDs = "p_field_ids"
         case fieldValues = "p_field_values"
         case photos = "p_photos"
+        case place = "p_place"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -261,6 +288,7 @@ struct UpdateEntryParams: Encodable, Sendable {
         try container.encode(fieldIDs, forKey: .fieldIDs)
         try container.encode(fieldValues, forKey: .fieldValues)
         try container.encode(photos, forKey: .photos)
+        try container.encode(place, forKey: .place)
     }
 }
 
@@ -296,6 +324,8 @@ struct LoadedEntry: Decodable, Sendable {
     let values: [LoadedFieldValue]
     /// Absent from a response by a backend predating Photo, and read then as none.
     let photos: [LoadedPhoto]?
+    /// Null while the List has Places off, and absent from a backend predating Place.
+    let place: Place?
 
     /// Each value row is read through its Field's *current* Type, which `load_entries` labels it
     /// with — so a Single-Select widened to Multi-Select reads back as Multi-Select with nothing
@@ -338,7 +368,14 @@ struct LoadedEntry: Decodable, Sendable {
                 mainPhoto = photoID
             }
         }
-        return Entry(id: EntryID(rawValue: id), name: name, rating: rating, mainPhoto: mainPhoto, fieldValues: fieldValues)
+        return Entry(
+            id: EntryID(rawValue: id),
+            name: name,
+            rating: rating,
+            mainPhoto: mainPhoto,
+            place: place,
+            fieldValues: fieldValues
+        )
     }
 }
 

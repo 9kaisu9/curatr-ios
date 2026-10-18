@@ -2,9 +2,10 @@ import SwiftUI
 
 /// The Add Entry screen: one flat form, never a multi-step pager, reachable by typing directly or
 /// by recording and landing here pre-filled with what extraction proposed — the same screen either
-/// way. Always starts with the fixed header every Entry carries (Name, Main Photo, Rating if the
-/// List's Schema has it on), followed by the List's own Fields in Schema order. Saving is blocked
-/// only by `EntryDraft.validate(against:)`'s two rules; nothing about how a value arrived matters.
+/// way. Always starts with the fixed header every Entry carries (Name, Main Photo, and Rating and
+/// Place if the List's Schema has them on), followed by the List's own Fields in Schema order.
+/// Saving is blocked only by `EntryDraft.validate(against:)`'s two rules; nothing about how a value
+/// arrived matters.
 struct AddEntryView: View {
     let listID: ListID
     let schema: SchemaDraft
@@ -77,6 +78,9 @@ struct AddEntryView: View {
                         nameAndMainPhotoRow
                         if schema.ratingEnabled {
                             ratingField
+                        }
+                        if schema.placesEnabled {
+                            PlaceFormRow(place: Binding(get: { entry.place }, set: { entry.setPlace($0) }))
                         }
                         ForEach(schema.fields) { field in
                             FieldValueRowView(

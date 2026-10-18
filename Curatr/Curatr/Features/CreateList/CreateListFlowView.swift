@@ -47,6 +47,7 @@ struct CreateListFlowView: View {
                         name: trimmedName,
                         fieldCount: draft.fields.count,
                         ratingSummary: ratingSummary,
+                        placesEnabled: draft.placesEnabled,
                         onBack: goBack,
                         actionTitle: isSaving ? "Saving…" : "Create List",
                         onSubmit: save,

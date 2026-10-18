@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One Entry: its Name, Main Photo, Rating, and every Field value, read through the List's Schema
-/// as it was fetched on open. Viewing and editing are one screen, toggled by local state — `draft`
+/// One Entry: its Name, Main Photo, Rating, Place, and every Field value, read through the List's
+/// Schema as it was fetched on open. Viewing and editing are one screen, toggled by local state — `draft`
 /// non-nil means editing — never a second route (the house idiom, Notes on #1).
 ///
 /// Editing lays the Entry out against today's Schema (`EntryDraft(entry:schema:)`) and saves only
@@ -139,8 +139,13 @@ struct EntryDetailView: View {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text(entry.name)
                     .curatrText(.screenTitle)
-                if schema.ratingEnabled {
-                    RatingBadge(rating: entry.rating)
+                HStack(spacing: CuratrSpacing.small) {
+                    if schema.ratingEnabled {
+                        RatingBadge(rating: entry.rating)
+                    }
+                    if let place = shownPlace {
+                        PlaceAddressPill(place: place)
+                    }
                 }
             }
         }
@@ -160,6 +165,10 @@ struct EntryDetailView: View {
             // each name/value pair reads as one unit rather than a run of alternating lines.
             .padding(.top, CuratrSpacing.small)
         }
+        if let place = shownPlace {
+            PlaceMap(place: place)
+                .padding(.top, CuratrSpacing.small)
+        }
         if canEdit {
             CuratrPillButton(title: isDeleting ? "Deleting…" : "Delete Entry", filled: false) {
                 isConfirmingDelete = true
@@ -167,6 +176,11 @@ struct EntryDetailView: View {
             .disabled(isDeleting)
             .padding(.top, CuratrSpacing.large)
         }
+    }
+
+    /// The Entry's Place, while its List uses Places.
+    private var shownPlace: Place? {
+        schema.placesEnabled ? entry.place : nil
     }
 
     // MARK: Editing
@@ -189,6 +203,9 @@ struct EntryDetailView: View {
                 RatingFieldControl(rating: ratingBinding)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        if schema.placesEnabled {
+            PlaceFormRow(place: placeBinding)
         }
         ForEach(schema.fields) { field in
             FieldValueRowView(field: field, value: fieldValueBinding(for: field))
@@ -225,6 +242,10 @@ struct EntryDetailView: View {
 
     private var ratingBinding: Binding<Double?> {
         Binding(get: { draft?.rating }, set: { draft?.setRating($0) })
+    }
+
+    private var placeBinding: Binding<Place?> {
+        Binding(get: { draft?.place }, set: { draft?.setPlace($0) })
     }
 
     private func fieldValueBinding(for field: FieldDraft) -> Binding<FieldValue?> {
