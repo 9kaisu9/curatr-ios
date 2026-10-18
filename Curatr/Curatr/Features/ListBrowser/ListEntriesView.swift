@@ -4,9 +4,9 @@ import SwiftUI
 /// deleted, newest first — each with its Main Photo, Name and Rating — and Add Entry. Tapping an
 /// Entry pushes its own screen, where it is viewed, edited and deleted.
 ///
-/// The Entries can be searched by Name (and Place name, #138), filtered and sorted (#22), all over what's already been
-/// fetched, through an `EntryQuery` that `EntryQueryStore` remembers for this List on this device —
-/// so the List reopens exactly as it was left.
+/// The Entries can be searched by Name (and Place name, #138), filtered and sorted (#22), all over
+/// what's already been fetched, through an `EntryQuery` that `EntryQueryStore` remembers for this
+/// List on this device — so the List reopens exactly as it was left.
 ///
 /// Fetch-on-open, no live sync (#6, #37): the Schema and the Entries load together whenever this
 /// screen appears — including on returning from an Entry — and again after Add Entry closes or an

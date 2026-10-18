@@ -178,9 +178,8 @@ struct EntryDetailView: View {
         }
     }
 
-    /// The Entry's Place, while its List uses Places.
     private var shownPlace: Place? {
-        schema.placesEnabled ? entry.place : nil
+        entry.place(in: schema)
     }
 
     // MARK: Editing

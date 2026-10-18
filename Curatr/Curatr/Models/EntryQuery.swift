@@ -1,9 +1,9 @@
 import Foundation
 
 /// What a List's Entry list is narrowed to and ordered by: a search by Name (and Place name, on a
-/// List that uses Places), any number of filters,
-/// and sort factors in priority order (#22). Pure, and run entirely on-device over the Entries
-/// already fetched for the List, so every change is a local, instant operation with no round trip.
+/// List that uses Places), any number of filters, and sort factors in priority order (#22). Pure,
+/// and run entirely on-device over the Entries already fetched for the List, so every change is a
+/// local, instant operation with no round trip.
 ///
 /// Nothing applied means newest first — the order the Entries are fetched in — uniformly, even on a
 /// List that uses Ratings. A sort or filter that no longer fits the List (its Field deleted since,
@@ -27,10 +27,11 @@ struct EntryQuery: Equatable, Codable, Sendable {
     /// The text of `entry` a search looks at: its Name, and its Place's name while the List uses
     /// Places — a Place kept from before they were switched off stays hidden, here too.
     private static func searchedText(of entry: Entry, in schema: SchemaDraft) -> [String] {
-        [entry.name, schema.placesEnabled ? entry.place?.name : nil].compactMap { $0 }
+        [entry.name, entry.place(in: schema)?.name].compactMap { $0 }
     }
 
-    private static func text(_ text: String, contains needle: String) -> Bool {
+    /// Whether `text` holds `needle`, ignoring case and accents.
+    private static func matches(_ text: String, _ needle: String) -> Bool {
         text.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
     }
 
@@ -41,7 +42,7 @@ struct EntryQuery: Equatable, Codable, Sendable {
         let needle = search.trimmingCharacters(in: .whitespacesAndNewlines)
         let conditions = filters.compactMap { $0.condition(in: schema) }
         let kept = entries.filter { entry in
-            (needle.isEmpty || Self.searchedText(of: entry, in: schema).contains { Self.text($0, contains: needle) })
+            (needle.isEmpty || Self.searchedText(of: entry, in: schema).contains { Self.matches($0, needle) })
                 && conditions.allSatisfy { $0(entry) }
         }
         let factors = sorts.compactMap { sort in
