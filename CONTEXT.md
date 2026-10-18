@@ -16,9 +16,9 @@ _Avoid:_ "collection", "category", "board".
 
 ## Schema
 
-The set of **Fields** a user defines for a List, together with whether the List uses a **Rating** and requires one on every Entry — decided before adding Entries. Every **Entry** in a List is read through its List's Schema.
+The set of **Fields** a user defines for a List, together with whether the List uses a **Rating** and a **Place**, and whether it requires either on every Entry — decided before adding Entries. Every **Entry** in a List is read through its List's Schema.
 
-A Schema covers what the user invents for a List: its Fields, and whether Ratings are switched on. An Entry's **Name**, **Main Photo**, and its own Rating value are not part of it — they belong to every Entry of every List, which is why the user is never asked to name them.
+A Schema covers what the user invents for a List: its Fields, and whether Ratings and Places are switched on. An Entry's **Name**, **Main Photo**, and its own Rating and Place values are not part of it — they belong to every Entry of every List, which is why the user is never asked to name them.
 
 A Schema changes in place and has no versions. A change governs what can be entered next and never reaches backwards, so a List may hold Entries that today's Schema would not accept; they are shown as they were recorded, neither corrected nor flagged. Only the List's owner may change a Schema.
 
@@ -62,7 +62,7 @@ _Avoid:_ "Media" — see the note on retired terms below (video is not supported
 
 ## Entry
 
-One record in a **List**: a **Name**, optionally a **Main Photo** and a **Rating**, plus a value for some or all of its Schema's **Fields**. The thing a user adds when they visit a restaurant.
+One record in a **List**: a **Name**, optionally a **Main Photo**, a **Rating** and a **Place**, plus a value for some or all of its Schema's **Fields**. The thing a user adds when they visit a restaurant.
 
 Two Entries in the same List may share a Name — the same restaurant visited twice is two Entries.
 
@@ -91,6 +91,14 @@ The scale is the same everywhere — it is not configurable per **List**, so rat
 Like **Name** and **Main Photo**, a Rating's own value belongs to the Entry rather than the **Schema** — only whether Ratings are used at all is Schema's concern. A user who wants to score something uses the Rating, never a Number **Field**.
 
 _Avoid:_ "score", "stars", "review".
+
+## Place
+
+Where an **Entry** happened — Padella in Borough, a viewpoint — picked from Apple's places or taken from where the phone is standing. An Entry has at most one. It is a snapshot taken when picked: always its point on the map, plus its name and address where known — a spot taken from where you stand has no name, and one whose address can't be looked up is just a point. A place that later renames or closes leaves the Entry as recorded.
+
+Like **Rating**, a Place's value belongs to the Entry, and whether a List uses Places at all — and requires one — is the **Schema**'s concern, switched on and off by the same non-destructive rule. It is shown exactly wherever the Entry is visible, the **Share Link** page included: a Public List of restaurants is worth sharing precisely because it says which ones.
+
+_Avoid:_ "location" (keep that for where the phone is now — "use my current location" — not the thing recorded); "venue", "address" (an address is one part of a Place); "Location Field" (a Place is not a **Field**).
 
 ## Voice Entry
 
