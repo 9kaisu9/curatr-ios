@@ -1,7 +1,8 @@
 import MapKit
 import SwiftUI
 
-/// An Entry's Place on the Entry screen comes in two parts, each opening the Place in Apple Maps:
+/// An Entry's Place on the Entry screen comes in two parts, each offering to open the Place in Apple
+/// Maps or Google Maps (`OpenInMapsChoice`):
 /// `PlaceAddressPill`, a one-line pill beside the Rating in the header, and `PlaceMap`, a small map
 /// below every Field.
 
@@ -10,8 +11,10 @@ import SwiftUI
 struct PlaceAddressPill: View {
     let place: Place
 
+    @State private var isChoosingMaps = false
+
     var body: some View {
-        Button(action: place.openInMaps) {
+        Button { isChoosingMaps = true } label: {
             Label(place.address ?? place.title, systemImage: "mappin.and.ellipse")
                 .curatrText(.control)
                 .lineLimit(1)
@@ -23,6 +26,7 @@ struct PlaceAddressPill: View {
         }
         .buttonStyle(.curatr)
         .accessibilityHint("Opens in Maps")
+        .openInMapsChoice(place, isPresented: $isChoosingMaps)
     }
 }
 
@@ -31,8 +35,10 @@ struct PlaceAddressPill: View {
 struct PlaceMap: View {
     let place: Place
 
+    @State private var isChoosingMaps = false
+
     var body: some View {
-        Button(action: place.openInMaps) {
+        Button { isChoosingMaps = true } label: {
             Map(initialPosition: .region(region), interactionModes: []) {
                 Marker(place.title, coordinate: place.coordinate)
             }
@@ -48,6 +54,7 @@ struct PlaceMap: View {
         .buttonStyle(.curatr)
         .accessibilityLabel("Map of \(place.title)")
         .accessibilityHint("Opens in Maps")
+        .openInMapsChoice(place, isPresented: $isChoosingMaps)
     }
 
     private var region: MKCoordinateRegion {
@@ -60,10 +67,44 @@ extension Place {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
 
+    /// This Place pinned at its exact point in Google Maps — by point rather than by name, since a
+    /// search for the name could land on another branch of the same place. An https link, so it
+    /// opens the Google Maps app when it's installed and the website when it isn't.
+    var googleMapsURL: URL {
+        var components = URLComponents(string: "https://www.google.com/maps/search/")!
+        components.queryItems = [
+            URLQueryItem(name: "api", value: "1"),
+            URLQueryItem(name: "query", value: "\(latitude),\(longitude)"),
+        ]
+        return components.url!
+    }
+
     /// Opens this Place in Apple Maps, pinned and labelled with its title.
     func openInMaps() {
         let mapItem = MKMapItem(location: CLLocation(latitude: latitude, longitude: longitude), address: nil)
         mapItem.name = title
         mapItem.openInMaps()
+    }
+}
+
+/// Asks which maps app to open the Place in — Apple Maps or Google Maps — or to stay put.
+private struct OpenInMapsChoice: ViewModifier {
+    let place: Place
+    @Binding var isPresented: Bool
+
+    @Environment(\.openURL) private var openURL
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog("Open \(place.title) in", isPresented: $isPresented, titleVisibility: .visible) {
+            Button("Apple Maps", action: place.openInMaps)
+            Button("Google Maps") { openURL(place.googleMapsURL) }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+}
+
+private extension View {
+    func openInMapsChoice(_ place: Place, isPresented: Binding<Bool>) -> some View {
+        modifier(OpenInMapsChoice(place: place, isPresented: isPresented))
     }
 }
