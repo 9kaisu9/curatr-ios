@@ -24,7 +24,7 @@ function fakeDeps(overrides: Partial<ExtractDeps> = {}): ExtractDeps & {
     },
     callExtraction: async (args) => {
       extractCalls.push(args);
-      return { outcome: "success", name: "Trattoria Roma", rating: null, fieldValues: {} };
+      return { outcome: "success", name: "Trattoria Roma", rating: null, place: null, fieldValues: {} };
     },
     recordedUsageFor,
     extractCalls,
@@ -105,11 +105,25 @@ Deno.test("allowance remaining calls extraction and a successful proposal is ret
 
 Deno.test("a successful proposal's rating passes through to the response body", async () => {
   const deps = fakeDeps({
-    callExtraction: async () => ({ outcome: "success", name: null, rating: 8, fieldValues: {} }),
+    callExtraction: async () => ({ outcome: "success", name: null, rating: 8, place: null, fieldValues: {} }),
   });
   const response = await handleExtractRequest(postRequest(VALID_BODY), deps);
   const body = await response.json();
   assertEquals(body.rating, 8);
+});
+
+Deno.test("a successful proposal's place phrase passes through to the response body", async () => {
+  const deps = fakeDeps({
+    callExtraction: async () => ({
+      outcome: "success",
+      name: null,
+      rating: null,
+      place: "Padella in Borough",
+      fieldValues: {},
+    }),
+  });
+  const response = await handleExtractRequest(postRequest(VALID_BODY), deps);
+  assertEquals((await response.json()).place, "Padella in Borough");
 });
 
 Deno.test("a successful extraction records exactly one usage row for the calling Account", async () => {

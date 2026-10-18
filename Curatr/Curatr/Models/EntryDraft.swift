@@ -21,6 +21,9 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
     /// One value per Field the Entry's List's Schema defines, in Schema order.
     private(set) var fieldValues: [FieldValueDraft]
     private(set) var place: Place?
+    /// Whether Voice Entry proposed the current `place` — the top match for the place it heard —
+    /// and the user hasn't changed or cleared it since.
+    private(set) var placeWasProposedByVoice: Bool
     /// Whether this draft speaks for the Entry's Place — true when it was laid out against a Schema
     /// with Places on. One that doesn't never showed the Place, so saving it leaves the Place as
     /// stored, the way a value for a Field the draft doesn't carry is left.
@@ -35,6 +38,7 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         ratingWasProposedByVoice: Bool = false,
         fieldValues: [FieldValueDraft] = [],
         place: Place? = nil,
+        placeWasProposedByVoice: Bool = false,
         coversPlace: Bool = false
     ) {
         self.id = id
@@ -45,6 +49,7 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         self.ratingWasProposedByVoice = ratingWasProposedByVoice
         self.fieldValues = fieldValues
         self.place = place
+        self.placeWasProposedByVoice = placeWasProposedByVoice
         self.coversPlace = coversPlace
     }
 
@@ -89,9 +94,18 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         mainPhoto = newValue
     }
 
-    /// Sets the Entry's Place, or clears it with `nil`. A new pick replaces the whole snapshot.
+    /// Sets the Entry's Place as the user's own, or clears it with `nil`, clearing
+    /// `placeWasProposedByVoice`. A new pick replaces the whole snapshot.
     mutating func setPlace(_ newValue: Place?) {
         place = newValue
+        placeWasProposedByVoice = false
+    }
+
+    /// Sets the Entry's Place as Voice Entry proposed it, flagged until the user changes it via
+    /// `setPlace(_:)`.
+    mutating func setProposedPlace(_ newValue: Place) {
+        place = newValue
+        placeWasProposedByVoice = true
     }
 
     /// Every Photo this draft holds: its Main Photo first, then each Photo Field's in Schema order.
@@ -110,6 +124,9 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         }
         if let rating = proposal.rating, rating != self.rating {
             merged.setProposedRating(rating)
+        }
+        if let place = proposal.place, place != self.place {
+            merged.setProposedPlace(place)
         }
         for proposed in proposal.fieldValues {
             guard let value = proposed.value, value != fieldValue(for: proposed.fieldID)?.value else { continue }

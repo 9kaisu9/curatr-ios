@@ -27,7 +27,36 @@ Deno.test("parseExtractRequestBody accepts a transcript and a Schema with every 
     assertEquals(result.value.currentDate, TODAY);
     assertEquals(result.value.schema.fields.length, 2);
     assertEquals(result.value.schema.ratingEnabled, true);
+    assertEquals(result.value.schema.placesEnabled, false);
   }
+});
+
+Deno.test("parseExtractRequestBody reads no places_enabled as a List without Places", () => {
+  // An app version from before Places sends none.
+  const result = parseExtractRequestBody({
+    transcript: "hello",
+    current_date: TODAY,
+    schema: { fields: [], rating_enabled: false },
+  });
+  assertEquals(result.ok && result.value.schema.placesEnabled, false);
+});
+
+Deno.test("parseExtractRequestBody accepts places_enabled", () => {
+  const result = parseExtractRequestBody({
+    transcript: "hello",
+    current_date: TODAY,
+    schema: { fields: [], rating_enabled: false, places_enabled: true },
+  });
+  assertEquals(result.ok && result.value.schema.placesEnabled, true);
+});
+
+Deno.test("parseExtractRequestBody rejects a non-boolean places_enabled", () => {
+  const result = parseExtractRequestBody({
+    transcript: "hello",
+    current_date: TODAY,
+    schema: { fields: [], rating_enabled: false, places_enabled: "yes" },
+  });
+  assertEquals(result.ok, false);
 });
 
 Deno.test("parseExtractRequestBody accepts an empty Schema (a List with no Fields yet)", () => {

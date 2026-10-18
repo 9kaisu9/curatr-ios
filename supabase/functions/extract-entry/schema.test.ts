@@ -31,6 +31,7 @@ const SAMPLE_SCHEMA: ListSchema = {
     { id: "f-photo", name: "Photos", type: "photo" },
   ],
   ratingEnabled: false,
+  placesEnabled: false,
 };
 
 Deno.test("buildExtractionJsonSchema excludes Photo Fields entirely", () => {
@@ -87,6 +88,52 @@ Deno.test("buildExtractionJsonSchema adds a nullable rating property when the Li
     schema.properties.rating.anyOf.some((b: any) => b.type === "null"),
     true,
   );
+});
+
+Deno.test("buildExtractionJsonSchema omits place entirely when the List doesn't use Places", () => {
+  const schema = buildExtractionJsonSchema(SAMPLE_SCHEMA).jsonSchema as any;
+  assertEquals("place" in schema.properties, false);
+  assertEquals(schema.required.includes("place"), false);
+});
+
+Deno.test("buildExtractionJsonSchema asks for a nullable place phrase when the List uses Places", () => {
+  const schema = buildExtractionJsonSchema({ ...SAMPLE_SCHEMA, placesEnabled: true })
+    .jsonSchema as any;
+  assertEquals(schema.required.includes("place"), true);
+  assertEquals(schema.properties.place, { anyOf: [{ type: "string" }, { type: "null" }] });
+});
+
+Deno.test("EXTRACTION_SYSTEM_INSTRUCTIONS tells the model what a place phrase is", () => {
+  assertEquals(EXTRACTION_SYSTEM_INSTRUCTIONS.includes("If asked for a place"), true);
+});
+
+Deno.test("parseExtractionText carries through a proposed place phrase", () => {
+  const { fieldIds } = buildExtractionJsonSchema({ ...SAMPLE_SCHEMA, placesEnabled: true });
+  const raw = JSON.stringify({
+    name: "Padella",
+    place: "Padella in Borough",
+    field_values: Object.fromEntries(fieldIds.map((id) => [id, null])),
+  });
+  assertEquals(parseExtractionText(raw, fieldIds).place, "Padella in Borough");
+});
+
+Deno.test("parseExtractionText defaults place to null when the response omits it (Places off)", () => {
+  const { fieldIds } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
+  const raw = JSON.stringify({
+    name: null,
+    field_values: Object.fromEntries(fieldIds.map((id) => [id, null])),
+  });
+  assertEquals(parseExtractionText(raw, fieldIds).place, null);
+});
+
+Deno.test("parseExtractionText rejects a place that is neither a string nor null", () => {
+  const { fieldIds } = buildExtractionJsonSchema({ ...SAMPLE_SCHEMA, placesEnabled: true });
+  const raw = JSON.stringify({
+    name: null,
+    place: 42,
+    field_values: Object.fromEntries(fieldIds.map((id) => [id, null])),
+  });
+  assertThrows(() => parseExtractionText(raw, fieldIds));
 });
 
 Deno.test("buildExtractionJsonSchema renders a Single-Select Field as a nullable enum of its options", () => {

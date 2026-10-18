@@ -8,10 +8,16 @@ import Supabase
 /// state: only a value extraction actually filled gets `setProposedFieldValue`. Requires an
 /// `AccountSession` to construct, exactly like `SupabaseEntryRepository`, so it authenticates
 /// independently of `SupabaseConfig.client`'s own live session.
+///
+/// On a List that uses Places, extraction answers with a place phrase as spoken ("Padella in
+/// Borough"), which `placeResolver` looks up on the device; its top match is the proposed Place
+/// (#139). No phrase, or no match, proposes none.
 actor SupabaseEntryExtractor: EntryExtractor {
     private let client: SupabaseClient
+    private let placeResolver: PlaceResolver
 
-    init(accountSession: AccountSession) {
+    init(accountSession: AccountSession, placeResolver: PlaceResolver = MapKitPlaceResolver()) {
+        self.placeResolver = placeResolver
         client = SupabaseClient(
             supabaseURL: SupabaseConfig.url,
             supabaseKey: SupabaseConfig.anonKey,
@@ -33,20 +39,35 @@ actor SupabaseEntryExtractor: EntryExtractor {
         } catch {
             throw EntryExtractorError.classify(error)
         }
-        return Self.entryDraft(from: response, schema: schema)
+        let place = await Self.proposedPlace(for: response, schema: schema, resolver: placeResolver)
+        return Self.entryDraft(from: response, schema: schema, place: place)
+    }
+
+    /// The Place to propose for what extraction heard: `resolver`'s top match for the phrase, or
+    /// `nil` with no phrase, no match, or a List that doesn't use Places — whatever the function
+    /// answered, so a stray phrase is never looked up for nothing.
+    static func proposedPlace(for response: ExtractResponse, schema: SchemaDraft, resolver: PlaceResolver) async -> Place? {
+        guard schema.placesEnabled,
+            let phrase = response.place?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !phrase.isEmpty
+        else { return nil }
+        return await resolver.topMatch(for: phrase)
     }
 
     /// Builds the proposed `EntryDraft`: `response.name` (if any) becomes the proposed Name, and
     /// each Field in `schema` gets a proposed value only where `response.fieldValues` actually
     /// carries one for it — everything else is left exactly as `EntryDraft(schema:)` starts it,
-    /// i.e. blank and unproposed.
-    static func entryDraft(from response: ExtractResponse, schema: SchemaDraft) -> EntryDraft {
+    /// i.e. blank and unproposed. `place` is the Place already resolved for it, if any.
+    static func entryDraft(from response: ExtractResponse, schema: SchemaDraft, place: Place? = nil) -> EntryDraft {
         var entry = EntryDraft(schema: schema)
         if let name = response.name {
             entry.setProposedName(name)
         }
         if let rating = response.rating {
             entry.setProposedRating(rating)
+        }
+        if let place, schema.placesEnabled {
+            entry.setProposedPlace(place)
         }
         for field in schema.fields {
             guard let value = fieldValue(for: field, raw: response.fieldValues[field.id.uuidString]) else { continue }
@@ -159,10 +180,14 @@ struct ExtractRequestSchema: Encodable, Sendable {
     /// is a fixed per-Entry attribute, never a user-defined Field. Tells the Edge Function whether
     /// to ask the model for one at all (`schema.ts`'s `buildExtractionJsonSchema`).
     let ratingEnabled: Bool
+    /// Whether this List's Entries carry a Place — like Rating, never a Field (ADR-0010). Tells the
+    /// Edge Function whether to ask the model for a place phrase.
+    let placesEnabled: Bool
 
     enum CodingKeys: String, CodingKey {
         case fields
         case ratingEnabled = "rating_enabled"
+        case placesEnabled = "places_enabled"
     }
 
     /// Every Field but Photo — Photo has no working capture yet and so nothing for extraction to
@@ -170,6 +195,7 @@ struct ExtractRequestSchema: Encodable, Sendable {
     init(schema: SchemaDraft) {
         fields = schema.fields.filter { $0.type != .photo }.map(ExtractRequestField.init)
         ratingEnabled = schema.ratingEnabled
+        placesEnabled = schema.placesEnabled
     }
 }
 
@@ -206,7 +232,7 @@ struct ExtractRequestField: Encodable, Sendable {
 
 // MARK: - Response
 
-/// `extract-entry`'s success response: `{name, field_values}`, matching
+/// `extract-entry`'s success response: `{name, rating, place, field_values}`, matching
 /// `supabase/functions/extract-entry/types.ts`'s `ExtractionProposal` verbatim.
 struct ExtractResponse: Decodable, Sendable {
     let name: String?
@@ -214,10 +240,15 @@ struct ExtractResponse: Decodable, Sendable {
     /// was false (the model was never asked). On Curatr's own 0-10 scale, per `RatingFieldControl`.
     /// Defaulted so existing test call sites that predate Rating extraction still compile.
     let rating: Double?
+    /// Where the transcript says the Entry happened, worded as spoken — a phrase to look up, not a
+    /// Place. `nil` when none was stated, or the List doesn't use Places (the model was never
+    /// asked), and from a function deployed before #139, which sends no key at all.
+    let place: String?
 
-    init(name: String?, rating: Double? = nil, fieldValues: [String: ExtractedFieldValue]) {
+    init(name: String?, rating: Double? = nil, place: String? = nil, fieldValues: [String: ExtractedFieldValue]) {
         self.name = name
         self.rating = rating
+        self.place = place
         self.fieldValues = fieldValues
     }
     /// Keyed by `ExtractRequestField.id` (a Field's `id.uuidString`) — one entry per Field sent in
@@ -227,6 +258,7 @@ struct ExtractResponse: Decodable, Sendable {
     enum CodingKeys: String, CodingKey {
         case name
         case rating
+        case place
         case fieldValues = "field_values"
     }
 }

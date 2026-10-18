@@ -1,15 +1,18 @@
 import Foundation
 
 /// What the Voice Entry recording screen lists so the user knows what to talk about, read off the
-/// List's `SchemaDraft`: the Name, the Rating when the List uses one, then each Field in Schema
-/// order with a hint of what it takes. Photo Fields can't be filled by voice, so they're kept out
-/// of `toCover` and named in `addAfter` instead. Static while recording — nothing ticks off as it's
-/// heard; once extraction is back, `value(of:in:)` reads what each row ended up holding.
+/// List's `SchemaDraft`: the Name, the Rating and the Place when the List uses them, then each
+/// Field in Schema order with a hint of what it takes. Photo Fields can't be filled by voice, so
+/// they're kept out of `toCover` and named in `addAfter` instead. Static while recording — nothing
+/// ticks off as it's heard; once extraction is back, `value(of:in:)` reads what each row ended up
+/// holding, and a Place that couldn't be found joins "Add after" (`toCover(after:)`), to pick by
+/// hand like a Photo (#139).
 struct VoiceEntryPrompt: Equatable {
     struct Item: Identifiable, Equatable {
         enum Key: Hashable {
             case name
             case rating
+            case place
             case field(FieldDraft.ID)
         }
 
@@ -26,6 +29,9 @@ struct VoiceEntryPrompt: Equatable {
         var toCover = [Item(id: .name, name: "Name", hint: nil, isRequired: true)]
         if schema.ratingEnabled {
             toCover.append(Item(id: .rating, name: "Rating", hint: "0 to 10", isRequired: schema.ratingRequired))
+        }
+        if schema.placesEnabled {
+            toCover.append(Item(id: .place, name: "Place", hint: "where it was", isRequired: schema.placesRequired))
         }
         var addAfter: [Item] = []
         for field in schema.fields {
@@ -47,6 +53,20 @@ struct VoiceEntryPrompt: Equatable {
 
     private let fields: [FieldDraft]
 
+    /// What the checklist ticks once `result` is back: `toCover`, less a Place that wasn't found.
+    func toCover(after result: EntryDraft) -> [Item] {
+        toCover.filter { !isUnfoundPlace($0, in: result) }
+    }
+
+    /// What's left to add by hand once `result` is back: a Place that wasn't found, then `addAfter`.
+    func addAfter(after result: EntryDraft) -> [Item] {
+        toCover.filter { isUnfoundPlace($0, in: result) } + addAfter
+    }
+
+    private func isUnfoundPlace(_ item: Item, in entry: EntryDraft) -> Bool {
+        item.id == .place && entry.place == nil
+    }
+
     /// What `entry` holds for `item`, as the result checklist shows it beside a tick — `nil` when
     /// it holds nothing there, which the checklist shows as a miss.
     func value(of item: Item, in entry: EntryDraft) -> String? {
@@ -55,6 +75,8 @@ struct VoiceEntryPrompt: Equatable {
             return entry.trimmedName.isEmpty ? nil : entry.trimmedName
         case .rating:
             return entry.rating?.formatted(.number.precision(.fractionLength(1)))
+        case .place:
+            return entry.place?.title
         case let .field(id):
             guard let field = fields.first(where: { $0.id == id }) else { return nil }
             return entry.fieldValue(for: id)?.value?.displayText(in: field)
