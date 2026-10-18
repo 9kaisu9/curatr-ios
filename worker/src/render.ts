@@ -3,8 +3,8 @@
 // Main Photo, Name and Rating -- in the one fixed order the Share Link page has; each row links to
 // that Entry's page, which is the app's read-only Entry screen: every Field, "—" for one it holds
 // nothing for, "Yes"/"No", "Unrated", Options joined with commas, retired Options still shown,
-// deleted Fields gone, and below them the Entry's Place as a link to Apple Maps. Formats are one fixed English style, since the page has no device locale
-// to follow. A Photo -- the Main Photo or a Photo Field's -- shows through a short-lived signed URL
+// deleted Fields gone, and below them the Entry's Place as a link to Apple Maps. Formats are one
+// fixed English style, since the page has no device locale to follow. A Photo -- the Main Photo or a Photo Field's -- shows through a short-lived signed URL
 // (#90); one with no URL is the app's empty tile.
 import { FONT_PATHS } from "./fonts.ts";
 import type {
@@ -165,7 +165,8 @@ function placeTitle(place: SharedListPlace): string {
   return place.name ?? place.address ?? "Dropped spot";
 }
 
-/** The line under the title: the address under a name, and a Dropped spot's coordinates -- all
+/** The line under the title: the address under a name, as the app's `Place.subtitle`. A Dropped
+ * spot's coordinates too, which the app leaves to its map -- the page has none, and they're all
  * there is to say where it is. */
 function placeSubtitle(place: SharedListPlace): string | null {
   if (place.name !== null) return place.address;
@@ -182,15 +183,14 @@ function appleMapsUrl(place: SharedListPlace): string {
 }
 
 /** The Entry's Place, shown exactly (CONTEXT.md, Place): a link to Apple Maps, never an embedded
- * map; "—" for an Entry without one. Nothing at all while the List has Places off: the server
- * sends no Place then, and the label goes too. */
+ * map. Nothing for an Entry without one, as in the app, and nothing at all while the List has
+ * Places off -- the server sends no Place then anyway. */
 function placeItem(
   entry: SharedListEntry,
   schema: SharedList["schema"],
-): string {
-  if (!schema.places_enabled) return "";
+): string | null {
   const { place } = entry;
-  if (place === null) return `<dt>Place</dt><dd>—</dd>`;
+  if (!schema.places_enabled || place === null) return null;
   const subtitle = placeSubtitle(place);
   return `<dt>Place</dt><dd><a class="place" href="${
     escapeHtml(appleMapsUrl(place))
@@ -388,7 +388,9 @@ export function renderEntryPage(
     `<dt>${escapeHtml(fieldLabel(field))}</dt><dd>${
       fieldValue(field, entry, photoUrls)
     }</dd>`
-  ).concat(placeItem(entry, list.schema)).filter((item) => item !== "");
+  );
+  const place = placeItem(entry, list.schema);
+  if (place !== null) fields.push(place);
   return documentShell(
     `${entry.name} · ${list.details.name}`,
     `<a class="back" href="${escapeHtml(links.listPath)}">← ${

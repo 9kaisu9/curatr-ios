@@ -499,7 +499,7 @@ Deno.test("a List that has turned Ratings off shows none, though its Entries sti
 /** A List that uses Places, with one Entry, Route 66, at `place`. */
 function placesList(
   place: SharedListPlace | null,
-  placesEnabled = true,
+  { placesEnabled = true } = {},
 ): SharedList {
   return sharedList({
     schema: {
@@ -590,20 +590,20 @@ Deno.test("a Place with neither name nor address is a Dropped spot, with its coo
   assertEquals(url.searchParams.get("q"), "Dropped spot");
 });
 
-Deno.test("an Entry with no Place, in a List that uses them, shows the Place as empty", async () => {
+Deno.test("an Entry with no Place, in a List that uses them, shows no Place row, as the app does", async () => {
   const html = await entryPageHtml(
     fakeDeps({ [TOKEN]: placesList(null) }),
     ROUTE_66_ID,
   );
   assertEquals(mapsLink(html), null);
-  assertStringIncludes(textOf(html), "Place —");
+  assert(!textOf(html).includes("Place"));
 });
 
 Deno.test("a List that has turned Places off shows none, though its Entries still hold them", async () => {
   const deps = fakeDeps({
     [TOKEN]: placesList(
       { latitude: 51.505, longitude: -0.0911, name: "Padella", address: null },
-      false,
+      { placesEnabled: false },
     ),
   });
   for (

@@ -6,6 +6,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import postgres from "npm:postgres@3.4.7";
 import { makeOpenShareLink } from "../../src/supabase.ts";
+import type { SharedList } from "../../src/types.ts";
 
 /** Well-formed, but no List's. */
 const DEAD_TOKEN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -49,19 +50,18 @@ Deno.test({
     try {
       const token = await tokenFor(listId);
       assert(token);
-      const placeOf = async (entryId: string) =>
-        (await openShareLink(token))?.entries.find((e) => e.id === entryId)
-          ?.place;
+      const placeOf = (list: SharedList | null, entryId: string) =>
+        list?.entries.find((e) => e.id === entryId)?.place;
 
       const list = await openShareLink(token);
       assertEquals(list?.schema.places_enabled, true);
-      assertEquals(await placeOf(padellaId), {
+      assertEquals(placeOf(list, padellaId), {
         latitude: 51.505,
         longitude: -0.0911,
         name: "Padella",
         address: "6 Southwark St, London",
       });
-      assertEquals(await placeOf(spotId), {
+      assertEquals(placeOf(list, spotId), {
         latitude: 46.5577,
         longitude: 8.5612,
         name: null,
@@ -69,11 +69,13 @@ Deno.test({
       });
 
       await sql`update list set places_enabled = false where id = ${listId}`;
+      const switchedOff = await openShareLink(token);
+      assertEquals(switchedOff?.schema.places_enabled, false);
       assertEquals(
-        (await openShareLink(token))?.schema.places_enabled,
-        false,
+        placeOf(switchedOff, padellaId),
+        null,
+        "hidden, though still held",
       );
-      assertEquals(await placeOf(padellaId), null, "hidden, though still held");
     } finally {
       await sql`delete from list where id = ${listId}`;
       await sql`delete from auth.users where id = ${accountId}`;
