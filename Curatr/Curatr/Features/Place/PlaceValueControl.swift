@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// An Entry's Place on the Add Entry and Edit Entry forms: what's picked, with Change and Remove,
-/// or a button to pick one. A new pick replaces the whole snapshot (CONTEXT.md, Place).
+/// An Entry's Place on the Add Entry and Edit Entry forms: what's picked — tap it to pick again,
+/// or × to remove it — or a button to pick one. A new pick replaces the whole snapshot (CONTEXT.md,
+/// Place). Sized to share a row with the Rating, so the Place's lines are cut to one each.
 struct PlaceValueControl: View {
     @Binding var place: Place?
 
@@ -11,14 +12,21 @@ struct PlaceValueControl: View {
         Group {
             if let place {
                 CuratrCard {
-                    HStack(spacing: CuratrSpacing.medium) {
-                        Image(systemName: "mappin.and.ellipse")
-                            .foregroundStyle(CuratrColor.black)
-                        PlaceTitle(place: place)
-                        Spacer(minLength: 0)
-                        Button("Change") { isPicking = true }
-                            .curatrText(.control)
-                            .buttonStyle(.curatr)
+                    HStack(spacing: CuratrSpacing.small) {
+                        Button {
+                            isPicking = true
+                        } label: {
+                            HStack(spacing: CuratrSpacing.small) {
+                                Image(systemName: "mappin.and.ellipse")
+                                    .foregroundStyle(CuratrColor.black)
+                                PlaceTitle(place: place)
+                                    .lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.curatr)
+                        .accessibilityHint("Choose a different Place")
                         Button {
                             self.place = nil
                         } label: {
@@ -36,7 +44,8 @@ struct PlaceValueControl: View {
                     Label("Choose a Place", systemImage: "mappin.and.ellipse")
                         .curatrText(.control)
                         .padding(.horizontal, CuratrSpacing.large)
-                        .frame(minHeight: 44)
+                        // The Rating box's height, so the two sit level when they share a row.
+                        .frame(maxWidth: .infinity, minHeight: 50)
                         .background(CuratrColor.white)
                         .curatrPillShape()
                 }

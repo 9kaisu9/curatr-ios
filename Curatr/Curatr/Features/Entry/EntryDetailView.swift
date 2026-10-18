@@ -197,16 +197,7 @@ struct EntryDetailView: View {
                 MainPhotoControl(mainPhoto: mainPhotoBinding)
             }
         }
-        if schema.ratingEnabled {
-            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-                FieldLabel(text: "Rating", isRequired: schema.ratingRequired)
-                RatingFieldControl(rating: ratingBinding)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        if schema.placesEnabled {
-            PlaceFormRow(place: placeBinding)
-        }
+        RatingAndPlaceRow(schema: schema, rating: ratingBinding, place: placeBinding)
         ForEach(schema.fields) { field in
             FieldValueRowView(field: field, value: fieldValueBinding(for: field))
         }
