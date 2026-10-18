@@ -139,13 +139,15 @@ struct EntryDetailView: View {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text(entry.name)
                     .curatrText(.screenTitle)
-                if schema.ratingEnabled {
-                    RatingBadge(rating: entry.rating)
+                HStack(spacing: CuratrSpacing.small) {
+                    if schema.ratingEnabled {
+                        RatingBadge(rating: entry.rating)
+                    }
+                    if let place = shownPlace {
+                        PlaceAddressPill(place: place)
+                    }
                 }
             }
-        }
-        if schema.placesEnabled, let place = entry.place {
-            PlaceView(place: place)
         }
         ForEach(schema.fields) { field in
             VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
@@ -163,6 +165,10 @@ struct EntryDetailView: View {
             // each name/value pair reads as one unit rather than a run of alternating lines.
             .padding(.top, CuratrSpacing.small)
         }
+        if let place = shownPlace {
+            PlaceMap(place: place)
+                .padding(.top, CuratrSpacing.small)
+        }
         if canEdit {
             CuratrPillButton(title: isDeleting ? "Deleting…" : "Delete Entry", filled: false) {
                 isConfirmingDelete = true
@@ -170,6 +176,11 @@ struct EntryDetailView: View {
             .disabled(isDeleting)
             .padding(.top, CuratrSpacing.large)
         }
+    }
+
+    /// The Entry's Place, while its List uses Places.
+    private var shownPlace: Place? {
+        schema.placesEnabled ? entry.place : nil
     }
 
     // MARK: Editing

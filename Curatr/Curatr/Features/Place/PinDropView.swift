@@ -122,9 +122,8 @@ struct PinDropView: View {
         Task {
             defer { isMovingToResult = false }
             guard let place = await search.resolve(suggestion) else { return }
-            let coordinate = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
             withAnimation {
-                position = .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: 400, longitudinalMeters: 400))
+                position = .region(MKCoordinateRegion(center: place.coordinate, latitudinalMeters: 400, longitudinalMeters: 400))
             }
             search.query = ""
         }
