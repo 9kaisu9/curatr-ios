@@ -336,4 +336,16 @@ final class PlaceTests: XCTestCase {
     private func encode(_ value: some Encodable) throws -> [String: Any] {
         try JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) as! [String: Any]
     }
+
+    func testGoogleMapsOpensThePlaceAtItsExactPoint() throws {
+        let place = Place(latitude: 51.505, longitude: -0.0911, name: "Padella", address: "6 Southwark St")
+
+        let url = try XCTUnwrap(URLComponents(url: place.googleMapsURL, resolvingAgainstBaseURL: false))
+
+        XCTAssertEqual(url.scheme, "https")
+        XCTAssertEqual(url.host, "www.google.com")
+        XCTAssertEqual(url.path, "/maps/search/")
+        XCTAssertEqual(url.queryItems, [URLQueryItem(name: "api", value: "1"), URLQueryItem(name: "query", value: "51.505,-0.0911")])
+    }
+
 }
