@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One Entry: its Name, Main Photo, Rating, Place, and every Field value, read through the List's Schema
-/// as it was fetched on open. Viewing and editing are one screen, toggled by local state — `draft`
+/// One Entry: its Name, Main Photo, Rating, Place, and every Field value, read through the List's
+/// Schema as it was fetched on open. Viewing and editing are one screen, toggled by local state — `draft`
 /// non-nil means editing — never a second route (the house idiom, Notes on #1).
 ///
 /// Editing lays the Entry out against today's Schema (`EntryDraft(entry:schema:)`) and saves only
@@ -194,11 +194,7 @@ struct EntryDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         if schema.placesEnabled {
-            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-                FieldLabel(text: "Place")
-                PlaceValueControl(place: placeBinding)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            PlaceFormRow(place: placeBinding)
         }
         ForEach(schema.fields) { field in
             FieldValueRowView(field: field, value: fieldValueBinding(for: field))

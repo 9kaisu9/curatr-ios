@@ -56,14 +56,24 @@ extension PlaceSearch: MKLocalSearchCompleterDelegate {
     }
 }
 
+private extension String {
+    var nilIfEmpty: String? { isEmpty ? nil : self }
+}
+
 extension Place {
     /// A snapshot of one of Apple's places as it is now: its point, its name, and its address on
     /// one line. A name that only repeats the address — what a search for a street address returns —
-    /// is left out, so an address reads as an address rather than as a place called one.
+    /// is left out, so an address reads as an address rather than as a place called one. A blank
+    /// name or address is none, never an empty string the server would refuse.
     init(mapItem: MKMapItem) {
         let coordinate = mapItem.location.coordinate
-        let address = mapItem.address?.shortAddress ?? mapItem.address?.fullAddress
-        let name = mapItem.name.flatMap { name in address?.hasPrefix(name) == true ? nil : name }
+        let address = [mapItem.address?.shortAddress, mapItem.address?.fullAddress]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
+        let name = mapItem.name?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .nilIfEmpty
+            .flatMap { name in address?.hasPrefix(name) == true ? nil : name }
         self.init(
             latitude: coordinate.latitude,
             longitude: coordinate.longitude,

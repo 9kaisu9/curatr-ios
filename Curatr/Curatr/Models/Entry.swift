@@ -43,10 +43,11 @@ struct Entry: Identifiable, Hashable, Sendable {
         self = updated(with: draft)
     }
 
-    /// This Entry once `draft` — an edit of it — has been saved. Name, Main Photo and Rating are replaced, as is
-    /// the value of every Field the draft carries, cleared ones included, and the Place if the draft covers it. A value for any Field the
-    /// draft doesn't carry is kept: the draft was laid out against one Schema, and a value outside
-    /// it isn't something the edit could have meant to remove.
+    /// This Entry once `draft` — an edit of it — has been saved. Name, Main Photo and Rating are
+    /// replaced, as is the value of every Field the draft carries, cleared ones included, and the
+    /// Place if the draft covers it. A value for any Field the draft doesn't carry is kept: the draft
+    /// was laid out against one Schema, and a value outside it isn't something the edit could have
+    /// meant to remove.
     func updated(with draft: EntryDraft) -> Entry {
         var updated = self
         updated.name = draft.trimmedName

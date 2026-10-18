@@ -110,6 +110,16 @@ final class PlaceTests: XCTestCase {
         XCTAssertNil(Place(mapItem: mapItem).name)
     }
 
+    func testABlankNameOrAddressFromApplesPlacesIsNone() {
+        let mapItem = MKMapItem(
+            location: CLLocation(latitude: 51.5, longitude: -0.1),
+            address: MKAddress(fullAddress: "1 High St, London", shortAddress: "")
+        )
+        mapItem.name = " "
+
+        XCTAssertEqual(Place(mapItem: mapItem), Place(latitude: 51.5, longitude: -0.1, name: nil, address: "1 High St, London"))
+    }
+
     // MARK: - Payloads
 
     func testSavingAnEntrySendsItsPlace() throws {

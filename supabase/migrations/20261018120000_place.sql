@@ -119,6 +119,16 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 -- An Entry's Place: save_entry, update_entry, entry_json
 
+-- Whether a List has Places switched on: what decides whether an Entry's Place is written or shown.
+create function list_uses_places(p_list_id uuid)
+returns boolean
+language sql
+stable
+set search_path = public
+as $$
+    select exists (select 1 from list where id = p_list_id and places_enabled);
+$$;
+
 -- A Place as the client sends it -- `{"latitude", "longitude", "name"?, "address"?}` -- or `{}`
 -- for none. The columns' own checks judge what arrives; this only unpacks it.
 create function place_from_json(p_place jsonb)
@@ -160,7 +170,7 @@ begin
 
     select * into place
     from place_from_json(
-        case when exists (select 1 from list where id = p_list_id and places_enabled) then p_place end
+        case when list_uses_places(p_list_id) then p_place end
     );
 
     insert into entry (
@@ -239,7 +249,7 @@ begin
         raise exception 'no Entry % for this Account', p_entry_id using errcode = 'CT005';
     end if;
 
-    if p_place is not null and exists (select 1 from list where id = entry_list_id and places_enabled) then
+    if p_place is not null and list_uses_places(entry_list_id) then
         select * into place from place_from_json(p_place);
 
         update entry
@@ -319,8 +329,7 @@ as $$
     select entry_json_without_place(p_entry) || jsonb_build_object(
         'place',
         case
-            when p_entry.place_latitude is not null
-                and exists (select 1 from list where id = p_entry.list_id and places_enabled)
+            when p_entry.place_latitude is not null and list_uses_places(p_entry.list_id)
             then jsonb_build_object(
                 'latitude', p_entry.place_latitude,
                 'longitude', p_entry.place_longitude,

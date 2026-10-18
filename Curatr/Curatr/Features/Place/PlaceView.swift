@@ -37,7 +37,7 @@ struct PlaceView: View {
     }
 
     private func openInMaps() {
-        let mapItem = MKMapItem(location: CLLocation(latitude: place.latitude, longitude: place.longitude), address: nil)
+        let mapItem = MKMapItem(location: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude), address: nil)
         mapItem.name = place.title
         mapItem.openInMaps()
     }

@@ -49,6 +49,19 @@ struct PlaceValueControl: View {
     }
 }
 
+/// The Place row on the Add Entry and Edit Entry forms: its label, then the control.
+struct PlaceFormRow: View {
+    @Binding var place: Place?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            FieldLabel(text: "Place")
+            PlaceValueControl(place: $place)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// A Place's title, and its address under it when the name took the title.
 struct PlaceTitle: View {
     let place: Place

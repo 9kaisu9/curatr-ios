@@ -4,11 +4,13 @@
 begin;
 create extension if not exists pgtap;
 
-select plan(22);
+select plan(24);
 
 insert into auth.users (instance_id, id, aud, role, email)
 values
-    ('00000000-0000-0000-0000-000000000000', '13413413-4134-1341-3413-413413413401', 'authenticated', 'authenticated', 'owner@test.local');
+    ('00000000-0000-0000-0000-000000000000', '13413413-4134-1341-3413-413413413401', 'authenticated', 'authenticated', 'owner@test.local'),
+    ('00000000-0000-0000-0000-000000000000', '13413413-4134-1341-3413-413413413402', 'authenticated', 'authenticated', 'editor@test.local'),
+    ('00000000-0000-0000-0000-000000000000', '13413413-4134-1341-3413-413413413403', 'authenticated', 'authenticated', 'watcher@test.local');
 
 set role authenticated;
 set request.jwt.claims to '{"sub":"13413413-4134-1341-3413-413413413401","role":"authenticated"}';
@@ -237,11 +239,44 @@ select is(
 
 reset role;
 
+insert into list_grant (list_id, account_id, permission)
+values
+    ('13413413-4134-1341-3413-413413413410', '13413413-4134-1341-3413-413413413402', 'edit'),
+    ('13413413-4134-1341-3413-413413413410', '13413413-4134-1341-3413-413413413403', 'view');
+
+set role authenticated;
+set request.jwt.claims to '{"sub":"13413413-4134-1341-3413-413413413402","role":"authenticated"}';
+
+select update_entry(
+    '13413413-4134-1341-3413-413413413431', 'Viewpoint', null, '{}'::uuid[], '[]'::jsonb, null,
+    '{"latitude": 51.6, "longitude": -0.1, "name": "Primrose Hill"}'::jsonb
+);
+
+set request.jwt.claims to '{"sub":"13413413-4134-1341-3413-413413413403","role":"authenticated"}';
+
+select is(
+    (select e -> 'place' ->> 'name' from jsonb_array_elements(
+        load_entries('13413413-4134-1341-3413-413413413410'::uuid)) as e where e ->> 'name' = 'Viewpoint'),
+    'Primrose Hill',
+    'an edit grant-holder can change a Place, and a view grant-holder sees it'
+);
+
+set request.jwt.claims to '{"sub":"13413413-4134-1341-3413-413413413402","role":"authenticated"}';
+
+select is(
+    (select count(*) from jsonb_array_elements(
+        load_entries('13413413-4134-1341-3413-413413413410'::uuid)) as e where e -> 'place' is not null and e -> 'place' <> 'null'::jsonb)::integer,
+    1,
+    'an edit grant-holder sees the List''s Places (Padella''s was cleared above)'
+);
+
+reset role;
+
 select is(
     (select e -> 'place' -> 'latitude' from jsonb_array_elements(
         shared_list_preview('13413413-4134-1341-3413-413413413410'::uuid, 'view') -> 'entries') as e
      where e ->> 'name' = 'Viewpoint'),
-    '51.5'::jsonb,
+    '51.6'::jsonb,
     'a shared List''s preview carries the Place'
 );
 
