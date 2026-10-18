@@ -31,6 +31,8 @@
 	<string>1</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Curatr uses your camera to take photos of your Entries and for a List's icon.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Curatr uses your location to suggest places near you and to mark where an Entry happened.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Curatr uses your microphone to record a Voice Entry.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

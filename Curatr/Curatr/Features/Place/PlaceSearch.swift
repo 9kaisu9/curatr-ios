@@ -3,8 +3,8 @@ import Observation
 
 /// Search-as-you-type over Apple's places for the Place picker: `MKLocalSearchCompleter` suggests
 /// as the query changes, and `resolve(_:)` turns the one picked into a `Place` with a real point.
-/// No location access is asked for here — results aren't biased to where the phone is (#135 adds
-/// that).
+/// It asks for no location access itself: given where the phone is (`PhoneLocation`), it favours
+/// results near there and can list what's nearby (#135).
 @MainActor
 @Observable
 final class PlaceSearch: NSObject {
@@ -29,6 +29,19 @@ final class PlaceSearch: NSObject {
         super.init()
         completer.resultTypes = [.pointOfInterest, .address]
         completer.delegate = self
+    }
+
+    /// Favours suggestions near `coordinate` — "Padella" finds the one around the corner first.
+    func favour(_ coordinate: CLLocationCoordinate2D) {
+        completer.region = MKCoordinateRegion(center: coordinate, latitudinalMeters: 20_000, longitudinalMeters: 20_000)
+    }
+
+    /// Apple's places within a short walk of `coordinate`, closest first. Empty when there are none,
+    /// or the search fails — the picker just doesn't offer any.
+    func nearby(_ coordinate: CLLocationCoordinate2D) async -> [Place] {
+        let request = MKLocalPointsOfInterestRequest(center: coordinate, radius: 300)
+        guard let mapItems = try? await MKLocalSearch(request: request).start().mapItems else { return [] }
+        return Place.nearby(mapItems.map(Place.init(mapItem:)), to: coordinate, limit: 15)
     }
 
     /// The Place a suggestion stands for: the first match of a full search for it, as a snapshot.
@@ -61,6 +74,20 @@ private extension String {
 }
 
 extension Place {
+    /// `places` closest to `coordinate` first, at most `limit` of them, each only once.
+    static func nearby(_ places: [Place], to coordinate: CLLocationCoordinate2D, limit: Int) -> [Place] {
+        let here = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        var seen = Set<Place>()
+        return places
+            .filter { seen.insert($0).inserted }
+            .sorted {
+                here.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude))
+                    < here.distance(from: CLLocation(latitude: $1.latitude, longitude: $1.longitude))
+            }
+            .prefix(limit)
+            .map { $0 }
+    }
+
     /// A spot dropped as a pin: its point, the name the user gave it if any, and whatever address
     /// could be found for it. A blank name is none; one too long for the server is cut to fit.
     init(pinnedAt coordinate: CLLocationCoordinate2D, name: String, address: String?) {

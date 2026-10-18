@@ -4,6 +4,11 @@ import SwiftUI
 /// The sheet that picks an Entry's Place: type, pick a suggestion, done. Picking resolves the
 /// suggestion to a real place first, so what's stored always has its point (CONTEXT.md, Place).
 /// A spot Apple's places don't have is dropped as a pin instead, via "Pick on map".
+///
+/// Where the phone is helps if Curatr may see it (#135): the first open asks, and with access the
+/// picker lists what's near before anything is typed, favours nearby results, and offers "Use this
+/// spot" — a pin dropped where you stand, nameable like any other. Without access everything else
+/// works the same, just without "near you".
 struct PlacePickerView: View {
     /// The Place being changed, if any — where "Pick on map" opens.
     let current: Place?
@@ -14,14 +19,20 @@ struct PlacePickerView: View {
     @State private var resolving: MKLocalSearchCompletion?
     @State private var didFailToResolve = false
     @State private var isDroppingPin = false
+    /// Where the pin screen opens: the current Place for "Not listed?", where you stand for "Use
+    /// this spot".
+    @State private var pinStartsAt: Place?
+    @State private var location = PhoneLocation()
+    @State private var nearby: [Place] = []
     @FocusState private var isQueryFocused: Bool
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
             searchContent
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(isPresented: $isDroppingPin) {
-                    PinDropView(startingAt: current) { place in
+                    PinDropView(startingAt: pinStartsAt) { place in
                         onPick(place)
                         dismiss()
                     }
@@ -41,8 +52,7 @@ struct PlacePickerView: View {
                         .curatrText(.caption, color: CuratrColor.error)
                 }
                 Button {
-                    isQueryFocused = false
-                    isDroppingPin = true
+                    dropPin(at: current)
                 } label: {
                     Label("Not listed? Pick it on the map", systemImage: "mappin.and.ellipse")
                         .curatrText(.control)
@@ -51,35 +61,124 @@ struct PlacePickerView: View {
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
             .padding(.vertical, CuratrSpacing.large)
-            List(search.suggestions, id: \.self) { suggestion in
-                Button {
-                    pick(suggestion)
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-                            Text(suggestion.title)
-                                .curatrText(.rowTitle)
-                            if !suggestion.subtitle.isEmpty {
-                                Text(suggestion.subtitle)
-                                    .curatrText(.secondary)
-                            }
-                        }
-                        Spacer()
-                        if resolving == suggestion {
-                            ProgressView()
-                        }
+            if search.query.isEmpty {
+                nearYou
+            } else {
+                suggestions
+            }
+        }
+        .background(CuratrColor.background)
+        .onAppear {
+            location.start()
+            // With location off there's nothing to show until something is typed, so start there;
+            // otherwise leave the keyboard down so what's nearby can be seen.
+            isQueryFocused = location.access == .refused
+        }
+        .task(id: location.coordinate.map { "\($0.latitude),\($0.longitude)" }) {
+            guard let coordinate = location.coordinate else { return }
+            search.favour(coordinate)
+            nearby = await search.nearby(coordinate)
+        }
+    }
+
+    /// Before anything is typed: "Use this spot" and Apple's places near you, or — with location
+    /// off — a word on why there are none, and the way to turn it on.
+    @ViewBuilder
+    private var nearYou: some View {
+        switch location.access {
+        case .allowed:
+            List {
+                if let coordinate = location.coordinate {
+                    Button {
+                        dropPin(at: Place(latitude: coordinate.latitude, longitude: coordinate.longitude))
+                    } label: {
+                        Label("Use this spot", systemImage: "location.fill")
+                            .curatrText(.rowTitle)
                     }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .listRowBackground(CuratrColor.background)
+                } else {
+                    HStack(spacing: CuratrSpacing.small) {
+                        ProgressView()
+                        Text("Finding where you are…")
+                            .curatrText(.secondary)
+                    }
+                    .listRowBackground(CuratrColor.background)
                 }
-                .buttonStyle(.plain)
-                .disabled(resolving != nil)
-                .listRowBackground(CuratrColor.background)
+                if !nearby.isEmpty {
+                    Section {
+                        ForEach(nearby, id: \.self) { place in
+                            Button {
+                                onPick(place)
+                                dismiss()
+                            } label: {
+                                PlaceTitle(place: place)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .listRowBackground(CuratrColor.background)
+                        }
+                    } header: {
+                        Text("Near you")
+                            .curatrText(.label)
+                    }
+                }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+        case .refused:
+            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+                Text("Location is off for Curatr, so places near you can't be listed. Search or pick on the map instead.")
+                    .curatrText(.secondary)
+                Button("Turn on in Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        openURL(url)
+                    }
+                }
+                .curatrText(.control)
+                .buttonStyle(.curatr)
+            }
+            .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        case .undecided:
+            Spacer()
         }
-        .background(CuratrColor.background)
-        .onAppear { isQueryFocused = true }
+    }
+
+    private var suggestions: some View {
+        List(search.suggestions, id: \.self) { suggestion in
+            Button {
+                pick(suggestion)
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+                        Text(suggestion.title)
+                            .curatrText(.rowTitle)
+                        if !suggestion.subtitle.isEmpty {
+                            Text(suggestion.subtitle)
+                                .curatrText(.secondary)
+                        }
+                    }
+                    Spacer()
+                    if resolving == suggestion {
+                        ProgressView()
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(resolving != nil)
+            .listRowBackground(CuratrColor.background)
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+    }
+
+    private func dropPin(at place: Place?) {
+        isQueryFocused = false
+        pinStartsAt = place
+        isDroppingPin = true
     }
 
     private func pick(_ suggestion: MKLocalSearchCompletion) {
