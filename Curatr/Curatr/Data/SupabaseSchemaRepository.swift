@@ -49,6 +49,7 @@ actor SupabaseSchemaRepository: SchemaRepository {
             visibility: list.visibility.postgresValue,
             ratingEnabled: schema.ratingEnabled,
             ratingRequired: schema.ratingRequired,
+            placesEnabled: schema.placesEnabled,
             fields: SchemaFieldParam.params(from: schema)
         )
         do {
@@ -64,6 +65,7 @@ actor SupabaseSchemaRepository: SchemaRepository {
             listID: listID.rawValue,
             ratingEnabled: schema.ratingEnabled,
             ratingRequired: schema.ratingRequired,
+            placesEnabled: schema.placesEnabled,
             fields: SchemaFieldParam.params(from: schema)
         )
         do {
@@ -180,6 +182,7 @@ struct CreateListParams: Encodable, Sendable {
     let visibility: String
     let ratingEnabled: Bool
     let ratingRequired: Bool
+    let placesEnabled: Bool
     let fields: [SchemaFieldParam]
 
     enum CodingKeys: String, CodingKey {
@@ -190,6 +193,7 @@ struct CreateListParams: Encodable, Sendable {
         case visibility = "p_visibility"
         case ratingEnabled = "p_rating_enabled"
         case ratingRequired = "p_rating_required"
+        case placesEnabled = "p_places_enabled"
         case fields = "p_fields"
     }
 
@@ -202,6 +206,7 @@ struct CreateListParams: Encodable, Sendable {
         try container.encode(visibility, forKey: .visibility)
         try container.encode(ratingEnabled, forKey: .ratingEnabled)
         try container.encode(ratingRequired, forKey: .ratingRequired)
+        try container.encode(placesEnabled, forKey: .placesEnabled)
         try container.encode(fields, forKey: .fields)
     }
 }
@@ -210,12 +215,14 @@ struct SaveSchemaParams: Encodable, Sendable {
     let listID: UUID
     let ratingEnabled: Bool
     let ratingRequired: Bool
+    let placesEnabled: Bool
     let fields: [SchemaFieldParam]
 
     enum CodingKeys: String, CodingKey {
         case listID = "p_list_id"
         case ratingEnabled = "p_rating_enabled"
         case ratingRequired = "p_rating_required"
+        case placesEnabled = "p_places_enabled"
         case fields = "p_fields"
     }
 }
@@ -343,11 +350,14 @@ struct ListDetailsUpdate: Encodable, Sendable {
 struct LoadedSchema: Decodable, Sendable, Equatable {
     let ratingEnabled: Bool
     let ratingRequired: Bool
+    /// Absent from a backend predating Place, and read then as off.
+    let placesEnabled: Bool?
     let fields: [LoadedField]
 
     enum CodingKeys: String, CodingKey {
         case ratingEnabled = "rating_enabled"
         case ratingRequired = "rating_required"
+        case placesEnabled = "places_enabled"
         case fields
     }
 
@@ -358,7 +368,8 @@ struct LoadedSchema: Decodable, Sendable, Equatable {
         SchemaDraft(
             fields: fields.compactMap(\.fieldDraft),
             ratingEnabled: ratingEnabled,
-            ratingRequired: ratingRequired
+            ratingRequired: ratingRequired,
+            placesEnabled: placesEnabled ?? false
         )
     }
 }

@@ -12,35 +12,12 @@ struct RatingSectionView: View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Rating")
                 .curatrText(.label)
-            HStack(spacing: CuratrSpacing.medium) {
-                optionButton(title: "On", isSelected: draft.ratingEnabled) {
-                    draft.setRatingEnabled(true)
-                }
-                optionButton(title: "Off", isSelected: !draft.ratingEnabled) {
-                    draft.setRatingEnabled(false)
-                }
-            }
+            OnOffButtons(isOn: Binding(get: { draft.ratingEnabled }, set: { draft.setRatingEnabled($0) }))
             if draft.ratingEnabled {
                 CuratrCheckbox(title: "Require a Rating on every Entry", isOn: requiredBinding)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func optionButton(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .curatrText(.control)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, CuratrSpacing.medium)
-                .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)
-                .overlay(
-                    RoundedRectangle(cornerRadius: CuratrRadius.large)
-                        .stroke(isSelected ? CuratrColor.black : CuratrColor.border, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
-        }
-        .buttonStyle(.curatr)
     }
 
     private var requiredBinding: Binding<Bool> {

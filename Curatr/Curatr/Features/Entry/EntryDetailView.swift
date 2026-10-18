@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One Entry: its Name, Main Photo, Rating, and every Field value, read through the List's Schema
+/// One Entry: its Name, Main Photo, Rating, Place, and every Field value, read through the List's Schema
 /// as it was fetched on open. Viewing and editing are one screen, toggled by local state — `draft`
 /// non-nil means editing — never a second route (the house idiom, Notes on #1).
 ///
@@ -144,6 +144,9 @@ struct EntryDetailView: View {
                 }
             }
         }
+        if schema.placesEnabled, let place = entry.place {
+            PlaceView(place: place)
+        }
         ForEach(schema.fields) { field in
             VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
                 Text(field.displayName)
@@ -190,6 +193,13 @@ struct EntryDetailView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        if schema.placesEnabled {
+            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+                FieldLabel(text: "Place")
+                PlaceValueControl(place: placeBinding)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
         ForEach(schema.fields) { field in
             FieldValueRowView(field: field, value: fieldValueBinding(for: field))
         }
@@ -225,6 +235,10 @@ struct EntryDetailView: View {
 
     private var ratingBinding: Binding<Double?> {
         Binding(get: { draft?.rating }, set: { draft?.setRating($0) })
+    }
+
+    private var placeBinding: Binding<Place?> {
+        Binding(get: { draft?.place }, set: { draft?.setPlace($0) })
     }
 
     private func fieldValueBinding(for field: FieldDraft) -> Binding<FieldValue?> {

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Page 1 of the create-List flow: Name, an icon, description, and the List's Rating
-/// configuration — everything that isn't a Field. Rating lives here rather than on the Fields
-/// page since Rating is not a Field (per CONTEXT.md), and reuses `RatingSectionView` unchanged.
+/// Page 1 of the create-List flow: Name, an icon, description, and the List's Rating and Places
+/// configuration — everything that isn't a Field. Rating and Places live here rather than on the
+/// Fields page since neither is a Field (per CONTEXT.md and ADR-0010).
 struct NameDetailsPageView: View {
     @Binding var name: String
     @Binding var icon: ListIcon?
@@ -19,6 +19,7 @@ struct NameDetailsPageView: View {
                     nameAndIconRow
                     descriptionField
                     RatingSectionView(draft: $draft)
+                    PlacesSectionView(draft: $draft)
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.top, CuratrSpacing.section)

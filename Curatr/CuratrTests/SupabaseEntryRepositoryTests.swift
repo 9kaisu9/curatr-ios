@@ -93,13 +93,13 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         // doesn't reach `save_entry` with a null — it fails to find `save_entry` at all, and every
         // un-rated Entry is un-saveable.
         let params = SaveEntryParams(
-            entryID: UUID(), listID: UUID(), name: "Padella", rating: nil, fieldValues: [], photos: []
+            entryID: UUID(), listID: UUID(), name: "Padella", rating: nil, fieldValues: [], photos: [], place: nil
         )
 
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
         XCTAssertEqual(
             Set(encoded.keys),
-            ["p_entry_id", "p_list_id", "p_name", "p_rating", "p_field_values", "p_photos"]
+            ["p_entry_id", "p_list_id", "p_name", "p_rating", "p_field_values", "p_photos", "p_place"]
         )
         XCTAssertTrue(encoded["p_rating"] is NSNull)
     }
@@ -219,7 +219,7 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
         XCTAssertEqual(
             Set(encoded.keys),
-            ["p_entry_id", "p_name", "p_rating", "p_field_ids", "p_field_values", "p_photos"]
+            ["p_entry_id", "p_name", "p_rating", "p_field_ids", "p_field_values", "p_photos", "p_place"]
         )
         XCTAssertTrue(encoded["p_rating"] is NSNull)
     }

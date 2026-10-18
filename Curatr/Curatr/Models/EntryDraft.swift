@@ -20,6 +20,11 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
     private(set) var ratingWasProposedByVoice: Bool
     /// One value per Field the Entry's List's Schema defines, in Schema order.
     private(set) var fieldValues: [FieldValueDraft]
+    private(set) var place: Place?
+    /// Whether this draft speaks for the Entry's Place — true when it was laid out against a Schema
+    /// with Places on. One that doesn't never showed the Place, so saving it leaves the Place as
+    /// stored, the way a value for a Field the draft doesn't carry is left.
+    private(set) var coversPlace: Bool
 
     init(
         id: UUID = UUID(),
@@ -28,7 +33,9 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         mainPhoto: PhotoID? = nil,
         rating: Double? = nil,
         ratingWasProposedByVoice: Bool = false,
-        fieldValues: [FieldValueDraft] = []
+        fieldValues: [FieldValueDraft] = [],
+        place: Place? = nil,
+        coversPlace: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -37,12 +44,14 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         self.rating = rating
         self.ratingWasProposedByVoice = ratingWasProposedByVoice
         self.fieldValues = fieldValues
+        self.place = place
+        self.coversPlace = coversPlace
     }
 
     /// A blank Entry ready for the typed path: one unset `FieldValueDraft` per Field in `schema`,
     /// in Schema order, so the form has somewhere to bind for every Field regardless of Type.
     init(schema: SchemaDraft) {
-        self.init(fieldValues: schema.fields.map { FieldValueDraft(fieldID: $0.id) })
+        self.init(fieldValues: schema.fields.map { FieldValueDraft(fieldID: $0.id) }, coversPlace: schema.placesEnabled)
     }
 
     var trimmedName: String {
@@ -78,6 +87,11 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
 
     mutating func setMainPhoto(_ newValue: PhotoID?) {
         mainPhoto = newValue
+    }
+
+    /// Sets the Entry's Place, or clears it with `nil`. A new pick replaces the whole snapshot.
+    mutating func setPlace(_ newValue: Place?) {
+        place = newValue
     }
 
     /// Every Photo this draft holds: its Main Photo first, then each Photo Field's in Schema order.
