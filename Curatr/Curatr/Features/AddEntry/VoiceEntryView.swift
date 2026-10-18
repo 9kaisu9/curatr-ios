@@ -14,7 +14,6 @@ struct VoiceEntryView: View {
     let onContinue: (EntryDraft) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var recorder = VoiceEntryRecorder()
@@ -192,11 +191,7 @@ struct VoiceEntryView: View {
                 Text("Curatr needs microphone access to record a Voice Entry.")
                     .curatrText(.secondary)
                     .multilineTextAlignment(.center)
-                CuratrPillButton(title: "Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        openURL(url)
-                    }
-                }
+                OpenSettingsButton()
             }
         case .recording:
             recordingControls

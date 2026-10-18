@@ -142,6 +142,24 @@ final class PlaceTests: XCTestCase {
         XCTAssertEqual(place.name?.count, 200)
     }
 
+    // MARK: - Near you
+
+    func testNearbyPlacesAreListedClosestFirstAndCapped() {
+        let here = CLLocationCoordinate2D(latitude: 51.5, longitude: -0.1)
+        let far = Place(latitude: 51.6, longitude: -0.1, name: "Far", address: nil)
+        let near = Place(latitude: 51.5005, longitude: -0.1, name: "Near", address: nil)
+        let middle = Place(latitude: 51.51, longitude: -0.1, name: "Middle", address: nil)
+
+        XCTAssertEqual(Place.nearby([far, near, middle], to: here, limit: 2).map(\.name), ["Near", "Middle"])
+    }
+
+    func testNearbyPlacesLeaveOutRepeats() {
+        let here = CLLocationCoordinate2D(latitude: 51.5, longitude: -0.1)
+        let padella = Place(latitude: 51.5005, longitude: -0.1, name: "Padella", address: "6 Southwark St")
+
+        XCTAssertEqual(Place.nearby([padella, padella], to: here, limit: 10), [padella])
+    }
+
     // MARK: - Payloads
 
     func testSavingAnEntrySendsItsPlace() throws {

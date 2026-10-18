@@ -36,8 +36,8 @@ final class PlaceSearch: NSObject {
         completer.region = MKCoordinateRegion(center: coordinate, latitudinalMeters: 20_000, longitudinalMeters: 20_000)
     }
 
-    /// Apple's places within a short walk of `coordinate`, closest first. Empty when there are none,
-    /// or the search fails — the picker just doesn't offer any.
+    /// Apple's places within a short walk of `coordinate`, closest first — at most a screenful.
+    /// Empty when there are none, or the search fails — the picker just doesn't offer any.
     func nearby(_ coordinate: CLLocationCoordinate2D) async -> [Place] {
         let request = MKLocalPointsOfInterestRequest(center: coordinate, radius: 300)
         guard let mapItems = try? await MKLocalSearch(request: request).start().mapItems else { return [] }
@@ -78,14 +78,11 @@ extension Place {
     static func nearby(_ places: [Place], to coordinate: CLLocationCoordinate2D, limit: Int) -> [Place] {
         let here = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
         var seen = Set<Place>()
-        return places
+        let byDistance = places
             .filter { seen.insert($0).inserted }
-            .sorted {
-                here.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude))
-                    < here.distance(from: CLLocation(latitude: $1.latitude, longitude: $1.longitude))
-            }
-            .prefix(limit)
-            .map { $0 }
+            .map { (place: $0, metres: here.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude))) }
+            .sorted { $0.metres < $1.metres }
+        return Array(byDistance.prefix(limit).map(\.place))
     }
 
     /// A spot dropped as a pin: its point, the name the user gave it if any, and whatever address

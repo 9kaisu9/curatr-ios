@@ -42,6 +42,10 @@ struct PinDropView: View {
                     .onMapCameraChange(frequency: .continuous) { context in
                         center = context.region.center
                     }
+                    // Search favours wherever the map is now, so "High St" means the one in view.
+                    .onMapCameraChange(frequency: .onEnd) { context in
+                        search.favour(context.region.center)
+                    }
                 Image(systemName: "mappin")
                     .font(.system(size: 34, weight: .semibold))
                     .foregroundStyle(CuratrColor.error)

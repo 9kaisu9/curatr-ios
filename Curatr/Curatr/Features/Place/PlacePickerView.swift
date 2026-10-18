@@ -24,8 +24,8 @@ struct PlacePickerView: View {
     @State private var pinStartsAt: Place?
     @State private var location = PhoneLocation()
     @State private var nearby: [Place] = []
+    @State private var hasAppeared = false
     @FocusState private var isQueryFocused: Bool
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -69,12 +69,22 @@ struct PlacePickerView: View {
         }
         .background(CuratrColor.background)
         .onAppear {
+            // Once per picker, not again on coming back from the pin screen: otherwise a second
+            // reading reorders what's nearby under the user's thumb.
+            guard !hasAppeared else { return }
+            hasAppeared = true
             location.start()
             // With location off there's nothing to show until something is typed, so start there;
             // otherwise leave the keyboard down so what's nearby can be seen.
             isQueryFocused = location.access == .refused
         }
-        .task(id: location.coordinate.map { "\($0.latitude),\($0.longitude)" }) {
+        .onChange(of: location.access) { _, access in
+            // Refused just now, at the prompt: same reasoning as on appearing.
+            if access == .refused {
+                isQueryFocused = true
+            }
+        }
+        .task(id: location.fixCount) {
             guard let coordinate = location.coordinate else { return }
             search.favour(coordinate)
             nearby = await search.nearby(coordinate)
@@ -90,13 +100,17 @@ struct PlacePickerView: View {
             List {
                 if let coordinate = location.coordinate {
                     Button {
-                        dropPin(at: Place(latitude: coordinate.latitude, longitude: coordinate.longitude))
+                        dropPin(at: Place(pinnedAt: coordinate, name: "", address: nil))
                     } label: {
                         Label("Use this spot", systemImage: "location.fill")
                             .curatrText(.rowTitle)
                     }
                     .buttonStyle(.plain)
                     .listRowBackground(CuratrColor.background)
+                } else if location.didFail {
+                    Text("Couldn't find where you are. Search or pick on the map instead.")
+                        .curatrText(.secondary)
+                        .listRowBackground(CuratrColor.background)
                 } else {
                     HStack(spacing: CuratrSpacing.small) {
                         ProgressView()
@@ -131,13 +145,7 @@ struct PlacePickerView: View {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text("Location is off for Curatr, so places near you can't be listed. Search or pick on the map instead.")
                     .curatrText(.secondary)
-                Button("Turn on in Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        openURL(url)
-                    }
-                }
-                .curatrText(.control)
-                .buttonStyle(.curatr)
+                OpenSettingsButton()
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
