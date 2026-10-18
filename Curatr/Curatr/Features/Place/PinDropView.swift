@@ -20,6 +20,7 @@ struct PinDropView: View {
     @State private var search = PlaceSearch()
     @State private var isMovingToResult = false
     @FocusState private var isSearchFocused: Bool
+    @Namespace private var mapScope
 
     init(startingAt: Place?, onPick: @escaping (Place) -> Void) {
         self.startingAt = startingAt
@@ -38,14 +39,19 @@ struct PinDropView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Map(position: $position)
-                    .onMapCameraChange(frequency: .continuous) { context in
-                        center = context.region.center
-                    }
-                    // Search favours wherever the map is now, so "High St" means the one in view.
-                    .onMapCameraChange(frequency: .onEnd) { context in
-                        search.favour(context.region.center)
-                    }
+                // You, as the blue dot, for something to set the pin against — shown only with
+                // location access.
+                Map(position: $position, scope: mapScope) {
+                    UserAnnotation()
+                }
+                .mapControls {}
+                .onMapCameraChange(frequency: .continuous) { context in
+                    center = context.region.center
+                }
+                // Search favours wherever the map is now, so "High St" means the one in view.
+                .onMapCameraChange(frequency: .onEnd) { context in
+                    search.favour(context.region.center)
+                }
                 Image(systemName: "mappin")
                     .font(.system(size: 34, weight: .semibold))
                     .foregroundStyle(CuratrColor.error)
@@ -55,6 +61,15 @@ struct PinDropView: View {
                     .accessibilityHidden(true)
             }
             .overlay(alignment: .top) { searchOverlay }
+            // Bottom-right, clear of the search bar: centres the map on you.
+            .overlay(alignment: .bottomTrailing) {
+                VStack(spacing: CuratrSpacing.small) {
+                    MapUserLocationButton(scope: mapScope)
+                    MapCompass(scope: mapScope)
+                }
+                .padding(CuratrSpacing.large)
+            }
+            .mapScope(mapScope)
             VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
                 Text("Move the map until the pin marks the spot.")
                     .curatrText(.caption)
