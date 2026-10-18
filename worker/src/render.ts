@@ -3,7 +3,7 @@
 // Main Photo, Name and Rating -- in the one fixed order the Share Link page has; each row links to
 // that Entry's page, which is the app's read-only Entry screen: every Field, "—" for one it holds
 // nothing for, "Yes"/"No", "Unrated", Options joined with commas, retired Options still shown,
-// deleted Fields gone, and below them the Entry's Place as a link to Apple Maps. Formats are one
+// deleted Fields gone, and below them the Entry's Place, opening Apple or Google Maps. Formats are one
 // fixed English style, since the page has no device locale to follow. A Photo -- the Main Photo or a Photo Field's -- shows through a short-lived signed URL
 // (#90); one with no URL is the app's empty tile.
 import { FONT_PATHS } from "./fonts.ts";
@@ -182,8 +182,19 @@ function appleMapsUrl(place: SharedListPlace): string {
   return url.href;
 }
 
-/** The Entry's Place, shown exactly (CONTEXT.md, Place): a link to Apple Maps, never an embedded
- * map. Nothing for an Entry without one, as in the app, and nothing at all while the List has
+/** The Place pinned at its exact point in Google Maps. By point rather than by name, since a search
+ * for the name could land on another branch of the same place. */
+function googleMapsUrl(place: SharedListPlace): string {
+  const url = new URL("https://www.google.com/maps/search/");
+  url.searchParams.set("api", "1");
+  url.searchParams.set("query", `${place.latitude},${place.longitude}`);
+  return url.href;
+}
+
+/** The Entry's Place, shown exactly (CONTEXT.md, Place), never as an embedded map. Tapping it opens
+ * a choice -- Apple Maps, Google Maps, or Cancel -- as a native popover, so the page still runs no
+ * script; tapping outside it cancels too. A browser too old for popovers shows the choice inline.
+ * Nothing for an Entry without a Place, as in the app, and nothing at all while the List has
  * Places off -- the server sends no Place then anyway. */
 function placeItem(
   entry: SharedListEntry,
@@ -192,13 +203,19 @@ function placeItem(
   const { place } = entry;
   if (!schema.places_enabled || place === null) return null;
   const subtitle = placeSubtitle(place);
-  return `<dt>Place</dt><dd><a class="place" href="${
-    escapeHtml(appleMapsUrl(place))
-  }"><span class="place-title">${escapeHtml(placeTitle(place))}</span>${
+  // One Place per Entry page, so one fixed id is enough.
+  const sheet = "place-maps";
+  return `<dt>Place</dt><dd><button type="button" class="place" popovertarget="${sheet}"><span class="place-title">${
+    escapeHtml(placeTitle(place))
+  }</span>${
     subtitle === null
       ? ""
       : `<span class="place-subtitle">${escapeHtml(subtitle)}</span>`
-  }</a></dd>`;
+  }</button><div id="${sheet}" class="maps-sheet" popover><p class="label">Open in</p><a class="maps-app" href="${
+    escapeHtml(appleMapsUrl(place))
+  }">Apple Maps</a><a class="maps-app" href="${
+    escapeHtml(googleMapsUrl(place))
+  }">Google Maps</a><button type="button" class="maps-cancel" popovertarget="${sheet}" popovertargetaction="hide">Cancel</button></div></dd>`;
 }
 
 function entryRow(
@@ -249,7 +266,13 @@ ol { list-style: none; margin: 0; padding: 0; }
 .entry-head { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
 .entry-head div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .entry-head h1 { margin: 0; }
-.place { display: inline-flex; flex-direction: column; color: inherit; }
+.place { display: inline-flex; flex-direction: column; align-items: flex-start; text-align: left; background: none; color: inherit; border: 0; border-radius: 0; padding: 0; font-weight: 400; text-decoration: underline; cursor: pointer; }
+.maps-sheet { width: min(100% - 32px, 400px); margin: auto auto 16px; padding: 16px; background: #F5F3ED; border: 1px solid #000; border-radius: 25px; color: #000; }
+.maps-sheet::backdrop { background: rgba(0, 0, 0, 0.3); }
+.maps-sheet .label { text-align: center; }
+.maps-app, .maps-cancel { display: block; width: 100%; text-align: center; font-weight: 700; border-radius: 50px; padding: 12px 22px; margin: 0 0 8px; text-decoration: none; }
+.maps-app { background: #fff; color: #000; border: 1px solid #000; }
+.maps-cancel { margin: 0; }
 .place-title { font-weight: 700; }
 .place-subtitle { color: #666; font-size: 14px; }
 .tiles { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
