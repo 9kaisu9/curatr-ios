@@ -513,16 +513,39 @@ function placesList(
   });
 }
 
-/** The Entry page's link to Apple Maps, if it has one: its href and its text. */
-function mapsLink(html: string): { href: string; text: string } | null {
-  const match = /<a class="place" href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/.exec(
-    html,
+/** The Entry page's Place, if it shows one: what the Place reads as, and the choice it opens --
+ * each map app's link, and whether it can be cancelled. */
+function placeChooser(html: string): {
+  text: string;
+  apple: URL;
+  google: URL;
+  cancellable: boolean;
+} | null {
+  const place =
+    /<button type="button" class="place" popovertarget="([^"]+)">([\s\S]*?)<\/button>/
+      .exec(html);
+  if (!place) return null;
+  const sheet = new RegExp(
+    `<div id="${place[1]}"[^>]* popover>([\\s\\S]*?)</div>`,
+  )
+    .exec(html);
+  assert(sheet, "the Place opens a choice of map");
+  const links = Object.fromEntries(
+    [...sheet[1].matchAll(/<a class="maps-app" href="([^"]*)">([^<]*)<\/a>/g)]
+      .map((m) => [m[2], new URL(m[1].replaceAll("&amp;", "&"))]),
   );
-  if (!match) return null;
-  return { href: match[1].replaceAll("&amp;", "&"), text: textOf(match[2]) };
+  assertEquals(Object.keys(links), ["Apple Maps", "Google Maps"]);
+  return {
+    text: textOf(place[2]),
+    apple: links["Apple Maps"],
+    google: links["Google Maps"],
+    cancellable: sheet[1].includes(
+      `popovertarget="${place[1]}" popovertargetaction="hide">Cancel</button>`,
+    ),
+  };
 }
 
-Deno.test("an Entry's page shows its Place's name and address, linking to Apple Maps", async () => {
+Deno.test("an Entry's page shows its Place's name and address, opening a choice of Apple or Google Maps", async () => {
   const html = await entryPageHtml(
     fakeDeps({
       [TOKEN]: placesList({
@@ -534,13 +557,23 @@ Deno.test("an Entry's page shows its Place's name and address, linking to Apple 
     }),
     ROUTE_66_ID,
   );
-  const link = mapsLink(html);
-  assert(link, "the Place links to Apple Maps");
-  assertEquals(link.text, "Padella & <Co> 6 Southwark St, London SE1 1TQ");
-  const url = new URL(link.href);
-  assertEquals(url.origin, "https://maps.apple.com");
-  assertEquals(url.searchParams.get("ll"), "51.505,-0.0911");
-  assertEquals(url.searchParams.get("q"), "Padella & <Co>");
+  const place = placeChooser(html);
+  assert(place, "the Place opens a choice of map");
+  assertEquals(place.text, "Padella & <Co> 6 Southwark St, London SE1 1TQ");
+  assertEquals(place.apple.origin, "https://maps.apple.com");
+  assertEquals(place.apple.searchParams.get("ll"), "51.505,-0.0911");
+  assertEquals(place.apple.searchParams.get("q"), "Padella & <Co>");
+  // Pinned at its exact point: a search by name could land on another branch.
+  assertEquals(
+    place.google.href.split("?")[0],
+    "https://www.google.com/maps/search/",
+  );
+  assertEquals(place.google.searchParams.get("api"), "1");
+  assertEquals(place.google.searchParams.get("query"), "51.505,-0.0911");
+  // Leaving the page is a choice the visitor can back out of.
+  assert(place.cancellable);
+  // Opened with HTML alone: the page still runs no script.
+  assert(!html.includes("<script"));
   // A name is user text like any other, escaped and never markup.
   assert(!html.includes("<Co>"));
   // Labelled like a Field, after every Field, as the app shows its map below them.
@@ -561,11 +594,11 @@ Deno.test("a Place with an address but no name shows the address alone", async (
     }),
     ROUTE_66_ID,
   );
-  const link = mapsLink(html);
-  assert(link);
-  assertEquals(link.text, "Alexanderplatz, 10178 Berlin");
+  const place = placeChooser(html);
+  assert(place);
+  assertEquals(place.text, "Alexanderplatz, 10178 Berlin");
   assertEquals(
-    new URL(link.href).searchParams.get("q"),
+    place.apple.searchParams.get("q"),
     "Alexanderplatz, 10178 Berlin",
   );
 });
@@ -582,12 +615,12 @@ Deno.test("a Place with neither name nor address is a Dropped spot, with its coo
     }),
     ROUTE_66_ID,
   );
-  const link = mapsLink(html);
-  assert(link);
-  assertEquals(link.text, "Dropped spot 46.55771, 8.56123");
-  const url = new URL(link.href);
-  assertEquals(url.searchParams.get("ll"), "46.557712,8.561234");
-  assertEquals(url.searchParams.get("q"), "Dropped spot");
+  const place = placeChooser(html);
+  assert(place);
+  assertEquals(place.text, "Dropped spot 46.55771, 8.56123");
+  assertEquals(place.apple.searchParams.get("ll"), "46.557712,8.561234");
+  assertEquals(place.apple.searchParams.get("q"), "Dropped spot");
+  assertEquals(place.google.searchParams.get("query"), "46.557712,8.561234");
 });
 
 Deno.test("an Entry with no Place, in a List that uses them, shows no Place row, as the app does", async () => {
@@ -595,7 +628,7 @@ Deno.test("an Entry with no Place, in a List that uses them, shows no Place row,
     fakeDeps({ [TOKEN]: placesList(null) }),
     ROUTE_66_ID,
   );
-  assertEquals(mapsLink(html), null);
+  assertEquals(placeChooser(html), null);
   assert(!textOf(html).includes("Place"));
 });
 
@@ -615,7 +648,7 @@ Deno.test("a List that has turned Places off shows none, though its Entries stil
     assertStringIncludes(textOf(html), "Route 66 Steakhouse");
     assert(!textOf(html).includes("Padella"));
     assert(!textOf(html).includes("Place"));
-    assertEquals(mapsLink(html), null);
+    assertEquals(placeChooser(html), null);
   }
 });
 
