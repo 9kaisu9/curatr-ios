@@ -1,6 +1,7 @@
 import Foundation
 
-/// What a List's Entry list is narrowed to and ordered by: a Name search, any number of filters,
+/// What a List's Entry list is narrowed to and ordered by: a search by Name (and Place name, on a
+/// List that uses Places), any number of filters,
 /// and sort factors in priority order (#22). Pure, and run entirely on-device over the Entries
 /// already fetched for the List, so every change is a local, instant operation with no round trip.
 ///
@@ -9,13 +10,29 @@ import Foundation
 /// or Ratings switched off) is skipped rather than emptying the list, since this state is
 /// remembered across opens and the Schema can change in between.
 struct EntryQuery: Equatable, Codable, Sendable {
-    /// Matched against an Entry's Name only, ignoring case and accents.
+    /// Matched against an Entry's Name and, while the List uses Places, its Place's name — never
+    /// its address or any Field — ignoring case and accents.
     var search: String = ""
     /// In priority order: each factor only orders Entries that tie on every factor above it, and
     /// newest first settles whatever ties on all of them. Empty is newest first.
     var sorts: [EntrySort] = []
     /// Every one must hold for an Entry to be shown.
     var filters: [EntryFilter] = []
+
+    /// What the search field says it searches, under `schema`.
+    static func searchPrompt(for schema: SchemaDraft) -> String {
+        schema.placesEnabled ? "Search by Name or Place" : "Search by Name"
+    }
+
+    /// The text of `entry` a search looks at: its Name, and its Place's name while the List uses
+    /// Places — a Place kept from before they were switched off stays hidden, here too.
+    private static func searchedText(of entry: Entry, in schema: SchemaDraft) -> [String] {
+        [entry.name, schema.placesEnabled ? entry.place?.name : nil].compactMap { $0 }
+    }
+
+    private static func text(_ text: String, contains needle: String) -> Bool {
+        text.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    }
 
     /// `entries` — newest first, as fetched — searched, filtered and sorted. Among Entries that tie on
     /// every factor above it, those without a value for a factor always come last, whichever
@@ -24,7 +41,7 @@ struct EntryQuery: Equatable, Codable, Sendable {
         let needle = search.trimmingCharacters(in: .whitespacesAndNewlines)
         let conditions = filters.compactMap { $0.condition(in: schema) }
         let kept = entries.filter { entry in
-            (needle.isEmpty || entry.name.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil)
+            (needle.isEmpty || Self.searchedText(of: entry, in: schema).contains { Self.text($0, contains: needle) })
                 && conditions.allSatisfy { $0(entry) }
         }
         let factors = sorts.compactMap { sort in

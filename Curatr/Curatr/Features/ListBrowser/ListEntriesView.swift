@@ -4,7 +4,7 @@ import SwiftUI
 /// deleted, newest first — each with its Main Photo, Name and Rating — and Add Entry. Tapping an
 /// Entry pushes its own screen, where it is viewed, edited and deleted.
 ///
-/// The Entries can be searched by Name, filtered and sorted (#22), all over what's already been
+/// The Entries can be searched by Name (and Place name, #138), filtered and sorted (#22), all over what's already been
 /// fetched, through an `EntryQuery` that `EntryQueryStore` remembers for this List on this device —
 /// so the List reopens exactly as it was left.
 ///
@@ -65,7 +65,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .background(CuratrColor.background)
             .navigationTitle(list.details.name)
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query.search, prompt: "Search by Name")
+            .searchable(text: $query.search, prompt: EntryQuery.searchPrompt(for: loaded?.schema ?? SchemaDraft()))
             .onChange(of: query) { queryStore.save(query, for: list.id) }
             .toolbar {
                 if let loaded {
