@@ -13,7 +13,17 @@ struct PlacesSectionView: View {
             OnOffButtons(isOn: Binding(get: { draft.placesEnabled }, set: { draft.setPlacesEnabled($0) }))
             Text("Record where each Entry happened, picked from Apple Maps.")
                 .curatrText(.caption)
+            if draft.placesEnabled {
+                CuratrCheckbox(title: "Require a Place on every Entry", isOn: requiredBinding)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var requiredBinding: Binding<Bool> {
+        Binding(
+            get: { draft.placesRequired },
+            set: { draft.setPlacesRequired($0) }
+        )
     }
 }

@@ -1,10 +1,12 @@
 import SwiftUI
 
 /// An Entry's Place on the Add Entry and Edit Entry forms: what's picked — tap it to pick again,
-/// or × to remove it — or a button to pick one. A new pick replaces the whole snapshot (CONTEXT.md,
-/// Place). The same 50pt pill as the Rating box beside it, so the Place shows as one line.
+/// or × to remove it unless the List requires a Place — or a button to pick one. A new pick
+/// replaces the whole snapshot (CONTEXT.md, Place). The same 50pt pill as the Rating box beside
+/// it, so the Place shows as one line.
 struct PlaceValueControl: View {
     @Binding var place: Place?
+    var isRequired = false
 
     @State private var isPicking = false
 
@@ -29,14 +31,16 @@ struct PlaceValueControl: View {
                     }
                     .buttonStyle(.curatr)
                     .accessibilityHint("Choose a different Place")
-                    Button {
-                        self.place = nil
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(CuratrColor.gray)
+                    if !isRequired {
+                        Button {
+                            self.place = nil
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(CuratrColor.gray)
+                        }
+                        .buttonStyle(.curatr)
+                        .accessibilityLabel("Remove Place")
                     }
-                    .buttonStyle(.curatr)
-                    .accessibilityLabel("Remove Place")
                 }
                 .padding(.horizontal, 12)
                 .frame(minHeight: 50)
@@ -66,11 +70,12 @@ struct PlaceValueControl: View {
 /// The Place row on the Add Entry and Edit Entry forms: its label, then the control.
 struct PlaceFormRow: View {
     @Binding var place: Place?
+    var isRequired = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            FieldLabel(text: "Place")
-            PlaceValueControl(place: $place)
+            FieldLabel(text: "Place", isRequired: isRequired)
+            PlaceValueControl(place: $place, isRequired: isRequired)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

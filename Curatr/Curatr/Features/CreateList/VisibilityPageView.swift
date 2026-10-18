@@ -15,7 +15,7 @@ struct VisibilityPageView: View {
     let name: String
     let fieldCount: Int
     let ratingSummary: String
-    let placesEnabled: Bool
+    let placesSummary: String
     let onBack: () -> Void
     let actionTitle: String
     let onSubmit: () -> Void
@@ -130,7 +130,7 @@ struct VisibilityPageView: View {
                     .curatrText(.sectionTitle)
                 summaryRow(label: "Name", value: name.isEmpty ? "Untitled" : name)
                 summaryRow(label: "Rating", value: ratingSummary)
-                summaryRow(label: "Places", value: placesEnabled ? "On" : "Off")
+                summaryRow(label: "Places", value: placesSummary)
                 summaryRow(label: "Fields", value: "\(fieldCount)")
                 summaryRow(label: "Visibility", value: visibility == .private ? "Private" : "Public")
             }

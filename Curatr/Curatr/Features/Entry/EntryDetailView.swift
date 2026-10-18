@@ -216,6 +216,7 @@ struct EntryDetailView: View {
             switch issue {
             case .blankName: nil
             case .missingRating: "Rating"
+            case .missingPlace: "Place"
             case let .missingRequiredField(fieldID): schema.fields.first { $0.id == fieldID }?.displayName
             }
         }

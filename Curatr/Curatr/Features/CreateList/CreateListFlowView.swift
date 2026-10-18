@@ -47,7 +47,7 @@ struct CreateListFlowView: View {
                         name: trimmedName,
                         fieldCount: draft.fields.count,
                         ratingSummary: ratingSummary,
-                        placesEnabled: draft.placesEnabled,
+                        placesSummary: placesSummary,
                         onBack: goBack,
                         actionTitle: isSaving ? "Saving…" : "Create List",
                         onSubmit: save,
@@ -104,6 +104,11 @@ struct CreateListFlowView: View {
     private var ratingSummary: String {
         guard draft.ratingEnabled else { return "Off" }
         return draft.ratingRequired ? "On, required" : "On"
+    }
+
+    private var placesSummary: String {
+        guard draft.placesEnabled else { return "Off" }
+        return draft.placesRequired ? "On, required" : "On"
     }
 
     private func save() {

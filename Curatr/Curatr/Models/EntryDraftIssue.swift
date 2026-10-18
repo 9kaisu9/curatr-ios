@@ -8,6 +8,8 @@ enum EntryDraftIssue: Equatable, Hashable, Sendable {
     case blankName
     /// The Schema requires a Rating and none is set.
     case missingRating
+    /// The Schema requires a Place and none is set.
+    case missingPlace
     /// A Field the Schema marks Required has no value.
     case missingRequiredField(fieldID: FieldDraft.ID)
 }

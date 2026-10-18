@@ -26,6 +26,85 @@ final class PlaceTests: XCTestCase {
         XCTAssertFalse(draft.placesEnabled)
     }
 
+    // MARK: - Required (#136)
+
+    func testANewListDoesNotRequireAPlace() {
+        XCTAssertFalse(SchemaDraft(placesEnabled: true).placesRequired)
+    }
+
+    func testRequiringAPlaceIsANoOpWhilePlacesAreOff() {
+        var draft = SchemaDraft()
+        draft.setPlacesRequired(true)
+        XCTAssertFalse(draft.placesRequired)
+
+        draft.setPlacesEnabled(true)
+        draft.setPlacesRequired(true)
+        XCTAssertTrue(draft.placesRequired)
+    }
+
+    func testTurningPlacesOffStopsRequiringThem() {
+        var draft = SchemaDraft(placesEnabled: true)
+        draft.setPlacesRequired(true)
+
+        draft.setPlacesEnabled(false)
+
+        XCTAssertFalse(draft.placesRequired)
+    }
+
+    func testANewEntryCantBeSavedWithoutARequiredPlace() {
+        var schema = SchemaDraft(placesEnabled: true)
+        schema.setPlacesRequired(true)
+        var draft = EntryDraft(schema: schema)
+        draft.setName("Padella")
+
+        XCTAssertEqual(draft.validate(against: schema), [.missingPlace])
+
+        draft.setPlace(padella)
+        XCTAssertTrue(draft.validate(against: schema).isEmpty)
+    }
+
+    func testAPlaceThatIsntRequiredNeverBlocksSaving() {
+        var draft = EntryDraft(schema: SchemaDraft(placesEnabled: true))
+        draft.setName("Padella")
+
+        XCTAssertTrue(draft.validate(against: SchemaDraft(placesEnabled: true)).isEmpty)
+    }
+
+    func testAnEntryRecordedBeforePlacesWereRequiredNeedsOneOnlyOnceEdited() {
+        var schema = SchemaDraft(placesEnabled: true)
+        schema.setPlacesRequired(true)
+        let entry = Entry(id: EntryID(), name: "Padella", rating: nil, place: nil, fieldValues: [:])
+
+        // Left as it is (ADR-0002), but an edit to it is held to the rule, as a required Rating's is.
+        XCTAssertNil(entry.place)
+        XCTAssertEqual(EntryDraft(entry: entry, schema: schema).validate(against: schema), [.missingPlace])
+    }
+
+    func testSendsAndReadsWhetherPlacesAreRequired() throws {
+        let create = try encode(CreateListParams(
+            listID: UUID(), name: "Restaurants", description: "", icon: nil, visibility: "private",
+            ratingEnabled: true, ratingRequired: false, placesEnabled: true, placesRequired: true, fields: []
+        ))
+        XCTAssertEqual(create["p_places_required"] as? Bool, true)
+
+        let save = try encode(SaveSchemaParams(
+            listID: UUID(), ratingEnabled: true, ratingRequired: false, placesEnabled: true, placesRequired: true,
+            fields: []
+        ))
+        XCTAssertEqual(save["p_places_required"] as? Bool, true)
+
+        let loaded = try JSONDecoder().decode(LoadedSchema.self, from: Data("""
+        {"rating_enabled": true, "rating_required": false, "places_enabled": true, "places_required": true,
+         "fields": []}
+        """.utf8))
+        XCTAssertTrue(loaded.schemaDraft.placesRequired)
+
+        let predatingRequired = try JSONDecoder().decode(LoadedSchema.self, from: Data("""
+        {"rating_enabled": true, "rating_required": false, "places_enabled": true, "fields": []}
+        """.utf8))
+        XCTAssertFalse(predatingRequired.schemaDraft.placesRequired)
+    }
+
     // MARK: - Draft and stored Entry
 
     func testABlankEntryCoversAPlaceOnlyWhenTheListUsesPlaces() {
@@ -227,12 +306,12 @@ final class PlaceTests: XCTestCase {
 
         let create = try encode(CreateListParams(
             listID: UUID(), name: "Restaurants", description: "", icon: nil, visibility: "private",
-            ratingEnabled: true, ratingRequired: false, placesEnabled: schema.placesEnabled, fields: []
+            ratingEnabled: true, ratingRequired: false, placesEnabled: schema.placesEnabled, placesRequired: false, fields: []
         ))
         XCTAssertEqual(create["p_places_enabled"] as? Bool, true)
 
         let save = try encode(SaveSchemaParams(
-            listID: UUID(), ratingEnabled: true, ratingRequired: false, placesEnabled: schema.placesEnabled, fields: []
+            listID: UUID(), ratingEnabled: true, ratingRequired: false, placesEnabled: schema.placesEnabled, placesRequired: false, fields: []
         ))
         XCTAssertEqual(save["p_places_enabled"] as? Bool, true)
 

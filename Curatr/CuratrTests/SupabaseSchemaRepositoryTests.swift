@@ -79,13 +79,13 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
 
     func testEncodesParamsUnderThePostgresArgumentNames() throws {
         let params = SaveSchemaParams(
-            listID: UUID(), ratingEnabled: true, ratingRequired: false, placesEnabled: false, fields: []
+            listID: UUID(), ratingEnabled: true, ratingRequired: false, placesEnabled: false, placesRequired: false, fields: []
         )
 
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
         XCTAssertEqual(
             Set(encoded.keys),
-            ["p_list_id", "p_rating_enabled", "p_rating_required", "p_places_enabled", "p_fields"]
+            ["p_list_id", "p_rating_enabled", "p_rating_required", "p_places_enabled", "p_places_required", "p_fields"]
         )
     }
 
@@ -101,6 +101,7 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
             ratingEnabled: true,
             ratingRequired: false,
             placesEnabled: false,
+            placesRequired: false,
             fields: []
         )
 
@@ -109,7 +110,7 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
             Set(encoded.keys),
             [
                 "p_list_id", "p_name", "p_description", "p_icon", "p_visibility",
-                "p_rating_enabled", "p_rating_required", "p_places_enabled", "p_fields",
+                "p_rating_enabled", "p_rating_required", "p_places_enabled", "p_places_required", "p_fields",
             ]
         )
         XCTAssertTrue(encoded["p_icon"] is NSNull)
