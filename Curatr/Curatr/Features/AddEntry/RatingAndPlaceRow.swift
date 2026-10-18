@@ -8,6 +8,7 @@ struct RatingAndPlaceRow: View {
     @Binding var rating: Double?
     @Binding var place: Place?
     var isRatingVoiceFilled = false
+    var isPlaceVoiceFilled = false
 
     var body: some View {
         if schema.ratingEnabled || schema.placesEnabled {
@@ -20,7 +21,7 @@ struct RatingAndPlaceRow: View {
                     .frame(width: 96, alignment: .leading)
                 }
                 if schema.placesEnabled {
-                    PlaceFormRow(place: $place, isRequired: schema.placesRequired)
+                    PlaceFormRow(place: $place, isRequired: schema.placesRequired, isVoiceFilled: isPlaceVoiceFilled)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

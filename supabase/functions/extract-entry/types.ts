@@ -23,6 +23,9 @@ export interface ListSchema {
   /** Whether this List's Entries carry a Rating at all -- independent of `fields`, since Rating is
    * a fixed per-Entry attribute every List either has or doesn't, never a user-defined Field. */
   ratingEnabled: boolean;
+  /** Whether this List's Entries carry a Place (CONTEXT.md, Place) -- like Rating, part of every
+   * Entry rather than a Field (ADR-0010). Only then is the model asked for a place phrase. */
+  placesEnabled: boolean;
 }
 
 /** One value an earlier recording (or the user) already put on the Entry, as the app shows it --
@@ -48,6 +51,10 @@ export interface ExtractionProposal {
    * false (the model was never asked, so there's nothing to carry through). On Curatr's own 0-10
    * scale, per `RatingFieldControl`. */
   rating: number | null;
+  /** Where the transcript says the Entry happened, as spoken ("Padella in Borough") -- a phrase for
+   * the app to look up, never a resolved Place. `null` whenever none was stated, or whenever
+   * `ListSchema.placesEnabled` was false (the model was never asked). */
+  place: string | null;
   /** Keyed by `FieldSchema.id`, one entry per non-Photo Field in the List's Schema. */
   fieldValues: Record<string, unknown>;
 }

@@ -80,7 +80,8 @@ struct AddEntryView: View {
                             schema: schema,
                             rating: ratingBinding,
                             place: Binding(get: { entry.place }, set: { entry.setPlace($0) }),
-                            isRatingVoiceFilled: entry.ratingWasProposedByVoice
+                            isRatingVoiceFilled: entry.ratingWasProposedByVoice,
+                            isPlaceVoiceFilled: entry.placeWasProposedByVoice
                         )
                         ForEach(schema.fields) { field in
                             FieldValueRowView(

@@ -3,7 +3,7 @@ import SwiftUI
 /// The Voice Entry screen the Add Entry form's mic opens: one screen moving through ready →
 /// recording → working → result, with the List's checklist (`VoiceEntryPrompt`) in place the whole
 /// way — what to talk about before and while recording, dimmed while it works, then ticked with
-/// what extraction filled. "Continue" hands the merged Entry back to the form; "Add more" records
+/// what extraction filled, a Place it didn't get moving under "Add after". "Continue" hands the merged Entry back to the form; "Add more" records
 /// again over it, filling what's still missing (`EntryDraft.merging(voiceProposal:)`).
 struct VoiceEntryView: View {
     let schema: SchemaDraft
@@ -116,14 +116,14 @@ struct VoiceEntryView: View {
 
     private var checklist: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-            ForEach(Array(prompt.toCover.enumerated()), id: \.element.id) { index, item in
+            ForEach(Array(toCover.enumerated()), id: \.element.id) { index, item in
                 checklistRow(item, isRevealed: showsTicks && index < revealedCount)
             }
-            if !prompt.addAfter.isEmpty {
+            if !addAfter.isEmpty {
                 Text("Add after")
                     .curatrText(.caption)
                     .padding(.top, CuratrSpacing.small)
-                ForEach(prompt.addAfter) { item in
+                ForEach(addAfter) { item in
                     FieldLabel(text: item.name, isRequired: item.isRequired)
                 }
             }
@@ -264,6 +264,17 @@ struct VoiceEntryView: View {
 
     // MARK: State
 
+    /// The checklist's rows to tick: everything to talk about, and once a result is showing, less a
+    /// Place it didn't get, which `addAfter` lists instead. An "Add more" recording asks for the
+    /// Place again, since it may yet fill it.
+    private var toCover: [VoiceEntryPrompt.Item] {
+        showsResult ? prompt.toCover(after: entry) : prompt.toCover
+    }
+
+    private var addAfter: [VoiceEntryPrompt.Item] {
+        showsResult ? prompt.addAfter(after: entry) : prompt.addAfter
+    }
+
     private var showsResult: Bool {
         hasResult && recorder.state == .ready
     }
@@ -283,7 +294,7 @@ struct VoiceEntryView: View {
     }
 
     private func tickedCount(upTo count: Int) -> Int {
-        prompt.toCover.prefix(count).filter { prompt.value(of: $0, in: entry) != nil }.count
+        toCover.prefix(count).filter { prompt.value(of: $0, in: entry) != nil }.count
     }
 
     // MARK: Actions
@@ -363,7 +374,7 @@ struct VoiceEntryView: View {
         hasResult = true
         Task { allowance = await loadAllowance() }
         revealTask = Task {
-            for index in prompt.toCover.indices {
+            for index in toCover.indices {
                 try? await Task.sleep(for: .milliseconds(140))
                 guard !Task.isCancelled else { return }
                 withAnimation(.snappy) { revealedCount = index + 1 }

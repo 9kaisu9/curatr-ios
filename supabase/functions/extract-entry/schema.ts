@@ -103,6 +103,12 @@ export function buildExtractionJsonSchema(
     topProperties.rating = nullable({ type: "number" });
     required.push("rating");
   }
+  // The same for a List without Places. The model only ever proposes a phrase: turning it into a
+  // real place is the app's job, with Apple's place search (#139).
+  if (schema.placesEnabled) {
+    topProperties.place = nullable({ type: "string" });
+    required.push("place");
+  }
 
   return {
     jsonSchema: {
@@ -130,6 +136,7 @@ Rules:
 - For a date Field, return an ISO 8601 date (YYYY-MM-DD) if the transcript states either an explicit date ("March 3rd 2026") or a relative one ("yesterday", "last Tuesday", "this morning") -- resolve a relative expression against the reference date given at the start of the user message. Return null only if neither was stated; never guess a date from context alone.
 - The Entry's Name is the thing being entered -- typically the first proper noun or subject of the sentence (e.g. a restaurant, book, or place name). Propose it even when nothing else in the transcript maps to a Field.
 - If asked for a Rating, return it only when the speaker states an explicit rating (e.g. "eight out of ten", "4 out of 5 stars", "a solid seven"). This List's Rating is always on a 0-10 scale: convert an explicitly stated rating given on a different scale onto 0-10 proportionally (e.g. "4 out of 5" becomes 8), but never infer a Rating from general sentiment alone ("it was amazing" is not a Rating on its own), and never round beyond one decimal place.
+- If asked for a place, return where the speaker says this happened, worded as they said it -- the name of a restaurant, shop or other spot, a street, a neighbourhood, a town, with whatever they gave to pin it down (e.g. "Padella in Borough", "the bakery on Rue Cler") -- so it can be looked up on a map. Return null if no place was stated; never guess one from the Entry's Name alone.
 - If the user message lists values already filled, the speaker is adding to an Entry they've started: return null for each of those unless this transcript clearly changes it ("actually, make it a seven"), and don't take a new Name from a passing mention.
 - Respond with nothing but the JSON object the response format requires -- no commentary before or after it.`;
 
@@ -189,7 +196,10 @@ export function parseExtractionText(
     throw new Error("extraction response was not a JSON object");
   }
 
-  const { name, rating, field_values: fieldValues } = parsed as Record<string, unknown>;
+  const { name, rating, place, field_values: fieldValues } = parsed as Record<
+    string,
+    unknown
+  >;
 
   if (name !== null && typeof name !== "string") {
     throw new Error("extraction response's name was neither a string nor null");
@@ -198,6 +208,10 @@ export function parseExtractionText(
   // `buildExtractionJsonSchema`) -- treated the same as an explicit null, never an error.
   if (rating !== undefined && rating !== null && typeof rating !== "number") {
     throw new Error("extraction response's rating was neither a number nor null");
+  }
+  // Absent for a List without Places, the same as Rating.
+  if (place !== undefined && place !== null && typeof place !== "string") {
+    throw new Error("extraction response's place was neither a string nor null");
   }
   if (
     typeof fieldValues !== "object" || fieldValues === null ||
@@ -216,6 +230,7 @@ export function parseExtractionText(
   return {
     name,
     rating: (rating as number | null | undefined) ?? null,
+    place: (place as string | null | undefined) ?? null,
     fieldValues: fieldValuesRecord,
   };
 }

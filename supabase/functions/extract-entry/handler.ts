@@ -78,6 +78,7 @@ export async function handleExtractRequest(
       return jsonResponse(200, {
         name: result.name,
         rating: result.rating,
+        place: result.place,
         field_values: result.fieldValues,
       });
     }

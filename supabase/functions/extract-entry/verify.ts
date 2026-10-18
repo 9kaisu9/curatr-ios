@@ -25,6 +25,7 @@ import type { FieldSchema } from "./types.ts";
 interface FixtureSchema {
   fields: FieldSchema[];
   rating_enabled: boolean;
+  places_enabled?: boolean;
 }
 
 interface Fixture {
@@ -81,6 +82,7 @@ async function verifyFixture(
   const { fieldIds } = buildExtractionJsonSchema({
     fields: fixture.schema.fields,
     ratingEnabled: fixture.schema.rating_enabled,
+    placesEnabled: fixture.schema.places_enabled ?? false,
   });
 
   const response = await fetch(functionUrl, {
@@ -125,6 +127,22 @@ async function verifyFixture(
     problems.push(
       `rating: Rating is off for this List, expected null, got ${
         JSON.stringify(body.rating)
+      }`,
+    );
+  }
+
+  if (
+    fixture.schema.places_enabled &&
+    body.place !== null && typeof body.place !== "string"
+  ) {
+    problems.push(
+      `place: expected string or null, got ${JSON.stringify(body.place)}`,
+    );
+  }
+  if (!fixture.schema.places_enabled && body.place !== null) {
+    problems.push(
+      `place: Places are off for this List, expected null, got ${
+        JSON.stringify(body.place)
       }`,
     );
   }

@@ -73,5 +73,15 @@
       "fields": [{ "id": "visited", "name": "Visited", "type": "date" }],
       "rating_enabled": false
     }
+  },
+  {
+    "description": "a List that uses Places, where the transcript says where -- place should come back as the spoken phrase",
+    "transcript": "Had the pici cacio e pepe at Padella in Borough Market, easily a nine.",
+    "schema": { "fields": [], "rating_enabled": true, "places_enabled": true }
+  },
+  {
+    "description": "a List that uses Places, where the transcript never says where -- place must come back null, not guessed from the Name",
+    "transcript": "Padella again, the pici is still the best thing on the menu.",
+    "schema": { "fields": [], "rating_enabled": false, "places_enabled": true }
   }
 ]

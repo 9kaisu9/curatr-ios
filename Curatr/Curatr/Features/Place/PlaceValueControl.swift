@@ -67,14 +67,16 @@ struct PlaceValueControl: View {
     }
 }
 
-/// The Place row on the Add Entry and Edit Entry forms: its label, then the control.
+/// The Place row on the Add Entry and Edit Entry forms: its label, then the control. A Place Voice
+/// Entry proposed carries the label's mic until it's changed or cleared.
 struct PlaceFormRow: View {
     @Binding var place: Place?
     var isRequired = false
+    var isVoiceFilled = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            FieldLabel(text: "Place", isRequired: isRequired)
+            FieldLabel(text: "Place", isRequired: isRequired, isVoiceFilled: isVoiceFilled)
             PlaceValueControl(place: $place, isRequired: isRequired)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

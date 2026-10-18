@@ -98,12 +98,21 @@ export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
     return { ok: false, message: "schema must be an object" };
   }
 
-  const { fields, rating_enabled: ratingEnabled } = schema as Record<string, unknown>;
+  const {
+    fields,
+    rating_enabled: ratingEnabled,
+    places_enabled: placesEnabled = false,
+  } = schema as Record<string, unknown>;
   if (!Array.isArray(fields)) {
     return { ok: false, message: "schema.fields must be an array" };
   }
   if (typeof ratingEnabled !== "boolean") {
     return { ok: false, message: "schema.rating_enabled must be a boolean" };
+  }
+  // Optional, unlike rating_enabled: an app version from before Places sends none, and means a
+  // List without them.
+  if (typeof placesEnabled !== "boolean") {
+    return { ok: false, message: "schema.places_enabled must be a boolean" };
   }
 
   const parsedFields: FieldSchema[] = [];
@@ -124,7 +133,7 @@ export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
     ok: true,
     value: {
       transcript,
-      schema: { fields: parsedFields, ratingEnabled },
+      schema: { fields: parsedFields, ratingEnabled, placesEnabled },
       currentDate,
       alreadyFilled,
     },
