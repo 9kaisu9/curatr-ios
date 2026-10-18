@@ -139,7 +139,7 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
     }
 
     /// Blocking issues that gate whether this draft is savable, checked against `schema`: a blank
-    /// Name, a missing Rating when the Schema requires one, or a Required Field with no value —
+    /// Name, a missing Rating or Place when the Schema requires one, or a Required Field with no value —
     /// the same two rules (Name, Required) that gate a save everywhere else in the domain, never
     /// anything about how a value arrived. An Entry built by hand and one built from a scripted
     /// extractor's output validate identically; there is no separate "voice" validation path.
@@ -150,6 +150,9 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         }
         if schema.ratingEnabled, schema.ratingRequired, rating == nil {
             issues.append(.missingRating)
+        }
+        if schema.placesRequired, place == nil {
+            issues.append(.missingPlace)
         }
         for field in schema.fields where field.isRequired {
             if fieldValue(for: field.id)?.value == nil {

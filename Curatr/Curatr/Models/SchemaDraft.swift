@@ -11,17 +11,21 @@ struct SchemaDraft: Equatable, Sendable {
     /// Whether this List's Entries each hold a Place. Off for a new List: plenty of Lists aren't
     /// about places at all.
     private(set) var placesEnabled: Bool
+    /// Whether every Entry must hold a Place. Only ever true while `placesEnabled` is.
+    private(set) var placesRequired: Bool
 
     init(
         fields: [FieldDraft] = [],
         ratingEnabled: Bool = true,
         ratingRequired: Bool = false,
-        placesEnabled: Bool = false
+        placesEnabled: Bool = false,
+        placesRequired: Bool = false
     ) {
         self.fields = fields
         self.ratingEnabled = ratingEnabled
         self.ratingRequired = ratingRequired
         self.placesEnabled = placesEnabled
+        self.placesRequired = placesEnabled && placesRequired
     }
 
     /// The Field with `id`, or `nil` when the Schema has none — e.g. it's been deleted since.
@@ -149,9 +153,20 @@ struct SchemaDraft: Equatable, Sendable {
     }
 
     /// Turns Places on or off for this List. Off hides the Places Entries hold without discarding
-    /// them, as with Ratings (ADR-0002).
+    /// them, as with Ratings (ADR-0002), and clears `placesRequired` — can't require something
+    /// that's off.
     mutating func setPlacesEnabled(_ isEnabled: Bool) {
         placesEnabled = isEnabled
+        if !isEnabled {
+            placesRequired = false
+        }
+    }
+
+    /// Requires (or stops requiring) a Place on every Entry. No-op while Places are off. Entries
+    /// already recorded without one are left as they are (ADR-0002).
+    mutating func setPlacesRequired(_ isRequired: Bool) {
+        guard placesEnabled else { return }
+        placesRequired = isRequired
     }
 
     /// Blocking issues that gate whether this draft is savable: a blank Field name, or a

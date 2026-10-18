@@ -119,7 +119,7 @@ struct EditListFlowView: View {
                     name: trimmedName,
                     fieldCount: draft.fields.count,
                     ratingSummary: ratingSummary,
-                    placesEnabled: draft.placesEnabled,
+                    placesSummary: placesSummary,
                     onBack: goBack,
                     actionTitle: isSaving ? "Saving…" : "Save",
                     onSubmit: save,
@@ -160,6 +160,11 @@ struct EditListFlowView: View {
     private var ratingSummary: String {
         guard draft.ratingEnabled else { return "Off" }
         return draft.ratingRequired ? "On, required" : "On"
+    }
+
+    private var placesSummary: String {
+        guard draft.placesEnabled else { return "Off" }
+        return draft.placesRequired ? "On, required" : "On"
     }
 
     private func load() async {

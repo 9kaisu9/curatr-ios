@@ -20,7 +20,7 @@ struct RatingAndPlaceRow: View {
                     .frame(width: 96, alignment: .leading)
                 }
                 if schema.placesEnabled {
-                    PlaceFormRow(place: $place)
+                    PlaceFormRow(place: $place, isRequired: schema.placesRequired)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
