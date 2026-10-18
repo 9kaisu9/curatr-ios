@@ -66,7 +66,7 @@ actor SupabaseEntryExtractor: EntryExtractor {
         if let rating = response.rating {
             entry.setProposedRating(rating)
         }
-        if let place, schema.placesEnabled {
+        if let place {
             entry.setProposedPlace(place)
         }
         for field in schema.fields {

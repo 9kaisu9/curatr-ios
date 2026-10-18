@@ -33,7 +33,9 @@ struct MapKitPlaceResolver: PlaceResolver {
 
     /// Where the phone is, if access was already allowed and a reading arrives within two seconds.
     private static func phoneCoordinate() async -> CLLocationCoordinate2D? {
-        guard LocationAccess(CLLocationManager().authorizationStatus) == .allowed else { return nil }
+        // On the main actor, where Curatr's location managers live (`PhoneLocation`).
+        let access = await MainActor.run { LocationAccess(CLLocationManager().authorizationStatus) }
+        guard access == .allowed else { return nil }
         return await withTaskGroup(of: CLLocationCoordinate2D?.self) { group in
             group.addTask {
                 do {

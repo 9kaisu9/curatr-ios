@@ -3,7 +3,7 @@ import SwiftUI
 /// The Voice Entry screen the Add Entry form's mic opens: one screen moving through ready →
 /// recording → working → result, with the List's checklist (`VoiceEntryPrompt`) in place the whole
 /// way — what to talk about before and while recording, dimmed while it works, then ticked with
-/// what extraction filled, a Place it heard but couldn't find moving under "Add after". "Continue" hands the merged Entry back to the form; "Add more" records
+/// what extraction filled, a Place it didn't get moving under "Add after". "Continue" hands the merged Entry back to the form; "Add more" records
 /// again over it, filling what's still missing (`EntryDraft.merging(voiceProposal:)`).
 struct VoiceEntryView: View {
     let schema: SchemaDraft
@@ -264,14 +264,15 @@ struct VoiceEntryView: View {
 
     // MARK: State
 
-    /// The checklist's rows to tick: before a result, everything to talk about; after one, less a
-    /// Place that couldn't be found, which `addAfter` lists instead.
+    /// The checklist's rows to tick: everything to talk about, and once a result is showing, less a
+    /// Place it didn't get, which `addAfter` lists instead. An "Add more" recording asks for the
+    /// Place again, since it may yet fill it.
     private var toCover: [VoiceEntryPrompt.Item] {
-        showsTicks ? prompt.toCover(after: entry) : prompt.toCover
+        showsResult ? prompt.toCover(after: entry) : prompt.toCover
     }
 
     private var addAfter: [VoiceEntryPrompt.Item] {
-        showsTicks ? prompt.addAfter(after: entry) : prompt.addAfter
+        showsResult ? prompt.addAfter(after: entry) : prompt.addAfter
     }
 
     private var showsResult: Bool {
@@ -331,7 +332,7 @@ struct VoiceEntryView: View {
 
     private func record() {
         revealTask?.cancel()
-        revealedCount = toCover.count
+        revealedCount = prompt.toCover.count
         entryBeforeRecording = entry
         Task { await recorder.startRecording() }
     }

@@ -5,8 +5,8 @@ import Foundation
 /// Field in Schema order with a hint of what it takes. Photo Fields can't be filled by voice, so
 /// they're kept out of `toCover` and named in `addAfter` instead. Static while recording — nothing
 /// ticks off as it's heard; once extraction is back, `value(of:in:)` reads what each row ended up
-/// holding, and a Place that couldn't be found joins "Add after" (`toCover(after:)`), to pick by
-/// hand like a Photo (#139).
+/// holding, and a Place it didn't get — none said, or none Apple could find — joins "Add after"
+/// (`toCover(after:)`), to pick by hand like a Photo (#139).
 struct VoiceEntryPrompt: Equatable {
     struct Item: Identifiable, Equatable {
         enum Key: Hashable {
@@ -53,12 +53,12 @@ struct VoiceEntryPrompt: Equatable {
 
     private let fields: [FieldDraft]
 
-    /// What the checklist ticks once `result` is back: `toCover`, less a Place that wasn't found.
+    /// What the checklist ticks once `result` is back: `toCover`, less a Place it doesn't hold.
     func toCover(after result: EntryDraft) -> [Item] {
         toCover.filter { !isUnfoundPlace($0, in: result) }
     }
 
-    /// What's left to add by hand once `result` is back: a Place that wasn't found, then `addAfter`.
+    /// What's left to add by hand once `result` is back: a Place it doesn't hold, then `addAfter`.
     func addAfter(after result: EntryDraft) -> [Item] {
         toCover.filter { isUnfoundPlace($0, in: result) } + addAfter
     }
