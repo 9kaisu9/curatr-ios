@@ -44,6 +44,15 @@ export interface SharedListPhoto {
   position: number;
 }
 
+/** Where an Entry happened (CONTEXT.md, Place), as `entry_json` gives it: a snapshot taken when it
+ * was picked -- always a point, a name and an address only where known. */
+export interface SharedListPlace {
+  latitude: number;
+  longitude: number;
+  name: string | null;
+  address: string | null;
+}
+
 export interface SharedListEntry {
   id: string;
   name: string;
@@ -51,6 +60,8 @@ export interface SharedListEntry {
   rating: number | null;
   values: SharedListValue[];
   photos: SharedListPhoto[];
+  /** Null for none, and always null while the List has Places off. */
+  place: SharedListPlace | null;
 }
 
 /** How `profile_summary` names an Account: its Handle, and its display name if it has one. */
@@ -73,6 +84,8 @@ export interface SharedList {
   schema: {
     rating_enabled: boolean;
     rating_required: boolean;
+    places_enabled: boolean;
+    places_required: boolean;
     fields: SharedListField[];
   };
   /** Newest first, as `load_entries` orders them -- the one fixed order the List page shows (#22). */

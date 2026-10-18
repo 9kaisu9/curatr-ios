@@ -3,8 +3,8 @@
 // Main Photo, Name and Rating -- in the one fixed order the Share Link page has; each row links to
 // that Entry's page, which is the app's read-only Entry screen: every Field, "—" for one it holds
 // nothing for, "Yes"/"No", "Unrated", Options joined with commas, retired Options still shown,
-// deleted Fields gone. Formats are one fixed English style, since the page has no device locale
-// to follow. A Photo -- the Main Photo or a Photo Field's -- shows through a short-lived signed URL
+// deleted Fields gone, and below them the Entry's Place as a link to Apple Maps. Formats are one
+// fixed English style, since the page has no device locale to follow. A Photo -- the Main Photo or a Photo Field's -- shows through a short-lived signed URL
 // (#90); one with no URL is the app's empty tile.
 import { FONT_PATHS } from "./fonts.ts";
 import type {
@@ -17,6 +17,7 @@ import type {
   SharedListEntry,
   SharedListField,
   SharedListPhoto,
+  SharedListPlace,
   SharedListValue,
 } from "./types.ts";
 
@@ -158,6 +159,48 @@ function ratingBadge(
   }</span>`;
 }
 
+/** What a Place is called, as the app's `Place.title`: its name, else its address, else -- a spot
+ * with neither -- "Dropped spot". */
+function placeTitle(place: SharedListPlace): string {
+  return place.name ?? place.address ?? "Dropped spot";
+}
+
+/** The line under the title: the address under a name, as the app's `Place.subtitle`. A Dropped
+ * spot's coordinates too, which the app leaves to its map -- the page has none, and they're all
+ * there is to say where it is. */
+function placeSubtitle(place: SharedListPlace): string | null {
+  if (place.name !== null) return place.address;
+  if (place.address !== null) return null;
+  return `${place.latitude.toFixed(5)}, ${place.longitude.toFixed(5)}`;
+}
+
+/** The Place pinned in Apple Maps -- the app opens Maps the same way -- labelled with its title. */
+function appleMapsUrl(place: SharedListPlace): string {
+  const url = new URL("https://maps.apple.com/");
+  url.searchParams.set("ll", `${place.latitude},${place.longitude}`);
+  url.searchParams.set("q", placeTitle(place));
+  return url.href;
+}
+
+/** The Entry's Place, shown exactly (CONTEXT.md, Place): a link to Apple Maps, never an embedded
+ * map. Nothing for an Entry without one, as in the app, and nothing at all while the List has
+ * Places off -- the server sends no Place then anyway. */
+function placeItem(
+  entry: SharedListEntry,
+  schema: SharedList["schema"],
+): string | null {
+  const { place } = entry;
+  if (!schema.places_enabled || place === null) return null;
+  const subtitle = placeSubtitle(place);
+  return `<dt>Place</dt><dd><a class="place" href="${
+    escapeHtml(appleMapsUrl(place))
+  }"><span class="place-title">${escapeHtml(placeTitle(place))}</span>${
+    subtitle === null
+      ? ""
+      : `<span class="place-subtitle">${escapeHtml(subtitle)}</span>`
+  }</a></dd>`;
+}
+
 function entryRow(
   entry: SharedListEntry,
   schema: SharedList["schema"],
@@ -206,6 +249,9 @@ ol { list-style: none; margin: 0; padding: 0; }
 .entry-head { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
 .entry-head div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .entry-head h1 { margin: 0; }
+.place { display: inline-flex; flex-direction: column; color: inherit; }
+.place-title { font-weight: 700; }
+.place-subtitle { color: #666; font-size: 14px; }
 .tiles { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
 dl { margin: 0; }
 dt, legend, .label { color: #666; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
@@ -343,6 +389,8 @@ export function renderEntryPage(
       fieldValue(field, entry, photoUrls)
     }</dd>`
   );
+  const place = placeItem(entry, list.schema);
+  if (place !== null) fields.push(place);
   return documentShell(
     `${entry.name} · ${list.details.name}`,
     `<a class="back" href="${escapeHtml(links.listPath)}">← ${

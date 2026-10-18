@@ -6,6 +6,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import postgres from "npm:postgres@3.4.7";
 import { makeOpenShareLink } from "../../src/supabase.ts";
+import type { SharedList } from "../../src/types.ts";
 
 /** Well-formed, but no List's. */
 const DEAD_TOKEN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -27,6 +28,60 @@ async function tokenFor(listId: string): Promise<string | undefined> {
     await sql`select token from share_link where list_id = ${listId}`;
   return row?.token;
 }
+
+// Before the test below, which closes the connection.
+Deno.test({
+  name:
+    "a Share Link carries each Entry's Place while the List uses Places, and none once it doesn't",
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const [accountId, listId, padellaId, spotId] = Array.from(
+      { length: 4 },
+      () => crypto.randomUUID(),
+    );
+    await sql`insert into auth.users (instance_id, id, aud, role, email)
+      values ('00000000-0000-0000-0000-000000000000', ${accountId}, 'authenticated', 'authenticated', ${`${accountId}@share.test`})`;
+    await sql`insert into list (id, account_id, name, visibility, places_enabled) values (${listId}, ${accountId}, 'Lunch spots', 'public', true)`;
+    await sql`insert into entry (id, list_id, name, place_latitude, place_longitude, place_name, place_address)
+      values (${padellaId}, ${listId}, 'Padella', 51.505, -0.0911, 'Padella', '6 Southwark St, London')`;
+    await sql`insert into entry (id, list_id, name, place_latitude, place_longitude) values (${spotId}, ${listId}, 'Viewpoint', 46.5577, 8.5612)`;
+
+    try {
+      const token = await tokenFor(listId);
+      assert(token);
+      const placeOf = (list: SharedList | null, entryId: string) =>
+        list?.entries.find((e) => e.id === entryId)?.place;
+
+      const list = await openShareLink(token);
+      assertEquals(list?.schema.places_enabled, true);
+      assertEquals(placeOf(list, padellaId), {
+        latitude: 51.505,
+        longitude: -0.0911,
+        name: "Padella",
+        address: "6 Southwark St, London",
+      });
+      assertEquals(placeOf(list, spotId), {
+        latitude: 46.5577,
+        longitude: 8.5612,
+        name: null,
+        address: null,
+      });
+
+      await sql`update list set places_enabled = false where id = ${listId}`;
+      const switchedOff = await openShareLink(token);
+      assertEquals(switchedOff?.schema.places_enabled, false);
+      assertEquals(
+        placeOf(switchedOff, padellaId),
+        null,
+        "hidden, though still held",
+      );
+    } finally {
+      await sql`delete from list where id = ${listId}`;
+      await sql`delete from auth.users where id = ${accountId}`;
+    }
+  },
+});
 
 Deno.test({
   name:
