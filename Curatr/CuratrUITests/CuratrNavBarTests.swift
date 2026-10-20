@@ -103,22 +103,6 @@ final class CuratrNavBarTests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Through the List browser, since home's Recent Entries name their Lists too.
-    private func openList(_ name: String) {
-        app.buttons["Lists"].firstMatch.tap()
-        XCTAssertTrue(navBarTitle("Lists").waitForExistence(timeout: 5))
-        app.buttons.containing(.staticText, identifier: name).firstMatch.tap()
-        XCTAssertTrue(navBarTitle(name).waitForExistence(timeout: 5))
-    }
-
-    /// The nav bar's title, marked as a header so it can't be mistaken for the same words in the
-    /// screen's body.
-    private func navBarTitle(_ title: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label == %@", title))
-            .matching(NSPredicate(format: "(traits & %d) != 0", UIAccessibilityTraits.header.rawValue))
-            .firstMatch
-    }
-
     private func assertPushed(title: String, screenshot name: String) {
         XCTAssertTrue(navBarTitle(title).waitForExistence(timeout: 5), "\(title) didn't open")
         XCTAssertTrue(app.buttons["Back"].exists, "\(title) has no back button")
@@ -126,13 +110,8 @@ final class CuratrNavBarTests: XCTestCase {
         CuratrUITour.screenshot(name)
     }
 
-    private func tapBack() {
-        app.buttons["Back"].firstMatch.tap()
-    }
-
-    /// The interactive pop: a drag in from the screen's left edge.
-    private func swipeBack() {
-        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
-        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
-    }
+    private func navBarTitle(_ title: String) -> XCUIElement { app.navBarTitle(title) }
+    private func openList(_ name: String) { app.openList(name) }
+    private func tapBack() { app.buttons["Back"].firstMatch.tap() }
+    private func swipeBack() { app.swipeBack() }
 }

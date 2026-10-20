@@ -38,12 +38,9 @@ struct ProfileView: View {
             screen
                 .curatrNavBar("@\(handle)") {
                     if loaded?.profile.offersReport(toViewerWithHandle: viewerHandle) == true {
-                        Menu {
-                            Button("Report Profile", systemImage: "flag") { isReporting = true }
-                        } label: {
-                            CuratrIconCircle(systemImage: "ellipsis")
-                        }
-                        .accessibilityLabel("More")
+                        CuratrMoreMenu(items: [
+                            CuratrMenuItem("Report Profile", systemImage: "flag") { isReporting = true },
+                        ])
                     }
                 }
         } else {
