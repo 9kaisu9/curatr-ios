@@ -10,11 +10,11 @@ struct CuratrMenuItem {
     }
 
     let title: String
-    var systemImage: String?
-    var role: Role = .normal
+    let systemImage: String?
+    let role: Role
     /// nil for an action; true or false for a choice among options, checked while it's the one
     /// in force.
-    var isSelected: Bool?
+    let isSelected: Bool?
     let action: () -> Void
 
     init(
@@ -126,8 +126,9 @@ private struct CuratrMenuOverlay: View {
     @State private var anchor: CGRect = .zero
     @State private var cardSize: CGSize = .zero
     @State private var isShown = false
+    /// Wider with larger type, up to the screen's width less its margins.
+    @ScaledMetric(relativeTo: .body) private var preferredWidth: CGFloat = 260
 
-    private static let width: CGFloat = 260
     private static let gap: CGFloat = CuratrSpacing.small
     private static let margin: CGFloat = CuratrSpacing.large
 
@@ -139,11 +140,13 @@ private struct CuratrMenuOverlay: View {
                     .onTapGesture { onClose(nil) }
                     .accessibilityHidden(true)
                 card(maxHeight: screen.size.height - 2 * Self.margin - screen.safeAreaInsets.top)
-                    .frame(width: min(Self.width, screen.size.width - 2 * Self.margin))
+                    .frame(width: min(preferredWidth, screen.size.width - 2 * Self.margin))
                     .onGeometryChange(for: CGSize.self, of: \.size) { cardSize = $0 }
+                    // Scaled before it's moved, so it grows from its own edge by the trigger rather
+                    // than from where its frame sat before the move.
+                    .scaleEffect(isShown ? 1 : 0.95, anchor: opensDownward(in: screen.size) ? .top : .bottom)
                     .offset(origin(in: screen.size, safeTop: screen.safeAreaInsets.top))
                     .opacity(isShown && cardSize != .zero ? 1 : 0)
-                    .scaleEffect(isShown ? 1 : 0.95, anchor: opensDownward(in: screen.size) ? .top : .bottom)
             }
             .frame(width: screen.size.width, height: screen.size.height, alignment: .topLeading)
         }
@@ -186,7 +189,7 @@ private struct CuratrMenuOverlay: View {
     }
 
     private func origin(in screen: CGSize, safeTop: CGFloat) -> CGSize {
-        let width = min(Self.width, screen.width - 2 * Self.margin)
+        let width = min(preferredWidth, screen.width - 2 * Self.margin)
         let x = anchor.midX > screen.width / 2 ? anchor.maxX - width : anchor.minX
         let clampedX = min(max(x, Self.margin), screen.width - Self.margin - width)
         let y = opensDownward(in: screen)
@@ -200,13 +203,16 @@ private struct CuratrMenuRow: View {
     let item: CuratrMenuItem
     let action: () -> Void
 
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 22
+    @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 48
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: CuratrSpacing.medium) {
                 if let systemImage = item.systemImage {
                     Image(systemName: systemImage)
                         .foregroundStyle(color)
-                        .frame(width: 22)
+                        .frame(width: iconWidth)
                         .accessibilityHidden(true)
                 }
                 Text(item.title)
@@ -215,13 +221,12 @@ private struct CuratrMenuRow: View {
                 Spacer(minLength: CuratrSpacing.small)
                 if item.isSelected == true {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(CuratrColor.black)
+                        .curatrText(.control)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, CuratrSpacing.cardPadding + 2)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .padding(.horizontal, CuratrSpacing.large)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.curatr)
