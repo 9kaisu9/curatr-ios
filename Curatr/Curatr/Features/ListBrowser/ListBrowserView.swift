@@ -25,12 +25,8 @@ struct ListBrowserView: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
-            .navigationTitle("Lists")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NewListButton { isCreatingList = true }
-                }
+            .curatrNavBar("Lists") {
+                NewListButton { isCreatingList = true }
             }
             .task { await load() }
             .sheet(isPresented: $isCreatingList, onDismiss: reload) {
@@ -112,21 +108,12 @@ struct ListBrowserView: View {
     }
 }
 
-/// The round "+" that opens New List, in home's header and the List browser's toolbar alike.
+/// The round "+" that opens New List, in home's header and the List browser's nav bar alike.
 struct NewListButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "plus")
-                .foregroundStyle(CuratrColor.black)
-                .frame(width: 40, height: 40)
-                .background(CuratrColor.primary)
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(Circle())
-        }
-        .buttonStyle(.curatr)
-        .accessibilityLabel("New List")
+        CuratrIconButton(systemImage: "plus", accessibilityLabel: "New List", background: CuratrColor.primary, action: action)
     }
 }
 

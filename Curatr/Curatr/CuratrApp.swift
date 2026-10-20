@@ -192,16 +192,36 @@ private struct SignedInRootView: View {
         )
         transcriptStore = SupabaseVoiceEntryTranscriptStore(accountSession: accountSession)
         #else
-        // Seeded with one List, holding a couple of Entries, so the browser, Edit List, the Entry
-        // list and Add Entry all have something to open on a fresh Simulator launch.
+        // Seeded with two Lists, each holding Entries, so the browser, Edit List, the Entry list
+        // and Add Entry all have something to open on a fresh Simulator launch — and, through the
+        // second, an Entry's Place and the Place picker.
         let fixtureListID = ListID()
         let fixtureSchema = EditListFixtures.editingExistingSchema
+        let placesListID = ListID()
+        let placesSchema = SchemaDraft(placesEnabled: true)
         let fakeSchemaRepository = FakeSchemaRepository(
-            schemasByListID: [fixtureListID: fixtureSchema],
-            listDetailsByListID: [fixtureListID: EditListFixtures.editingExistingListDetails]
+            schemasByListID: [fixtureListID: fixtureSchema, placesListID: placesSchema],
+            listDetailsByListID: [
+                fixtureListID: EditListFixtures.editingExistingListDetails,
+                placesListID: ListDetails(name: "Coffee Spots", description: "Flat whites worth the detour."),
+            ]
         )
         let fakeEntryRepository = FakeEntryRepository(
-            entriesByListID: [fixtureListID: EditListFixtures.existingEntries(in: fixtureSchema)]
+            entriesByListID: [
+                fixtureListID: EditListFixtures.existingEntries(in: fixtureSchema),
+                placesListID: [
+                    Entry(
+                        id: EntryID(),
+                        name: "Prufrock Coffee",
+                        rating: 8.5,
+                        place: Place(
+                            latitude: 51.5203, longitude: -0.1096,
+                            name: "Prufrock Coffee", address: "23-25 Leather Ln, London"
+                        ),
+                        fieldValues: [:]
+                    ),
+                ],
+            ]
         )
         _schemaRepository = State(initialValue: fakeSchemaRepository)
         _entryRepository = State(initialValue: fakeEntryRepository)

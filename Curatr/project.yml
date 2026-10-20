@@ -155,6 +155,22 @@ targets:
       - package: Supabase
         product: Supabase
 
+  # Drives the Debug build in the Simulator: screen-by-screen checks of Curatr's own chrome
+  # (ADR-0012), and the before/after screenshots a UI PR carries (`CuratrUITour`). Slow and needs
+  # the local `supabase start` stack for sign-in, so like the integration tests it has its own
+  # scheme, outside `Curatr`'s test action.
+  CuratrUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: CuratrUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.curatr.CuratrUITests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Curatr
+
 schemes:
   Curatr:
     build:
@@ -188,5 +204,16 @@ schemes:
     test:
       targets:
         - CuratrIntegrationTests
+    run:
+      config: Debug
+
+  CuratrUITests:
+    build:
+      targets:
+        Curatr: all
+        CuratrUITests: [test]
+    test:
+      targets:
+        - CuratrUITests
     run:
       config: Debug

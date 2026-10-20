@@ -72,10 +72,10 @@ struct EntryDetailView: View {
             .padding(.vertical, CuratrSpacing.large)
         }
         .background(CuratrColor.background)
-        .navigationTitle(draft == nil ? entry.name : "Edit Entry")
-        .navigationBarTitleDisplayMode(.inline)
+        .curatrNavBar(draft == nil ? entry.name : "Edit Entry", leading: { navBarLeading }, trailing: { navBarTrailing })
+        // Mid-edit, leaving is Cancel's job: this keeps an edge-swipe from popping the screen and
+        // dropping the edit, as it did under the system bar.
         .navigationBarBackButtonHidden(draft != nil)
-        .toolbar { toolbar }
         .confirmationDialog("Delete this Entry?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
             Button("Delete Entry", role: .destructive, action: delete)
         } message: {
@@ -94,38 +94,39 @@ struct EntryDetailView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
+    @ViewBuilder
+    private var navBarLeading: some View {
         if let draft {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Cancel") {
-                    // Photos taken during this edit, never saved with it.
-                    photoUploads.discard(draft.photoIDs.filter { !entry.photoIDs.contains($0) })
-                    self.draft = nil
-                }
-                    .disabled(isSaving)
+            CuratrPillButton(title: "Cancel", filled: false, compact: true) {
+                // Photos taken during this edit, never saved with it.
+                photoUploads.discard(draft.photoIDs.filter { !entry.photoIDs.contains($0) })
+                self.draft = nil
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(isSaving ? "Saving…" : "Save", action: save)
-                    .bold()
-                    .disabled(isSaving || !draft.validate(against: schema).isEmpty)
-            }
+            .disabled(isSaving)
+        } else {
+            CuratrBackButton()
+        }
+    }
+
+    @ViewBuilder
+    private var navBarTrailing: some View {
+        if let draft {
+            CuratrPillButton(title: isSaving ? "Saving…" : "Save", compact: true, action: save)
+                .disabled(isSaving || !draft.validate(against: schema).isEmpty)
         } else {
             if canEdit {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Edit") { draft = EntryDraft(entry: entry, schema: schema) }
-                        .disabled(isDeleting)
+                CuratrPillButton(title: "Edit", filled: false, compact: true) {
+                    self.draft = EntryDraft(entry: entry, schema: schema)
                 }
+                .disabled(isDeleting)
             }
             if canReport {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Report Entry", systemImage: "flag") { isReporting = true }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                    }
-                    .accessibilityLabel("More")
+                Menu {
+                    Button("Report Entry", systemImage: "flag") { isReporting = true }
+                } label: {
+                    CuratrIconCircle(systemImage: "ellipsis")
                 }
+                .accessibilityLabel("More")
             }
         }
     }

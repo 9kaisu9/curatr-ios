@@ -82,8 +82,7 @@ struct PinDropView: View {
             .padding(.vertical, CuratrSpacing.large)
             .background(CuratrColor.background)
         }
-        .navigationTitle("Pick on map")
-        .navigationBarTitleDisplayMode(.inline)
+        .curatrNavBar("Pick on map")
     }
 
     private var searchOverlay: some View {

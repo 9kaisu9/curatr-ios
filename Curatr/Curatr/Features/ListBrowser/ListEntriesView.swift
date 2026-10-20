@@ -63,39 +63,31 @@ struct ListEntriesView<AddEntryContent: View>: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
-            .navigationTitle(list.details.name)
-            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query.search, prompt: EntryQuery.searchPrompt(for: loaded?.schema ?? SchemaDraft()))
             .onChange(of: query) { queryStore.save(query, for: list.id) }
-            .toolbar {
+            .curatrNavBar(list.details.name) {
                 if let loaded {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { isSortingAndFiltering = true } label: {
-                            Image(systemName: isNarrowedOrSorted(under: loaded.schema)
-                                ? "line.3.horizontal.decrease.circle.fill"
-                                : "line.3.horizontal.decrease.circle")
-                        }
-                        .accessibilityLabel("Sort and Filter")
-                    }
+                    let isNarrowedOrSorted = isNarrowedOrSorted(under: loaded.schema)
+                    CuratrIconButton(
+                        systemImage: "line.3.horizontal.decrease",
+                        accessibilityLabel: "Sort and Filter",
+                        // Filled in, as the symbol's `.fill` was, while the Entries shown are
+                        // narrowed or reordered from the List's own order.
+                        background: isNarrowedOrSorted ? CuratrColor.primaryActive : CuratrColor.lightGray
+                    ) { isSortingAndFiltering = true }
+                    .accessibilityValue(isNarrowedOrSorted ? "On" : "")
                 }
                 if !list.access.isOwner {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            Button("Report List", systemImage: "flag") { isReporting = true }
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                        }
-                        .accessibilityLabel("More")
+                    Menu {
+                        Button("Report List", systemImage: "flag") { isReporting = true }
+                    } label: {
+                        CuratrIconCircle(systemImage: "ellipsis")
                     }
+                    .accessibilityLabel("More")
                 }
                 if list.access.canEditEntries {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { isAddingEntry = true } label: {
-                            Image(systemName: "plus")
-                        }
-                        .accessibilityLabel("Add Entry")
+                    CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry") { isAddingEntry = true }
                         .disabled(loaded == nil)
-                    }
                 }
             }
             .task { await load() }

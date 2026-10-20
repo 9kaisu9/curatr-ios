@@ -1,0 +1,45 @@
+import XCTest
+
+/// Shared driving for the UI tests: launching the Debug build signed in, and saving screenshots for
+/// a PR's before/after review.
+///
+/// The Debug build's data is the fakes, but signing in is a real password grant against the local
+/// `supabase start` stack (`DebugTestAccount`), so that has to be running.
+///
+/// Screenshots are attached to the test result, and also written as PNGs to `SCREENSHOT_DIR` when
+/// it's set — pass it as `TEST_RUNNER_SCREENSHOT_DIR=<dir> xcodebuild test …`.
+enum CuratrUITour {
+    static func launchSignedIn() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launch()
+        let signIn = app.buttons["Sign in as a test Account (DEBUG)"]
+        if signIn.waitForExistence(timeout: 3) {
+            signIn.tap()
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Owner'")).firstMatch.tap()
+        }
+        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 15), "never reached home")
+        return app
+    }
+
+    /// The Place picker asks for location on its first open; the system's prompt sits over it.
+    static func allowLocationIfAsked() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+    }
+
+    static func screenshot(_ name: String) {
+        // Let a push or sheet finish animating first.
+        Thread.sleep(forTimeInterval: 1)
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        XCTContext.runActivity(named: "Screenshot \(name)") { $0.add(attachment) }
+        if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !dir.isEmpty {
+            let url = URL(fileURLWithPath: dir).appendingPathComponent("\(name).png")
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? shot.pngRepresentation.write(to: url)
+        }
+    }
+}

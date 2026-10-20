@@ -56,8 +56,7 @@ struct RecentEntriesView: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
-            .navigationTitle("Recent Entries")
-            .navigationBarTitleDisplayMode(.large)
+            .curatrNavBar("Recent Entries")
             .task { await load() }
     }
 

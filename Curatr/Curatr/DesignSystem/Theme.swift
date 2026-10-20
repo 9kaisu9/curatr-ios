@@ -86,18 +86,25 @@ struct CuratrPillButton: View {
     /// title — for a row of buttons (e.g. Back/Next) that must stay the same size as each
     /// other's label changes, rather than resizing around whichever text is currently longest.
     var fillWidth: Bool = false
+    /// When true, the pill is as tall as a `CuratrIconButton`, to sit beside one in a nav bar —
+    /// where, as the system bar's buttons did, it dims while disabled.
+    var compact: Bool = false
     let action: () -> Void
+
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button(action: action) {
             Text(title)
                 .curatrText(.button, color: filled ? CuratrColor.white : CuratrColor.black)
-                .padding(.horizontal, CuratrSpacing.large)
+                .lineLimit(1)
+                .padding(.horizontal, compact ? CuratrSpacing.medium : CuratrSpacing.large)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
-                .frame(minHeight: 44)
+                .frame(minHeight: compact ? CuratrIconCircle.diameter : 44)
                 .background(filled ? CuratrColor.black : CuratrColor.white)
                 .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(Capsule())
+                .opacity(compact && !isEnabled ? 0.4 : 1)
         }
         .buttonStyle(CuratrButtonStyle())
     }
@@ -116,7 +123,7 @@ struct CuratrModalHeader: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Color.clear.frame(width: 40, height: 40)
+                Color.clear.frame(width: CuratrIconCircle.diameter, height: CuratrIconCircle.diameter)
                 Spacer()
                 Text(title)
                     .curatrText(.modalTitle)
@@ -133,15 +140,7 @@ struct CuratrModalHeader: View {
     }
 
     private var closeButton: some View {
-        Button(action: onClose) {
-            Image(systemName: "xmark")
-                .foregroundStyle(CuratrColor.black)
-                .frame(width: 40, height: 40)
-                .background(closeButtonBackground)
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(Circle())
-        }
-        .buttonStyle(.curatr)
+        CuratrIconButton(systemImage: "xmark", accessibilityLabel: "Close", background: closeButtonBackground, action: onClose)
     }
 }
 
