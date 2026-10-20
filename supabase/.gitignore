@@ -6,3 +6,6 @@
 .env.keys
 .env.local
 .env.*.local
+
+# Edge Function secrets for `supabase functions serve` (from functions/.env.example)
+functions/.env

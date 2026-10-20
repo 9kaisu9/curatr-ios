@@ -17,7 +17,7 @@ values
     ('00000000-0000-0000-0000-000000000000', '94949494-9494-9494-9494-949494949403', 'authenticated', 'authenticated', 'reporter@profile-report.test');
 
 create temp table remembered (key text primary key, value text) on commit drop;
-grant all on remembered to authenticated, anon;
+grant all on remembered to authenticated, anon, service_role;
 
 set role authenticated;
 
@@ -32,25 +32,28 @@ select ensure_profile('Nothing Public');
 -- Reporting a Profile: anyone, by its Handle, with no List or Entry
 -- ---------------------------------------------------------------------------------------------
 
-set role anon;
-set request.jwt.claims to '{"role":"anon"}';
+set role service_role;
+set request.jwt.claims to '{"role":"service_role"}';
 select lives_ok(
-    $$ insert into remembered values ('anon_report', submit_profile_report('offensivename', 'harassment', '  The display name is a slur.  ')) $$,
+    $$ insert into remembered values ('anon_report', submit_web_profile_report('offensivename', 'harassment', '  The display name is a slur.  ', '203.0.113.94')) $$,
     'a visitor with no Account can report a Profile'
 );
-select lives_ok(
-    $$ select add_report_email((select value from remembered where key = 'anon_report')::uuid, 'visitor@example.com') $$,
-    'and leave an email address on it'
-);
 select throws_ok(
-    $$ select submit_profile_report('nosuchhandle', 'other', 'Probing.') $$,
+    $$ select submit_web_profile_report('nosuchhandle', 'other', 'Probing.', '203.0.113.94') $$,
     'CT010', 'no such link',
     'a Handle no Account holds answers as any dead link does'
 );
 select throws_ok(
-    $$ select submit_profile_report('offensivename', 'other', '   ') $$,
+    $$ select submit_web_profile_report('offensivename', 'other', '   ', '203.0.113.94') $$,
     'CT014', 'a Report needs an account of the problem',
     'a Report on a Profile needs an account of the problem too'
+);
+
+set role anon;
+set request.jwt.claims to '{"role":"anon"}';
+select lives_ok(
+    $$ select add_report_email((select value from remembered where key = 'anon_report')::uuid, 'visitor@example.com') $$,
+    'and leave an email address on it'
 );
 select throws_ok(
     $$ select * from report $$,
@@ -127,8 +130,10 @@ select is(
     array(select jsonb_object_keys(load_profile('nothingpublic')) order by 1),
     'not even which keys it answers with'
 );
+set role service_role;
+set request.jwt.claims to '{"role":"service_role"}';
 select lives_ok(
-    $$ select submit_profile_report('offensivename', 'other', 'Still offensive.') $$,
+    $$ select submit_web_profile_report('offensivename', 'other', 'Still offensive.', '203.0.113.94') $$,
     'and it can still be reported, as any other Profile can'
 );
 

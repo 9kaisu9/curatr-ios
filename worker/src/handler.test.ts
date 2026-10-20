@@ -3,10 +3,12 @@
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import {
   handleShareLinkRequest,
+  type ReportOutcome,
   type ShareLinkDeps,
   type SubmittedProfileReport,
   type SubmittedReport,
 } from "./handler.ts";
+import { FORM_TOKEN_LIFETIME_SECONDS } from "./form_token.ts";
 import { escapeHtml } from "./render.ts";
 import type {
   Profile,
@@ -26,6 +28,14 @@ const CURRY_ID = "8a7b6c5d-4e3f-4a1b-8c9d-0e1f2a3b4c5d";
 const DEAD_TOKEN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 /** What the fake `submitReport` answers. */
 const REPORT_ID = "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d";
+/** The visitor's address, as Cloudflare hands it over in `CF-Connecting-IP`. */
+const VISITOR_IP = "203.0.113.7";
+/** An address the fake limits have already heard from too often. */
+const NOISY_IP = "198.51.100.66";
+/** The Worker's own key for Report forms' tokens. */
+const FORM_SECRET = "report-form-secret-for-tests";
+/** When every request in these tests arrives, unless a test moves the clock. */
+const NOW = new Date("2026-10-20T12:00:00Z");
 
 function field(overrides: Partial<SharedListField>): SharedListField {
   return {
@@ -137,24 +147,28 @@ function fakeDeps(
       signedWith.push(token);
       return Object.fromEntries(photoIds.map((id) => [id, signedUrl(id)]));
     },
-    // As `submit_share_link_report` answers: a Report id while the token reaches a List holding
-    // the Entry, else nothing.
-    submitReport: async (report) => {
+    // As `submit-web-report` answers a Share Link's Report: its id while the token reaches a List
+    // holding the Entry, else the dead link -- unless a limit drops it.
+    submitReport: async (report): Promise<ReportOutcome> => {
       const list = lists[report.token];
       if (
         list === undefined ||
         (report.entryId !== null &&
           !list.entries.some((e) => e.id === report.entryId))
-      ) return null;
+      ) return { kind: "dead_link" };
+      if (report.reporterIp === NOISY_IP) return { kind: "dropped" };
       reports.push(report);
-      return REPORT_ID;
+      return { kind: "recorded", reportId: REPORT_ID };
     },
-    // As `submit_profile_report` answers: a Report id while an Account holds the Handle, in any
-    // case, else nothing.
-    submitProfileReport: async (report) => {
-      if (profiles[report.handle.toLowerCase()] === undefined) return null;
+    // As `submit-web-report` answers a Profile's: its id while an Account holds the Handle, in any
+    // case, else the dead link -- unless a limit drops it.
+    submitProfileReport: async (report): Promise<ReportOutcome> => {
+      if (profiles[report.handle.toLowerCase()] === undefined) {
+        return { kind: "dead_link" };
+      }
+      if (report.reporterIp === NOISY_IP) return { kind: "dropped" };
       profileReports.push(report);
-      return REPORT_ID;
+      return { kind: "recorded", reportId: REPORT_ID };
     },
     // As `add_report_email` answers.
     addReportEmail: async (reportId, email) => {
@@ -163,6 +177,8 @@ function fakeDeps(
       emails.push([reportId, email]);
       return "added";
     },
+    reportFormSecret: FORM_SECRET,
+    now: () => NOW,
     photoOrigin: PHOTO_ORIGIN,
     appStoreId: "6700000000",
     appleAppId: "7Z98QB2JNZ.io.curatr.Curatr",
@@ -198,8 +214,12 @@ function request(
   path: string,
   method = "GET",
   origin = "https://share.test",
+  ip: string | null = VISITOR_IP,
 ): Request {
-  return new Request(`${origin}${path}`, { method });
+  return new Request(`${origin}${path}`, {
+    method,
+    headers: ip === null ? {} : { "cf-connecting-ip": ip },
+  });
 }
 
 /** The second subdomain the Watch link is served from, so iOS hands its tap to the app (#108). */
@@ -1302,12 +1322,67 @@ Deno.test("a picture that won't sign shows the default icon", async () => {
 // -----------------------------------------------------------------------------------------------
 // Reports (#93)
 
-function postForm(path: string, fields: Record<string, string>): Request {
+function postForm(
+  path: string,
+  fields: Record<string, string>,
+  ip: string | null = VISITOR_IP,
+): Request {
+  const headers: Record<string, string> = {
+    "content-type": "application/x-www-form-urlencoded",
+  };
+  if (ip !== null) headers["cf-connecting-ip"] = ip;
   return new Request(`https://share.test${path}`, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
+    headers,
     body: new URLSearchParams(fields).toString(),
   });
+}
+
+/** The form token in a Report form's HTML. */
+function formTokenIn(html: string): string {
+  const token = /<input type="hidden" name="form_token" value="([^"]*)">/
+    .exec(html)?.[1];
+  assert(token !== undefined, "the form carries a form token");
+  return token;
+}
+
+/** The token on the Report form at `path`, as `ip` fetched it. */
+async function fetchFormToken(
+  deps: ShareLinkDeps,
+  path: string,
+  ip: string = VISITOR_IP,
+): Promise<string> {
+  const response = await handleShareLinkRequest(
+    request(path, "GET", undefined, ip),
+    deps,
+  );
+  assertEquals(response.status, 200, path);
+  return formTokenIn(await response.text());
+}
+
+/** Sends a Report as a visitor does: fetching its form, then posting it back with its token. */
+async function sendReport(
+  deps: ShareLinkDeps,
+  path: string,
+  fields: Record<string, string>,
+  ip: string = VISITOR_IP,
+): Promise<Response> {
+  const formToken = await fetchFormToken(deps, path, ip);
+  return await handleShareLinkRequest(
+    postForm(path, { ...fields, form_token: formToken }, ip),
+    deps,
+  );
+}
+
+/** A confirmation path for a Report that was never recorded: a fresh id, under `root`. */
+function assertDroppedConfirmation(response: Response, root: string): void {
+  assertEquals(response.status, 303);
+  const location = response.headers.get("location") ?? "";
+  const match = new RegExp(`^${root}/received/([0-9a-f-]{36})$`).exec(
+    location,
+  );
+  assert(match !== null, location);
+  assert(match[1] !== REPORT_ID, "never the id of a Report that was recorded");
 }
 
 Deno.test("the List page and each Entry's page link to reporting it, and give the contact address", async () => {
@@ -1392,13 +1467,10 @@ Deno.test("submitting a Report records it and leads to a page confirming its rec
   const deps = fakeDeps({
     [TOKEN]: sharedList({ entries: [entry({ id: ROUTE_66_ID })] }),
   });
-  const response = await handleShareLinkRequest(
-    postForm(`/report/${TOKEN}/${ROUTE_66_ID}`, {
-      category: "harassment",
-      details: "  Names my neighbour and insults her.  ",
-    }),
-    deps,
-  );
+  const response = await sendReport(deps, `/report/${TOKEN}/${ROUTE_66_ID}`, {
+    category: "harassment",
+    details: "  Names my neighbour and insults her.  ",
+  });
   assertEquals(response.status, 303);
   assertEquals(
     response.headers.get("location"),
@@ -1409,12 +1481,13 @@ Deno.test("submitting a Report records it and leads to a page confirming its rec
     entryId: ROUTE_66_ID,
     category: "harassment",
     details: "Names my neighbour and insults her.",
+    reporterIp: VISITOR_IP,
   }]);
 
-  const listReport = await handleShareLinkRequest(
-    postForm(`/report/${TOKEN}`, { category: "other", details: "Spam." }),
-    deps,
-  );
+  const listReport = await sendReport(deps, `/report/${TOKEN}`, {
+    category: "other",
+    details: "Spam.",
+  });
   assertEquals(listReport.status, 303);
   assertEquals(deps.reports[1].entryId, null);
 
@@ -1456,6 +1529,8 @@ Deno.test("a Report missing its account of the problem, or with no real category
       `<form method="post" action="/report/${TOKEN}">`,
     );
     assertStringIncludes(html, `class="error"`);
+    // Sent back with a token of its own, so fixing it needs no fresh fetch.
+    formTokenIn(html);
   }
   assertEquals(deps.reports, []);
 
@@ -1467,10 +1542,17 @@ Deno.test("a Report missing its account of the problem, or with no real category
   assertStringIncludes(await kept.text(), "Typed &lt;this&gt;</textarea>");
 });
 
-Deno.test("a Report through a link that's died since is the one 404", async () => {
-  const deps = fakeDeps();
+Deno.test("a Report through a link that's died since its form was fetched is the one 404", async () => {
+  const lists = { [TOKEN]: sharedList() };
+  const deps = fakeDeps(lists);
+  const formToken = await fetchFormToken(deps, `/report/${TOKEN}`);
+  delete (lists as Record<string, SharedList>)[TOKEN];
   const response = await handleShareLinkRequest(
-    postForm(`/report/${DEAD_TOKEN}`, { category: "other", details: "Late." }),
+    postForm(`/report/${TOKEN}`, {
+      category: "other",
+      details: "Late.",
+      form_token: formToken,
+    }),
     deps,
   );
   assertEquals(response.status, 404);
@@ -1482,12 +1564,129 @@ Deno.test("a Report that fails to save is a server error, and says so", async ()
       throw new Error("db down");
     },
   });
-  const response = await handleShareLinkRequest(
-    postForm(`/report/${TOKEN}`, { category: "other", details: "Spam." }),
-    deps,
-  );
+  const response = await sendReport(deps, `/report/${TOKEN}`, {
+    category: "other",
+    details: "Spam.",
+  });
   assertEquals(response.status, 500);
   assert(!(await response.text()).includes("db down"));
+});
+
+Deno.test("each Report form carries a token proving this visitor fetched it", async () => {
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({ entries: [entry({ id: ROUTE_66_ID })] }),
+  });
+  for (
+    const path of [
+      `/report/${TOKEN}`,
+      `/report/${TOKEN}/${ROUTE_66_ID}`,
+      "/report/@kaisu",
+    ]
+  ) {
+    const token = await fetchFormToken(deps, path);
+    assert(token !== "", path);
+    assert(
+      token !== await fetchFormToken(deps, path, "203.0.113.8"),
+      "another visitor's form carries another token",
+    );
+  }
+});
+
+Deno.test("a Report without a good form token is dropped, but the visitor is told it arrived", async () => {
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({ entries: [entry({ id: ROUTE_66_ID })] }),
+  });
+  const fields = { category: "other", details: "Spam." };
+  const listToken = await fetchFormToken(deps, `/report/${TOKEN}`);
+  const entryToken = await fetchFormToken(
+    deps,
+    `/report/${TOKEN}/${ROUTE_66_ID}`,
+  );
+  const otherVisitorsToken = await fetchFormToken(
+    deps,
+    `/report/${TOKEN}`,
+    "203.0.113.8",
+  );
+  const cases: [string, Record<string, string>, string | null][] = [
+    ["missing", fields, VISITOR_IP],
+    ["forged", { ...fields, form_token: "1760961600.forged" }, VISITOR_IP],
+    ["another subject's", { ...fields, form_token: entryToken }, VISITOR_IP],
+    [
+      "another visitor's",
+      { ...fields, form_token: otherVisitorsToken },
+      VISITOR_IP,
+    ],
+    ["sent from no known address", { ...fields, form_token: listToken }, null],
+  ];
+  for (const [label, form, ip] of cases) {
+    const response = await handleShareLinkRequest(
+      postForm(`/report/${TOKEN}`, form, ip),
+      deps,
+    );
+    assertDroppedConfirmation(response, `/report/${TOKEN}`);
+    const confirmation = await handleShareLinkRequest(
+      request(response.headers.get("location")!),
+      deps,
+    );
+    assertEquals(confirmation.status, 200, label);
+    assertStringIncludes(
+      textOf(await confirmation.text()),
+      "We've received your report",
+    );
+  }
+  assertEquals(deps.reports, []);
+});
+
+Deno.test("a form token over a day old is dropped the same way", async () => {
+  let now = NOW;
+  const deps = fakeDeps(undefined, { now: () => now });
+  const formToken = await fetchFormToken(deps, "/report/@kaisu");
+  now = new Date(NOW.getTime() + (FORM_TOKEN_LIFETIME_SECONDS + 1) * 1000);
+  const response = await handleShareLinkRequest(
+    postForm("/report/@kaisu", {
+      category: "other",
+      details: "Spam.",
+      form_token: formToken,
+    }),
+    deps,
+  );
+  assertDroppedConfirmation(response, "/report/@kaisu");
+  assertEquals(deps.profileReports, []);
+});
+
+Deno.test("a forged form token for a Handle no Account holds is dropped too, never a 404 to probe with", async () => {
+  const deps = fakeDeps();
+  const response = await handleShareLinkRequest(
+    postForm("/report/@nobody", { category: "other", details: "Probing." }),
+    deps,
+  );
+  assertDroppedConfirmation(response, "/report/@nobody");
+  assertEquals(deps.profileReports, []);
+});
+
+Deno.test("a Report a limit drops is confirmed like any other", async () => {
+  const deps = fakeDeps();
+  for (const path of [`/report/${TOKEN}`, "/report/@kaisu"]) {
+    const response = await sendReport(
+      deps,
+      path,
+      { category: "other", details: "Again." },
+      NOISY_IP,
+    );
+    assertDroppedConfirmation(response, path);
+  }
+  assertEquals(deps.reports, []);
+  assertEquals(deps.profileReports, []);
+});
+
+Deno.test("a dead link's Report form is the 404, minting no token", async () => {
+  const deps = fakeDeps();
+  const response = await handleShareLinkRequest(
+    request(`/report/${DEAD_TOKEN}`),
+    deps,
+  );
+  assertEquals(response.status, 404);
+  assert(!(await response.text()).includes("form_token"));
 });
 
 Deno.test("the reporter can leave an email address on the confirmation", async () => {
@@ -1573,13 +1772,10 @@ Deno.test("a Profile's Report form is about its name, and goes back to the Profi
 
 Deno.test("submitting a Profile's Report records it by Handle, with no List or Entry", async () => {
   const deps = fakeDeps();
-  const response = await handleShareLinkRequest(
-    postForm("/report/@kaisu", {
-      category: "harassment",
-      details: "  The display name is a slur.  ",
-    }),
-    deps,
-  );
+  const response = await sendReport(deps, "/report/@kaisu", {
+    category: "harassment",
+    details: "  The display name is a slur.  ",
+  });
   assertEquals(response.status, 303);
   assertEquals(
     response.headers.get("location"),
@@ -1589,6 +1785,7 @@ Deno.test("submitting a Profile's Report records it by Handle, with no List or E
     handle: "kaisu",
     category: "harassment",
     details: "The display name is a slur.",
+    reporterIp: VISITOR_IP,
   }]);
   assertEquals(deps.reports, []);
 
@@ -1642,7 +1839,6 @@ Deno.test("reporting a Handle no Account holds, or one that isn't a Handle, is t
       request("/report/@x"),
       request("/report/@kaisu/extra"),
       request(`/report/@kaisu/received/not-a-uuid`),
-      postForm("/report/@nobody", { category: "other", details: "Probing." }),
     ]
   ) {
     const response = await handleShareLinkRequest(req, deps);
@@ -1658,10 +1854,10 @@ Deno.test("a Profile's Report that fails to save is a server error, and says so"
       throw new Error("db down");
     },
   });
-  const response = await handleShareLinkRequest(
-    postForm("/report/@kaisu", { category: "other", details: "Spam." }),
-    deps,
-  );
+  const response = await sendReport(deps, "/report/@kaisu", {
+    category: "other",
+    details: "Spam.",
+  });
   assertEquals(response.status, 500);
   assert(!(await response.text()).includes("db down"));
 });

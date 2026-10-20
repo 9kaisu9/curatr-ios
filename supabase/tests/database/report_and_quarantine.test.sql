@@ -21,7 +21,7 @@ values
     ('00000000-0000-0000-0000-000000000000', '93939393-9393-9393-9393-939393939305', 'authenticated', 'authenticated', 'other@report.test');
 
 create temp table remembered (key text primary key, value text) on commit drop;
-grant all on remembered to authenticated, anon;
+grant all on remembered to authenticated, anon, service_role;
 
 set role authenticated;
 
@@ -111,37 +111,41 @@ select throws_ok(
 );
 
 -- ---------------------------------------------------------------------------------------------
--- A Report through a Share Link, with no Account
+-- A Report through a Share Link, with no Account: the Worker sends it, as service_role, with the
+-- visitor's IP (#113)
 -- ---------------------------------------------------------------------------------------------
 
-set role anon;
-set request.jwt.claims to '{"role":"anon"}';
+set role service_role;
+set request.jwt.claims to '{"role":"service_role"}';
 
 select lives_ok(
-    $$ insert into remembered values ('anon_report', submit_share_link_report(
+    $$ insert into remembered values ('anon_report', submit_web_share_link_report(
         (select value from remembered where key = 'l1_token'), '93939393-9393-9393-9393-939393939320'::uuid,
-        'sexual_content', 'Explicit photo.')) $$,
+        'sexual_content', 'Explicit photo.', '203.0.113.93')) $$,
     'a visitor with no Account can report an Entry through the Share Link'
 );
 
 select lives_ok(
-    $$ select submit_share_link_report((select value from remembered where key = 'l1_token'), null, 'violence_or_hate', 'The List itself.') $$,
+    $$ select submit_web_share_link_report((select value from remembered where key = 'l1_token'), null, 'violence_or_hate', 'The List itself.', '203.0.113.93') $$,
     'and the List as a whole'
 );
 
 select throws_ok(
-    $$ select submit_share_link_report('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', null, 'other', 'Guess.') $$,
+    $$ select submit_web_share_link_report('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', null, 'other', 'Guess.', '203.0.113.93') $$,
     'CT010',
     'no such link',
     'a token that reaches no List reports nothing'
 );
 
 select throws_ok(
-    $$ select submit_share_link_report((select value from remembered where key = 'l1_token'), '93939393-9393-9393-9393-939393939321'::uuid, 'other', 'Not in this List.') $$,
+    $$ select submit_web_share_link_report((select value from remembered where key = 'l1_token'), '93939393-9393-9393-9393-939393939321'::uuid, 'other', 'Not in this List.', '203.0.113.93') $$,
     'CT010',
     'no such link',
     'a Share Link reaches only its own List''s Entries'
 );
+
+set role anon;
+set request.jwt.claims to '{"role":"anon"}';
 
 select throws_ok(
     $$ select submit_report('93939393-9393-9393-9393-939393939310'::uuid, null, 'other', 'Anonymous in-app.') $$,

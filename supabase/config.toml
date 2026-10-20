@@ -379,6 +379,13 @@ allow_dynamic_registration = false
 [functions.sign-photo-urls]
 verify_jwt = false
 
+# Where an anonymous web Report enters (#113). Its one caller is the Worker, which has no Account:
+# it proves itself with WORKER_REPORT_SECRET instead, a secret it shares with this function alone
+# (ADR-0011). Locally, `supabase functions serve` reads it from functions/.env (copy
+# functions/.env.example); deployed, `supabase secrets set WORKER_REPORT_SECRET=...`.
+[functions.submit-web-report]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

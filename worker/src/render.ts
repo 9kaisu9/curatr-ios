@@ -461,6 +461,8 @@ export interface ReportFormPage {
   action: string;
   /** The page being reported, to go back to. */
   backPath: string;
+  /** Proof this visitor fetched the form (form_token.ts), posted back with it. */
+  formToken: string;
   /** What was chosen and typed last time, sent back when it needs fixing. */
   category: string;
   details: string;
@@ -500,6 +502,7 @@ ${
         ? ""
         : `<p class="error">${escapeHtml(page.error)}</p>\n`
     }<form method="post" action="${escapeHtml(page.action)}">
+<input type="hidden" name="form_token" value="${escapeHtml(page.formToken)}">
 <fieldset><legend>What's the problem?</legend>
 ${choices.join("\n")}
 </fieldset>

@@ -23,6 +23,7 @@ import {
   type ShareLinkPageLinks,
 } from "./render.ts";
 import { fontAt } from "./fonts.ts";
+import { formTokenIsValid, mintFormToken } from "./form_token.ts";
 import {
   type Profile,
   REPORT_CATEGORIES,
@@ -38,6 +39,9 @@ export interface SubmittedReport {
   category: ReportCategory;
   /** The reporter's account of the problem, trimmed and never empty. */
   details: string;
+  /** The visitor's address, as Cloudflare gave it (`CF-Connecting-IP`): kept 30 days, and what
+   * the hourly limit counts. */
+  reporterIp: string;
 }
 
 /** A Report as a Profile's page sends it: a Profile is public, so its Handle is all it takes. */
@@ -46,7 +50,16 @@ export interface SubmittedProfileReport {
   category: ReportCategory;
   /** The reporter's account of the problem, trimmed and never empty. */
   details: string;
+  /** As `SubmittedReport.reporterIp`. */
+  reporterIp: string;
 }
+
+/** What sending a Report came to (`submit-web-report`): its id; nothing, because a limit dropped
+ * it; or nothing, because the Share Link, Entry or Handle reaches nothing any more. */
+export type ReportOutcome =
+  | { kind: "recorded"; reportId: string }
+  | { kind: "dropped" }
+  | { kind: "dead_link" };
 
 export interface ShareLinkDeps {
   /** The List a Share Link token currently reaches, or null when it reaches none -- revoked,
@@ -62,19 +75,23 @@ export interface ShareLinkDeps {
    * Profile's, with no token, are only its picture and its Public Lists' icons. Throws only when
    * signing itself failed. */
   signPhotoUrls(photoIds: string[], token: string | null): Promise<PhotoUrls>;
-  /** Records a Report (`submit_share_link_report`) and answers its id, or null when the token no
-   * longer reaches a List holding the Entry -- the dead link's answer. Throws only when saving
-   * itself failed. */
-  submitReport(report: SubmittedReport): Promise<string | null>;
-  /** Records a Report on a Profile (`submit_profile_report`) and answers its id, or null when no
-   * Account holds the Handle. Throws only when saving itself failed. */
-  submitProfileReport(report: SubmittedProfileReport): Promise<string | null>;
+  /** Sends a Report through a Share Link on to be recorded (`submit-web-report`): its id, or that
+   * a limit dropped it, or the dead link when the token no longer reaches a List holding the
+   * Entry. Throws only when saving itself failed. */
+  submitReport(report: SubmittedReport): Promise<ReportOutcome>;
+  /** Sends a Report on a Profile on likewise: the dead link when no Account holds the Handle.
+   * Throws only when saving itself failed. */
+  submitProfileReport(report: SubmittedProfileReport): Promise<ReportOutcome>;
   /** Leaves the reporter's email address on their Report (`add_report_email`): "invalid" for one
    * that isn't an address, "not_found" for a Report that's unknown, too old, or already has one. */
   addReportEmail(
     reportId: string,
     email: string,
   ): Promise<"added" | "invalid" | "not_found">;
+  /** The Worker's key for Report forms' tokens (form_token.ts). Empty drops every Report. */
+  reportFormSecret: string;
+  /** The time now, which a form token's age is measured against. */
+  now(): Date;
   /** The origin those URLs are served from -- the Supabase project's -- and the only one the
    * pages may load images from. */
   photoOrigin: string;
@@ -304,13 +321,19 @@ interface ReportTarget {
   about: "list" | "entry" | "profile";
   /** The page being reported, which the form goes back to. */
   backPath: string;
+  /** What a form token for this form is minted over: the Share Link and Entry, or the Handle. */
+  formSubject: string;
   /** Where the confirmation goes back to: the List, or the Profile. */
   back: ReportBackLink;
   /** The name the form shows, or null when there's nothing to report -- the uniform 404. Throws
    * only when the lookup itself failed. */
   subjectName(): Promise<string | null>;
-  /** The Report's id, or null when there's nothing to report any more. */
-  submit(category: ReportCategory, details: string): Promise<string | null>;
+  /** Sends the Report on, as from `reporterIp`. */
+  submit(
+    category: ReportCategory,
+    details: string,
+    reporterIp: string,
+  ): Promise<ReportOutcome>;
 }
 
 /** The Report pages: `/report/<token>[/<entry id>]` for a List or an Entry, `/report/@<handle>`
@@ -374,6 +397,10 @@ async function handleReportRequest(
     return htmlResponse(200, renderReportEmailAddedPage(email, target.back));
   }
 
+  // The visitor's address. Cloudflare sets it on every request that reaches a deployed Worker,
+  // and replaces any a visitor sent; `wrangler dev` sets it locally.
+  const visitorIp = req.headers.get("cf-connecting-ip") ?? "";
+
   const form = async (
     status: number,
     fields: { category: string; details: string; error: string | null },
@@ -393,6 +420,12 @@ async function handleReportRequest(
         about: target.about,
         action: target.path,
         backPath: target.backPath,
+        formToken: await mintFormToken(
+          deps.reportFormSecret,
+          target.formSubject,
+          visitorIp,
+          deps.now(),
+        ),
         ...fields,
       }),
     );
@@ -419,22 +452,39 @@ async function handleReportRequest(
     : null;
   if (error !== null) return await form(400, { category, details, error });
 
-  let reportId: string | null;
+  // Post/redirect/get, so reloading the confirmation doesn't send the Report again.
+  const confirm = (reportId: string) =>
+    new Response(null, {
+      status: 303,
+      headers: {
+        location: `${target.root}/received/${reportId}`,
+        "cache-control": "no-store",
+      },
+    });
+  // A Report from a form this visitor never fetched -- or fetched over a day ago, or from another
+  // address -- is almost certainly a bot's (#24, §4). It's dropped without a word: the visitor is
+  // told it arrived, under an id no Report has, so nothing here tells a bot it was caught.
+  const dropped = () => confirm(crypto.randomUUID());
+
+  const fetchedForm = visitorIp !== "" && await formTokenIsValid(
+    deps.reportFormSecret,
+    String(fields.get("form_token") ?? ""),
+    target.formSubject,
+    visitorIp,
+    deps.now(),
+  );
+  if (!fetchedForm) return dropped();
+
+  let outcome: ReportOutcome;
   try {
-    reportId = await target.submit(category, details);
+    outcome = await target.submit(category, details, visitorIp);
   } catch (error) {
     console.error("failed to submit a Report", error);
     return htmlResponse(500, renderErrorPage());
   }
-  if (reportId === null) return notFound();
-  // Post/redirect/get, so reloading the confirmation doesn't send the Report again.
-  return new Response(null, {
-    status: 303,
-    headers: {
-      location: `${target.root}/received/${reportId}`,
-      "cache-control": "no-store",
-    },
-  });
+  if (outcome.kind === "dead_link") return notFound();
+  if (outcome.kind === "dropped") return dropped();
+  return confirm(outcome.reportId);
 }
 
 /** What `/report/<subject>[/<entry id>]` is about, or null for an address that can't be one. */
@@ -453,12 +503,13 @@ function reportTarget(
       about: "profile",
       backPath: profilePath,
       back: { path: profilePath, label: "Back to the Profile" },
+      formSubject: `profile:${handle}`,
       subjectName: async () => {
         const profile = await deps.loadProfile(handle);
         return profile === null ? null : profileName(profile);
       },
-      submit: (category, details) =>
-        deps.submitProfileReport({ handle, category, details }),
+      submit: (category, details, reporterIp) =>
+        deps.submitProfileReport({ handle, category, details, reporterIp }),
     };
   }
 
@@ -472,6 +523,9 @@ function reportTarget(
     about: entryId === null ? "list" : "entry",
     backPath: entryId === null ? listPath : `${listPath}/${entryId}`,
     back: { path: listPath, label: "Back to the List" },
+    formSubject: entryId === null
+      ? `share:${token}`
+      : `share:${token}/${entryId.toLowerCase()}`,
     subjectName: async () => {
       const list = await deps.openShareLink(token);
       if (list === null) return null;
@@ -480,8 +534,8 @@ function reportTarget(
         e.id.toLowerCase() === entryId.toLowerCase()
       )?.name ?? null;
     },
-    submit: (category, details) =>
-      deps.submitReport({ token, entryId, category, details }),
+    submit: (category, details, reporterIp) =>
+      deps.submitReport({ token, entryId, category, details, reporterIp }),
   };
 }
 

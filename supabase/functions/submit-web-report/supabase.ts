@@ -1,0 +1,48 @@
+// Real `SubmitWebReportDeps` recorders backed by supabase-js as service_role: the only role
+// `submit_web_share_link_report` and `submit_web_profile_report` answer. The handler has already
+// checked the Worker's secret; these only carry the Report through.
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.117.2";
+import type { RecordOutcome, SubmitWebReportDeps } from "./handler.ts";
+
+/** A recording RPC's answer as an outcome: an id, null for a Report a limit dropped, or 'CT010'
+ * for a Share Link, Entry or Handle that reaches nothing. */
+function outcome(
+  rpc: string,
+  data: unknown,
+  error: { code?: string; message: string } | null,
+): RecordOutcome {
+  if (error?.code === "CT010") return { kind: "dead_link" };
+  if (error) throw new Error(`failed to call ${rpc}: ${error.message}`);
+  return data === null
+    ? { kind: "dropped" }
+    : { kind: "recorded", reportId: data as string };
+}
+
+export function makeRecordShareLinkReport(
+  admin: SupabaseClient,
+): SubmitWebReportDeps["recordShareLinkReport"] {
+  return async (report) => {
+    const { data, error } = await admin.rpc("submit_web_share_link_report", {
+      p_token: report.token,
+      p_entry_id: report.entryId,
+      p_category: report.category,
+      p_details: report.details,
+      p_reporter_ip: report.reporterIp,
+    });
+    return outcome("submit_web_share_link_report", data, error);
+  };
+}
+
+export function makeRecordProfileReport(
+  admin: SupabaseClient,
+): SubmitWebReportDeps["recordProfileReport"] {
+  return async (report) => {
+    const { data, error } = await admin.rpc("submit_web_profile_report", {
+      p_handle: report.handle,
+      p_category: report.category,
+      p_details: report.details,
+      p_reporter_ip: report.reporterIp,
+    });
+    return outcome("submit_web_profile_report", data, error);
+  };
+}
