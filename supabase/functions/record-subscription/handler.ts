@@ -12,36 +12,22 @@
 // build. Only a TestFlight or App Review tester can make one. An Xcode one never verifies outside
 // a local `APP_STORE_ALLOW_XCODE` (jws.ts).
 //
-// Until App Store Server Notifications arrive (a follow-up to #92), the server hears only what the
-// app posts: a lapse into billing grace when the app is opened during it, and a refund only while
-// the app is running to see it.
-import { SignedPayloadError } from "./jws.ts";
+// The app is one of two sources: Apple's server notifications (app-store-notifications) keep the
+// same row current while the app is closed. Both read the payloads through the shared
+// `readSubscription`, and the RPC keeps whichever was signed last.
+import {
+  readSubscription,
+  type SubscriptionRecord,
+  type VerifySignedPayload,
+} from "../_shared/app-store/subscription.ts";
 
-const BUNDLE_ID = "io.curatr.Curatr";
-/** The one subscription group's products (#7): monthly and annual. */
-const SUBSCRIPTION_PRODUCT_IDS = new Set([
-  "io.curatr.Curatr.voiceEntry.monthly",
-  "io.curatr.Curatr.voiceEntry.annual",
-]);
-
-export interface SubscriptionRecord {
-  accountId: string;
-  originalTransactionId: string;
-  productId: string;
-  environment: string;
-  expiresAt: Date;
-  gracePeriodExpiresAt: Date | null;
-  revokedAt: Date | null;
-  /** The newer of the two signatures, so an older post can't overwrite a newer one. */
-  signedAt: Date;
-}
+export type { SubscriptionRecord };
 
 export interface RecordSubscriptionDeps {
   /** Resolves the calling Account's id from the request's Authorization header, or `null` if it's
    * missing/invalid. Never throws. */
   getAccountId(authHeader: string | null): Promise<string | null>;
-  /** The payload Apple signed, or a thrown `SignedPayloadError` for anything it didn't. */
-  verifySignedPayload(jws: string): Promise<Record<string, unknown>>;
+  verifySignedPayload: VerifySignedPayload;
   /** Writes through `record_app_store_subscription`. */
   recordSubscription(record: SubscriptionRecord): Promise<void>;
 }
@@ -51,22 +37,6 @@ function jsonResponse(status: number, body: Record<string, unknown>): Response {
     status,
     headers: { "content-type": "application/json" },
   });
-}
-
-function optionalDate(value: unknown): Date | null {
-  return typeof value === "number" ? new Date(value) : null;
-}
-
-async function verified(
-  deps: RecordSubscriptionDeps,
-  jws: string,
-): Promise<Record<string, unknown> | null> {
-  try {
-    return await deps.verifySignedPayload(jws);
-  } catch (error) {
-    if (error instanceof SignedPayloadError) return null;
-    throw error;
-  }
 }
 
 /** Handles one `POST /record-subscription` request end to end. */
@@ -101,61 +71,22 @@ export async function handleRecordSubscriptionRequest(
     });
   }
 
-  const transaction = await verified(deps, signedTransaction);
-  if (transaction === null) {
-    return jsonResponse(400, { error: "invalid_signature" });
+  const reading = await readSubscription(
+    deps.verifySignedPayload,
+    signedTransaction,
+    signedRenewalInfo,
+  );
+  if ("error" in reading) {
+    return jsonResponse(400, { error: reading.error });
   }
-
-  const {
-    bundleId,
-    productId,
-    originalTransactionId,
-    environment,
-    expiresDate,
-    signedDate,
-    appAccountToken,
-  } = transaction;
-  if (
-    bundleId !== BUNDLE_ID ||
-    typeof productId !== "string" || !SUBSCRIPTION_PRODUCT_IDS.has(productId) ||
-    typeof originalTransactionId !== "string" ||
-    typeof environment !== "string" ||
-    typeof expiresDate !== "number" ||
-    typeof signedDate !== "number"
-  ) {
-    return jsonResponse(400, { error: "not_a_subscription" });
-  }
+  const { appAccountToken, ...subscription } = reading.subscription;
 
   // Swift's UUID prints upper case; Apple's payload, lower.
-  if (typeof appAccountToken !== "string" || appAccountToken.toLowerCase() !== accountId.toLowerCase()) {
+  if (appAccountToken === null || appAccountToken.toLowerCase() !== accountId.toLowerCase()) {
     return jsonResponse(403, { error: "account_mismatch" });
   }
 
-  let gracePeriodExpiresAt: Date | null = null;
-  let signedAt = new Date(signedDate);
-  if (signedRenewalInfo !== undefined) {
-    const renewalInfo = await verified(deps, signedRenewalInfo);
-    if (renewalInfo === null) {
-      return jsonResponse(400, { error: "invalid_signature" });
-    }
-    if (renewalInfo.originalTransactionId !== originalTransactionId) {
-      return jsonResponse(400, { error: "renewal_info_mismatch" });
-    }
-    gracePeriodExpiresAt = optionalDate(renewalInfo.gracePeriodExpiresDate);
-    const renewalSignedAt = optionalDate(renewalInfo.signedDate);
-    if (renewalSignedAt && renewalSignedAt > signedAt) signedAt = renewalSignedAt;
-  }
-
-  await deps.recordSubscription({
-    accountId,
-    originalTransactionId,
-    productId,
-    environment,
-    expiresAt: new Date(expiresDate),
-    gracePeriodExpiresAt,
-    revokedAt: optionalDate(transaction.revocationDate),
-    signedAt,
-  });
+  await deps.recordSubscription({ accountId, ...subscription });
 
   return jsonResponse(200, { recorded: true });
 }

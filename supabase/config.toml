@@ -386,6 +386,11 @@ verify_jwt = false
 [functions.submit-web-report]
 verify_jwt = false
 
+# App Store Server Notifications V2 (#114). Apple can't send a JWT; the function verifies Apple's
+# signature on every payload instead, and believes nothing it didn't sign.
+[functions.app-store-notifications]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

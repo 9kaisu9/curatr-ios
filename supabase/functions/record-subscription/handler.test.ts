@@ -6,7 +6,7 @@ import {
   type RecordSubscriptionDeps,
   type SubscriptionRecord,
 } from "./handler.ts";
-import { SignedPayloadError } from "./jws.ts";
+import { SignedPayloadError } from "../_shared/app-store/jws.ts";
 
 const ACCOUNT = "5b1f2c3d-0000-4000-8000-0000000000aa";
 const EXPIRES = Date.UTC(2026, 10, 12);
