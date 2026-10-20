@@ -1,12 +1,9 @@
 // deno-lint-ignore-file require-await -- fakeDeps's defaults satisfy an async interface
 // (RecordSubscriptionDeps) with nothing to await; each test overrides only what it cares about.
 import { assertEquals } from "jsr:@std/assert@1";
-import {
-  handleRecordSubscriptionRequest,
-  type RecordSubscriptionDeps,
-  type SubscriptionRecord,
-} from "./handler.ts";
-import { SignedPayloadError } from "./jws.ts";
+import { handleRecordSubscriptionRequest, type RecordSubscriptionDeps } from "./handler.ts";
+import { SignedPayloadError } from "../_shared/app-store/jws.ts";
+import type { SubscriptionRecord } from "../_shared/app-store/subscription.ts";
 
 const ACCOUNT = "5b1f2c3d-0000-4000-8000-0000000000aa";
 const EXPIRES = Date.UTC(2026, 10, 12);

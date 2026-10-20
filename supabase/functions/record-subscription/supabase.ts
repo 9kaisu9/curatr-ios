@@ -6,6 +6,7 @@ import {
   createClient,
   type SupabaseClient,
 } from "npm:@supabase/supabase-js@2.117.2";
+import { recordAppStoreSubscription } from "../_shared/app-store/subscription.ts";
 import type { RecordSubscriptionDeps } from "./handler.ts";
 
 export function makeGetAccountId(
@@ -26,19 +27,5 @@ export function makeGetAccountId(
 export function makeRecordSubscription(
   admin: SupabaseClient,
 ): RecordSubscriptionDeps["recordSubscription"] {
-  return async (record) => {
-    const { error } = await admin.rpc("record_app_store_subscription", {
-      p_account_id: record.accountId,
-      p_original_transaction_id: record.originalTransactionId,
-      p_product_id: record.productId,
-      p_environment: record.environment,
-      p_expires_at: record.expiresAt.toISOString(),
-      p_grace_period_expires_at: record.gracePeriodExpiresAt?.toISOString() ?? null,
-      p_revoked_at: record.revokedAt?.toISOString() ?? null,
-      p_signed_at: record.signedAt.toISOString(),
-    });
-    if (error) {
-      throw new Error(`failed to record app_store_subscription: ${error.message}`);
-    }
-  };
+  return (record) => recordAppStoreSubscription(admin, record);
 }

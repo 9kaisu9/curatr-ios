@@ -1,15 +1,15 @@
 // Entry point: wires the real Supabase client and Apple's pinned root into
 // `handleRecordSubscriptionRequest` and serves it. Everything with actual logic lives in handler.ts
-// and jws.ts, covered by their own tests -- this file is deliberately the thinnest possible glue,
-// mirroring extract-entry/index.ts.
+// and _shared/app-store, covered by their own tests -- this file is deliberately the thinnest
+// possible glue, mirroring extract-entry/index.ts.
 //
 // APP_STORE_ALLOW_XCODE=true accepts transactions from Xcode's StoreKit testing, which no Apple
 // root can vouch for. Set it only in the env file local `supabase functions serve` reads, never as
 // a deployed project's secret -- see jws.ts's `allowXcode`.
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
-import { APPLE_ROOT_CA_G3 } from "./apple-root-ca-g3.ts";
+import { APPLE_ROOT_CA_G3 } from "../_shared/app-store/apple-root-ca-g3.ts";
+import { verifySignedPayload } from "../_shared/app-store/jws.ts";
 import { handleRecordSubscriptionRequest } from "./handler.ts";
-import { verifySignedPayload } from "./jws.ts";
 import { makeGetAccountId, makeRecordSubscription } from "./supabase.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
