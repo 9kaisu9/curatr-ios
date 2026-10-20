@@ -101,6 +101,7 @@
 		697C320DDCB690F9B3A6119F /* EntryBadges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2785360D896280358E8CCB33 /* EntryBadges.swift */; };
 		699F4461DA375E17614728D3 /* SeededEntryFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC50FAB870C0256A804FC2B1 /* SeededEntryFixtures.swift */; };
 		6A31A60C7C5CE01F56BF6348 /* FieldsPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE9FC683F1CE51863C3A4247 /* FieldsPageView.swift */; };
+		6AAFF7D2F968F8AD1EB2EC41 /* SupabasePhotoStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB044FFE85B00D186621D088 /* SupabasePhotoStoreTests.swift */; };
 		6AD09421F1F2F22B06DFDBD0 /* VoiceEntryRecorderTranscribeFallbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB5B08A514B1397C324A1E71 /* VoiceEntryRecorderTranscribeFallbackTests.swift */; };
 		6B0E8555432F85741802BB8B /* PhoneLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C5270CA65E101C0292EAD00 /* PhoneLocation.swift */; };
 		6C7F515705D17A4696FB2DB8 /* OutboxingTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72612609E35B0C1B4146F4E4 /* OutboxingTranscriber.swift */; };
@@ -505,6 +506,7 @@
 		E81BA80B215C26C5401AB3B3 /* CalendarDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDay.swift; sourceTree = "<group>"; };
 		E83F10F226312D00E4B33FF4 /* VoiceEntryAllowanceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceEntryAllowanceStore.swift; sourceTree = "<group>"; };
 		EAAB8F82A00007F073AC8BE6 /* VoiceEntryConsentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceEntryConsentView.swift; sourceTree = "<group>"; };
+		EB044FFE85B00D186621D088 /* SupabasePhotoStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabasePhotoStoreTests.swift; sourceTree = "<group>"; };
 		EBEACA46525964AA857BF6C2 /* SupabaseVoiceEntryTranscriptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseVoiceEntryTranscriptStore.swift; sourceTree = "<group>"; };
 		EE2F3265B8939339778A4011 /* FakeModerationRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeModerationRepository.swift; sourceTree = "<group>"; };
 		EE54384EA286968DBE76ABBE /* SignInWithAppleFailureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInWithAppleFailureTests.swift; sourceTree = "<group>"; };
@@ -595,6 +597,7 @@
 				80A56997C0F0427338109294 /* SupabaseEntryExtractorTests.swift */,
 				B15FF27331910A220EAF41EE /* SupabaseEntryRepositoryTests.swift */,
 				9CA5993A06E1A92B4F7E18AB /* SupabaseModerationRepositoryTests.swift */,
+				EB044FFE85B00D186621D088 /* SupabasePhotoStoreTests.swift */,
 				22CE07BB1078D1FAC7E0F790 /* SupabaseProfileRepositoryTests.swift */,
 				64A337C826F2DECA604A9BAC /* SupabaseSchemaRepositoryTests.swift */,
 				D4CA85A88C3CDAACE9D163A7 /* SupabaseSharingRepositoryTests.swift */,
@@ -1324,6 +1327,7 @@
 				E1A9291BC3010DAB86850F13 /* SupabaseEntryExtractorTests.swift in Sources */,
 				5D7336E1315FA37FB0419847 /* SupabaseEntryRepositoryTests.swift in Sources */,
 				11B9327AD8AA172800D7E577 /* SupabaseModerationRepositoryTests.swift in Sources */,
+				6AAFF7D2F968F8AD1EB2EC41 /* SupabasePhotoStoreTests.swift in Sources */,
 				75EA45B48CBD4E442D0515C5 /* SupabaseProfileRepositoryTests.swift in Sources */,
 				066C0E959E201694B89D6C4F /* SupabaseSchemaRepositoryTests.swift in Sources */,
 				4FB7BEDF67F382E205F38A39 /* SupabaseSharingRepositoryTests.swift in Sources */,
