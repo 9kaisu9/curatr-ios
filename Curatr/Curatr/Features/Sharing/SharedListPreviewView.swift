@@ -61,14 +61,7 @@ struct SharedListPreviewView: View {
         .sheet(item: $ownerProfile) { owner in
             ProfileSheet(handle: owner.handle, sharingRepository: repository, isSignedIn: isSignedIn, onWatched: onWatched)
         }
-        .alert(
-            "Couldn't Watch this List",
-            isPresented: Binding(get: { watchErrorMessage != nil }, set: { if !$0 { watchErrorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) { watchErrorMessage = nil }
-        } message: {
-            Text(watchErrorMessage ?? "")
-        }
+        .curatrErrorDialog("Couldn't Watch this List", message: $watchErrorMessage)
     }
 
     private var title: String {

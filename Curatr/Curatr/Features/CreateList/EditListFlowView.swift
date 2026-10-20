@@ -60,45 +60,27 @@ struct EditListFlowView: View {
             }
         }
         .task { await load() }
-        .alert(
+        .curatrDialog(
             "Couldn't load List",
-            isPresented: Binding(get: { loadErrorMessage != nil }, set: { if !$0 { loadErrorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) { dismiss() }
-        } message: {
-            Text(loadErrorMessage ?? "")
-        }
-        .alert(
-            "Couldn't save",
-            isPresented: Binding(get: { saveErrorMessage != nil }, set: { if !$0 { saveErrorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) { saveErrorMessage = nil }
-        } message: {
-            Text(saveErrorMessage ?? "")
-        }
-        .confirmationDialog(
+            isPresented: Binding(get: { loadErrorMessage != nil }, set: { if !$0 { loadErrorMessage = nil } }),
+            message: loadErrorMessage,
+            actions: [.cancel("OK") { dismiss() }]
+        )
+        .curatrErrorDialog("Couldn't save", message: $saveErrorMessage)
+        .curatrActionSheet(
             "Regenerate Share Link?",
             isPresented: $isConfirmingRegenerate,
-            titleVisibility: .visible
-        ) {
-            Button("Regenerate", role: .destructive, action: regenerateShareLink)
-        } message: {
-            Text("Everyone holding the current link loses access. This can't be undone.")
-        }
-        .alert(
-            "Couldn't regenerate",
-            isPresented: Binding(get: { regenerateErrorMessage != nil }, set: { if !$0 { regenerateErrorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) { regenerateErrorMessage = nil }
-        } message: {
-            Text(regenerateErrorMessage ?? "")
-        }
+            message: "Everyone holding the current link loses access. This can't be undone.",
+            actions: [CuratrDialogAction("Regenerate", role: .destructive, action: regenerateShareLink)]
+        )
+        .curatrErrorDialog("Couldn't regenerate", message: $regenerateErrorMessage)
         .deleteListConfirmation($deletingList, repository: repository) { dismiss() }
-        .alert("Share Link regenerated", isPresented: $didRegenerate) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("The old link no longer works.")
-        }
+        .curatrDialog(
+            "Share Link regenerated",
+            isPresented: $didRegenerate,
+            message: "The old link no longer works.",
+            actions: [.cancel("OK")]
+        )
     }
 
     private var loadedBody: some View {

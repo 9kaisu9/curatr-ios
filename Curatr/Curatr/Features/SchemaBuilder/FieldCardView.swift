@@ -95,47 +95,32 @@ struct FieldCardView: View {
                 }
             }
         }
-        .alert("This Field's Type is locked", isPresented: $showsTypeLockedAlert) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(
-                "\(field.displayName) already holds values, so its Type can't change. "
-                    + "To use a different Type, delete this Field and add a new one — existing values stay on the old Field."
-            )
-        }
-        .confirmationDialog(
+        .curatrDialog(
+            "This Field's Type is locked",
+            isPresented: $showsTypeLockedAlert,
+            message: "\(field.displayName) already holds values, so its Type can't change. "
+                + "To use a different Type, delete this Field and add a new one — existing values stay on the old Field.",
+            actions: [.cancel("OK")]
+        )
+        .curatrActionSheet(
             "Delete \(field.displayName)?",
             isPresented: $showsDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive, action: onDeleteRequested)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(deleteConfirmationMessage)
-        }
-        .confirmationDialog(
-            "Merge with the current \(optionPendingRestoreMergeConfirmation?.name ?? "")?",
-            isPresented: Binding(
-                get: { optionPendingRestoreMergeConfirmation != nil },
-                set: { isPresented in
-                    if !isPresented { optionPendingRestoreMergeConfirmation = nil }
-                }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Merge", role: .destructive) {
-                if let option = optionPendingRestoreMergeConfirmation {
-                    onRestoreOption(option.id)
-                }
-                optionPendingRestoreMergeConfirmation = nil
-            }
-            Button("Cancel", role: .cancel) { optionPendingRestoreMergeConfirmation = nil }
-        } message: {
-            Text(
-                "Another Option named \(optionPendingRestoreMergeConfirmation?.name ?? "") has been added since. "
+            message: deleteConfirmationMessage,
+            actions: [CuratrDialogAction("Delete", role: .destructive, action: onDeleteRequested), .cancel()]
+        )
+        // The Option is held by the sheet as it opened: Merge runs after it has closed, by when
+        // the pending Option is cleared.
+        .curatrActionSheet(
+            presenting: $optionPendingRestoreMergeConfirmation,
+            title: { option in "Merge with the current \(option.name)?" },
+            message: { option in
+                "Another Option named \(option.name) has been added since. "
                     + "Restoring will merge the two — every Entry that holds either will show the same Option."
-            )
-        }
+            },
+            actions: { option in
+                [CuratrDialogAction("Merge", role: .destructive) { onRestoreOption(option.id) }, .cancel()]
+            }
+        )
     }
 
     /// The delete confirmation's body copy: a plain one-liner naming the Field once it has never

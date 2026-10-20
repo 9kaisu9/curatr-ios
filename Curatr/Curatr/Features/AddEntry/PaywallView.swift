@@ -55,14 +55,7 @@ struct PaywallView: View {
         }
         .background(CuratrColor.background)
         .task { await loadOffers() }
-        .alert(
-            "Couldn't subscribe",
-            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) { errorMessage = nil }
-        } message: {
-            Text(errorMessage ?? "")
-        }
+        .curatrErrorDialog("Couldn't subscribe", message: $errorMessage)
     }
 
     @ViewBuilder

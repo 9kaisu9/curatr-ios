@@ -104,19 +104,17 @@ struct HomeView<EntriesDestination: View>: View {
         }
         .deleteListConfirmation($deletingList, repository: repository, onDeleted: reload)
         .leaveListConfirmation($leavingList, repository: sharingRepository, onLeft: reload)
-        .alert(
+        .curatrDialog(
             "Couldn't load your Lists",
             isPresented: Binding(
-                // The full-screen error below covers a first load that failed; this alert is for a
+                // The full-screen error below covers a first load that failed; this dialog is for a
                 // reload failing over Lists already on screen, which stay put.
                 get: { loadErrorMessage != nil && lists != nil },
                 set: { if !$0 { loadErrorMessage = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) { loadErrorMessage = nil }
-        } message: {
-            Text(loadErrorMessage ?? "")
-        }
+            ),
+            message: loadErrorMessage,
+            actions: [.cancel("OK")]
+        )
     }
 
     private var header: some View {

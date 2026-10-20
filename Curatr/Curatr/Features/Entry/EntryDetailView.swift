@@ -76,22 +76,16 @@ struct EntryDetailView: View {
         // Mid-edit, leaving is Cancel's job: this keeps an edge-swipe from popping the screen and
         // dropping the edit, as it did under the system bar.
         .navigationBarBackButtonHidden(draft != nil)
-        .confirmationDialog("Delete this Entry?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
-            Button("Delete Entry", role: .destructive, action: delete)
-        } message: {
-            Text("It will be removed from this List.")
-        }
+        .curatrActionSheet(
+            "Delete this Entry?",
+            isPresented: $isConfirmingDelete,
+            message: "It will be removed from this List.",
+            actions: [CuratrDialogAction("Delete Entry", role: .destructive, action: delete)]
+        )
         .sheet(isPresented: $isReporting) {
             ReportView(subject: .entry(entry.id, in: listID), subjectName: entry.name)
         }
-        .alert(
-            errorTitle,
-            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) { errorMessage = nil }
-        } message: {
-            Text(errorMessage ?? "")
-        }
+        .curatrErrorDialog(errorTitle, message: $errorMessage)
     }
 
     @ViewBuilder

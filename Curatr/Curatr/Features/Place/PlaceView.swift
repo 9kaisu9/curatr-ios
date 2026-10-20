@@ -95,11 +95,15 @@ private struct OpenInMapsChoice: ViewModifier {
     @Environment(\.openURL) private var openURL
 
     func body(content: Content) -> some View {
-        content.confirmationDialog("Open \(place.title) in", isPresented: $isPresented, titleVisibility: .visible) {
-            Button("Apple Maps", action: place.openInMaps)
-            Button("Google Maps") { openURL(place.googleMapsURL) }
-            Button("Cancel", role: .cancel) {}
-        }
+        content.curatrActionSheet(
+            "Open \(place.title) in",
+            isPresented: $isPresented,
+            actions: [
+                CuratrDialogAction("Apple Maps", action: place.openInMaps),
+                CuratrDialogAction("Google Maps") { openURL(place.googleMapsURL) },
+                .cancel(),
+            ]
+        )
     }
 }
 

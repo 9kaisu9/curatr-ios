@@ -68,17 +68,7 @@ struct CreateListFlowView: View {
                 photoUploads.discard([photoID])
             }
         }
-        .alert(
-            "Couldn't save",
-            isPresented: Binding(
-                get: { saveErrorMessage != nil },
-                set: { if !$0 { saveErrorMessage = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) { saveErrorMessage = nil }
-        } message: {
-            Text(saveErrorMessage ?? "")
-        }
+        .curatrErrorDialog("Couldn't save", message: $saveErrorMessage)
     }
 
     private var canCreate: Bool {

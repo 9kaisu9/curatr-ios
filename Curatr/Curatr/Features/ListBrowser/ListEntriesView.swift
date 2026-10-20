@@ -116,19 +116,17 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     )
                 }
             }
-            .alert(
+            .curatrDialog(
                 "Couldn't load this List",
                 isPresented: Binding(
-                    // The full-screen error below covers a first load that failed; this alert is for
+                    // The full-screen error below covers a first load that failed; this dialog is for
                     // a reload failing over Entries already on screen, which stay put.
                     get: { loadErrorMessage != nil && loaded != nil },
                     set: { if !$0 { loadErrorMessage = nil } }
-                )
-            ) {
-                Button("OK", role: .cancel) { loadErrorMessage = nil }
-            } message: {
-                Text(loadErrorMessage ?? "")
-            }
+                ),
+                message: loadErrorMessage,
+                actions: [.cancel("OK")]
+            )
     }
 
     @ViewBuilder
