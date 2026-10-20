@@ -67,15 +67,15 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .onChange(of: query) { queryStore.save(query, for: list.id) }
             .curatrNavBar(list.details.name) {
                 if let loaded {
-                    let isNarrowedOrSorted = isNarrowedOrSorted(under: loaded.schema)
+                    let isQueryActive = isNarrowedOrSorted(under: loaded.schema)
                     CuratrIconButton(
                         systemImage: "line.3.horizontal.decrease",
                         accessibilityLabel: "Sort and Filter",
                         // Filled in, as the symbol's `.fill` was, while the Entries shown are
                         // narrowed or reordered from the List's own order.
-                        background: isNarrowedOrSorted ? CuratrColor.primaryActive : CuratrColor.lightGray
+                        background: isQueryActive ? CuratrColor.primaryActive : CuratrColor.lightGray
                     ) { isSortingAndFiltering = true }
-                    .accessibilityValue(isNarrowedOrSorted ? "On" : "")
+                    .accessibilityValue(isQueryActive ? "On" : "")
                 }
                 if !list.access.isOwner {
                     Menu {

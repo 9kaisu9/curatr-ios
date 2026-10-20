@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// A pushed screen's header, drawn by Curatr in place of the system navigation bar (ADR-0012): a
 /// bordered circle back button on the left, the screen's title centred, its own actions on the
@@ -9,8 +8,8 @@ import UIKit
 /// Applied with `.curatrNavBar(_:trailing:)`, which also hides the system bar. The title stays
 /// centred on the screen whatever sits either side of it, truncating before it would crowd them.
 ///
-/// Swipe-back: hiding the system bar turns the edge-swipe pop off, so `UINavigationController`
-/// below turns it back on. A screen that must not be left mid-edit still says so with
+/// Swipe-back: hiding the system bar turns the edge-swipe pop off, so `InteractivePopGesture.swift`
+/// turns it back on. A screen that must not be left mid-edit still says so with
 /// `.navigationBarBackButtonHidden(true)`, which keeps the gesture off just as it did with the
 /// system bar.
 struct CuratrNavBar<Leading: View, Trailing: View>: View {
@@ -100,29 +99,3 @@ extension View {
     }
 }
 
-/// Hiding the system navigation bar leaves the interactive pop gesture without the delegate that
-/// lets it begin, so the edge-swipe "back" silently stops working on every `CuratrNavBar` screen.
-/// Every navigation controller in the app becomes that delegate instead: the swipe may begin
-/// whenever there's a screen to go back to, unless that screen hides its back button — Entry
-/// detail mid-edit, where leaving is Cancel's job.
-extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
-    override open func viewDidLoad() {
-        super.viewDidLoad()
-        interactivePopGestureRecognizer?.delegate = self
-    }
-
-    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard gestureRecognizer === interactivePopGestureRecognizer else { return true }
-        return viewControllers.count > 1 && topViewController?.navigationItem.hidesBackButton != true
-    }
-
-    /// A drag in from the edge is back before it's anything else — over Pick on map's map, whose
-    /// own pan would otherwise take it. Only an edge touch keeps others waiting: anywhere else the
-    /// pop gesture fails at once.
-    public func gestureRecognizer(
-        _ gestureRecognizer: UIGestureRecognizer,
-        shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
-    ) -> Bool {
-        gestureRecognizer === interactivePopGestureRecognizer
-    }
-}
