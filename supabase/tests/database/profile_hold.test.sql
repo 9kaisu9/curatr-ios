@@ -66,8 +66,10 @@ select throws_ok(
     'CT010', 'no such link',
     'the old /@handle is a dead link'
 );
+set role service_role;
+set request.jwt.claims to '{"role":"service_role"}';
 select throws_ok(
-    $$ select submit_profile_report('slurname', 'other', 'Gone?') $$,
+    $$ select submit_web_profile_report('slurname', 'other', 'Gone?', '203.0.113.95') $$,
     'CT010', 'no such link',
     'and reports nothing'
 );

@@ -1,12 +1,17 @@
 // The real `ShareLinkDeps.openShareLink`, `loadProfile`, `submitReport`, `submitProfileReport`,
-// `addReportEmail` and `signPhotoUrls`: PostgREST calls to `open_share_link`, `load_profile`,
-// `submit_share_link_report`, `submit_profile_report` and `add_report_email`, as the anonymous
-// role, and one call to the `sign-photo-urls` Edge Function. Each decides for themselves what an
-// anonymous visitor may have -- the function checks the token, the Edge Function signs only Public
-// Lists' live Photos -- so the Worker needs no key beyond the public, publishable one the app
-// already ships. It borrows nobody's access.
+// `addReportEmail` and `signPhotoUrls`: PostgREST calls to `open_share_link`, `load_profile` and
+// `add_report_email`, as the anonymous role, and calls to the `sign-photo-urls` and
+// `submit-web-report` Edge Functions. Each decides for themselves what an anonymous visitor may
+// have -- the function checks the token, the Edge Function signs only Public Lists' live Photos --
+// so for reading, the Worker needs no key beyond the public, publishable one the app already
+// ships. It borrows nobody's access.
+//
+// Reports are the one exception (ADR-0011). Each carries the visitor's IP, which only the Worker
+// can vouch for, so `submit-web-report` takes them from the Worker alone: the Worker proves itself
+// with a secret it shares with that function, `workerReportSecret`. That secret opens nothing but
+// recording a web Report.
 // Plain `fetch` rather than supabase-js, to keep the Worker free of npm dependencies.
-import type { ShareLinkDeps } from "./handler.ts";
+import type { ReportOutcome, ShareLinkDeps } from "./handler.ts";
 import type { Profile, SharedList } from "./types.ts";
 
 export interface SupabaseConfig {
@@ -16,20 +21,57 @@ export interface SupabaseConfig {
   publishableKey: string;
 }
 
-/** One POST of `body` to the project, as the anonymous role. */
+/** One POST of `body` to the project, as the anonymous role, with any `headers` besides. */
 function postJson(
   config: SupabaseConfig,
   path: string,
   body: unknown,
+  headers: Record<string, string> = {},
 ): Promise<Response> {
   return fetch(`${config.supabaseUrl}/${path}`, {
     method: "POST",
     headers: {
       apikey: config.publishableKey,
       "content-type": "application/json",
+      ...headers,
     },
     body: JSON.stringify(body),
   });
+}
+
+/** One Report to `submit-web-report`, as the Worker, and what it came to. */
+async function submitWebReport(
+  config: SupabaseConfig,
+  workerReportSecret: string,
+  body: Record<string, unknown>,
+): Promise<ReportOutcome> {
+  const response = await postJson(
+    config,
+    "functions/v1/submit-web-report",
+    body,
+    { "x-worker-secret": workerReportSecret },
+  );
+  const answer = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(
+      `failed to call submit-web-report: ${response.status} ${
+        answer?.message ?? answer?.error ?? response.statusText
+      }`,
+    );
+  }
+  switch (answer?.outcome) {
+    case "recorded":
+      return { kind: "recorded", reportId: answer.report_id as string };
+    case "dropped":
+      return { kind: "dropped" };
+    // The token, or the Entry under it, or the Handle, reaches nothing -- the dead link's answer.
+    case "dead_link":
+      return { kind: "dead_link" };
+    default:
+      throw new Error(
+        `submit-web-report answered ${JSON.stringify(answer)}`,
+      );
+  }
 }
 
 export function makeOpenShareLink(
@@ -74,55 +116,31 @@ export function makeLoadProfile(
 
 export function makeSubmitReport(
   config: SupabaseConfig,
+  workerReportSecret: string,
 ): ShareLinkDeps["submitReport"] {
-  return async (report) => {
-    const response = await postJson(
-      config,
-      "rest/v1/rpc/submit_share_link_report",
-      {
-        p_token: report.token,
-        p_entry_id: report.entryId,
-        p_category: report.category,
-        p_details: report.details,
-      },
-    );
-    if (response.ok) return (await response.json()) as string;
-
-    const body = await response.json().catch(() => null);
-    // 'CT010': the token, or the Entry under it, reaches nothing -- the dead Share Link's answer.
-    if (body?.code === "CT010") return null;
-    throw new Error(
-      `failed to call submit_share_link_report: ${response.status} ${
-        body?.message ?? response.statusText
-      }`,
-    );
-  };
+  return (report) =>
+    submitWebReport(config, workerReportSecret, {
+      kind: "share_link",
+      token: report.token,
+      entry_id: report.entryId,
+      category: report.category,
+      details: report.details,
+      reporter_ip: report.reporterIp,
+    });
 }
 
 export function makeSubmitProfileReport(
   config: SupabaseConfig,
+  workerReportSecret: string,
 ): ShareLinkDeps["submitProfileReport"] {
-  return async (report) => {
-    const response = await postJson(
-      config,
-      "rest/v1/rpc/submit_profile_report",
-      {
-        p_handle: report.handle,
-        p_category: report.category,
-        p_details: report.details,
-      },
-    );
-    if (response.ok) return (await response.json()) as string;
-
-    const body = await response.json().catch(() => null);
-    // 'CT010': no Account holds this Handle -- the dead Share Link's answer.
-    if (body?.code === "CT010") return null;
-    throw new Error(
-      `failed to call submit_profile_report: ${response.status} ${
-        body?.message ?? response.statusText
-      }`,
-    );
-  };
+  return (report) =>
+    submitWebReport(config, workerReportSecret, {
+      kind: "profile",
+      handle: report.handle,
+      category: report.category,
+      details: report.details,
+      reporter_ip: report.reporterIp,
+    });
 }
 
 export function makeAddReportEmail(

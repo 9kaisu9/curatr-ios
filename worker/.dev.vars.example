@@ -1,3 +1,7 @@
 # Copy to .dev.vars (gitignored) for `npx wrangler dev` against `supabase start`.
 SUPABASE_URL=http://127.0.0.1:54321
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+# Report forms' tokens are signed with this; nothing outside the Worker knows it (#113).
+REPORT_FORM_SECRET=local-report-form-secret
+# What submit-web-report knows the Worker by: must match supabase/functions/.env (#113).
+WORKER_REPORT_SECRET=local-worker-report-secret

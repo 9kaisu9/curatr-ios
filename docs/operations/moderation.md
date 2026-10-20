@@ -14,6 +14,12 @@ where resolved_at is null
 order by category in ('sexual_content', 'illegal') desc, created_at;
 ```
 
+A Report sent from the web with no Account also carries `reporter_ip` (#113), for spotting one
+sender behind many Reports. It's cleared 30 days after the Report arrives, as the privacy policy
+promises, and is never shown to anyone the Report concerns. Web Reports are limited to 5 an hour per
+IP and 50 a day per Share Link or Handle (`app_config`). Anything over those limits is dropped
+before it reaches this queue.
+
 A Report with no `list_id` is about a Profile itself (#94): its display name, Handle, picture or
 bio, as `/@handle` shows them. `subject_account_id` is the Account the Profile belongs to:
 
