@@ -47,7 +47,7 @@ final class CuratrSearchAndDateTests: XCTestCase {
         app.buttons["Visited"].tap()
 
         app.buttons["From"].firstMatch.tap()
-        let pill = app.buttons.matching(NSPredicate(format: "label == 'From' AND value != ''")).firstMatch
+        let pill = app.buttons["From date"]
         XCTAssertTrue(pill.waitForExistence(timeout: 5), "ticking From didn't show its date")
         CuratrUITour.screenshot("date-filter-pills")
         pill.tap()
