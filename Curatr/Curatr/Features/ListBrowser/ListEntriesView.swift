@@ -88,15 +88,15 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 }
             }
             .task { await load() }
-            .sheet(isPresented: $isAddingEntry, onDismiss: reload) {
+            .curatrSheet(isPresented: $isAddingEntry, onDismiss: reload) {
                 if let loaded {
                     addEntry(loaded.schema)
                 }
             }
-            .sheet(isPresented: $isReporting) {
+            .curatrSheet(isPresented: $isReporting) {
                 ReportView(subject: .list(list.id), subjectName: list.details.name)
             }
-            .sheet(isPresented: $isSortingAndFiltering) {
+            .curatrSheet(isPresented: $isSortingAndFiltering) {
                 if let loaded {
                     EntrySortFilterSheet(query: query, schema: loaded.schema, entries: loaded.entries) { sorts, filters in
                         query.sorts = sorts

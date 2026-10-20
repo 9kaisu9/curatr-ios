@@ -77,7 +77,7 @@ struct IconPickerCompactView: View {
             }
             .ignoresSafeArea()
         }
-        .sheet(isPresented: $isSymbolPickerPresented) {
+        .curatrSheet(isPresented: $isSymbolPickerPresented) {
             IconPickerModalView(selection: $icon)
         }
         .curatrErrorDialog("Couldn't load photo", message: $photoLoadErrorMessage)

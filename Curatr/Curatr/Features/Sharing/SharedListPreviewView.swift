@@ -58,7 +58,7 @@ struct SharedListPreviewView: View {
         .task { await load() }
         // Over the preview rather than pushed, and outside the link's Photo store: a Profile's
         // pictures are signed as any Profile's are, not by this link.
-        .sheet(item: $ownerProfile) { owner in
+        .curatrSheet(item: $ownerProfile) { owner in
             ProfileSheet(handle: owner.handle, sharingRepository: repository, isSignedIn: isSignedIn, onWatched: onWatched)
         }
         .curatrErrorDialog("Couldn't Watch this List", message: $watchErrorMessage)

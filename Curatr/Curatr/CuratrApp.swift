@@ -55,7 +55,7 @@ struct CuratrApp: App {
                     #endif
                 } else {
                     SignInView(store: authSessionStore)
-                        .sheet(item: $openedLink) { opened in
+                        .curatrSheet(item: $openedLink) { opened in
                             SharedListPreviewView(
                                 link: opened.link,
                                 repository: signedOutSharingRepository,
@@ -63,7 +63,7 @@ struct CuratrApp: App {
                                 onSignInToWatch: { linkToWatchAfterSignIn = opened.link }
                             )
                         }
-                        .sheet(item: $openedProfile) { opened in
+                        .curatrSheet(item: $openedProfile) { opened in
                             ProfileSheet(handle: opened.handle, sharingRepository: signedOutSharingRepository, isSignedIn: false)
                         }
                         .environment(signedOutPhotoUploads)
@@ -286,7 +286,7 @@ private struct SignedInRootView: View {
         // The sheets sit inside the environment below, not outside it: a sheet's content gets the
         // environment where `.sheet` is attached, so attached after these it got none of them, and
         // the first Photo in a link's preview crashed reaching for `PhotoUploads`.
-        .sheet(item: $openedProfile) { opened in
+        .curatrSheet(item: $openedProfile) { opened in
             ProfileSheet(
                 handle: opened.handle,
                 sharingRepository: sharingRepository,
@@ -294,7 +294,7 @@ private struct SignedInRootView: View {
                 onWatched: { listsRefreshID += 1 }
             )
         }
-        .sheet(item: $openedLink) { opened in
+        .curatrSheet(item: $openedLink) { opened in
             SharedListPreviewView(
                 link: opened.link,
                 repository: sharingRepository,

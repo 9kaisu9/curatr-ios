@@ -61,7 +61,7 @@ struct PlaceValueControl: View {
                 .buttonStyle(.curatr)
             }
         }
-        .sheet(isPresented: $isPicking) {
+        .curatrSheet(isPresented: $isPicking) {
             PlacePickerView(current: place) { place = $0 }
         }
     }
