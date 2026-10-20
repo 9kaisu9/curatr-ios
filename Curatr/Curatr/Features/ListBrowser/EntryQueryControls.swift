@@ -358,8 +358,7 @@ struct EntrySortFilterSheet: View {
             )
             Spacer()
             if let value = date.wrappedValue {
-                DatePicker(title, selection: Binding(get: { value }, set: { date.wrappedValue = $0 }), displayedComponents: .date)
-                    .labelsHidden()
+                CuratrDatePill(title: title, date: Binding(get: { value }, set: { date.wrappedValue = $0 }))
             }
         }
     }

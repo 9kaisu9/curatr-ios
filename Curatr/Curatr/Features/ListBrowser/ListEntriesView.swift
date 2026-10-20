@@ -63,7 +63,6 @@ struct ListEntriesView<AddEntryContent: View>: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
-            .searchable(text: $query.search, prompt: EntryQuery.searchPrompt(for: loaded?.schema ?? SchemaDraft()))
             .onChange(of: query) { queryStore.save(query, for: list.id) }
             .curatrNavBar(list.details.name) {
                 if let loaded {
@@ -132,27 +131,34 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @ViewBuilder
     private var content: some View {
         if let loaded {
-            ScrollView {
-                VStack(spacing: CuratrSpacing.medium) {
-                    header
-                    let shown = query.apply(to: loaded.entries, schema: loaded.schema)
-                    if loaded.entries.isEmpty {
-                        noEntries
-                    } else if shown.isEmpty {
-                        noMatches
-                    } else {
-                        ForEach(shown) { entry in
-                            Button { openedEntry = entry } label: {
-                                EntryRow(entry: entry, showsRating: loaded.schema.ratingEnabled)
+            VStack(spacing: 0) {
+                // Fixed under the nav bar, outside what scrolls, as the system's search bar was.
+                CuratrSearchField(prompt: EntryQuery.searchPrompt(for: loaded.schema), text: $query.search)
+                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                    .padding(.top, CuratrSpacing.medium)
+                ScrollView {
+                    VStack(spacing: CuratrSpacing.medium) {
+                        header
+                        let shown = query.apply(to: loaded.entries, schema: loaded.schema)
+                        if loaded.entries.isEmpty {
+                            noEntries
+                        } else if shown.isEmpty {
+                            noMatches
+                        } else {
+                            ForEach(shown) { entry in
+                                Button { openedEntry = entry } label: {
+                                    EntryRow(entry: entry, showsRating: loaded.schema.ratingEnabled)
+                                }
+                                .buttonStyle(.curatr)
                             }
-                            .buttonStyle(.curatr)
                         }
                     }
+                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                    .padding(.vertical, CuratrSpacing.large)
                 }
-                .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                .padding(.vertical, CuratrSpacing.large)
+                .refreshable { await load() }
+                .scrollDismissesKeyboard(.interactively)
             }
-            .refreshable { await load() }
         } else if let loadErrorMessage {
             VStack(spacing: CuratrSpacing.medium) {
                 Text("Couldn't load this List")
