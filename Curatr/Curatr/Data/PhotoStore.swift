@@ -13,7 +13,7 @@ protocol PhotoStore: Sendable {
     /// saved.
     func upload(_ jpeg: Data, for photoID: PhotoID, as rendition: PhotoRendition) async throws
 
-    /// A URL to fetch each Photo's `rendition` by, valid for about an hour, for whichever of
+    /// A URL to fetch each Photo's `rendition` by, valid for fifteen minutes, for whichever of
     /// `photoIDs` this Account can currently see and has that copy uploaded. The rest are simply
     /// absent.
     func signedURLs(for photoIDs: [PhotoID], as rendition: PhotoRendition) async throws -> [PhotoID: URL]

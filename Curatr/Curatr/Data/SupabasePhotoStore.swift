@@ -7,9 +7,14 @@ import Supabase
 /// List loses its Photos with it, since there is nothing else to revoke. Constructed from an
 /// `AccountSession`, like `SupabaseEntryRepository`.
 actor SupabasePhotoStore: PhotoStore {
-    /// About an hour, per #86. Minted under the Account's own access, so a shorter life buys
-    /// nothing: a URL is only ever given to someone who could mint another.
-    static let signedURLLifetime = 60 * 60
+    /// Fifteen minutes, the same as the Share Link page's (`LinkPhotoStore`), per #101. Losing a
+    /// List stops new URLs at once, but one already minted keeps serving its bytes until it
+    /// expires — so this is how long a Photo can outlive losing access, and it's kept short.
+    static let signedURLLifetime = 15 * 60
+
+    /// How long `CachingPhotoStore` hands out one of these URLs again: 10 of its 15 minutes, so
+    /// none expires under a picture still loading.
+    static let signedURLReuse = TimeInterval(signedURLLifetime - 5 * 60)
 
     private let client: SupabaseClient
 

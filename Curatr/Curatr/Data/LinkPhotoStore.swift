@@ -13,6 +13,10 @@ actor LinkPhotoStore: PhotoStore {
     /// `sign-photo-urls`' lifetime for what it signs (`SIGNED_URL_TTL_SECONDS`).
     static let signedURLLifetime = 15 * 60
 
+    /// How long `CachingPhotoStore` hands out one of these URLs again: 10 of its 15 minutes, so
+    /// none expires under a picture still loading.
+    static let signedURLReuse = TimeInterval(signedURLLifetime - 5 * 60)
+
     private let link: SharingLink
     private let client: SupabaseClient
 

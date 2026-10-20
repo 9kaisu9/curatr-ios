@@ -176,10 +176,9 @@ private struct SignedInRootView: View {
         _sharingRepository = State(initialValue: SupabaseSharingRepository(accountSession: accountSession))
         _profileRepository = State(initialValue: SupabaseProfileRepository(accountSession: accountSession))
         _moderationRepository = State(initialValue: SupabaseModerationRepository(accountSession: accountSession))
-        // Reused for 50 of the URLs' 60 minutes, so none expires under a picture still loading.
         let photoStore: PhotoStore = CachingPhotoStore(
             base: SupabasePhotoStore(accountSession: accountSession),
-            reuseFor: TimeInterval(SupabasePhotoStore.signedURLLifetime - 10 * 60)
+            reuseFor: SupabasePhotoStore.signedURLReuse
         )
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
         transcriber = SupabaseTranscriber(accountSession: accountSession)

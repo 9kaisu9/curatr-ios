@@ -13,7 +13,8 @@
 
 /** How long a minted URL works. Short, because a URL handed to an anonymous browser can't be
  * revoked: making a List Private stops new URLs at once, and this bounds how long an old one
- * outlives that. The in-app viewer's own URLs (~1hr) are minted per Account, under RLS, instead. */
+ * outlives that. The in-app viewer's own URLs, minted per Account under RLS, deliberately live
+ * exactly as long (`SupabasePhotoStore.signedURLLifetime`, #101): one window everywhere. */
 export const SIGNED_URL_TTL_SECONDS = 15 * 60;
 
 /** More than one page can show: ~200 Entries, each with a Main Photo, plus Photo Fields. A bound
