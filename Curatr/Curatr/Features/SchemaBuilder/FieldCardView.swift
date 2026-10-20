@@ -47,7 +47,7 @@ struct FieldCardView: View {
     @ScaledMetric(relativeTo: .body) private var boundFieldWidth: CGFloat = 64
     @State private var newOptionName = ""
     @State private var isRangeEnabled: Bool
-    @State private var showsTypeLockedAlert = false
+    @State private var showsTypeLockedDialog = false
     @State private var showsDeleteConfirmation = false
     /// The retired Option a tap on its chip is asking to restore, pending confirmation that its
     /// restore will merge it with the live twin that has since taken its name.
@@ -97,7 +97,7 @@ struct FieldCardView: View {
         }
         .curatrDialog(
             "This Field's Type is locked",
-            isPresented: $showsTypeLockedAlert,
+            isPresented: $showsTypeLockedDialog,
             message: "\(field.displayName) already holds values, so its Type can't change. "
                 + "To use a different Type, delete this Field and add a new one — existing values stay on the old Field.",
             actions: [.cancel("OK")]
@@ -244,7 +244,7 @@ struct FieldCardView: View {
         let isLockedOut = isTypeLocked && type != field.type
         return Button {
             if isLockedOut {
-                showsTypeLockedAlert = true
+                showsTypeLockedDialog = true
             } else {
                 field.type = type
             }

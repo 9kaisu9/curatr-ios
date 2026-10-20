@@ -157,9 +157,11 @@ struct AddEntryView: View {
             }
         }) {
             VoiceEntryConsentView(onDecision: handleConsentDecision)
+                // On the consent sheet, which is still up when its decision fails to save: a
+                // dialog can only present from whatever is on top.
+                .curatrErrorDialog("Couldn't save your choice", message: $consentErrorMessage)
         }
         .curatrErrorDialog("Couldn't save", message: $saveErrorMessage)
-        .curatrErrorDialog("Couldn't save your choice", message: $consentErrorMessage)
     }
 
     // MARK: Voice Entry consent

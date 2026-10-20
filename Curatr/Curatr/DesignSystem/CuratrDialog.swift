@@ -30,17 +30,14 @@ struct CuratrDialogAction {
     }
 }
 
-/// How a `CuratrDialog` lays out its actions: in the order given, any Cancel last.
+/// How a `CuratrDialog` lays out its actions: in the order given, any Cancel last. Like a native
+/// alert, a dialog is answered only by one of them — its scrim does nothing — so a destructive
+/// confirmation is never dismissed by a stray tap.
 struct CuratrDialogLayout {
     let actions: [CuratrDialogAction]
-    /// Whether a tap on the scrim backs out, as Cancel does. Never for a dialog that confirms
-    /// something destructive, which only an explicit choice may answer — and not for one with no
-    /// Cancel to stand for.
-    let scrimCancels: Bool
 
     init(actions: [CuratrDialogAction]) {
         self.actions = actions.filter { $0.role != .cancel } + actions.filter { $0.role == .cancel }
-        scrimCancels = actions.contains { $0.role == .cancel } && !actions.contains { $0.role == .destructive }
     }
 
     var cancel: CuratrDialogAction? {
@@ -102,8 +99,8 @@ extension View {
         })
     }
 
-    /// A `CuratrActionSheet` about `item` while it's set, worded from it — kept as it was when the
-    /// sheet opened, so clearing `item` as the sheet closes doesn't empty it on the way out.
+    /// A `CuratrActionSheet` about `item` while it's set, worded from it — and from the last item it
+    /// showed while it closes, so clearing `item` as it goes doesn't empty it on the way out.
     func curatrActionSheet<Item>(
         presenting item: Binding<Item?>,
         title: @escaping (Item) -> String,
@@ -120,12 +117,14 @@ private struct PresentingActionSheet<Item>: ViewModifier {
     let message: (Item) -> String?
     let actions: (Item) -> [CuratrDialogAction]
 
-    @State private var shown: Item?
+    /// The item last shown, for the sheet's way out once `item` is cleared.
+    @State private var lastShown: Item?
 
     func body(content: Content) -> some View {
+        let shown = item ?? lastShown
         content
             .onChange(of: item != nil, initial: true) { _, isSet in
-                if isSet { shown = item }
+                if isSet { lastShown = item }
             }
             .curatrActionSheet(
                 shown.map(title),
@@ -162,9 +161,8 @@ private struct CuratrDialogPresenter<Card: View>: ViewModifier {
     }
 }
 
-/// The dimmed scrim behind both kinds of dialog, and their shared entrance and exit: the scrim
-/// fades while the card animates in or out (`isShown`). It blocks everything behind it; a tap on
-/// it calls `onTap`, if there is one.
+/// The dimmed scrim behind both kinds of dialog, fading as the card animates in or out
+/// (`isShown`). It blocks everything behind it; a tap on it calls `onTap`, if there is one.
 private struct CuratrScrim<Card: View>: View {
     let isShown: Bool
     let onTap: (() -> Void)?
@@ -182,8 +180,8 @@ private struct CuratrScrim<Card: View>: View {
     }
 }
 
-/// Runs the entrance on appear, and the exit before reporting what was chosen.
-private struct DialogAnimation {
+/// Both dialogs' entrance spring, and their exit: animated out first, then what was chosen reported.
+private enum DialogAnimation {
     static let spring = Animation.spring(response: 0.3, dampingFraction: 0.85)
 
     static func dismiss(
@@ -210,7 +208,7 @@ private struct CuratrDialogCard: View {
     @State private var isShown = false
 
     var body: some View {
-        CuratrScrim(isShown: isShown, onTap: layout.scrimCancels ? { choose(layout.cancel) } : nil) {
+        CuratrScrim(isShown: isShown, onTap: nil) {
             ViewThatFits(in: .vertical) {
                 content
                 ScrollView { content }
@@ -218,7 +216,6 @@ private struct CuratrDialogCard: View {
             .background(CuratrColor.white)
             .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
-            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, CuratrSpacing.section)
             .padding(.vertical, CuratrSpacing.section)
             .scaleEffect(isShown ? 1 : 0.92)
@@ -279,8 +276,7 @@ private struct CuratrActionSheetCard: View {
                 .background(CuratrColor.white)
                 .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
-                .fixedSize(horizontal: false, vertical: true)
-                CuratrDialogPill(action: layout.cancel, destructiveStyle: .text) { choose(layout.cancel) }
+                    CuratrDialogPill(action: layout.cancel, destructiveStyle: .text) { choose(layout.cancel) }
                     .padding(.top, CuratrSpacing.xs)
             }
             .padding(.horizontal, CuratrSpacing.large)

@@ -45,6 +45,23 @@ final class CuratrDialogTests: XCTestCase {
         XCTAssertTrue(app.listCard("Books I've Read").exists, "Cancel deleted the List")
     }
 
+    func testAnActionSheetStillFitsAtTheLargestText() {
+        app.terminate()
+        app = CuratrUITour.launchSignedIn(largestText: true)
+        app.buttons["Lists"].firstMatch.tap()
+        XCTAssertTrue(app.navBarTitle("Lists").waitForExistence(timeout: 5))
+        app.listCard("Books I've Read").press(forDuration: 1)
+        app.buttons["Delete List"].tap()
+
+        let cancel = app.dialogButton("Cancel")
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        CuratrUITour.screenshot("delete-list-sheet-largest-text")
+        XCTAssertTrue(cancel.isHittable, "Cancel is off the screen at the largest text")
+        XCTAssertTrue(app.dialogButton("Delete List").isHittable || app.scrollViews.count > 0)
+        cancel.tap()
+        XCTAssertTrue(app.listCard("Books I've Read").waitForExistence(timeout: 5))
+    }
+
     func testEditListDialogs() {
         app.buttons["Lists"].firstMatch.tap()
         XCTAssertTrue(app.navBarTitle("Lists").waitForExistence(timeout: 5))

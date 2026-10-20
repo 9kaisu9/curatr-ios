@@ -9,8 +9,13 @@ import XCTest
 /// Screenshots are attached to the test result, and also written as PNGs to `SCREENSHOT_DIR` when
 /// it's set — pass it as `TEST_RUNNER_SCREENSHOT_DIR=<dir> xcodebuild test …`.
 enum CuratrUITour {
-    static func launchSignedIn() -> XCUIApplication {
+    /// `largestText` launches at the largest accessibility text size, for what Dynamic Type does
+    /// to a screen.
+    static func launchSignedIn(largestText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
+        if largestText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
         app.launch()
         let signIn = app.buttons["Sign in as a test Account (DEBUG)"]
         if signIn.waitForExistence(timeout: 3) {

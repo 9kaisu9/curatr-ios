@@ -48,16 +48,6 @@ final class CuratrDialogTests: XCTestCase {
         XCTAssertEqual(layout.actions.map(\.title), ["Retry", "OK"])
     }
 
-    func testADialogWithADestructiveActionCantBeDismissedFromItsScrim() {
-        XCTAssertFalse(CuratrDialogLayout(actions: [
-            CuratrDialogAction("Delete", role: .destructive) {},
-            CuratrDialogAction.cancel(),
-        ]).scrimCancels)
-        XCTAssertTrue(CuratrDialogLayout(actions: [CuratrDialogAction.cancel("OK")]).scrimCancels)
-        XCTAssertFalse(CuratrDialogLayout(actions: [CuratrDialogAction("Got it", role: .primary) {}]).scrimCancels,
-                       "with no Cancel there's nothing for the scrim to do")
-    }
-
     // MARK: Wording
 
     func testDeleteListConfirmationNamesTheList() {
