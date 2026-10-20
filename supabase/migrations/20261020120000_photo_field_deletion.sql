@@ -15,9 +15,14 @@
 --
 -- Other Field Types' values are untouched: their rows stay for backend recovery (ADR-0002).
 
+-- Security definer: RLS skips the rows it filters out rather than failing, so a caller whose own
+-- policies can't update every one of the Field's Photos would otherwise delete the Field and leave
+-- some of its Photos live without a word. Only the owner can delete a Field today, and the owner
+-- can update every Photo in the List, but that shouldn't be what keeps the bytes bounded.
 create or replace function delete_photo_field_photos()
 returns trigger
 language plpgsql
+security definer
 set search_path = public
 as $$
 begin
@@ -28,11 +33,13 @@ begin
 end;
 $$;
 
-create trigger photo_field_delete_photos
+create trigger field_delete_photos_on_soft_delete
     after update of deleted_at on field
     for each row
     when (new.type = 'photo' and old.deleted_at is null and new.deleted_at is not null)
     execute function delete_photo_field_photos();
+
+revoke execute on function delete_photo_field_photos() from public, anon, authenticated;
 
 -- Those already deleted. Each Photo takes its Field's moment, as one deleted from now on does.
 update photo
