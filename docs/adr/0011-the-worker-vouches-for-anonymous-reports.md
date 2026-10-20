@@ -39,8 +39,11 @@ stored, and the token never leaves the Worker's own form-and-post round trip.
 ## Consequences
 
 - The Worker holds two secrets, set with `wrangler secret put`, and Supabase holds one (`supabase
-  secrets set WORKER_REPORT_SECRET`). If either side is missing its secret, every web Report is
-  quietly dropped. Nothing is accepted unchecked.
+  secrets set WORKER_REPORT_SECRET`). Nothing is accepted unchecked when one is missing. Without
+  `REPORT_FORM_SECRET`, every web Report is quietly dropped. Without a matching
+  `WORKER_REPORT_SECRET` on both sides, the Edge Function refuses the Worker, and every web Report
+  shows the error page. That failure is loud on purpose, because it is a misconfiguration, not
+  abuse.
 - A Report dropped for a bad form token or a limit looks exactly like one that arrived: the visitor
   is shown the usual confirmation, under an id no Report has. Bots learn nothing. A person who
   trips a limit learns nothing either, and support@curatr.io stays open to them.

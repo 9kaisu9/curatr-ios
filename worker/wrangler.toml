@@ -13,7 +13,8 @@
 # REPORT_FORM_SECRET and WORKER_REPORT_SECRET are secrets (#113, ADR-0011), set the same ways: the
 # first signs Report forms' tokens, the second is what the `submit-web-report` Edge Function knows
 # this Worker by, and must match its WORKER_REPORT_SECRET (`supabase secrets set`). Each a long
-# random value, e.g. `openssl rand -base64 32`. Unset, every web Report is dropped.
+# random value, e.g. `openssl rand -base64 32`. Without REPORT_FORM_SECRET every web Report is
+# quietly dropped; without a matching WORKER_REPORT_SECRET every one is the error page.
 name = "curatr-share"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"

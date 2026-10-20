@@ -52,7 +52,7 @@ export interface ProfileWebReport {
 
 /** What recording a web Report came to: its id; nothing, because a limit dropped it; or nothing,
  * because the Share Link, Entry or Handle reaches nothing ('CT010'). */
-export type RecordOutcome =
+export type ReportOutcome =
   | { kind: "recorded"; reportId: string }
   | { kind: "dropped" }
   | { kind: "dead_link" };
@@ -61,9 +61,9 @@ export interface SubmitWebReportDeps {
   /** The secret the Worker sends as `x-worker-secret`. Empty refuses every request. */
   workerSecret: string;
   /** `submit_web_share_link_report`. Throws only when recording itself failed. */
-  recordShareLinkReport(report: ShareLinkWebReport): Promise<RecordOutcome>;
+  recordShareLinkReport(report: ShareLinkWebReport): Promise<ReportOutcome>;
   /** `submit_web_profile_report`. Throws only when recording itself failed. */
-  recordProfileReport(report: ProfileWebReport): Promise<RecordOutcome>;
+  recordProfileReport(report: ProfileWebReport): Promise<ReportOutcome>;
 }
 
 function jsonResponse(status: number, body: Record<string, unknown>): Response {
@@ -164,7 +164,7 @@ export async function handleSubmitWebReportRequest(
     return jsonResponse(400, { error: "invalid_request", message: request });
   }
 
-  let outcome: RecordOutcome;
+  let outcome: ReportOutcome;
   try {
     outcome = request.kind === "share_link"
       ? await deps.recordShareLinkReport(request.report)

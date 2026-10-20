@@ -14,8 +14,9 @@ interface Env {
   /** Secrets (`wrangler secret put`, or `.dev.vars` locally): the Supabase project to read. */
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
-  /** Secrets: the key Report forms' tokens are signed with, known to this Worker alone, and the
-   * one `submit-web-report` knows the Worker by (ADR-0011). Unset drops every Report. */
+  /** Secrets: the key Report forms' tokens are signed with, known to this Worker alone -- unset,
+   * every Report is dropped -- and the one `submit-web-report` knows the Worker by (ADR-0011) --
+   * unset or mismatched, every Report is the error page. */
   REPORT_FORM_SECRET?: string;
   WORKER_REPORT_SECRET?: string;
   /** Vars (wrangler.toml). Empty until Curatr has an App Store listing. */
@@ -32,14 +33,15 @@ export default {
       supabaseUrl: env.SUPABASE_URL,
       publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
     };
+    const workerReportSecret = env.WORKER_REPORT_SECRET ?? "";
     return handleShareLinkRequest(request, {
       openShareLink: makeOpenShareLink(supabase),
       loadProfile: makeLoadProfile(supabase),
       signPhotoUrls: makeSignPhotoUrls(supabase),
-      submitReport: makeSubmitReport(supabase, env.WORKER_REPORT_SECRET ?? ""),
+      submitReport: makeSubmitReport(supabase, workerReportSecret),
       submitProfileReport: makeSubmitProfileReport(
         supabase,
-        env.WORKER_REPORT_SECRET ?? "",
+        workerReportSecret,
       ),
       addReportEmail: makeAddReportEmail(supabase),
       reportFormSecret: env.REPORT_FORM_SECRET ?? "",
