@@ -93,12 +93,11 @@ actor SupabaseSharingRepository: SharingRepository {
         }
     }
 
-    /// One per preview, remembering each URL for 10 of its 15 minutes, so none expires under a
-    /// picture still loading.
+    /// One per preview, remembering each URL while it has time left (`LinkPhotoStore.signedURLReuse`).
     nonisolated func photoStore(for link: SharingLink) -> PhotoStore {
         CachingPhotoStore(
             base: LinkPhotoStore(link: link, accountSession: accountSession),
-            reuseFor: TimeInterval(LinkPhotoStore.signedURLLifetime - 5 * 60)
+            reuseFor: LinkPhotoStore.signedURLReuse
         )
     }
 

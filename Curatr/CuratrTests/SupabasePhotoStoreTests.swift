@@ -13,5 +13,6 @@ final class SupabasePhotoStoreTests: XCTestCase {
 
     func testAURLIsReusedForTenOfItsFifteenMinutesSoNoneExpiresMidLoad() {
         XCTAssertEqual(SupabasePhotoStore.signedURLReuse, 10 * 60)
+        XCTAssertEqual(SupabasePhotoStore.signedURLReuse, LinkPhotoStore.signedURLReuse)
     }
 }

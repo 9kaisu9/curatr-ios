@@ -54,7 +54,7 @@ The **Field Type** that lets an **Entry** hold one or more photos — up to ten 
 
 A Photo exists in Curatr only in reduced form: one downscaled copy, and a small thumbnail made from it for the tiles it shows in. The original captured by the phone is never stored or served. The thumbnail is part of its Photo, not a second Photo: it has the same visibility and goes when the Photo does. Removing a Photo, or the Entry it belongs to, removes it completely within minutes — unlike most of Curatr's data, a deleted Photo is never kept in a recoverable state, because leaving it behind would quietly break what **Share Link** revocation, **Quarantine**, and **Account Deletion** each promise. See ADR-0006.
 
-A Photo is visible only to someone who currently has access to its List — the same rule that governs the rest of the Entry — so losing access to a List loses the Photo along with it, not just the record of it. Losing access stops any new access to a Photo at once, but a Photo already on its way to someone — its link handed out moments before — may keep loading for up to 15 minutes. That bound is the same everywhere, in the app and on the **Share Link** page.
+A Photo is visible only to someone who currently has access to its List — the same rule that governs the rest of the Entry — so losing access to a List loses the Photo along with it, not just the record of it. Losing access stops any new access to a Photo at once, but a link to it already handed out may keep working for up to 15 minutes. That bound is the same everywhere, in the app and on the **Share Link** page.
 
 If a Photo fails to upload, the **Entry** it belongs to still saves; only that Photo needs retrying, never the whole Entry.
 
