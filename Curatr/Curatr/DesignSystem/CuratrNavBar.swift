@@ -5,8 +5,9 @@ import SwiftUI
 /// right, and a 1px divider below — the same shape as `CuratrModalHeader`, so a pushed screen and a
 /// sheet read as one family.
 ///
-/// Applied with `.curatrNavBar(_:trailing:)`, which also hides the system bar. The title stays
-/// centred on the screen whatever sits either side of it, truncating before it would crowd them.
+/// Applied with `.curatrNavBar(_:trailing:)`, which also hides the system bar. The title is
+/// centred on the screen whatever sits either side of it, when it fits; a longer one moves over to
+/// use the room by the narrower side, and only then truncates.
 ///
 /// Swipe-back: hiding the system bar turns the edge-swipe pop off, so `InteractivePopGesture.swift`
 /// turns it back on. A screen that must not be left mid-edit still says so with
@@ -23,13 +24,16 @@ struct CuratrNavBar<Leading: View, Trailing: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Text(title)
-                    .curatrText(.modalTitle)
-                    .lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
+                ViewThatFits(in: .horizontal) {
                     // Clear of whichever side is wider, so the title is centred on the screen
-                    // rather than in whatever room the two sides leave it.
-                    .padding(.horizontal, max(leadingWidth, trailingWidth) + CuratrSpacing.small)
+                    // rather than in whatever room the two sides leave it…
+                    titleText
+                        .padding(.horizontal, max(leadingWidth, trailingWidth) + CuratrSpacing.small)
+                    // …unless that would cut it short: then it takes all the room between them.
+                    titleText
+                        .padding(.leading, leadingWidth + CuratrSpacing.small)
+                        .padding(.trailing, trailingWidth + CuratrSpacing.small)
+                }
                 HStack(spacing: CuratrSpacing.small) {
                     HStack(spacing: CuratrSpacing.small) { leading }
                         .onGeometryChange(for: CGFloat.self, of: \.size.width) { leadingWidth = $0 }
@@ -47,6 +51,13 @@ struct CuratrNavBar<Leading: View, Trailing: View>: View {
                 .frame(height: 1)
         }
         .background(CuratrColor.background.ignoresSafeArea(edges: .top))
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .curatrText(.modalTitle)
+            .lineLimit(1)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
