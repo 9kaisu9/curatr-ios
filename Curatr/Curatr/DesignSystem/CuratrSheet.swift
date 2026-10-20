@@ -3,7 +3,8 @@ import SwiftUI
 extension View {
     /// Presents `content` as a Curatr sheet (ADR-0012), the one way a screen presents a sheet: on
     /// a cream ground, never glass, its top corners rounded to Curatr's 25pt with a 1px black edge
-    /// along them, and — at a partial height — Curatr's own grabber in place of the system's.
+    /// along them, and — where it can be dragged between heights — Curatr's own grabber in place of
+    /// the system's.
     /// The system's own sheets — share, Photos, camera, StoreKit — stay as they are.
     /// What's inside brings its own `CuratrModalHeader`, as every titled sheet does.
     ///
@@ -15,7 +16,9 @@ extension View {
         @ViewBuilder content: @escaping () -> Content
     ) -> some View {
         sheet(isPresented: isPresented, onDismiss: onDismiss) {
-            content().curatrSheetPresentation(detents: detents)
+            // In a stack that's always there, so a sheet whose content is momentarily empty — an
+            // `if let` not yet satisfied — is still presented in Curatr's style, not the system's.
+            ZStack { content() }.curatrSheetPresentation(detents: detents)
         }
     }
 
@@ -27,12 +30,13 @@ extension View {
         @ViewBuilder content: @escaping (Item) -> Content
     ) -> some View {
         sheet(item: item, onDismiss: onDismiss) { item in
-            content(item).curatrSheetPresentation(detents: detents)
+            ZStack { content(item) }.curatrSheetPresentation(detents: detents)
         }
     }
 
     fileprivate func curatrSheetPresentation(detents: Set<PresentationDetent>) -> some View {
-        let isPartial = detents != [.large]
+        // Only a sheet with more than one height has anything to drag between.
+        let isResizable = detents.count > 1
         return self
             // Over the content rather than in the background, which the content's own cream
             // would cover.
@@ -42,7 +46,7 @@ extension View {
                     .allowsHitTesting(false)
             }
             .overlay(alignment: .top) {
-                if isPartial { CuratrSheetGrabber() }
+                if isResizable { CuratrSheetGrabber() }
             }
             .presentationDetents(detents)
             .presentationDragIndicator(.hidden)
@@ -53,7 +57,7 @@ extension View {
 
 /// A sheet's 1px black edge: a rounded-rectangle outline missing its bottom edge, which shouldn't
 /// draw a line across the sheet's bottom (it doesn't separate anything; the sheet ends there).
-struct TopRoundedBorder: Shape {
+private struct TopRoundedBorder: Shape {
     var radius: CGFloat
 
     func path(in rect: CGRect) -> Path {
