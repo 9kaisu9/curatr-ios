@@ -21,8 +21,6 @@ import {
   type VerifySignedPayload,
 } from "../_shared/app-store/subscription.ts";
 
-export type { SubscriptionRecord };
-
 export interface RecordSubscriptionDeps {
   /** Resolves the calling Account's id from the request's Authorization header, or `null` if it's
    * missing/invalid. Never throws. */
@@ -81,8 +79,7 @@ export async function handleRecordSubscriptionRequest(
   }
   const { appAccountToken, ...subscription } = reading.subscription;
 
-  // Swift's UUID prints upper case; Apple's payload, lower.
-  if (appAccountToken === null || appAccountToken.toLowerCase() !== accountId.toLowerCase()) {
+  if (appAccountToken === null || appAccountToken !== accountId.toLowerCase()) {
     return jsonResponse(403, { error: "account_mismatch" });
   }
 

@@ -8,8 +8,8 @@
 // a deployed project's secret -- see jws.ts's `allowXcode`.
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { APPLE_ROOT_CA_G3 } from "../_shared/app-store/apple-root-ca-g3.ts";
-import { handleRecordSubscriptionRequest } from "./handler.ts";
 import { verifySignedPayload } from "../_shared/app-store/jws.ts";
+import { handleRecordSubscriptionRequest } from "./handler.ts";
 import { makeGetAccountId, makeRecordSubscription } from "./supabase.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;

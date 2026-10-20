@@ -37,6 +37,7 @@ export type VerifySignedPayload = (jws: string) => Promise<Record<string, unknow
 
 /** A verified subscription, short only of the Account it is bound to. */
 export interface Subscription extends Omit<SubscriptionRecord, "accountId"> {
+  /** Lower case, as Account ids are: Swift's UUID prints upper case, Apple's payload lower. */
   appAccountToken: string | null;
 }
 
@@ -108,7 +109,7 @@ export async function readSubscription(
 
   return {
     subscription: {
-      appAccountToken: typeof appAccountToken === "string" ? appAccountToken : null,
+      appAccountToken: typeof appAccountToken === "string" ? appAccountToken.toLowerCase() : null,
       originalTransactionId,
       productId,
       environment,

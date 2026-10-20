@@ -16,8 +16,8 @@
 // serves both the Sandbox and Production URLs; `environment` is recorded, as the app's posts are.
 //
 // Responses follow what Apple retries: 200 for anything handled or deliberately ignored (`TEST`,
-// another app, a product outside the subscription group, no Account to bind), 400 for a payload
-// that fails verification, and 500 only for our own failure, so Apple retries just those.
+// another app, a product outside the subscription group, renewal info for another subscription,
+// no Account to bind), 400 for a payload that fails verification, and 500 only for our own failure, so Apple retries just those.
 import {
   isOurBundle,
   NoSuchAccountError,
@@ -84,8 +84,8 @@ export async function handleAppStoreNotificationRequest(
     });
   }
   // `TEST`, and the summary notifications, carry no transaction.
-  if (!isOurBundle(data.bundleId)) return acknowledged("another_app");
   if (signedTransactionInfo === undefined) return acknowledged("no_transaction");
+  if (!isOurBundle(data.bundleId)) return acknowledged("another_app");
 
   const reading = await readSubscription(
     deps.verifySignedPayload,
@@ -93,8 +93,14 @@ export async function handleAppStoreNotificationRequest(
     signedRenewalInfo,
   );
   if ("error" in reading) {
-    if (reading.error === "not_a_subscription") return acknowledged("not_a_subscription");
-    return jsonResponse(400, { error: reading.error });
+    if (reading.error === "invalid_signature") return jsonResponse(400, { error: reading.error });
+    // Apple signed both, so a retry would say the same: note it, and don't ask for one.
+    deps.log("app store notification is not one to record; skipped", {
+      notificationType,
+      notificationUUID,
+      reason: reading.error,
+    });
+    return acknowledged(reading.error);
   }
   const { appAccountToken, ...subscription } = reading.subscription;
   const context = {
@@ -104,9 +110,9 @@ export async function handleAppStoreNotificationRequest(
   };
 
   try {
-    // Swift's UUID prints upper case; Apple's payload, lower. Without a token -- an offer code
-    // redeemed outside the app -- the subscription can only belong to whoever already holds it.
-    const accountId = appAccountToken?.toLowerCase() ??
+    // Without a token -- an offer code redeemed outside the app -- the subscription can only
+    // belong to whoever already holds it.
+    const accountId = appAccountToken ??
       await deps.findAccountId(subscription.originalTransactionId);
     if (accountId === null) {
       deps.log("app store notification names no Account; skipped", context);

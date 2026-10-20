@@ -247,17 +247,22 @@ Deno.test("an outer payload Apple didn't sign is rejected and records nothing", 
 });
 
 Deno.test("nested transaction or renewal info Apple didn't sign is rejected and records nothing", async () => {
-  for (
-    const signed of [
-      { renewal: RENEWAL_INFO },
-      { tx: TRANSACTION },
-      { tx: TRANSACTION, renewal: { ...RENEWAL_INFO, originalTransactionId: "2000000000000999" } },
-    ] as Record<string, Record<string, unknown>>[]
-  ) {
+  for (const signed of [{ renewal: RENEWAL_INFO }, { tx: TRANSACTION }] as Record<string, Record<string, unknown>>[]) {
     const { response, deps } = await deliver(notification("REFUND"), signed);
     assertEquals(response.status, 400);
+    assertEquals((await response.json()).error, "invalid_signature");
     assertEquals(deps.recorded.length, 0);
   }
+});
+
+Deno.test("renewal info for another subscription is acknowledged, logged and records nothing", async () => {
+  const { response, deps } = await deliver(notification("DID_RENEW"), {
+    tx: TRANSACTION,
+    renewal: { ...RENEWAL_INFO, originalTransactionId: "2000000000000999" },
+  });
+  assertEquals(response.status, 200);
+  assertEquals(deps.recorded.length, 0);
+  assertEquals(deps.logged.length, 1);
 });
 
 Deno.test("a body without a signedPayload, or nested JWS that aren't strings, is invalid", async () => {
