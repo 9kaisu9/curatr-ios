@@ -10,7 +10,7 @@ import Foundation
 protocol PhotoStore: Sendable {
     /// Stores one of a Photo's copies (`PhotoRendition`) under its id, replacing whatever an
     /// earlier, interrupted attempt left. Only possible once the Entry holding the Photo has been
-    /// saved.
+    /// saved; throws `PhotoStoreError.refused` when the backend won't ever take these bytes.
     func upload(_ jpeg: Data, for photoID: PhotoID, as rendition: PhotoRendition) async throws
 
     /// A URL to fetch each Photo's `rendition` by, valid for fifteen minutes, for whichever of
