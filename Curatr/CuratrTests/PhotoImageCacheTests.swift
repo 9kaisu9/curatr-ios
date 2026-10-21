@@ -18,8 +18,8 @@ final class PhotoImageCacheTests: XCTestCase {
         let cache = PhotoImageCache(fetch: fetches.fetch)
 
         XCTAssertNil(cache.cachedImage(for: photo))
-        let first = await cache.image(for: photo, from: store)
-        let second = await cache.image(for: photo, from: store)
+        let first = await cache.lookUp(photo, in: store).image
+        let second = await cache.lookUp(photo, in: store).image
 
         XCTAssertNotNil(first)
         XCTAssertNotNil(second)
@@ -36,7 +36,7 @@ final class PhotoImageCacheTests: XCTestCase {
         try await store.upload(image(width: 4, height: 3), for: photo, as: .thumbnail)
         let cache = PhotoImageCache(fetch: FetchCounter().fetch)
 
-        let shown = await cache.image(for: photo, from: store)
+        let shown = await cache.lookUp(photo, in: store).image
 
         XCTAssertEqual(shown.map(pixelSize), CGSize(width: 4, height: 3))
     }
@@ -48,7 +48,7 @@ final class PhotoImageCacheTests: XCTestCase {
         try await store.upload(image(width: 40, height: 30), for: photo, as: .full)
         let cache = PhotoImageCache(fetch: FetchCounter().fetch)
 
-        let shown = await cache.image(for: photo, from: store)
+        let shown = await cache.lookUp(photo, in: store).image
 
         XCTAssertEqual(shown.map(pixelSize), CGSize(width: 40, height: 30))
     }
@@ -59,7 +59,7 @@ final class PhotoImageCacheTests: XCTestCase {
         let fetches = FetchCounter()
         let cache = PhotoImageCache(fetch: fetches.fetch)
 
-        let image = await cache.image(for: photo, from: store)
+        let image = await cache.lookUp(photo, in: store).image
 
         XCTAssertNil(image)
         XCTAssertNil(cache.cachedImage(for: photo))
@@ -96,6 +96,28 @@ final class PhotoImageCacheTests: XCTestCase {
         XCTAssertEqual(lookup, .unavailable)
     }
 
+    /// A thumbnail request that failed doesn't stop the full bytes being shown.
+    func testAPhotoWhoseThumbnailCouldNotBeSignedIsShownFromItsFullBytes() async throws {
+        let store = FakePhotoStore()
+        let photo = PhotoID()
+        try await store.upload(png, for: photo)
+        let cache = PhotoImageCache(fetch: FetchCounter().fetch)
+
+        let lookup = await cache.lookUp(photo, in: ThumbnailsUnreachable(base: store))
+
+        XCTAssertNotNil(lookup.image)
+    }
+
+    /// Whether a thumbnail exists wasn't learned, so a missing full copy alone doesn't make the
+    /// Photo not stored.
+    func testAPhotoWhoseThumbnailCouldNotBeSignedAndHasNoFullBytesIsUnavailable() async {
+        let cache = PhotoImageCache(fetch: FetchCounter().fetch)
+
+        let lookup = await cache.lookUp(PhotoID(), in: ThumbnailsUnreachable(base: FakePhotoStore()))
+
+        XCTAssertEqual(lookup, .unavailable)
+    }
+
     func testAStoredPhotoLooksUpAsItsImage() async throws {
         let store = FakePhotoStore()
         let photo = PhotoID()
@@ -113,7 +135,7 @@ final class PhotoImageCacheTests: XCTestCase {
         try await store.upload(Data([0x00, 0x01]), for: photo)
         let cache = PhotoImageCache(fetch: FetchCounter().fetch)
 
-        let image = await cache.image(for: photo, from: store)
+        let image = await cache.lookUp(photo, in: store).image
 
         XCTAssertNil(image)
         XCTAssertNil(cache.cachedImage(for: photo))
@@ -156,5 +178,19 @@ private struct UnreachablePhotoStore: PhotoStore {
 
     func signedURLs(for photoIDs: [PhotoID], as rendition: PhotoRendition) async throws -> [PhotoID: URL] {
         throw URLError(.notConnectedToInternet)
+    }
+}
+
+/// Passes everything to `base` except thumbnail signing, which throws.
+private struct ThumbnailsUnreachable: PhotoStore {
+    let base: PhotoStore
+
+    func upload(_ jpeg: Data, for photoID: PhotoID, as rendition: PhotoRendition) async throws {
+        try await base.upload(jpeg, for: photoID, as: rendition)
+    }
+
+    func signedURLs(for photoIDs: [PhotoID], as rendition: PhotoRendition) async throws -> [PhotoID: URL] {
+        if rendition == .thumbnail { throw URLError(.timedOut) }
+        return try await base.signedURLs(for: photoIDs, as: rendition)
     }
 }

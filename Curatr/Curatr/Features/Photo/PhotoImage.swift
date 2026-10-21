@@ -50,31 +50,14 @@ struct PhotoImage<Placeholder: View>: View {
             Button {
                 Task { await uploads.retry(photoID) }
             } label: {
-                VStack(spacing: 2) {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 14, weight: .bold))
-                    Text("Retry")
-                        .curatrText(.caption, color: CuratrColor.error)
-                }
-                .foregroundStyle(CuratrColor.error)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(CuratrColor.white.opacity(0.8))
+                UploadProblemBadge(systemImage: "arrow.clockwise", text: "Retry")
             }
             .buttonStyle(.curatr)
             .accessibilityLabel("Photo didn't upload. Retry")
         case .notUploaded:
-            VStack(spacing: 2) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 14, weight: .bold))
-                Text("Didn't upload")
-                    .curatrText(.caption, color: CuratrColor.error)
-                    .multilineTextAlignment(.center)
-            }
-            .foregroundStyle(CuratrColor.error)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(CuratrColor.white.opacity(0.8))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Photo didn't upload")
+            UploadProblemBadge(systemImage: "exclamationmark.triangle", text: "Didn't upload")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Photo didn't upload")
         case .none:
             EmptyView()
         }
@@ -84,5 +67,24 @@ struct PhotoImage<Placeholder: View>: View {
         lookup = nil
         guard uploads.localJPEG(for: photoID) == nil else { return }
         lookup = await photoImageCache.lookUp(photoID, in: photoStore)
+    }
+}
+
+/// A Photo's upload gone wrong, in red over a whitened picture: Retry, or that it didn't upload.
+private struct UploadProblemBadge: View {
+    let systemImage: String
+    let text: String
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Image(systemName: systemImage)
+                .font(.system(size: 14, weight: .bold))
+            Text(text)
+                .curatrText(.caption, color: CuratrColor.error)
+                .multilineTextAlignment(.center)
+        }
+        .foregroundStyle(CuratrColor.error)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(CuratrColor.white.opacity(0.8))
     }
 }
