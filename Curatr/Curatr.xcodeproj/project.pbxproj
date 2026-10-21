@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9224E88B608E470782EAD47C /* PhotoStoreError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 148D6DDB211A4B18B7DEC134 /* PhotoStoreError.swift */; };
+		D0A149E8350C4E7CAF6CDE0C /* StagedPhotoFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B0ACEC5E7F4ACAA0E66A52 /* StagedPhotoFiles.swift */; };
 		002FC9A5F1FBF7F238B2E70E /* AccountSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8B0EEE033DB21BF2615228F /* AccountSession.swift */; };
 		01C590F687E64ED807B719ED /* RecentEntries.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54218C3B7B0669F9BC3BF3E7 /* RecentEntries.swift */; };
 		0268B43D1EA64EA8CD120033 /* NetworkAvailability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52B0A3FE3496737946727FDC /* NetworkAvailability.swift */; };
@@ -276,6 +278,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		148D6DDB211A4B18B7DEC134 /* PhotoStoreError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStoreError.swift; sourceTree = "<group>"; };
+		F2B0ACEC5E7F4ACAA0E66A52 /* StagedPhotoFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagedPhotoFiles.swift; sourceTree = "<group>"; };
 		00669D50EF1F3C67776F80D3 /* AuthSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionStore.swift; sourceTree = "<group>"; };
 		009866A2CCB970512FE03330 /* WatchedList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchedList.swift; sourceTree = "<group>"; };
 		0176F3E8D20BB6E6C01D0FD7 /* VoiceEntryTranscriptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceEntryTranscriptStore.swift; sourceTree = "<group>"; };
@@ -951,6 +955,8 @@
 				72612609E35B0C1B4146F4E4 /* OutboxingTranscriber.swift */,
 				1D5E2B373951B59812620200 /* PhotoStore.swift */,
 				21D29939206ED6A810CD29EE /* PhotoUploads.swift */,
+				148D6DDB211A4B18B7DEC134 /* PhotoStoreError.swift */,
+				F2B0ACEC5E7F4ACAA0E66A52 /* StagedPhotoFiles.swift */,
 				E70696985A1A65FDE5403063 /* PlaceResolver.swift */,
 				BFF5E8BED1FA9457688A2DE7 /* ProfileRepository.swift */,
 				4707A45F315C8ADA161167AF /* ProfileRepositoryError.swift */,
@@ -1204,6 +1210,8 @@
 				2ACEA68145FF9FC4F2BC93E4 /* PhotoStore.swift in Sources */,
 				09F2CC3DE479C47E4948DDFC /* PhotoTile.swift in Sources */,
 				6D7677E21F7C9AF0308FCC55 /* PhotoUploads.swift in Sources */,
+				9224E88B608E470782EAD47C /* PhotoStoreError.swift in Sources */,
+				D0A149E8350C4E7CAF6CDE0C /* StagedPhotoFiles.swift in Sources */,
 				A26F1448C9B7ACA164A56E29 /* PinDropView.swift in Sources */,
 				10D774F8EB733D1C8647A59A /* Place.swift in Sources */,
 				AE4A64A439C2479CC94B7075 /* PlacePickerView.swift in Sources */,

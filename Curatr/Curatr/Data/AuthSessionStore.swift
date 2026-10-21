@@ -17,14 +17,27 @@ final class AuthSessionStore {
 
     private let client: SupabaseClient
     private let transcriptOutbox: VoiceEntryTranscriptOutbox
+    private let stagedPhotosRoot: URL
     private var authStateTask: Task<Void, Never>?
 
-    init(client: SupabaseClient, transcriptOutbox: VoiceEntryTranscriptOutbox = .shared) {
+    init(
+        client: SupabaseClient,
+        transcriptOutbox: VoiceEntryTranscriptOutbox = .shared,
+        stagedPhotosRoot: URL = StagedPhotoFiles.root
+    ) {
         self.client = client
         self.transcriptOutbox = transcriptOutbox
+        self.stagedPhotosRoot = stagedPhotosRoot
         authStateTask = Task { @MainActor [weak self] in
             guard let self else { return }
             for await (event, session) in await client.auth.authStateChanges {
+                // However the session ended — here, or revoked elsewhere — the Account's staged
+                // Photos go with it (#104). `signOut` and `requestAccountDeletion` erase them
+                // themselves too: they clear `accountSession` before this event arrives, so it
+                // can't tell whose they were.
+                if event == .signedOut, let signedOut = self.accountSession {
+                    StagedPhotoFiles.forget(signedOut.accountID, under: self.stagedPhotosRoot)
+                }
                 self.accountSession = session.map(self.makeAccountSession(for:))
                 if session != nil {
                     self.scheduledAccountDeletion = nil
@@ -66,14 +79,16 @@ final class AuthSessionStore {
     }
 
     /// Account Deletion (#95): asks the backend, which erases the Account's transcripts, ends every
-    /// session it has and starts the 30-day grace period; erases the transcripts still queued on
-    /// this device; and signs out here, leaving `scheduledAccountDeletion` for the sign-in screen.
+    /// session it has and starts the 30-day grace period; erases the transcripts and Photos still
+    /// queued on this device; and signs out here, leaving `scheduledAccountDeletion` for the
+    /// sign-in screen.
     /// Signing in again before the window closes cancels it — the backend sees to that, on any
     /// sign-in. Throws if the backend couldn't be asked, leaving the Account signed in and intact.
     func requestAccountDeletion() async throws {
         guard let accountSession else { return }
         let closesAt: Date = try await client.rpc("request_account_deletion").execute().value
         await transcriptOutbox.forget(accountSession.accountID)
+        StagedPhotoFiles.forget(accountSession.accountID, under: stagedPhotosRoot)
         // The backend has already ended the session; this clears the Keychain's copy of it.
         try? await client.auth.signOut(scope: .local)
         scheduledAccountDeletion = closesAt
@@ -123,8 +138,12 @@ final class AuthSessionStore {
 
     /// Provisional, until a real Account screen owns signing out: lets a developer get back to
     /// `SignInView` and sign in again, since a restored Keychain session otherwise skips
-    /// it on every launch. Clears the stored session even if the server can't be reached.
+    /// it on every launch. Clears the stored session even if the server can't be reached, and the
+    /// Account's staged Photos with it.
     func signOut() async {
+        if let accountSession {
+            StagedPhotoFiles.forget(accountSession.accountID, under: stagedPhotosRoot)
+        }
         try? await client.auth.signOut(scope: .local)
         accountSession = nil
     }
