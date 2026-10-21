@@ -149,6 +149,18 @@ final class SupabasePhotoStoreIntegrationTests: XCTestCase {
         XCTAssertEqual(urls, [:])
     }
 
+    /// A Photo whose Entry saved but whose bytes never arrived: neither copy signs, and the request
+    /// still succeeds — which is how its editor's tile knows to say it didn't upload (#149).
+    func testAPhotoWhoseBytesNeverArrivedSignsNeitherCopy() async throws {
+        let (_, mainPhoto, _) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+
+        let thumbnails = try await ownerStore.signedURLs(for: [mainPhoto], as: .thumbnail)
+        let full = try await ownerStore.signedURLs(for: [mainPhoto], as: .full)
+
+        XCTAssertEqual(thumbnails, [:])
+        XCTAssertEqual(full, [:])
+    }
+
     func testRemovingAPhotoDeletesItsThumbnailWithIt() async throws {
         let (entry, _, menuPhotos) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
         let photo = try testJPEG()

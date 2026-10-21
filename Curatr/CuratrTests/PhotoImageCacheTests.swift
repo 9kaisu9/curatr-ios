@@ -66,6 +66,47 @@ final class PhotoImageCacheTests: XCTestCase {
         XCTAssertEqual(fetches.count, 0)
     }
 
+    /// The store answered and has neither copy: the Photo's bytes never reached Storage (#149).
+    func testAPhotoTheStoreHasNoCopyOfIsNotStored() async {
+        let cache = PhotoImageCache(fetch: FetchCounter().fetch)
+
+        let lookup = await cache.lookUp(PhotoID(), in: FakePhotoStore())
+
+        XCTAssertEqual(lookup, .notStored)
+    }
+
+    /// The store couldn't be asked — offline, say — so nothing is known about the bytes.
+    func testAPhotoTheStoreCouldNotBeAskedAboutIsUnavailable() async {
+        let cache = PhotoImageCache(fetch: FetchCounter().fetch)
+
+        let lookup = await cache.lookUp(PhotoID(), in: UnreachablePhotoStore())
+
+        XCTAssertEqual(lookup, .unavailable)
+    }
+
+    /// Signed, so the bytes are there; only fetching them failed this time.
+    func testAPhotoWhoseFetchFailedIsUnavailable() async throws {
+        let store = FakePhotoStore()
+        let photo = PhotoID()
+        try await store.upload(png, for: photo)
+        let cache = PhotoImageCache(fetch: { _ in throw URLError(.notConnectedToInternet) })
+
+        let lookup = await cache.lookUp(photo, in: store)
+
+        XCTAssertEqual(lookup, .unavailable)
+    }
+
+    func testAStoredPhotoLooksUpAsItsImage() async throws {
+        let store = FakePhotoStore()
+        let photo = PhotoID()
+        try await store.upload(png, for: photo)
+        let cache = PhotoImageCache(fetch: FetchCounter().fetch)
+
+        let lookup = await cache.lookUp(photo, in: store)
+
+        XCTAssertNotNil(lookup.image)
+    }
+
     func testBytesThatAreNotAPictureAreNotKept() async throws {
         let store = FakePhotoStore()
         let photo = PhotoID()
@@ -104,5 +145,16 @@ private final class FetchCounter: @unchecked Sendable {
             lock.withLock { reads += 1 }
             return try Data(contentsOf: url)
         }
+    }
+}
+
+/// A `PhotoStore` that can't be reached: every request throws.
+private struct UnreachablePhotoStore: PhotoStore {
+    func upload(_ jpeg: Data, for photoID: PhotoID, as rendition: PhotoRendition) async throws {
+        throw URLError(.notConnectedToInternet)
+    }
+
+    func signedURLs(for photoIDs: [PhotoID], as rendition: PhotoRendition) async throws -> [PhotoID: URL] {
+        throw URLError(.notConnectedToInternet)
     }
 }
