@@ -108,8 +108,6 @@ struct AddEntryView: View {
             }
         }
         .background(CuratrColor.background)
-        .overlay(TopRoundedBorder(radius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-        .presentationCornerRadius(CuratrRadius.large)
         .task { await loadVoiceEntryConsent() }
         .task { await loadVoiceEntryAllowance() }
         // The server's count can move while the app is away — a renewal, the month turning over,
@@ -125,7 +123,7 @@ struct AddEntryView: View {
                 photoUploads.discard(entry.photoIDs)
             }
         }
-        .sheet(isPresented: $isPresentingVoiceEntry, onDismiss: { Task { await loadVoiceEntryAllowance() } }) {
+        .curatrSheet(isPresented: $isPresentingVoiceEntry, onDismiss: { Task { await loadVoiceEntryAllowance() } }) {
             VoiceEntryView(
                 schema: schema,
                 entry: entry,
@@ -137,7 +135,7 @@ struct AddEntryView: View {
                 onContinue: { entry = $0 }
             )
         }
-        .sheet(isPresented: $isPresentingPaywall) {
+        .curatrSheet(isPresented: $isPresentingPaywall) {
             if let voiceEntryAllowance {
                 PaywallView(
                     subscriptionStore: subscriptionStore,
@@ -151,7 +149,7 @@ struct AddEntryView: View {
         .curatrErrorDialog("No Voice Entries left this month", message: $resetNotice)
         // Recording starts only once the consent sheet has gone — presenting a second sheet while
         // the first is still dismissing would be dropped.
-        .sheet(isPresented: $isPresentingConsent, onDismiss: {
+        .curatrSheet(isPresented: $isPresentingConsent, onDismiss: {
             if voiceEntryConsent == .accepted {
                 startVoiceEntry()
             }

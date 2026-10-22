@@ -29,13 +29,13 @@ struct ListBrowserView: View {
                 NewListButton { isCreatingList = true }
             }
             .task { await load() }
-            .sheet(isPresented: $isCreatingList, onDismiss: reload) {
+            .curatrSheet(isPresented: $isCreatingList, onDismiss: reload) {
                 CreateListFlowView(repository: repository)
             }
-            .sheet(item: $editingList, onDismiss: reload) { list in
+            .curatrSheet(item: $editingList, onDismiss: reload) { list in
                 EditListFlowView(listID: list.id, repository: repository)
             }
-            .sheet(item: $sharingList) { list in
+            .curatrSheet(item: $sharingList) { list in
                 SharingView(list: list, repository: sharingRepository)
             }
             .deleteListConfirmation($deletingList, repository: repository, onDeleted: reload)

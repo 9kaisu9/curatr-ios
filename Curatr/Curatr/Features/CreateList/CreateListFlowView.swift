@@ -61,8 +61,6 @@ struct CreateListFlowView: View {
             }
         }
         .background(CuratrColor.background)
-        .overlay(TopRoundedBorder(radius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-        .presentationCornerRadius(CuratrRadius.large)
         .onDisappear {
             if !didSave, let photoID = icon?.photoID {
                 photoUploads.discard([photoID])

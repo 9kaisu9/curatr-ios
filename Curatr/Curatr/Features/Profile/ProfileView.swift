@@ -53,12 +53,12 @@ struct ProfileView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
             .task { await load() }
-            .sheet(isPresented: $isReporting) {
+            .curatrSheet(isPresented: $isReporting) {
                 if let profile = loaded?.profile {
                     ReportView(subject: .profile(handle: profile.handle), subjectName: profile.summary.name)
                 }
             }
-            .sheet(item: $openedList) { list in
+            .curatrSheet(item: $openedList) { list in
                 SharedListPreviewView(
                     link: list.shareLink,
                     repository: sharingRepository,

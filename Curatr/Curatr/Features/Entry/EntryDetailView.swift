@@ -82,7 +82,7 @@ struct EntryDetailView: View {
             message: "It will be removed from this List.",
             actions: [CuratrDialogAction("Delete Entry", role: .destructive, action: delete)]
         )
-        .sheet(isPresented: $isReporting) {
+        .curatrSheet(isPresented: $isReporting) {
             ReportView(subject: .entry(entry.id, in: listID), subjectName: entry.name)
         }
         .curatrErrorDialog(errorTitle, message: $errorMessage)
