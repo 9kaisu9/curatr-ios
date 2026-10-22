@@ -194,11 +194,16 @@ private struct SignedInRootView: View {
         #else
         // Seeded with two Lists, each holding Entries, so the browser, Edit List, the Entry list
         // and Add Entry all have something to open on a fresh Simulator launch — and, through the
-        // second, an Entry's Place and the Place picker.
+        // second, an Entry's Place, the Place picker and a Date filter.
         let fixtureListID = ListID()
         let fixtureSchema = EditListFixtures.editingExistingSchema
         let placesListID = ListID()
-        let placesSchema = SchemaDraft(placesEnabled: true)
+        var placesSchema = SchemaDraft(placesEnabled: true)
+        let visitedID = placesSchema.addField(type: .date)
+        if var visited = placesSchema.field(visitedID) {
+            visited.name = "Visited"
+            placesSchema.updateField(visited)
+        }
         let fakeSchemaRepository = FakeSchemaRepository(
             schemasByListID: [fixtureListID: fixtureSchema, placesListID: placesSchema],
             listDetailsByListID: [
@@ -218,7 +223,7 @@ private struct SignedInRootView: View {
                             latitude: 51.5203, longitude: -0.1096,
                             name: "Prufrock Coffee", address: "23-25 Leather Ln, London"
                         ),
-                        fieldValues: [:]
+                        fieldValues: [visitedID: .date(Date(timeIntervalSince1970: 1_790_000_000))]
                     ),
                 ],
             ]

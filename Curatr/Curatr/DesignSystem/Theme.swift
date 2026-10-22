@@ -156,10 +156,17 @@ struct CuratrTextField: View {
             // two disagree.
             .curatrText(.body)
             .tint(CuratrColor.black)
-            .padding(.horizontal, 12)
+            .curatrFieldPill()
+    }
+}
+
+extension View {
+    /// The pill every text input sits in: 50pt tall, white, black-bordered — `CuratrTextField`'s
+    /// and `CuratrSearchField`'s alike.
+    func curatrFieldPill() -> some View {
+        padding(.horizontal, CuratrSpacing.medium)
             .frame(minHeight: 50)
             .background(CuratrColor.white)
-            .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(Capsule())
+            .curatrPillShape()
     }
 }
