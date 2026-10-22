@@ -110,15 +110,18 @@ struct DeadListTile: View {
 }
 
 /// One List in a two-column grid (home and the List browser alike). Tapping the card opens its
-/// Entries; long-pressing one the Account owns offers Edit List, Share List and Delete List. A
-/// Watched List says so, and offers none of them — all three are the owner's alone — only giving it
-/// up: Leave List, or Stop Watching (`ListAccess.departure`).
+/// Entries; long-pressing one the Account owns offers Edit List, Share List and Delete List, in a
+/// `CuratrMenu` by the card. A Watched List says so, and offers none of them — all three are the
+/// owner's alone — only giving it up: Leave List, or Stop Watching (`ListAccess.departure`).
+/// VoiceOver reaches the same actions from the card's actions rotor.
 struct ListCard: View {
     let list: ListSummary
     let onEdit: () -> Void
     let onShare: () -> Void
     let onDelete: () -> Void
     var onLeave: () -> Void = {}
+
+    @State private var isShowingActions = false
 
     var body: some View {
         NavigationLink(value: list) {
@@ -128,14 +131,33 @@ struct ListCard: View {
             )
         }
         .buttonStyle(.curatr)
-        .contextMenu {
-            if list.access.isOwner {
-                Button("Edit List", systemImage: "pencil", action: onEdit)
-                Button("Share List", systemImage: "person.badge.plus", action: onShare)
-                Button("Delete List", systemImage: "trash", role: .destructive, action: onDelete)
-            } else if let departure = list.access.departure {
-                Button(departure.title, systemImage: departure.systemImage, role: .destructive, action: onLeave)
+        // Off while the menu is up, so the finger lifting after a long-press doesn't open the List too.
+        .disabled(isShowingActions)
+        // Beside the link's own tap rather than instead of it, which a plain long-press would take.
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+            guard !actions.isEmpty else { return }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            isShowingActions = true
+        })
+        .curatrMenu(isPresented: $isShowingActions, items: actions)
+        .accessibilityActions {
+            ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
+                Button(action.title, action: action.action)
             }
+        }
+    }
+
+    private var actions: [CuratrMenuItem] {
+        if list.access.isOwner {
+            [
+                CuratrMenuItem("Edit List", systemImage: "pencil", action: onEdit),
+                CuratrMenuItem("Share List", systemImage: "person.badge.plus", action: onShare),
+                CuratrMenuItem("Delete List", systemImage: "trash", role: .destructive, action: onDelete),
+            ]
+        } else if let departure = list.access.departure {
+            [CuratrMenuItem(departure.title, systemImage: departure.systemImage, role: .destructive, action: onLeave)]
+        } else {
+            []
         }
     }
 }

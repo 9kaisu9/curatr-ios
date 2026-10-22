@@ -78,12 +78,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     .accessibilityValue(isQueryActive ? "On" : "")
                 }
                 if !list.access.isOwner {
-                    Menu {
-                        Button("Report List", systemImage: "flag") { isReporting = true }
-                    } label: {
-                        CuratrIconCircle(systemImage: "ellipsis")
-                    }
-                    .accessibilityLabel("More")
+                    CuratrMoreMenu(items: [
+                        CuratrMenuItem("Report List", systemImage: "flag") { isReporting = true },
+                    ])
                 }
                 if list.access.canEditEntries {
                     CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry") { isAddingEntry = true }

@@ -121,12 +121,9 @@ struct EntryDetailView: View {
                 .disabled(isDeleting)
             }
             if canReport {
-                Menu {
-                    Button("Report Entry", systemImage: "flag") { isReporting = true }
-                } label: {
-                    CuratrIconCircle(systemImage: "ellipsis")
-                }
-                .accessibilityLabel("More")
+                CuratrMoreMenu(items: [
+                    CuratrMenuItem("Report Entry", systemImage: "flag") { isReporting = true },
+                ])
             }
         }
     }

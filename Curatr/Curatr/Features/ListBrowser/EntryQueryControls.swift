@@ -105,13 +105,11 @@ struct EntrySortFilterSheet: View {
             HStack(spacing: CuratrSpacing.small) {
                 let unusedKeys = availableKeys.filter { key in !query.sorts.contains { $0.key == key } }
                 if !unusedKeys.isEmpty {
-                    Menu {
-                        ForEach(unusedKeys, id: \.self) { key in
-                            Button(key.label(in: schema)) {
-                                query.sorts.append(EntrySort(key: key, ascending: key.ascendsByDefault(in: schema)))
-                            }
+                    CuratrMenu(items: unusedKeys.map { key in
+                        CuratrMenuItem(key.label(in: schema)) {
+                            query.sorts.append(EntrySort(key: key, ascending: key.ascendsByDefault(in: schema)))
                         }
-                    } label: {
+                    }) {
                         addMenuLabel(query.sorts.isEmpty ? "+ Sort By" : "+ Then By")
                     }
                 }
@@ -217,11 +215,9 @@ struct EntrySortFilterSheet: View {
         let unusedSubjects = availableSubjects.filter { subject in !filters.contains { $0.subject == subject } }
         HStack(spacing: CuratrSpacing.small) {
             if !unusedSubjects.isEmpty {
-                Menu {
-                    ForEach(unusedSubjects, id: \.self) { subject in
-                        Button(label(for: subject)) { addFilter(on: subject) }
-                    }
-                } label: {
+                CuratrMenu(items: unusedSubjects.map { subject in
+                    CuratrMenuItem(label(for: subject)) { addFilter(on: subject) }
+                }) {
                     addMenuLabel("+ Add Filter")
                 }
             }

@@ -43,3 +43,37 @@ enum CuratrUITour {
         }
     }
 }
+
+extension XCUIApplication {
+    /// A `CuratrNavBar` title, marked as a header so it can't be mistaken for the same words in the
+    /// screen's body.
+    func navBarTitle(_ title: String) -> XCUIElement {
+        staticTexts.matching(NSPredicate(format: "label == %@", title))
+            .matching(NSPredicate(format: "(traits & %d) != 0", UIAccessibilityTraits.header.rawValue))
+            .firstMatch
+    }
+
+    /// Opens a List's Entries through the List browser, since home's Recent Entries name their
+    /// Lists too.
+    func openList(_ name: String) {
+        buttons["Lists"].firstMatch.tap()
+        XCTAssertTrue(navBarTitle("Lists").waitForExistence(timeout: 5))
+        listCard(name).tap()
+        XCTAssertTrue(navBarTitle(name).waitForExistence(timeout: 5))
+    }
+
+    func listCard(_ name: String) -> XCUIElement {
+        buttons.containing(.staticText, identifier: name).firstMatch
+    }
+
+    /// The interactive pop: a drag in from the screen's left edge.
+    func swipeBack() {
+        let edge = coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+        edge.press(forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+    }
+
+    /// A tap well away from anything, to close whatever's open over the screen.
+    func tapOutside() {
+        coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)).tap()
+    }
+}
