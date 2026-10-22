@@ -41,6 +41,15 @@ final class EntryQueryStoreTests: XCTestCase {
         XCTAssertEqual(EntryQueryStore(defaults: defaults).query(for: listID), query)
     }
 
+    func testASortByDistanceIsRememberedLikeAnyOther() {
+        let listID = ListID()
+        let query = EntryQuery(sorts: [EntrySort(key: .distance, ascending: true)])
+
+        EntryQueryStore(defaults: defaults).save(query, for: listID)
+
+        XCTAssertEqual(EntryQueryStore(defaults: defaults).query(for: listID), query)
+    }
+
     func testEachListKeepsItsOwnState() {
         let store = EntryQueryStore(defaults: defaults)
         let restaurants = ListID()

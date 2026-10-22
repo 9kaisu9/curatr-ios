@@ -1,9 +1,11 @@
+import CoreLocation
 import Foundation
 
 /// What a List's Entry list is narrowed to and ordered by: a search by Name (and Place name, on a
 /// List that uses Places), any number of filters, and sort factors in priority order (#22). Pure,
 /// and run entirely on-device over the Entries already fetched for the List, so every change is a
-/// local, instant operation with no round trip.
+/// local, instant operation with no round trip. Where the phone is, for a sort by distance (#156),
+/// is handed in when it's applied rather than read here, and never becomes part of the query.
 ///
 /// Nothing applied means newest first — the order the Entries are fetched in — uniformly, even on a
 /// List that uses Ratings. A sort or filter that no longer fits the List (its Field deleted since,
@@ -37,8 +39,9 @@ struct EntryQuery: Equatable, Codable, Sendable {
 
     /// `entries` — newest first, as fetched — searched, filtered and sorted. Among Entries that tie on
     /// every factor above it, those without a value for a factor always come last, whichever
-    /// direction it runs.
-    func apply(to entries: [Entry], schema: SchemaDraft) -> [Entry] {
+    /// direction it runs. A sort by distance measures from `phone`, and is skipped while there's no
+    /// fix for it yet, or none to be had.
+    func apply(to entries: [Entry], schema: SchemaDraft, phoneAt phone: CLLocationCoordinate2D? = nil) -> [Entry] {
         let needle = search.trimmingCharacters(in: .whitespacesAndNewlines)
         let conditions = filters.compactMap { $0.condition(in: schema) }
         let kept = entries.filter { entry in
@@ -46,7 +49,7 @@ struct EntryQuery: Equatable, Codable, Sendable {
                 && conditions.allSatisfy { $0(entry) }
         }
         let factors = sorts.compactMap { sort in
-            sort.key.sortValue(in: schema).map { (read: $0, ascending: sort.ascending) }
+            sort.key.sortValue(in: schema, phoneAt: phone).map { (read: $0, ascending: sort.ascending) }
         }
         guard !factors.isEmpty else { return kept }
         return kept
@@ -71,20 +74,23 @@ struct EntryQuery: Equatable, Codable, Sendable {
     }
 }
 
-/// What an Entry list can be sorted by: when each Entry was added, its Name, its Rating, or one of
-/// the Schema's Fields.
+/// What an Entry list can be sorted by: when each Entry was added, its Name, its Rating, how far its
+/// Place is from the phone, or one of the Schema's Fields.
 enum EntrySortKey: Hashable, Codable, Sendable {
     /// Read off the order Entries are fetched in, newest first, since that order is what records it.
     case dateAdded
     case name
     case rating
+    /// How far an Entry's Place is from where the phone is now, in a straight line (#156).
+    case distance
     case field(FieldDraft.ID)
 
     /// How to read this key's value off an Entry under `schema`, or `nil` when the key can't sort
-    /// this List at all — Ratings switched off, or a Field that's since been deleted or is a Type
-    /// with no natural order (#22): Photo, and Multi-Select, which has no single leading Option.
-    /// The value is read off an Entry and its place in the fetched, newest-first order.
-    fileprivate func sortValue(in schema: SchemaDraft) -> ((Entry, Int) -> SortValue?)? {
+    /// this List — Ratings or Places switched off, a Field that's since been deleted or is a Type
+    /// with no natural order (#22): Photo, and Multi-Select, which has no single leading Option — or,
+    /// for distance, no `phone` to measure from. The value is read off an Entry and its place in the
+    /// fetched, newest-first order.
+    fileprivate func sortValue(in schema: SchemaDraft, phoneAt phone: CLLocationCoordinate2D?) -> ((Entry, Int) -> SortValue?)? {
         switch self {
         case .dateAdded:
             return { .number(-Double($1)) }
@@ -93,6 +99,12 @@ enum EntrySortKey: Hashable, Codable, Sendable {
         case .rating:
             guard schema.ratingEnabled else { return nil }
             return { entry, _ in entry.rating.map(SortValue.number) }
+        case .distance:
+            guard schema.placesEnabled, let phone else { return nil }
+            let origin = CLLocation(latitude: phone.latitude, longitude: phone.longitude)
+            return { entry, _ in
+                entry.place(in: schema).map { .number(origin.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude))) }
+            }
         case let .field(fieldID):
             guard let field = schema.field(fieldID) else { return nil }
             switch field.type {
@@ -118,8 +130,12 @@ enum EntrySortKey: Hashable, Codable, Sendable {
     }
 
     /// Every key that can sort a List under `schema`, in the order a sort control offers them.
+    /// Distance is one whenever the List uses Places, whether or not there's a fix to measure from yet.
     static func available(in schema: SchemaDraft) -> [EntrySortKey] {
-        ([.dateAdded, .name, .rating] + schema.fields.map { .field($0.id) }).filter { $0.sortValue(in: schema) != nil }
+        let keys: [EntrySortKey] = [.dateAdded, .name, .rating, .distance] + schema.fields.map { .field($0.id) }
+        return keys.filter { key in
+            key == .distance ? schema.placesEnabled : key.sortValue(in: schema, phoneAt: nil) != nil
+        }
     }
 }
 

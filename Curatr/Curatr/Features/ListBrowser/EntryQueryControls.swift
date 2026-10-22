@@ -21,15 +21,25 @@ struct EntrySortFilterSheet: View {
     let schema: SchemaDraft
     /// The List's fetched Entries, for which retired Options an Option filter still offers.
     let entries: [Entry]
+    /// Where the phone is: picking Distance asks for access to it there and then, and the sort says
+    /// when it's been refused.
+    let location: PhoneLocation
     /// Handed the draft's sort factors and filters on Apply. Never called on Cancel.
     let onApply: (_ sorts: [EntrySort], _ filters: [EntryFilter]) -> Void
     /// The draft being edited, starting from what the List shows now.
     @State private var query: EntryQuery
     @Environment(\.dismiss) private var dismiss
 
-    init(query: EntryQuery, schema: SchemaDraft, entries: [Entry], onApply: @escaping (_ sorts: [EntrySort], _ filters: [EntryFilter]) -> Void) {
+    init(
+        query: EntryQuery,
+        schema: SchemaDraft,
+        entries: [Entry],
+        location: PhoneLocation,
+        onApply: @escaping (_ sorts: [EntrySort], _ filters: [EntryFilter]) -> Void
+    ) {
         self.schema = schema
         self.entries = entries
+        self.location = location
         self.onApply = onApply
         _query = State(initialValue: query)
     }
@@ -108,6 +118,9 @@ struct EntrySortFilterSheet: View {
                     CuratrMenu(items: unusedKeys.map { key in
                         CuratrMenuItem(key.label(in: schema)) {
                             query.sorts.append(EntrySort(key: key, ascending: key.ascendsByDefault(in: schema)))
+                            if key == .distance {
+                                location.askForAccess()
+                            }
                         }
                     }) {
                         addMenuLabel(query.sorts.isEmpty ? "+ Sort By" : "+ Then By")
@@ -116,6 +129,14 @@ struct EntrySortFilterSheet: View {
                 Spacer(minLength: 0)
                 if !query.sorts.isEmpty {
                     CuratrPillButton(title: "Clear All", filled: false) { query.sorts = [] }
+                }
+            }
+            if query.sorts.contains(where: { $0.key == .distance }), location.access == .refused {
+                HStack(spacing: CuratrSpacing.medium) {
+                    Text("Distance needs your location. Until it's allowed, the other sorts order this List.")
+                        .curatrText(.caption)
+                    Spacer(minLength: 0)
+                    OpenSettingsButton()
                 }
             }
             // Once Date added is a factor it settles every tie itself, so the fallback never shows.
@@ -468,15 +489,16 @@ private extension EntrySortKey {
         case .dateAdded: "Date added"
         case .name: "Name"
         case .rating: "Rating"
+        case .distance: "Distance"
         case .field: field(in: schema)?.displayName ?? "Field"
         }
     }
 
     /// Which way a sort first runs once this key is picked: the way someone sorting by it most
-    /// likely wants — A to Z, newest or best rated first, largest or latest first.
+    /// likely wants — A to Z, newest, best rated or nearest first, largest or latest first.
     func ascendsByDefault(in schema: SchemaDraft) -> Bool {
         switch self {
-        case .name: true
+        case .name, .distance: true
         case .dateAdded, .rating: false
         case .field:
             switch field(in: schema)?.type {
@@ -490,6 +512,7 @@ private extension EntrySortKey {
         let type: FieldType? = if case .field = self { field(in: schema)?.type } else { nil }
         switch (self, type) {
         case (.dateAdded, _): return ascending ? "Oldest first" : "Newest first"
+        case (.distance, _): return ascending ? "Nearest first" : "Farthest first"
         case (.rating, _), (_, .number?): return ascending ? "Lowest first" : "Highest first"
         case (_, .date?): return ascending ? "Earliest first" : "Latest first"
         case (_, .boolean?): return ascending ? "No first" : "Yes first"
