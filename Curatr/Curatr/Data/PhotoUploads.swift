@@ -21,8 +21,10 @@ enum PhotoUploadState: Equatable, Sendable {
 /// sends them. That is what lets an Entry save even when a Photo doesn't (CONTEXT.md, Photo): the
 /// Entry never waits on the upload.
 ///
-/// Retry state is deliberately on-device only (#80): a Photo whose upload failed in a session that
-/// then ended stays without bytes, and shows as missing.
+/// Retry state is deliberately on-device only (#80), but it outlives the app (#104): each staged
+/// Photo's bytes are also written to `stagedFiles` until its upload is confirmed, and `resume` sends
+/// whatever an earlier launch left there (`StagedPhotoFiles`). One whose Entry never saved is
+/// refused by the backend then, and let go.
 @MainActor
 @Observable
 final class PhotoUploads {
@@ -31,9 +33,18 @@ final class PhotoUploads {
     /// The downscaled bytes of every Photo staged here, kept after a successful upload too, so a
     /// Photo just taken shows from memory rather than being fetched straight back.
     private var jpegs: [PhotoID: Data] = [:]
+    /// `nil` where there's no Account to keep them for — signed out — so nothing is kept past the
+    /// session.
+    private let stagedFiles: StagedPhotoFiles?
+    private var hasResumed = false
+    /// Photos `resume` picked up from an earlier launch: the only ones a refusal lets go, since
+    /// whether their Entry ever saved isn't known here. A refusal for one staged this session —
+    /// its Entry just saved — fails it like any other error, and Retry stays.
+    private var resumedPhotoIDs: Set<PhotoID> = []
 
-    init(store: PhotoStore) {
+    init(store: PhotoStore, stagedFiles: StagedPhotoFiles? = nil) {
         self.store = store
+        self.stagedFiles = stagedFiles
     }
 
     /// Holds a downscaled JPEG for a Photo about to be attached to an Entry, and mints its id.
@@ -41,7 +52,26 @@ final class PhotoUploads {
         let photoID = PhotoID()
         jpegs[photoID] = jpeg
         states[photoID] = .staged
+        // A write that fails here only costs the Photo its upload if the app also quits before it.
+        try? stagedFiles?.write(jpeg, for: photoID)
         return photoID
+    }
+
+    /// Sends every Photo an earlier launch staged and never saw uploaded, once per launch. Whether
+    /// its Entry saved isn't known here, so each is simply sent: the backend takes the bytes of one
+    /// that did and refuses the rest, which are let go. Shown as uploading while it waits its turn.
+    func resume() async {
+        guard !hasResumed, let stagedFiles else { return }
+        hasResumed = true
+        let leftOver = stagedFiles.load().filter { states[$0.key] == nil }
+        for (photoID, jpeg) in leftOver {
+            jpegs[photoID] = jpeg
+            states[photoID] = .uploading
+            resumedPhotoIDs.insert(photoID)
+        }
+        for photoID in leftOver.keys {
+            await send(photoID)
+        }
     }
 
     /// `nil` for a Photo this device never staged — one already stored, fetched by URL instead.
@@ -71,8 +101,7 @@ final class PhotoUploads {
     /// a Photo taken and removed again within one edit. A Photo already sent is left alone.
     func discard(_ photoIDs: [PhotoID]) {
         for photoID in photoIDs where states[photoID] == .staged {
-            states[photoID] = nil
-            jpegs[photoID] = nil
+            forget(photoID)
         }
     }
 
@@ -82,11 +111,22 @@ final class PhotoUploads {
         do {
             try await store.upload(jpeg, for: photoID)
             states[photoID] = .uploaded
+            stagedFiles?.remove(photoID)
+        } catch PhotoStoreError.refused where resumedPhotoIDs.contains(photoID) {
+            // Nothing claims these bytes, so no retry would ever land.
+            forget(photoID)
+            return
         } catch {
             states[photoID] = .failed
             return
         }
         await sendThumbnail(of: jpeg, for: photoID)
+    }
+
+    private func forget(_ photoID: PhotoID) {
+        states[photoID] = nil
+        jpegs[photoID] = nil
+        stagedFiles?.remove(photoID)
     }
 
     /// Best effort, after the Photo itself: a thumbnail only makes a Photo quicker to show, and a
