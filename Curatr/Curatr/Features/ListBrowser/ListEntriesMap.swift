@@ -13,26 +13,41 @@ import SwiftUI
 ///
 /// The map's own controls are Curatr circles over it (ADR-0012): one reframes every pin, and, with
 /// access already given, one centres on the phone.
+///
+/// Once it's been panned or zoomed, a "Search this area" pill narrows the List to what's in view
+/// (#158), and a List narrowed that way reopens framing the area it was narrowed to.
 struct ListEntriesMap: View {
     let map: EntryMap
     let showsRating: Bool
     let onOpen: (Entry) -> Void
     let onShowList: () -> Void
+    let onSearchArea: (MapArea) -> Void
 
     @State private var position: MapCameraPosition
     @State private var visibleRegion: MKCoordinateRegion?
     @State private var selectedID: EntryID?
+    /// Whether the map has been moved by hand since it was framed or last searched.
+    @State private var canSearchArea = false
     /// Read once, as the map opens, so showing the phone never prompts for access.
     private let showsPhone: Bool
 
-    init(map: EntryMap, showsRating: Bool, onOpen: @escaping (Entry) -> Void, onShowList: @escaping () -> Void) {
+    /// `area` is what the List is narrowed to, if anything: the map opens framing it.
+    init(
+        map: EntryMap,
+        area: MapArea?,
+        showsRating: Bool,
+        onOpen: @escaping (Entry) -> Void,
+        onShowList: @escaping () -> Void,
+        onSearchArea: @escaping (MapArea) -> Void
+    ) {
         self.map = map
         self.showsRating = showsRating
         self.onOpen = onOpen
         self.onShowList = onShowList
+        self.onSearchArea = onSearchArea
         let showsPhone = LocationAccess(CLLocationManager().authorizationStatus) == .allowed
         self.showsPhone = showsPhone
-        _position = State(initialValue: Self.framing(map, showsPhone: showsPhone))
+        _position = State(initialValue: area.map { .region($0.region) } ?? Self.framing(map, showsPhone: showsPhone))
     }
 
     /// Every pin in view, or else the phone when access was already given, or else MapKit's default.
@@ -53,10 +68,8 @@ struct ListEntriesMap: View {
     /// Whether pins show Names: until too many are in view at once.
     private var showsNames: Bool {
         guard let visibleRegion else { return EntryMap.showsNames(visiblePinCount: map.pins.count) }
-        let latitudes = (visibleRegion.center.latitude - visibleRegion.span.latitudeDelta / 2)...(visibleRegion.center.latitude + visibleRegion.span.latitudeDelta / 2)
-        let longitudes = (visibleRegion.center.longitude - visibleRegion.span.longitudeDelta / 2)...(visibleRegion.center.longitude + visibleRegion.span.longitudeDelta / 2)
-        let visible = map.pins.count { latitudes.contains($0.place.latitude) && longitudes.contains($0.place.longitude) }
-        return EntryMap.showsNames(visiblePinCount: visible)
+        let inView = MapArea(region: visibleRegion)
+        return EntryMap.showsNames(visiblePinCount: map.pins.count { inView.contains($0.place) })
     }
 
     var body: some View {
@@ -81,7 +94,12 @@ struct ListEntriesMap: View {
         .mapControls {}
         .onMapCameraChange(frequency: .onEnd) { context in
             visibleRegion = context.region
+            // Only a move by hand offers a search: never the map framing itself.
+            if position.positionedByUser {
+                canSearchArea = true
+            }
         }
+        .overlay(alignment: .top) { searchAreaButton }
         .overlay(alignment: .topTrailing) { controls }
         .overlay(alignment: .bottom) { bottomCard }
         // A pin filtered away by a new search takes its card with it.
@@ -90,11 +108,24 @@ struct ListEntriesMap: View {
         }
     }
 
+    @ViewBuilder
+    private var searchAreaButton: some View {
+        if canSearchArea, let visibleRegion {
+            CuratrPillButton(title: "Search this area", compact: true) {
+                canSearchArea = false
+                onSearchArea(MapArea(region: visibleRegion))
+            }
+            .padding(.top, CuratrSpacing.large)
+            .transition(.opacity)
+        }
+    }
+
     private var controls: some View {
         VStack(spacing: CuratrSpacing.small) {
             if map.framingRegion != nil {
                 CuratrIconButton(systemImage: "arrow.up.left.and.arrow.down.right", accessibilityLabel: "Show every Entry") {
                     withAnimation { position = Self.framing(map, showsPhone: showsPhone) }
+                    canSearchArea = false
                 }
             }
             if showsPhone {

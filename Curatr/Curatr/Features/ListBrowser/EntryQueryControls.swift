@@ -13,7 +13,9 @@ import SwiftUI
 /// **Filter** works the same way: filters are added one at a time from what this List can be
 /// filtered on — a range on the Rating or a Number or Date Field, an answer on a Boolean Field,
 /// Options on a Single- or Multi-Select Field — and removed with ×. Every filter set must hold for
-/// an Entry to show; one added but not yet set narrows nothing.
+/// an Entry to show; one added but not yet set narrows nothing. An area set on the map by "Search
+/// this area" (#158) shows here as "In this area", to be removed but not added; while the List has
+/// Places off it's hidden, and kept.
 ///
 /// The whole sheet is one `List` rather than a `ScrollView`, since that's what gives the sort
 /// factors drag-to-reorder; it's styled to read as Curatr's usual cards on its usual background.
@@ -68,7 +70,7 @@ struct EntrySortFilterSheet: View {
         // isn't applied and can't be edited here, so it's dropped rather than kept as an invisible row.
         .onAppear {
             query.sorts.removeAll { !availableKeys.contains($0.key) }
-            query.filters.removeAll { !availableSubjects.contains($0.subject) }
+            query.filters.removeAll { $0.subject != .area && !availableSubjects.contains($0.subject) }
         }
     }
 
@@ -226,9 +228,15 @@ struct EntrySortFilterSheet: View {
         return (schema.ratingEnabled ? [.rating] : []) + fields
     }
 
+    /// Whether a filter on `subject` has a card: anything that can be added here, and an area while
+    /// the List uses Places.
+    private func isShown(_ subject: EntryFilterSubject) -> Bool {
+        subject == .area ? schema.placesEnabled : availableSubjects.contains(subject)
+    }
+
     @ViewBuilder
     private var filterSection: some View {
-        ForEach(filters, id: \.subject) { filter in
+        ForEach(filters.filter { isShown($0.subject) }, id: \.subject) { filter in
             filterCard(filter.subject)
                 .curatrListRow()
         }
@@ -243,8 +251,9 @@ struct EntrySortFilterSheet: View {
                 }
             }
             Spacer(minLength: 0)
-            if !filters.isEmpty {
-                CuratrPillButton(title: "Clear All", filled: false) { filters = [] }
+            if filters.contains(where: { isShown($0.subject) }) {
+                // An area hidden while Places are off is kept, as it is everywhere else.
+                CuratrPillButton(title: "Clear All", filled: false) { filters.removeAll { isShown($0.subject) } }
             }
         }
         .curatrListRow()
@@ -270,6 +279,7 @@ struct EntrySortFilterSheet: View {
     private func label(for subject: EntryFilterSubject) -> String {
         switch subject {
         case .rating: "Rating"
+        case .area: "In this area"
         case let .field(fieldID): schema.field(fieldID)?.displayName ?? "Field"
         }
     }
@@ -280,6 +290,9 @@ struct EntrySortFilterSheet: View {
         let filter: EntryFilter? = switch subject {
         case .rating:
             .ratingRange(min: nil, max: nil)
+        case .area:
+            // Only ever set from the map.
+            nil
         case let .field(fieldID):
             switch schema.field(fieldID)?.type {
             case .number: .numberRange(fieldID, min: nil, max: nil)
@@ -297,6 +310,9 @@ struct EntrySortFilterSheet: View {
         switch subject {
         case .rating:
             rangeFields(.rating, lowerBound: 0, upperBound: 10, fractionLength: 1)
+        case .area:
+            Text("Entries whose Place is inside the area searched on the map.")
+                .curatrText(.caption)
         case let .field(fieldID):
             if let field = schema.field(fieldID) {
                 control(for: field)
@@ -355,6 +371,7 @@ struct EntrySortFilterSheet: View {
                 switch subject {
                 case .rating: setFilter(.ratingRange(min: min, max: max), for: subject)
                 case let .field(fieldID): setFilter(.numberRange(fieldID, min: min, max: max), for: subject)
+                case .area: break
                 }
             }
         )

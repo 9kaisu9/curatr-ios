@@ -75,6 +75,15 @@ final class EntryQueryStoreTests: XCTestCase {
         XCTAssertEqual(store.mode(for: listID), .map)
     }
 
+    func testAnAreaFilterIsRememberedLikeAnyOther() {
+        let listID = ListID()
+        let query = EntryQuery(filters: [.area(MapArea(south: 51.50, north: 51.53, west: -0.14, east: -0.07))])
+
+        EntryQueryStore(defaults: defaults).save(query, for: listID)
+
+        XCTAssertEqual(EntryQueryStore(defaults: defaults).query(for: listID), query)
+    }
+
     func testEachListKeepsItsOwnState() {
         let store = EntryQueryStore(defaults: defaults)
         let restaurants = ListID()

@@ -98,7 +98,7 @@ Where an **Entry** happened — Padella in Borough, a viewpoint — picked from 
 
 Like **Rating**, a Place's value belongs to the Entry, and whether a List uses Places at all — and requires one — is the **Schema**'s concern, switched on and off by the same non-destructive rule. It is shown exactly wherever the Entry is visible, the **Share Link** page included: a Public List of restaurants is worth sharing precisely because it says which ones.
 
-A List that uses Places can be sorted by how far each Entry's Place is from the phone, which needs the phone's location; that location is never stored. It can also be shown as a map — the same Entries, searched and filtered alike, as pins at their Places, with those that have no Place counted beside it. With Places switched off, nothing about Places applies to the List's view.
+A List that uses Places can be sorted by how far each Entry's Place is from the phone, which needs the phone's location; that location is never stored. It can also be shown as a map — the same Entries, searched and filtered alike, as pins at their Places, with those that have no Place counted beside it — and narrowed to the area the map shows ("Search this area"), which only an Entry with a Place inside it passes. With Places switched off, nothing about Places applies to the List's view.
 
 _Avoid:_ "location" (keep that for where the phone is now — "use my current location" — not the thing recorded); "venue", "address" (an address is one part of a Place); "Location Field" (a Place is not a **Field**).
 
