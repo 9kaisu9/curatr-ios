@@ -56,8 +56,7 @@ struct RecentEntriesView: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
-            .navigationTitle("Recent Entries")
-            .navigationBarTitleDisplayMode(.large)
+            .curatrNavBar("Recent Entries")
             .task { await load() }
     }
 
@@ -113,14 +112,20 @@ struct RecentEntryDestination: View {
         Group {
             if let schema {
                 EntryDetailView(entry: recent.entry, schema: schema, entryRepository: entryRepository, listID: recent.listID, onChanged: onChanged)
-            } else if let loadErrorMessage {
-                ListsLoadErrorView(title: "Couldn't open this Entry", message: loadErrorMessage) { Task { await load() } }
             } else {
-                ProgressView()
+                Group {
+                    if let loadErrorMessage {
+                        ListsLoadErrorView(title: "Couldn't open this Entry", message: loadErrorMessage) { Task { await load() } }
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(CuratrColor.background)
+                // Entry detail's bar, drawn while its Schema loads, so the system's never shows first.
+                .curatrNavBar(recent.entry.name)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CuratrColor.background)
         .task { await load() }
     }
 

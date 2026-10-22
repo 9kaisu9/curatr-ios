@@ -21,6 +21,9 @@ struct ProfileView: View {
     let isSignedIn: Bool
     /// After a Watch lands from one of its Lists, so whatever shows the Account's Lists can refetch.
     var onWatched: () -> Void = {}
+    /// False inside `ProfileSheet`, whose `CuratrModalHeader` already heads the screen — and which
+    /// has no stack for a back button to pop.
+    var showsNavBar = true
 
     @Environment(\.profileRepository) private var repository
     @State private var loaded: PublicProfile?
@@ -31,24 +34,28 @@ struct ProfileView: View {
     @State private var viewerHandle: String?
 
     var body: some View {
-        content
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(CuratrColor.background)
-            .navigationTitle("@\(handle)")
-            .navigationBarTitleDisplayMode(.inline)
-            .task { await load() }
-            .toolbar {
-                if loaded?.profile.offersReport(toViewerWithHandle: viewerHandle) == true {
-                    ToolbarItem(placement: .topBarTrailing) {
+        if showsNavBar {
+            screen
+                .curatrNavBar("@\(handle)") {
+                    if loaded?.profile.offersReport(toViewerWithHandle: viewerHandle) == true {
                         Menu {
                             Button("Report Profile", systemImage: "flag") { isReporting = true }
                         } label: {
-                            Image(systemName: "ellipsis.circle")
+                            CuratrIconCircle(systemImage: "ellipsis")
                         }
                         .accessibilityLabel("More")
                     }
                 }
-            }
+        } else {
+            screen
+        }
+    }
+
+    private var screen: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(CuratrColor.background)
+            .task { await load() }
             .sheet(isPresented: $isReporting) {
                 if let profile = loaded?.profile {
                     ReportView(subject: .profile(handle: profile.handle), subjectName: profile.summary.name)
@@ -159,7 +166,10 @@ struct ProfileSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             CuratrModalHeader(title: "Profile", onClose: { dismiss() })
-            ProfileView(handle: handle, sharingRepository: sharingRepository, isSignedIn: isSignedIn, onWatched: onWatched)
+            ProfileView(
+                handle: handle, sharingRepository: sharingRepository, isSignedIn: isSignedIn, onWatched: onWatched,
+                showsNavBar: false
+            )
         }
         .background(CuratrColor.background)
     }

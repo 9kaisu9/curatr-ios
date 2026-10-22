@@ -35,14 +35,9 @@ struct OwnProfileView: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
-            .navigationTitle("Your Profile")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(isSaving ? "Saving…" : "Save", action: save)
-                        .curatrFont(.button)
-                        .disabled(!canSave)
-                }
+            .curatrNavBar("Your Profile") {
+                CuratrPillButton(title: isSaving ? "Saving…" : "Save", compact: true, action: save)
+                    .disabled(!canSave)
             }
             .task { await load() }
             .photoSourcePicker(isPresented: $isPickingPicture) { picked in
