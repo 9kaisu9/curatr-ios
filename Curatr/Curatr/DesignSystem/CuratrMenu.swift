@@ -161,10 +161,10 @@ private struct CuratrMenuOverlay: View {
     private func card(maxHeight: CGFloat) -> some View {
         ViewThatFits(in: .vertical) {
             rows
+            // Capped only when it scrolls: a cap on both would stretch a short menu to fill it.
             ScrollView { rows }
+                .frame(maxHeight: maxHeight)
         }
-        .frame(maxHeight: maxHeight)
-        .fixedSize(horizontal: false, vertical: true)
         .background(CuratrColor.white)
         .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))

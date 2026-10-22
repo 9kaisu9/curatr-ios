@@ -9,8 +9,13 @@ import XCTest
 /// Screenshots are attached to the test result, and also written as PNGs to `SCREENSHOT_DIR` when
 /// it's set — pass it as `TEST_RUNNER_SCREENSHOT_DIR=<dir> xcodebuild test …`.
 enum CuratrUITour {
-    static func launchSignedIn() -> XCUIApplication {
+    /// `largestText` launches at the largest accessibility text size, for what Dynamic Type does
+    /// to a screen.
+    static func launchSignedIn(largestText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
+        if largestText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
         app.launch()
         let signIn = app.buttons["Sign in as a test Account (DEBUG)"]
         if signIn.waitForExistence(timeout: 3) {
@@ -72,8 +77,15 @@ extension XCUIApplication {
         edge.press(forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
     }
 
-    /// A tap well away from anything, to close whatever's open over the screen.
-    func tapOutside() {
-        coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)).tap()
+    /// A tap well away from anything, to close whatever's open over the screen — low down, clear
+    /// of a menu opened from the top, or `atTop`, clear of an action sheet at the bottom.
+    func tapOutside(atTop: Bool = false) {
+        coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: atTop ? 0.15 : 0.92)).tap()
+    }
+
+    /// A button in an open `CuratrDialog` or `CuratrActionSheet`, rather than the page's own of the
+    /// same name behind it.
+    func dialogButton(_ title: String) -> XCUIElement {
+        buttons.matching(identifier: "CuratrDialogAction").matching(NSPredicate(format: "label == %@", title)).firstMatch
     }
 }

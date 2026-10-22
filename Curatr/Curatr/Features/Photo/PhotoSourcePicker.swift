@@ -28,13 +28,15 @@ private struct PhotoSourcePicker: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog("Add a Photo", isPresented: $isPresented, titleVisibility: .hidden) {
-                if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                    Button("Take Photo") { isCameraPresented = true }
-                }
-                Button("Choose from Library") { isLibraryPresented = true }
-                Button("Cancel", role: .cancel) {}
-            }
+            // Untitled, as the system sheet it replaces was: the choices say what it's for.
+            .curatrActionSheet(
+                nil,
+                isPresented: $isPresented,
+                actions: (UIImagePickerController.isSourceTypeAvailable(.camera)
+                    ? [CuratrDialogAction("Take Photo") { isCameraPresented = true }]
+                    : [])
+                    + [CuratrDialogAction("Choose from Library") { isLibraryPresented = true }, .cancel()]
+            )
             .photosPicker(
                 isPresented: $isLibraryPresented,
                 selection: $pickerItems,
@@ -57,14 +59,7 @@ private struct PhotoSourcePicker: ViewModifier {
                 }
                 .ignoresSafeArea()
             }
-            .alert(
-                "Couldn't add photo",
-                isPresented: Binding(get: { loadErrorMessage != nil }, set: { if !$0 { loadErrorMessage = nil } })
-            ) {
-                Button("OK", role: .cancel) { loadErrorMessage = nil }
-            } message: {
-                Text(loadErrorMessage ?? "")
-            }
+            .curatrErrorDialog("Couldn't add photo", message: $loadErrorMessage)
     }
 
     private func loadPicked(_ items: [PhotosPickerItem]) {

@@ -148,14 +148,7 @@ struct AddEntryView: View {
                 }
             }
         }
-        .alert(
-            "No Voice Entries left this month",
-            isPresented: Binding(get: { resetNotice != nil }, set: { if !$0 { resetNotice = nil } })
-        ) {
-            Button("OK", role: .cancel) { resetNotice = nil }
-        } message: {
-            Text(resetNotice ?? "")
-        }
+        .curatrErrorDialog("No Voice Entries left this month", message: $resetNotice)
         // Recording starts only once the consent sheet has gone — presenting a second sheet while
         // the first is still dismissing would be dropped.
         .sheet(isPresented: $isPresentingConsent, onDismiss: {
@@ -164,23 +157,11 @@ struct AddEntryView: View {
             }
         }) {
             VoiceEntryConsentView(onDecision: handleConsentDecision)
+                // On the consent sheet, which is still up when its decision fails to save: a
+                // dialog can only present from whatever is on top.
+                .curatrErrorDialog("Couldn't save your choice", message: $consentErrorMessage)
         }
-        .alert(
-            "Couldn't save",
-            isPresented: Binding(get: { saveErrorMessage != nil }, set: { if !$0 { saveErrorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) { saveErrorMessage = nil }
-        } message: {
-            Text(saveErrorMessage ?? "")
-        }
-        .alert(
-            "Couldn't save your choice",
-            isPresented: Binding(get: { consentErrorMessage != nil }, set: { if !$0 { consentErrorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) { consentErrorMessage = nil }
-        } message: {
-            Text(consentErrorMessage ?? "")
-        }
+        .curatrErrorDialog("Couldn't save", message: $saveErrorMessage)
     }
 
     // MARK: Voice Entry consent

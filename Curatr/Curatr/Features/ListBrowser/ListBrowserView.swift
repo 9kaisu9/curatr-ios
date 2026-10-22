@@ -40,17 +40,15 @@ struct ListBrowserView: View {
             }
             .deleteListConfirmation($deletingList, repository: repository, onDeleted: reload)
             .leaveListConfirmation($leavingList, repository: sharingRepository, onLeft: reload)
-            .alert(
+            .curatrDialog(
                 "Couldn't load your Lists",
                 isPresented: Binding(
                     get: { loadErrorMessage != nil && lists != nil },
                     set: { if !$0 { loadErrorMessage = nil } }
-                )
-            ) {
-                Button("OK", role: .cancel) { loadErrorMessage = nil }
-            } message: {
-                Text(loadErrorMessage ?? "")
-            }
+                ),
+                message: loadErrorMessage,
+                actions: [.cancel("OK")]
+            )
     }
 
     @ViewBuilder

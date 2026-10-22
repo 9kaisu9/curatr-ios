@@ -45,30 +45,14 @@ struct OwnProfileView: View {
                 discardUnsavedPicture()
                 edit?.picture = picture
             }
-            .alert(
-                "Couldn't save your Profile",
-                isPresented: Binding(get: { saveErrorMessage != nil }, set: { if !$0 { saveErrorMessage = nil } })
-            ) {
-                Button("OK", role: .cancel) { saveErrorMessage = nil }
-            } message: {
-                Text(saveErrorMessage ?? "")
-            }
-            .confirmationDialog("Delete your Account?", isPresented: $isConfirmingAccountDeletion, titleVisibility: .visible) {
-                Button("Delete Account", role: .destructive, action: deleteAccount)
-            } message: {
-                Text(AccountDeletion.confirmationMessage)
-            }
-            .alert(
-                "Couldn't delete your Account",
-                isPresented: Binding(
-                    get: { accountDeletionErrorMessage != nil },
-                    set: { if !$0 { accountDeletionErrorMessage = nil } }
-                )
-            ) {
-                Button("OK", role: .cancel) { accountDeletionErrorMessage = nil }
-            } message: {
-                Text(accountDeletionErrorMessage ?? "")
-            }
+            .curatrErrorDialog("Couldn't save your Profile", message: $saveErrorMessage)
+            .curatrActionSheet(
+                "Delete your Account?",
+                isPresented: $isConfirmingAccountDeletion,
+                message: AccountDeletion.confirmationMessage,
+                actions: [CuratrDialogAction("Delete Account", role: .destructive, action: deleteAccount)]
+            )
+            .curatrErrorDialog("Couldn't delete your Account", message: $accountDeletionErrorMessage)
     }
 
     private var canSave: Bool {

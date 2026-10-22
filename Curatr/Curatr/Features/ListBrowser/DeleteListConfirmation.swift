@@ -3,7 +3,7 @@ import SwiftUI
 extension View {
     /// Asks before deleting `list` while it's set, deletes on confirm, and calls `onDeleted` once
     /// the List is gone. Cancel deletes nothing. Shared by every place an owner can delete a List —
-    /// a card's context menu on home and in the List browser, and Edit List.
+    /// a card's menu on home and in the List browser, and Edit List.
     func deleteListConfirmation(
         _ list: Binding<ListSummary?>,
         repository: SchemaRepository,
@@ -11,6 +11,18 @@ extension View {
     ) -> some View {
         modifier(DeleteListConfirmation(list: list, repository: repository, onDeleted: onDeleted))
     }
+}
+
+/// What the delete confirmation says, word for word.
+enum DeleteListWording {
+    static func title(listName: String) -> String {
+        "Delete \u{201C}\(listName)\u{201D}?"
+    }
+
+    static let confirm = "Delete List"
+
+    static let message =
+        "Its Entries and Photos are deleted with it, and anyone it's shared with or who Watches it loses it too. This can't be undone."
 }
 
 private struct DeleteListConfirmation: ViewModifier {
@@ -22,24 +34,15 @@ private struct DeleteListConfirmation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog(
-                "Delete \u{201C}\(list?.details.name ?? "")\u{201D}?",
-                isPresented: Binding(get: { list != nil }, set: { if !$0 { list = nil } }),
-                titleVisibility: .visible,
-                presenting: list
-            ) { list in
-                Button("Delete List", role: .destructive) { delete(list) }
-            } message: { _ in
-                Text("Its Entries and Photos are deleted with it, and anyone it's shared with or who Watches it loses it too. This can't be undone.")
-            }
-            .alert(
-                "Couldn't delete",
-                isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
-            ) {
-                Button("OK", role: .cancel) { errorMessage = nil }
-            } message: {
-                Text(errorMessage ?? "")
-            }
+            .curatrActionSheet(
+                presenting: $list,
+                title: { DeleteListWording.title(listName: $0.details.name) },
+                message: { _ in DeleteListWording.message },
+                actions: { list in
+                    [CuratrDialogAction(DeleteListWording.confirm, role: .destructive) { delete(list) }]
+                }
+            )
+            .curatrErrorDialog("Couldn't delete", message: $errorMessage)
     }
 
     /// A List already gone counts as deleted — a retry after a delete whose answer was lost.

@@ -29,6 +29,11 @@ extension ListDeparture {
         }
     }
 
+    /// The confirmation's question: "Leave List “Restaurants”?".
+    func confirmationTitle(listName: String) -> String {
+        "\(title) \u{201C}\(listName)\u{201D}?"
+    }
+
     /// What giving the List up costs: an invite is used up, a Share Link isn't.
     var consequence: String {
         switch self {
@@ -47,26 +52,17 @@ private struct LeaveListConfirmation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog(
-                "\(list?.access.departure?.title ?? "") \u{201C}\(list?.details.name ?? "")\u{201D}?",
-                isPresented: Binding(get: { list != nil }, set: { if !$0 { list = nil } }),
-                titleVisibility: .visible,
-                presenting: list
-            ) { list in
-                if let departure = list.access.departure {
-                    Button(departure.title, role: .destructive) { leave(list) }
+            .curatrActionSheet(
+                presenting: $list,
+                title: { list in list.access.departure?.confirmationTitle(listName: list.details.name) ?? "" },
+                message: { list in list.access.departure?.consequence },
+                actions: { list in
+                    list.access.departure.map { departure in
+                        [CuratrDialogAction(departure.title, role: .destructive) { leave(list) }]
+                    } ?? []
                 }
-            } message: { list in
-                Text(list.access.departure?.consequence ?? "")
-            }
-            .alert(
-                "Couldn't leave",
-                isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
-            ) {
-                Button("OK", role: .cancel) { errorMessage = nil }
-            } message: {
-                Text(errorMessage ?? "")
-            }
+            )
+            .curatrErrorDialog("Couldn't leave", message: $errorMessage)
     }
 
     private func leave(_ list: ListSummary) {

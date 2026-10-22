@@ -97,19 +97,21 @@ struct VoiceEntryView: View {
                 recorder.refreshMicrophonePermission()
             }
         }
-        .confirmationDialog("Discard recording?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
-            Button("Discard", role: .destructive) {
-                recorder.discardRecording()
-                if hasResult {
-                    continueToForm()
-                } else {
-                    dismiss()
-                }
-            }
-            Button("Keep Recording", role: .cancel) {
-                recorder.resumeRecording()
-            }
-        }
+        .curatrActionSheet(
+            "Discard recording?",
+            isPresented: $isConfirmingDiscard,
+            actions: [
+                CuratrDialogAction("Discard", role: .destructive) {
+                    recorder.discardRecording()
+                    if hasResult {
+                        continueToForm()
+                    } else {
+                        dismiss()
+                    }
+                },
+                .cancel("Keep Recording") { recorder.resumeRecording() },
+            ]
+        )
     }
 
     // MARK: Checklist

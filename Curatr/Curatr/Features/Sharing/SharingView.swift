@@ -36,24 +36,13 @@ struct SharingView: View {
         }
         .background(CuratrColor.background)
         .task { await load() }
-        .confirmationDialog(
-            "Remove \(revoking?.name ?? "")?",
-            isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }),
-            titleVisibility: .visible,
-            presenting: revoking
-        ) { grant in
-            Button("Remove", role: .destructive) { revoke(grant) }
-        } message: { _ in
-            Text("They lose access to this List straight away.")
-        }
-        .alert(
-            "Something went wrong",
-            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) { errorMessage = nil }
-        } message: {
-            Text(errorMessage ?? "")
-        }
+        .curatrActionSheet(
+            presenting: $revoking,
+            title: { grant in "Remove \(grant.name)?" },
+            message: { _ in "They lose access to this List straight away." },
+            actions: { grant in [CuratrDialogAction("Remove", role: .destructive) { revoke(grant) }] }
+        )
+        .curatrErrorDialog("Something went wrong", message: $errorMessage)
     }
 
     @ViewBuilder

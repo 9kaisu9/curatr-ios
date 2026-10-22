@@ -41,14 +41,18 @@ struct IconPickerCompactView: View {
             }
             .buttonStyle(.curatr)
         }
-        .confirmationDialog("Choose an Image", isPresented: $isChoiceDialogPresented, titleVisibility: .visible) {
-            if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button("Take Photo") { isCameraPresented = true }
-            }
-            Button("Choose from Library") { isPhotoLibraryPresented = true }
-            Button("Choose Icon") { isSymbolPickerPresented = true }
-            Button("Cancel", role: .cancel) {}
-        }
+        .curatrActionSheet(
+            "Choose an Image",
+            isPresented: $isChoiceDialogPresented,
+            actions: (UIImagePickerController.isSourceTypeAvailable(.camera)
+                ? [CuratrDialogAction("Take Photo") { isCameraPresented = true }]
+                : [])
+                + [
+                    CuratrDialogAction("Choose from Library") { isPhotoLibraryPresented = true },
+                    CuratrDialogAction("Choose Icon") { isSymbolPickerPresented = true },
+                    .cancel(),
+                ]
+        )
         .photosPicker(isPresented: $isPhotoLibraryPresented, selection: $photoPickerItem, matching: .images)
         .onChange(of: photoPickerItem) { _, newValue in loadPickedPhoto(newValue) }
         // A photo picked and then swapped for something else before the List saved never uploads.
@@ -76,17 +80,7 @@ struct IconPickerCompactView: View {
         .sheet(isPresented: $isSymbolPickerPresented) {
             IconPickerModalView(selection: $icon)
         }
-        .alert(
-            "Couldn't load photo",
-            isPresented: Binding(
-                get: { photoLoadErrorMessage != nil },
-                set: { if !$0 { photoLoadErrorMessage = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) { photoLoadErrorMessage = nil }
-        } message: {
-            Text(photoLoadErrorMessage ?? "")
-        }
+        .curatrErrorDialog("Couldn't load photo", message: $photoLoadErrorMessage)
     }
 
     private func loadPickedPhoto(_ item: PhotosPickerItem?) {

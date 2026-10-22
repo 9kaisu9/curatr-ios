@@ -37,14 +37,7 @@ struct ReportView: View {
             }
         }
         .background(CuratrColor.background)
-        .alert(
-            "Couldn't send that",
-            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
-        ) {
-            Button("OK", role: .cancel) { errorMessage = nil }
-        } message: {
-            Text(errorMessage ?? "")
-        }
+        .curatrErrorDialog("Couldn't send that", message: $errorMessage)
     }
 
     // MARK: Writing the Report
