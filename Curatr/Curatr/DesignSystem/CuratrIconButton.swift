@@ -5,19 +5,21 @@ import SwiftUI
 /// chrome is this one shape (ADR-0012), never a native toolbar item or glass button.
 ///
 /// `background` defaults to the neutral tone the sheet × has always used; New List passes the
-/// beige it has carried since home first showed it. `accessibilityLabel` is required, since an
-/// icon alone says nothing to VoiceOver.
+/// beige it has carried since home first showed it. `iconRotation` turns the symbol alone, for a
+/// map's compass pointing to north. `accessibilityLabel` is required, since an icon alone says
+/// nothing to VoiceOver.
 struct CuratrIconButton: View {
     let systemImage: String
     let accessibilityLabel: String
     var background: Color = CuratrColor.lightGray
+    var iconRotation: Angle = .zero
     let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button(action: action) {
-            CuratrIconCircle(systemImage: systemImage, background: background)
+            CuratrIconCircle(systemImage: systemImage, background: background, iconRotation: iconRotation)
                 .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(.curatr)
@@ -30,11 +32,13 @@ struct CuratrIconButton: View {
 struct CuratrIconCircle: View {
     let systemImage: String
     var background: Color = CuratrColor.lightGray
+    var iconRotation: Angle = .zero
 
     static let diameter: CGFloat = 40
 
     var body: some View {
         Image(systemName: systemImage)
+            .rotationEffect(iconRotation)
             .foregroundStyle(CuratrColor.black)
             .frame(width: Self.diameter, height: Self.diameter)
             .background(background)

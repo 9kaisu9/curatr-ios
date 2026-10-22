@@ -88,10 +88,10 @@ struct PinDropView: View {
         }
         .curatrNavBar("Pick on map")
         .onChange(of: phone.access) {
-            if isWaitingToCentre, phone.access == .allowed {
-                isWaitingToCentre = false
-                centreOnPhone()
-            }
+            // Refused, nothing to wait for: a later grant in Settings mustn't move the map.
+            guard isWaitingToCentre, phone.access != .undecided else { return }
+            isWaitingToCentre = false
+            if phone.access == .allowed { centreOnPhone() }
         }
     }
 
@@ -108,20 +108,20 @@ struct PinDropView: View {
                 case .refused: break
                 }
             }
-            if let camera, MapNorth.isRotated(heading: camera.heading) {
-                Button {
+            if let camera, isRotated {
+                // An arrow to north, wherever the map has turned it.
+                CuratrIconButton(systemImage: "arrow.up", accessibilityLabel: "Reset to north", iconRotation: .degrees(-camera.heading)) {
                     withAnimation { position = .camera(MapNorth.northUp(camera)) }
-                } label: {
-                    // An arrow to north, wherever the map has turned it.
-                    CuratrIconCircle(systemImage: "arrow.up")
-                        .rotationEffect(.degrees(-camera.heading))
                 }
-                .buttonStyle(.curatr)
-                .accessibilityLabel("Reset to north")
                 .transition(.opacity)
             }
         }
+        .animation(.default, value: isRotated)
         .padding(CuratrSpacing.large)
+    }
+
+    private var isRotated: Bool {
+        camera.map { MapNorth.isRotated(heading: $0.heading) } ?? false
     }
 
     private func centreOnPhone() {
