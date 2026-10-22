@@ -249,7 +249,10 @@ private struct SignedInRootView: View {
         transcriptStore = nil
         #endif
         _photoStore = State(initialValue: photoStore)
-        _photoUploads = State(initialValue: PhotoUploads(store: photoStore))
+        _photoUploads = State(initialValue: PhotoUploads(
+            store: photoStore,
+            stagedFiles: StagedPhotoFiles(accountID: accountSession.accountID)
+        ))
     }
 
     private var debugSignOut: (() -> Void)? {
@@ -317,6 +320,8 @@ private struct SignedInRootView: View {
         // Renewals, refunds and approved Ask to Buy purchases reach the server while the app is
         // open, not only when someone next opens the paywall.
         .task { await subscriptionStore.recordTransactionUpdates(for: accountSession.accountID) }
+        // Photos an earlier launch staged and never saw uploaded — the app quit first (#104).
+        .task { await photoUploads.resume() }
         // Drains on sign-in (the stream's first value, if online) and whenever the network comes
         // back. Coming back to the foreground drains too: the fallback runs when the cloud call
         // timed out or couldn't reach the host, which can happen with the path still "available",

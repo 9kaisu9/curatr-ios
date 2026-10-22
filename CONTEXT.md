@@ -56,7 +56,7 @@ A Photo exists in Curatr only in reduced form: one downscaled copy, and a small 
 
 A Photo is visible only to someone who currently has access to its List — the same rule that governs the rest of the Entry — so losing access to a List loses the Photo along with it, not just the record of it. Losing access stops any new access to a Photo at once, but a link to it already handed out may keep working for up to 15 minutes. That bound is the same everywhere, in the app and on the **Share Link** page.
 
-If a Photo fails to upload, the **Entry** it belongs to still saves; only that Photo needs retrying, never the whole Entry.
+If a Photo fails to upload, the **Entry** it belongs to still saves; only that Photo needs retrying, never the whole Entry. That holds even if the app quits before the Photo has uploaded: the device keeps it and tries again on the next launch.
 
 _Avoid:_ "Media" — see the note on retired terms below (video is not supported; a Photo is always a photo).
 
