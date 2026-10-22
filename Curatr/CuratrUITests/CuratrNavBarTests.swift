@@ -82,6 +82,19 @@ final class CuratrNavBarTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 5), "back left Recent Entries")
     }
 
+    /// A recent Entry loads its List's Schema before Entry detail can show, which once flashed the
+    /// system bar's back button — so it's checked the moment the row is tapped, not only once open.
+    func testRecentEntryOpensEntryDetail() {
+        app.buttons["Recent Entries"].firstMatch.tap()
+        XCTAssertTrue(navBarTitle("Recent Entries").waitForExistence(timeout: 5))
+        app.buttons.containing(.staticText, identifier: "Prufrock Coffee").firstMatch.tap()
+        XCTAssertFalse(app.navigationBars.firstMatch.isHittable, "a recent Entry showed the system bar while opening")
+        assertPushed(title: "Prufrock Coffee", screenshot: "recent-entry-detail")
+
+        swipeBack()
+        XCTAssertTrue(navBarTitle("Recent Entries").waitForExistence(timeout: 5), "edge-swipe left a recent Entry")
+    }
+
     func testOwnProfileAndProfile() {
         app.buttons["Your Profile"].tap()
         assertPushed(title: "Your Profile", screenshot: "own-profile")
