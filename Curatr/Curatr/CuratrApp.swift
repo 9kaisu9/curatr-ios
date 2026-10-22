@@ -225,6 +225,30 @@ private struct SignedInRootView: View {
                         ),
                         fieldValues: [visitedID: .date(Date(timeIntervalSince1970: 1_790_000_000))]
                     ),
+                    // A few more around London, and one without a Place, so a sort by distance (#156) and
+                    // the List's map (#157) have Places to work with and an Entry without one.
+                    Entry(
+                        id: EntryID(),
+                        name: "Monmouth Coffee",
+                        rating: 9,
+                        place: Place(latitude: 51.5051, longitude: -0.0912, name: "Monmouth Coffee", address: "2 Park St, London"),
+                        fieldValues: [:]
+                    ),
+                    Entry(
+                        id: EntryID(),
+                        name: "Kaffeine",
+                        rating: 8,
+                        place: Place(latitude: 51.5186, longitude: -0.1381, name: "Kaffeine", address: "66 Great Titchfield St, London"),
+                        fieldValues: [:]
+                    ),
+                    Entry(
+                        id: EntryID(),
+                        name: "Allpress Espresso",
+                        rating: 7.5,
+                        place: Place(latitude: 51.5254, longitude: -0.0773, name: "Allpress Espresso", address: "58 Redchurch St, London"),
+                        fieldValues: [:]
+                    ),
+                    Entry(id: EntryID(), name: "The cart by the canal", rating: 6, fieldValues: [:]),
                 ],
             ]
         )
