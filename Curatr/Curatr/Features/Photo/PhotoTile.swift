@@ -2,7 +2,8 @@ import SwiftUI
 
 /// One Photo as a tile, wherever an Entry's Photos are shown: `PhotoImage` — from memory or a signed
 /// URL, with Retry over one whose upload failed — framed and bordered. A Photo with no URL to show
-/// renders as the empty tile, not an error.
+/// renders as the empty tile, not an error — except on the editing screens, where one whose bytes
+/// never reached Storage says it didn't upload, beside the × that removes it (#149).
 struct PhotoTile: View {
     let photoID: PhotoID
     var width: CGFloat = 70
@@ -13,7 +14,7 @@ struct PhotoTile: View {
     var body: some View {
         ZStack {
             CuratrColor.white
-            PhotoImage(photoID: photoID) { placeholder }
+            PhotoImage(photoID: photoID, isRemovable: onRemove != nil) { placeholder }
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding))

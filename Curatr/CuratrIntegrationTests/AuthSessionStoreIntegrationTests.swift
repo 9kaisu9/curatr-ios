@@ -55,6 +55,20 @@ final class AuthSessionStoreIntegrationTests: XCTestCase {
         XCTAssertEqual(current, renewed)
     }
 
+    /// The next Account signed in on this device never sends them, and neither does this one.
+    func testSigningOutErasesTheAccountsStagedPhotos() async throws {
+        let stagedPhotosRoot = temporaryStagedPhotosRoot()
+        let store = AuthSessionStore(client: SupabaseConfig.client, stagedPhotosRoot: stagedPhotosRoot)
+        await store.signIn(email: SeededEntryFixtures.ownerEmail, password: SeededEntryFixtures.ownerPassword)
+        let session = try await waitForAccountSession(on: store)
+        let stagedPhotos = StagedPhotoFiles(accountID: session.accountID, under: stagedPhotosRoot)
+        try stagedPhotos.write(Data([0xFF, 0xD8]), for: PhotoID())
+
+        await store.signOut()
+
+        XCTAssertEqual(stagedPhotos.load(), [:])
+    }
+
     func testAWrongPasswordReportsAFailureAndLeavesNoSession() async throws {
         let store = makeStore()
 
@@ -99,10 +113,17 @@ final class AuthSessionStoreIntegrationTests: XCTestCase {
         let outboxURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: outboxURL) }
         let outbox = VoiceEntryTranscriptOutbox(fileURL: outboxURL)
-        let store = AuthSessionStore(client: SupabaseConfig.client, transcriptOutbox: outbox)
+        let stagedPhotosRoot = temporaryStagedPhotosRoot()
+        let store = AuthSessionStore(
+            client: SupabaseConfig.client,
+            transcriptOutbox: outbox,
+            stagedPhotosRoot: stagedPhotosRoot
+        )
         await store.signIn(email: email, password: password)
         let session = try await waitForAccountSession(on: store)
         try await outbox.enqueue("Queued offline", for: session.accountID)
+        let stagedPhotos = StagedPhotoFiles(accountID: session.accountID, under: stagedPhotosRoot)
+        try stagedPhotos.write(Data([0xFF, 0xD8]), for: PhotoID())
 
         try await store.requestAccountDeletion()
 
@@ -111,6 +132,7 @@ final class AuthSessionStoreIntegrationTests: XCTestCase {
         XCTAssertEqual(closesAt.timeIntervalSinceNow, 30 * 24 * 60 * 60, accuracy: 60)
         let queued = await outbox.queued()
         XCTAssertTrue(queued.isEmpty, "the device's queued transcripts are erased too")
+        XCTAssertEqual(stagedPhotos.load(), [:], "and its staged Photos")
         let pendingAfterRequest = try await isPendingDeletion(user.id)
         XCTAssertTrue(pendingAfterRequest)
 
@@ -153,6 +175,12 @@ final class AuthSessionStoreIntegrationTests: XCTestCase {
         }
         XCTFail("no Handle was assigned within \(timeout)")
         return ""
+    }
+
+    private func temporaryStagedPhotosRoot() -> URL {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        return root
     }
 
     /// `signIn` returns once the grant completes, but `accountSession` is populated by the separate

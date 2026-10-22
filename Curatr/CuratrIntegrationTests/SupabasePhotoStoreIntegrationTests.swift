@@ -62,11 +62,26 @@ final class SupabasePhotoStoreIntegrationTests: XCTestCase {
         XCTAssertEqual(stored.fieldValues[Self.menuPhotosFieldID], .photo(menuPhotos))
     }
 
-    func testBytesCannotBeUploadedForAPhotoNoEntryHolds() async throws {
+    /// Refused outright, not failed: `PhotoUploads` lets such a Photo go rather than retry it (#104).
+    func testBytesForAPhotoNoEntryHoldsAreRefused() async throws {
         do {
             try await ownerStore.upload(try testJPEG(), for: PhotoID())
             XCTFail("an upload for a Photo no row claims succeeded")
-        } catch {}
+        } catch {
+            XCTAssertEqual(error as? PhotoStoreError, .refused, "\(error)")
+        }
+    }
+
+    func testBytesForAPhotoWhoseEntryWasDeletedAreRefused() async throws {
+        let (entry, mainPhoto, _) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+        try await ownerRepository.delete(entryID: EntryID(rawValue: entry.id))
+
+        do {
+            try await ownerStore.upload(try testJPEG(), for: mainPhoto)
+            XCTFail("an upload for a deleted Entry's Photo succeeded")
+        } catch {
+            XCTAssertEqual(error as? PhotoStoreError, .refused, "\(error)")
+        }
     }
 
     func testAnOriginalSizedImageIsRefused() async throws {
@@ -76,7 +91,9 @@ final class SupabasePhotoStoreIntegrationTests: XCTestCase {
         do {
             try await ownerStore.upload(oversized, for: mainPhoto)
             XCTFail("a 3 MB upload was accepted")
-        } catch {}
+        } catch {
+            XCTAssertNotEqual(error as? PhotoStoreError, .refused, "too large is a failure, not a refusal")
+        }
     }
 
     func testAnotherAccountCanNeitherSeeNorUploadThePhoto() async throws {
@@ -130,6 +147,18 @@ final class SupabasePhotoStoreIntegrationTests: XCTestCase {
         let urls = try await ownerStore.signedURLs(for: [mainPhoto], as: .thumbnail)
 
         XCTAssertEqual(urls, [:])
+    }
+
+    /// A Photo whose Entry saved but whose bytes never arrived: neither copy signs, and the request
+    /// still succeeds — which is how its editor's tile knows to say it didn't upload (#149).
+    func testAPhotoWhoseBytesNeverArrivedSignsNeitherCopy() async throws {
+        let (_, mainPhoto, _) = try await savedEntryWithPhotos(in: SeededEntryFixtures.listID)
+
+        let thumbnails = try await ownerStore.signedURLs(for: [mainPhoto], as: .thumbnail)
+        let full = try await ownerStore.signedURLs(for: [mainPhoto], as: .full)
+
+        XCTAssertEqual(thumbnails, [:])
+        XCTAssertEqual(full, [:])
     }
 
     func testRemovingAPhotoDeletesItsThumbnailWithIt() async throws {

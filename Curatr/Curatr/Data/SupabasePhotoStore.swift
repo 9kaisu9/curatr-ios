@@ -27,11 +27,22 @@ actor SupabasePhotoStore: PhotoStore {
     }
 
     func upload(_ jpeg: Data, for photoID: PhotoID, as rendition: PhotoRendition) async throws {
-        try await client.storage.from("photo").upload(
-            rendition.objectName(for: photoID),
-            data: jpeg,
-            options: FileOptions(contentType: "image/jpeg", upsert: true)
-        )
+        do {
+            try await client.storage.from("photo").upload(
+                rendition.objectName(for: photoID),
+                data: jpeg,
+                options: FileOptions(contentType: "image/jpeg", upsert: true)
+            )
+        } catch let error as StorageError where Self.isRefusal(error) {
+            throw PhotoStoreError.refused
+        }
+    }
+
+    /// Storage's policies (`can_write_photo`) turning the object down, which it reports as a 403
+    /// row-level security violation. Matched narrowly, so an expired token or an outage is never
+    /// mistaken for it: a refused Photo is let go for good (#104).
+    private static func isRefusal(_ error: StorageError) -> Bool {
+        error.statusCode == "403" && error.message.localizedCaseInsensitiveContains("row-level security")
     }
 
     func signedURLs(for photoIDs: [PhotoID], as rendition: PhotoRendition) async throws -> [PhotoID: URL] {
