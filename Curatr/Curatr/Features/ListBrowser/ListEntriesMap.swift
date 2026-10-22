@@ -106,16 +106,10 @@ struct ListEntriesMap: View {
         .padding(CuratrSpacing.large)
     }
 
-    @ViewBuilder
+    /// The count of Entries without a Place, kept in view even while a pin's card is open, above it.
     private var bottomCard: some View {
-        Group {
-            if let selectedPin {
-                EntryMapCard(entry: selectedPin.entry, showsRating: showsRating) {
-                    onOpen(selectedPin.entry)
-                } onClose: {
-                    withAnimation(.snappy) { selectedID = nil }
-                }
-            } else if let notice = map.unplacedNotice {
+        VStack(spacing: CuratrSpacing.small) {
+            if let notice = map.unplacedNotice {
                 Button(action: onShowList) {
                     Label(notice, systemImage: "list.bullet")
                         .curatrText(.control)
@@ -126,6 +120,13 @@ struct ListEntriesMap: View {
                 }
                 .buttonStyle(.curatr)
                 .accessibilityHint("Shows the List")
+            }
+            if let selectedPin {
+                EntryMapCard(entry: selectedPin.entry, showsRating: showsRating) {
+                    onOpen(selectedPin.entry)
+                } onClose: {
+                    withAnimation(.snappy) { selectedID = nil }
+                }
             }
         }
         .padding(.horizontal, CuratrSpacing.large)

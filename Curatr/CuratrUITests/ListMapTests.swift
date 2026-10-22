@@ -30,6 +30,7 @@ final class ListMapTests: XCTestCase {
         pin.tap()
         let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Monmouth Coffee'")).matching(NSPredicate(format: "label CONTAINS '9.0'")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "tapping a pin didn't show its Entry's card")
+        XCTAssertTrue(notice.exists, "the count hid behind the card")
         CuratrUITour.screenshot("list-map-card")
         card.tap()
         XCTAssertTrue(app.navBarTitle("Monmouth Coffee").waitForExistence(timeout: 5), "the card didn't open its Entry")
