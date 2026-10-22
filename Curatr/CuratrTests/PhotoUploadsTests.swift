@@ -3,10 +3,23 @@ import XCTest
 @testable import Curatr
 
 /// `PhotoUploads` against `FakePhotoStore`: a Photo's bytes wait on-device until its Entry is
-/// saved, then upload one by one, and a failure costs only that Photo a retry (CONTEXT.md, Photo).
+/// saved, then upload one by one, and a failure costs only that Photo a retry (CONTEXT.md, Photo) —
+/// across the app quitting too, against a real directory standing in for Application Support.
 @MainActor
 final class PhotoUploadsTests: XCTestCase {
     private let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0])
+    private let author = AccountID(rawValue: UUID())
+    private let otherAccount = AccountID(rawValue: UUID())
+    private var stagedPhotosRoot: URL!
+
+    override func setUp() {
+        stagedPhotosRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: stagedPhotosRoot)
+    }
 
     func testAStagedPhotoIsShownFromTheDeviceAndNotUploadedUntilItsEntryIsSaved() async {
         let store = FakePhotoStore()
@@ -133,6 +146,156 @@ final class PhotoUploadsTests: XCTestCase {
 
         XCTAssertEqual(Array(urls.keys), [stored])
         XCTAssertEqual(try Data(contentsOf: try XCTUnwrap(urls[stored])), jpeg)
+    }
+
+    // MARK: Across the app quitting (#104)
+
+    func testAPhotoStagedWhenTheAppQuitIsUploadedOnTheNextLaunch() async {
+        let staged = PhotoUploads(store: FakePhotoStore(), stagedFiles: stagedFiles(for: author)).stage(jpeg)
+
+        let store = FakePhotoStore()
+        let relaunched = PhotoUploads(store: store, stagedFiles: stagedFiles(for: author))
+        await relaunched.resume()
+
+        XCTAssertEqual(relaunched.state(of: staged), .uploaded)
+        XCTAssertEqual(relaunched.localJPEG(for: staged), jpeg)
+        let uploaded = await store.uploadedJPEGs
+        XCTAssertEqual(uploaded, [staged: jpeg])
+    }
+
+    func testAFailedUploadIsRetriedOnTheNextLaunch() async {
+        let firstStore = FakePhotoStore()
+        let uploads = PhotoUploads(store: firstStore, stagedFiles: stagedFiles(for: author))
+        let photoID = uploads.stage(jpeg)
+        await firstStore.failUploads(of: [photoID])
+        await uploads.upload([photoID])
+
+        let store = FakePhotoStore()
+        let relaunched = PhotoUploads(store: store, stagedFiles: stagedFiles(for: author))
+        await relaunched.resume()
+
+        XCTAssertEqual(relaunched.state(of: photoID), .uploaded)
+        let uploaded = await store.uploadedJPEGs
+        XCTAssertEqual(uploaded, [photoID: jpeg])
+    }
+
+    func testAResumedUploadThatFailsAgainOffersRetry() async {
+        let photoID = PhotoUploads(store: FakePhotoStore(), stagedFiles: stagedFiles(for: author)).stage(jpeg)
+
+        let store = FakePhotoStore()
+        await store.failUploads(of: [photoID])
+        let relaunched = PhotoUploads(store: store, stagedFiles: stagedFiles(for: author))
+        await relaunched.resume()
+
+        XCTAssertEqual(relaunched.state(of: photoID), .failed)
+        await store.failUploads(of: [])
+        await relaunched.retry(photoID)
+        XCTAssertEqual(relaunched.state(of: photoID), .uploaded)
+    }
+
+    func testAConfirmedUploadIsNotSentAgainOnTheNextLaunch() async {
+        let uploads = PhotoUploads(store: FakePhotoStore(), stagedFiles: stagedFiles(for: author))
+        let photoID = uploads.stage(jpeg)
+        await uploads.upload([photoID])
+
+        let store = FakePhotoStore()
+        let relaunched = PhotoUploads(store: store, stagedFiles: stagedFiles(for: author))
+        await relaunched.resume()
+
+        XCTAssertNil(relaunched.state(of: photoID))
+        let uploaded = await store.uploadedJPEGs
+        XCTAssertEqual(uploaded, [:])
+    }
+
+    func testADiscardedPhotoIsNotUploadedOnTheNextLaunch() async {
+        let uploads = PhotoUploads(store: FakePhotoStore(), stagedFiles: stagedFiles(for: author))
+        let photoID = uploads.stage(jpeg)
+        uploads.discard([photoID])
+
+        let store = FakePhotoStore()
+        await PhotoUploads(store: store, stagedFiles: stagedFiles(for: author)).resume()
+
+        let uploaded = await store.uploadedJPEGs
+        XCTAssertEqual(uploaded, [:])
+    }
+
+    /// The Entry never saved — or the Photo or its Entry has since been deleted — so no row claims
+    /// the bytes and the backend will never take them: the Photo is let go, not retried forever.
+    func testAPhotoTheBackendRefusesIsDiscardedRatherThanRetried() async {
+        let photoID = PhotoUploads(store: FakePhotoStore(), stagedFiles: stagedFiles(for: author)).stage(jpeg)
+
+        let refusingStore = FakePhotoStore()
+        await refusingStore.refuseUploads(of: [photoID])
+        let relaunched = PhotoUploads(store: refusingStore, stagedFiles: stagedFiles(for: author))
+        await relaunched.resume()
+
+        XCTAssertNil(relaunched.state(of: photoID))
+        XCTAssertNil(relaunched.localJPEG(for: photoID))
+        let store = FakePhotoStore()
+        await PhotoUploads(store: store, stagedFiles: stagedFiles(for: author)).resume()
+        let uploaded = await store.uploadedJPEGs
+        XCTAssertEqual(uploaded, [:], "a refused Photo is gone from the device too")
+    }
+
+    /// Its Entry has only just saved, so a refusal now isn't the unclaimed case: Retry stays.
+    func testARefusalForAPhotoStagedThisSessionOffersRetry() async {
+        let store = FakePhotoStore()
+        let uploads = PhotoUploads(store: store, stagedFiles: stagedFiles(for: author))
+        let photoID = uploads.stage(jpeg)
+        await store.refuseUploads(of: [photoID])
+
+        await uploads.upload([photoID])
+
+        XCTAssertEqual(uploads.state(of: photoID), .failed)
+        XCTAssertEqual(uploads.localJPEG(for: photoID), jpeg)
+    }
+
+    func testAnotherAccountNeverUploadsOrSeesThisAccountsStagedPhotos() async {
+        let photoID = PhotoUploads(store: FakePhotoStore(), stagedFiles: stagedFiles(for: author)).stage(jpeg)
+
+        let store = FakePhotoStore()
+        let otherAccountsUploads = PhotoUploads(store: store, stagedFiles: stagedFiles(for: otherAccount))
+        await otherAccountsUploads.resume()
+
+        XCTAssertNil(otherAccountsUploads.state(of: photoID))
+        XCTAssertNil(otherAccountsUploads.localJPEG(for: photoID))
+        let uploaded = await store.uploadedJPEGs
+        XCTAssertEqual(uploaded, [:])
+    }
+
+    /// Signing out, or Account Deletion, erases the Account's staged Photos from the device.
+    func testForgettingAnAccountErasesOnlyItsStagedPhotos() async {
+        let forgotten = PhotoUploads(store: FakePhotoStore(), stagedFiles: stagedFiles(for: author)).stage(jpeg)
+        let kept = PhotoUploads(store: FakePhotoStore(), stagedFiles: stagedFiles(for: otherAccount)).stage(jpeg)
+
+        StagedPhotoFiles.forget(author, under: stagedPhotosRoot)
+
+        let authorsStore = FakePhotoStore()
+        await PhotoUploads(store: authorsStore, stagedFiles: stagedFiles(for: author)).resume()
+        let authorsUploads = await authorsStore.uploadedJPEGs
+        XCTAssertNil(authorsUploads[forgotten])
+        let othersStore = FakePhotoStore()
+        await PhotoUploads(store: othersStore, stagedFiles: stagedFiles(for: otherAccount)).resume()
+        let othersUploads = await othersStore.uploadedJPEGs
+        XCTAssertEqual(othersUploads, [kept: jpeg])
+    }
+
+    /// A Photo staged this session is its screen's to upload once the Entry saves, not the
+    /// resume's — which would send it before its Entry exists.
+    func testResumingLeavesPhotosStagedThisSessionAlone() async {
+        let store = FakePhotoStore()
+        let uploads = PhotoUploads(store: store, stagedFiles: stagedFiles(for: author))
+        let photoID = uploads.stage(jpeg)
+
+        await uploads.resume()
+
+        XCTAssertEqual(uploads.state(of: photoID), .staged)
+        let uploaded = await store.uploadedJPEGs
+        XCTAssertEqual(uploaded, [:])
+    }
+
+    private func stagedFiles(for accountID: AccountID) -> StagedPhotoFiles {
+        StagedPhotoFiles(accountID: accountID, under: stagedPhotosRoot)
     }
 
     /// A Photo as `PhotoDownscale` sends it, large enough that its thumbnail is smaller.
