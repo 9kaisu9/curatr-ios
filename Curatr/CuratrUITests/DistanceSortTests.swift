@@ -25,7 +25,11 @@ final class DistanceSortTests: XCTestCase {
     func testSortingByDistanceOrdersNearestFirstWithEntriesWithoutAPlaceLast() {
         app.openList("Coffee Spots")
         sortByDistance()
-        CuratrUITour.allowLocationIfAsked()
+        // The prompt can take a few seconds to come up, longer than `allowLocationIfAsked` waits;
+        // left unanswered, there's never a fix to sort by.
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
+        XCTAssertTrue(allow.waitForExistence(timeout: 10), "choosing Distance didn't ask for location")
+        allow.tap()
         XCTAssertTrue(app.staticTexts["Nearest first"].waitForExistence(timeout: 5))
         app.buttons["Apply"].tap()
 
@@ -36,8 +40,9 @@ final class DistanceSortTests: XCTestCase {
         let ordered = expectation(for: NSPredicate { _, _ in
             zip(rows, rows.dropFirst()).allSatisfy { $0.frame.minY < $1.frame.minY }
         }, evaluatedWith: nil)
-        wait(for: [ordered], timeout: 10)
+        let result = XCTWaiter().wait(for: [ordered], timeout: 10)
         CuratrUITour.screenshot("distance-sort")
+        XCTAssertEqual(result, .completed, "the List never settled into distance order")
     }
 
     func testRefusedLocationExplainsWhyAndPointsToSettings() {

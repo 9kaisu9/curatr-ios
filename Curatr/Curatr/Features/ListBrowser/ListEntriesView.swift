@@ -276,7 +276,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     }
 }
 
-/// Why a List sorted by distance isn't in distance order yet: its location is still being found,
+/// Why a List sorted by distance isn't in distance order yet: the phone's location is still being found,
 /// couldn't be, or Curatr isn't allowed it — with the way to Settings, the one place that's changed.
 /// Meanwhile the List's other sort factors order it.
 private struct DistanceSortNotice: View {

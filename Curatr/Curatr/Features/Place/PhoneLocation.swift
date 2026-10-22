@@ -100,10 +100,13 @@ extension PhoneLocation: CLLocationManagerDelegate {
         MainActor.assumeIsolated {
             let wasAllowed = access == .allowed
             access = LocationAccess(status)
+            // Only what was asked for: a one-off reading for the picker, or following for a sort.
+            // Access given from `askForAccess()` alone starts neither — a one-off reading still in
+            // flight when following starts would leave neither delivering.
             if access == .allowed, !wasAllowed {
                 if isFollowing {
                     manager.startUpdatingLocation()
-                } else {
+                } else if hasStarted {
                     manager.requestLocation()
                 }
             }
