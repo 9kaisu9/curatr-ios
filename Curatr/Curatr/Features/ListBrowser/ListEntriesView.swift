@@ -17,8 +17,12 @@ import SwiftUI
 /// Field reads under its new name, a deleted Field's values are gone, and a Single-Select widened to
 /// Multi-Select reads as one.
 ///
-/// A List reached by Watching it shows the same Entries, search, sort and filter as the owner's own
-/// (#22); only a view Permission takes Add Entry and editing away (`ListAccess.canEditEntries`).
+/// A List that uses Places can be shown as a map instead (#157), by the List / Map button in the nav
+/// bar: the same Entries, searched and filtered alike, as pins at their Places (`ListEntriesMap`).
+/// Which of the two a List was last left showing is remembered with its query.
+///
+/// A List reached by Watching it shows the same Entries, search, sort, filter and map as the owner's
+/// own (#22, #157); only a view Permission takes Add Entry and editing away (`ListAccess.canEditEntries`).
 ///
 /// Someone else's List can be reported from here (#93). One of the Account's own carries a banner
 /// when an operator has acted on it — held it Private, or Quarantined the Account.
@@ -35,6 +39,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var isAddingEntry = false
     @State private var openedEntry: Entry?
     @State private var query: EntryQuery
+    /// Shown as a map only while the List uses Places; remembered either way.
+    @State private var mode: ListEntriesMode
     @State private var isSortingAndFiltering = false
     @State private var isReporting = false
     /// Where the phone is, for a sort by distance. Only ever asked for once Distance is chosen.
@@ -57,6 +63,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
         self.queryStore = queryStore
         self.addEntry = addEntry
         _query = State(initialValue: queryStore.query(for: list.id))
+        _mode = State(initialValue: queryStore.mode(for: list.id))
     }
 
     private struct Loaded {
@@ -69,10 +76,17 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
             .onChange(of: query) { queryStore.save(query, for: list.id) }
+            .onChange(of: mode) { queryStore.save(mode, for: list.id) }
             .onChange(of: sortsByDistance, initial: true) { followPhone() }
             .onAppear(perform: followPhone)
             .onDisappear { location.stopFollowing() }
             .curatrNavBar(list.details.name) {
+                if let loaded, loaded.schema.placesEnabled {
+                    CuratrIconButton(
+                        systemImage: showsMap ? "list.bullet" : "map",
+                        accessibilityLabel: showsMap ? "Show as List" : "Show as Map"
+                    ) { mode = showsMap ? .list : .map }
+                }
                 if let loaded {
                     let isQueryActive = isNarrowedOrSorted(under: loaded.schema)
                     CuratrIconButton(
@@ -144,33 +158,20 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 CuratrSearchField(prompt: EntryQuery.searchPrompt(for: loaded.schema), text: $query.search)
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.top, CuratrSpacing.medium)
-                if sortsByDistance, location.coordinate == nil {
-                    DistanceSortNotice(location: location)
-                        .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                        .padding(.top, CuratrSpacing.small)
-                }
-                ScrollView {
-                    VStack(spacing: CuratrSpacing.medium) {
-                        header
-                        let shown = query.apply(to: loaded.entries, schema: loaded.schema, phoneAt: location.coordinate)
-                        if loaded.entries.isEmpty {
-                            noEntries
-                        } else if shown.isEmpty {
-                            noMatches
-                        } else {
-                            ForEach(shown) { entry in
-                                Button { openedEntry = entry } label: {
-                                    EntryRow(entry: entry, showsRating: loaded.schema.ratingEnabled)
-                                }
-                                .buttonStyle(.curatr)
-                            }
-                        }
+                if showsMap {
+                    ListEntriesMap(
+                        map: EntryMap(entries: query.apply(to: loaded.entries, schema: loaded.schema), schema: loaded.schema),
+                        showsRating: loaded.schema.ratingEnabled,
+                        onOpen: { openedEntry = $0 },
+                        onShowList: { mode = .list }
+                    )
+                    .overlay(alignment: .top) {
+                        Rectangle().fill(CuratrColor.border).frame(height: 1)
                     }
-                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                    .padding(.vertical, CuratrSpacing.large)
+                    .padding(.top, CuratrSpacing.medium)
+                } else {
+                    entryList(loaded)
                 }
-                .refreshable { await load() }
-                .scrollDismissesKeyboard(.interactively)
             }
         } else if let loadErrorMessage {
             VStack(spacing: CuratrSpacing.medium) {
@@ -185,6 +186,38 @@ struct ListEntriesView<AddEntryContent: View>: View {
         } else {
             ProgressView()
         }
+    }
+
+    /// The List shown as a list: its header, then every Entry the query lets through, in its order.
+    @ViewBuilder
+    private func entryList(_ loaded: Loaded) -> some View {
+        if sortsByDistance, location.coordinate == nil {
+            DistanceSortNotice(location: location)
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                .padding(.top, CuratrSpacing.small)
+        }
+        ScrollView {
+            VStack(spacing: CuratrSpacing.medium) {
+                header
+                let shown = query.apply(to: loaded.entries, schema: loaded.schema, phoneAt: location.coordinate)
+                if loaded.entries.isEmpty {
+                    noEntries
+                } else if shown.isEmpty {
+                    noMatches
+                } else {
+                    ForEach(shown) { entry in
+                        Button { openedEntry = entry } label: {
+                            EntryRow(entry: entry, showsRating: loaded.schema.ratingEnabled)
+                        }
+                        .buttonStyle(.curatr)
+                    }
+                }
+            }
+            .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            .padding(.vertical, CuratrSpacing.large)
+        }
+        .refreshable { await load() }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private var header: some View {
@@ -243,9 +276,15 @@ struct ListEntriesView<AddEntryContent: View>: View {
         return query.sorts.contains { availableKeys.contains($0.key) } || query.filters.contains { $0.applies(to: schema) }
     }
 
-    /// Whether the List is sorted by distance right now — which it can only be while it uses Places.
+    /// Whether the List is shown as a map — which it can only be while it uses Places.
+    private var showsMap: Bool {
+        mode == .map && loaded?.schema.placesEnabled == true
+    }
+
+    /// Whether the list is shown sorted by distance right now — which it can only be while the List
+    /// uses Places, and not on the map, which sort doesn't affect.
     private var sortsByDistance: Bool {
-        guard let loaded, loaded.schema.placesEnabled else { return false }
+        guard let loaded, loaded.schema.placesEnabled, !showsMap else { return false }
         return query.sorts.contains { $0.key == .distance }
     }
 

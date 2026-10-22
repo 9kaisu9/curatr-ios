@@ -50,6 +50,31 @@ final class EntryQueryStoreTests: XCTestCase {
         XCTAssertEqual(EntryQueryStore(defaults: defaults).query(for: listID), query)
     }
 
+    func testAListNeverShownAsAMapOpensAsAList() {
+        XCTAssertEqual(EntryQueryStore(defaults: defaults).mode(for: ListID()), .list)
+    }
+
+    func testEachListReopensInTheModeItWasLeftIn() {
+        let restaurants = ListID()
+        let films = ListID()
+
+        EntryQueryStore(defaults: defaults).save(.map, for: restaurants)
+        EntryQueryStore(defaults: defaults).save(.list, for: films)
+
+        XCTAssertEqual(EntryQueryStore(defaults: defaults).mode(for: restaurants), .map)
+        XCTAssertEqual(EntryQueryStore(defaults: defaults).mode(for: films), .list)
+    }
+
+    func testTheModeIsKeptApartFromTheQuery() {
+        let listID = ListID()
+        let store = EntryQueryStore(defaults: defaults)
+
+        store.save(.map, for: listID)
+        store.save(EntryQuery(), for: listID)
+
+        XCTAssertEqual(store.mode(for: listID), .map)
+    }
+
     func testEachListKeepsItsOwnState() {
         let store = EntryQueryStore(defaults: defaults)
         let restaurants = ListID()
