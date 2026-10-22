@@ -21,6 +21,23 @@ struct EntryQuery: Equatable, Codable, Sendable {
     /// Every one must hold for an Entry to be shown.
     var filters: [EntryFilter] = []
 
+    /// The area "Search this area" last narrowed the List to, whether or not it applies right now.
+    var area: MapArea? {
+        filters.lazy.compactMap { filter in
+            if case let .area(area) = filter { area } else { nil }
+        }.first
+    }
+
+    /// Narrows the List to `area` (#158), in place of any area it was narrowed to before: one area
+    /// filter at most, never a stack of them.
+    mutating func filter(to area: MapArea) {
+        if let index = filters.firstIndex(where: { $0.subject == .area }) {
+            filters[index] = .area(area)
+        } else {
+            filters.append(.area(area))
+        }
+    }
+
     /// What the search field says it searches, under `schema`.
     static func searchPrompt(for schema: SchemaDraft) -> String {
         schema.placesEnabled ? "Search by Name or Place" : "Search by Name"
@@ -139,15 +156,16 @@ enum EntrySortKey: Hashable, Codable, Sendable {
     }
 }
 
-/// What one `EntryFilter` is a condition on: an Entry's Rating, or its value for one Field.
+/// What one `EntryFilter` is a condition on: an Entry's Rating, its Place, or its value for one Field.
 enum EntryFilterSubject: Hashable, Sendable {
     case rating
+    case area
     case field(FieldDraft.ID)
 }
 
 /// One condition on an Entry: a range on a Number, Date or Rating (inclusive, either end optional),
 /// or equality on a Boolean, Single-Select or Multi-Select — where an Entry passes by holding any
-/// one of the picked Options. A range with neither end, or no Option picked, is a filter added but
+/// one of the picked Options — or a Place inside an area of the map (#158). A range with neither end, or no Option picked, is a filter added but
 /// not yet set: it's kept, so it stays on screen, but narrows nothing.
 enum EntryFilter: Hashable, Codable, Sendable {
     case ratingRange(min: Double?, max: Double?)
@@ -155,11 +173,14 @@ enum EntryFilter: Hashable, Codable, Sendable {
     case dateRange(FieldDraft.ID, from: Date?, through: Date?)
     case boolean(FieldDraft.ID, Bool)
     case options(FieldDraft.ID, Set<FieldOptionDraft.ID>)
+    /// Set from the map by "Search this area", never from the filter controls.
+    case area(MapArea)
 
     /// What this filter is a condition on. A List holds at most one filter per subject.
     var subject: EntryFilterSubject {
         switch self {
         case .ratingRange: .rating
+        case .area: .area
         case let .numberRange(fieldID, _, _), let .dateRange(fieldID, _, _), let .boolean(fieldID, _), let .options(fieldID, _):
             .field(fieldID)
         }
@@ -185,7 +206,7 @@ enum EntryFilter: Hashable, Codable, Sendable {
     }
 
     /// Whether an Entry passes this filter under `schema`, or `nil` when it doesn't narrow the List:
-    /// it can't apply any more — Ratings switched off, or its Field deleted since — or it's been
+    /// it can't apply any more — Ratings or Places switched off, or its Field deleted since — or it's been
     /// added but not yet set, a range with neither end or no Option picked. An Entry with no value
     /// for what's being filtered never passes a filter that is set.
     fileprivate func condition(in schema: SchemaDraft) -> ((Entry) -> Bool)? {
@@ -197,6 +218,9 @@ enum EntryFilter: Hashable, Codable, Sendable {
         case let .ratingRange(min, max):
             guard schema.ratingEnabled else { return nil }
             return { $0.rating.map { Self.contains($0, min: min, max: max) } ?? false }
+        case let .area(area):
+            guard schema.placesEnabled else { return nil }
+            return { $0.place(in: schema).map(area.contains) ?? false }
         case let .numberRange(fieldID, min, max):
             guard Self.field(fieldID, in: schema, is: [.number]) else { return nil }
             return { $0.fieldValues[fieldID]?.number.map { Self.contains($0, min: min, max: max) } ?? false }
