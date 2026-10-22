@@ -38,8 +38,9 @@ bar or alert is an iOS 26 control sitting on a Curatr screen, and it looks like 
 
 ## Consequences
 
-- Hiding the system navigation bar turns off the interactive edge-swipe "back". `CuratrNavBar.swift`
-  turns it back on for every navigation controller. The gesture begins whenever there's a screen to
+- Hiding the system navigation bar turns off the interactive edge-swipe "back". `.curatrNavBar`
+  turns it back on (`InteractivePopGesture.swift`), only for the navigation controllers its screens
+  are in; the camera's and the system pickers' keep UIKit's own. The gesture begins whenever there's a screen to
   go back to and the top screen doesn't hide its back button, so a screen that mustn't be left
   mid-edit still says so with `.navigationBarBackButtonHidden(true)`. An edge drag also wins over
   whatever is under it, such as Pick on map's map.
