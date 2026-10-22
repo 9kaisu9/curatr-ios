@@ -9,8 +9,8 @@ import SwiftUI
 /// centred on the screen whatever sits either side of it, when it fits; a longer one moves over to
 /// use the room by the narrower side, and only then truncates.
 ///
-/// Swipe-back: hiding the system bar turns the edge-swipe pop off, so `InteractivePopGesture.swift`
-/// turns it back on. A screen that must not be left mid-edit still says so with
+/// Swipe-back: hiding the system bar turns the edge-swipe pop off, so `.curatrNavBar` puts an
+/// `InteractivePopGesture` behind the screen to turn it back on for its stack. A screen that must not be left mid-edit still says so with
 /// `.navigationBarBackButtonHidden(true)`, which keeps the gesture off just as it did with the
 /// system bar.
 struct CuratrNavBar<Leading: View, Trailing: View>: View {
@@ -91,6 +91,7 @@ extension View {
             CuratrNavBar(title: title, leading: leading, trailing: trailing)
             self.frame(maxHeight: .infinity)
         }
+        .background { InteractivePopGesture().frame(width: 0, height: 0) }
         .toolbar(.hidden, for: .navigationBar)
     }
 }
