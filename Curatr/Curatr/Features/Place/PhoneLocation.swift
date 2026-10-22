@@ -19,9 +19,11 @@ enum LocationAccess: Equatable, Sendable {
     }
 }
 
-/// Where the phone is, for the Place picker (#135): asks for While-Using access the first time it's
-/// wanted — never at launch — and then takes one reading. No tracking: one fix per picker, and none
-/// at all without access.
+/// Where the phone is, for the Place picker (#135) and a sort by distance (#156): asks for
+/// While-Using access the first time it's wanted — never at launch. The picker takes one reading
+/// (`start()`); a sort by distance follows the phone while it's shown (`follow()`), hearing only of
+/// moves of about 100 m or more, so the List isn't reordered on every small update. None of it
+/// without access, and nothing is ever stored.
 ///
 /// The delegate callbacks hop onto the main actor with `assumeIsolated`, which holds because
 /// CLLocationManager calls back on the thread that created it — the main thread, this class being
@@ -39,6 +41,10 @@ final class PhoneLocation: NSObject {
 
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private var hasStarted = false
+    @ObservationIgnored private var isFollowing = false
+
+    /// How far the phone must move before a follower hears of it.
+    static let followingDistance: CLLocationDistance = 100
 
     override init() {
         access = LocationAccess(manager.authorizationStatus)
@@ -59,6 +65,33 @@ final class PhoneLocation: NSObject {
         case .refused: break
         }
     }
+
+    /// Asks for access if it hasn't been decided yet, and nothing more — for the moment a sort by
+    /// distance is chosen, ahead of following the phone once it's applied.
+    func askForAccess() {
+        if access == .undecided {
+            manager.requestWhenInUseAuthorization()
+        }
+    }
+
+    /// Asks for access if it hasn't been decided yet, then keeps the coordinate current until
+    /// `stopFollowing()`, updating it only once the phone has moved `followingDistance`.
+    func follow() {
+        guard !isFollowing else { return }
+        isFollowing = true
+        manager.distanceFilter = Self.followingDistance
+        switch access {
+        case .undecided: manager.requestWhenInUseAuthorization()
+        case .allowed: manager.startUpdatingLocation()
+        case .refused: break
+        }
+    }
+
+    func stopFollowing() {
+        guard isFollowing else { return }
+        isFollowing = false
+        manager.stopUpdatingLocation()
+    }
 }
 
 extension PhoneLocation: CLLocationManagerDelegate {
@@ -68,7 +101,11 @@ extension PhoneLocation: CLLocationManagerDelegate {
             let wasAllowed = access == .allowed
             access = LocationAccess(status)
             if access == .allowed, !wasAllowed {
-                manager.requestLocation()
+                if isFollowing {
+                    manager.startUpdatingLocation()
+                } else {
+                    manager.requestLocation()
+                }
             }
         }
     }

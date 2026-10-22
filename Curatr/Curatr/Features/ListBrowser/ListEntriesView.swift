@@ -6,7 +6,10 @@ import SwiftUI
 ///
 /// The Entries can be searched by Name (and Place name, #138), filtered and sorted (#22), all over
 /// what's already been fetched, through an `EntryQuery` that `EntryQueryStore` remembers for this
-/// List on this device — so the List reopens exactly as it was left.
+/// List on this device — so the List reopens exactly as it was left. A sort by distance (#156)
+/// follows the phone while this screen is shown, re-sorting once it has moved about 100 m; until
+/// there's a fix, or when location access is refused, the remaining sort factors order the List and
+/// a notice under the search field says why.
 ///
 /// Fetch-on-open, no live sync (#6, #37): the Schema and the Entries load together whenever this
 /// screen appears — including on returning from an Entry — and again after Add Entry closes or an
@@ -34,6 +37,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var query: EntryQuery
     @State private var isSortingAndFiltering = false
     @State private var isReporting = false
+    /// Where the phone is, for a sort by distance. Only ever asked for once Distance is chosen.
+    @State private var location = PhoneLocation()
     /// An operator's action on this List, for its owner's banner. Loaded beside the Entries, and
     /// left nil if it can't be: the List is worth showing without it.
     @State private var moderationNotice: ModerationNotice?
@@ -64,6 +69,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
             .onChange(of: query) { queryStore.save(query, for: list.id) }
+            .onChange(of: sortsByDistance, initial: true) { followPhone() }
+            .onAppear(perform: followPhone)
+            .onDisappear { location.stopFollowing() }
             .curatrNavBar(list.details.name) {
                 if let loaded {
                     let isQueryActive = isNarrowedOrSorted(under: loaded.schema)
@@ -97,7 +105,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             }
             .curatrSheet(isPresented: $isSortingAndFiltering) {
                 if let loaded {
-                    EntrySortFilterSheet(query: query, schema: loaded.schema, entries: loaded.entries) { sorts, filters in
+                    EntrySortFilterSheet(query: query, schema: loaded.schema, entries: loaded.entries, location: location) { sorts, filters in
                         query.sorts = sorts
                         query.filters = filters
                     }
@@ -136,10 +144,15 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 CuratrSearchField(prompt: EntryQuery.searchPrompt(for: loaded.schema), text: $query.search)
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.top, CuratrSpacing.medium)
+                if sortsByDistance, location.coordinate == nil {
+                    DistanceSortNotice(location: location)
+                        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                        .padding(.top, CuratrSpacing.small)
+                }
                 ScrollView {
                     VStack(spacing: CuratrSpacing.medium) {
                         header
-                        let shown = query.apply(to: loaded.entries, schema: loaded.schema)
+                        let shown = query.apply(to: loaded.entries, schema: loaded.schema, phoneAt: location.coordinate)
                         if loaded.entries.isEmpty {
                             noEntries
                         } else if shown.isEmpty {
@@ -230,6 +243,20 @@ struct ListEntriesView<AddEntryContent: View>: View {
         return query.sorts.contains { availableKeys.contains($0.key) } || query.filters.contains { $0.applies(to: schema) }
     }
 
+    /// Whether the List is sorted by distance right now — which it can only be while it uses Places.
+    private var sortsByDistance: Bool {
+        guard let loaded, loaded.schema.placesEnabled else { return false }
+        return query.sorts.contains { $0.key == .distance }
+    }
+
+    private func followPhone() {
+        if sortsByDistance {
+            location.follow()
+        } else {
+            location.stopFollowing()
+        }
+    }
+
     private func reload() {
         Task { await load() }
     }
@@ -246,6 +273,41 @@ struct ListEntriesView<AddEntryContent: View>: View {
         if list.access.isOwner, let notices = try? await moderationRepository.loadNotices() {
             moderationNotice = notices.notice(forOwnedList: list.id)
         }
+    }
+}
+
+/// Why a List sorted by distance isn't in distance order yet: its location is still being found,
+/// couldn't be, or Curatr isn't allowed it — with the way to Settings, the one place that's changed.
+/// Meanwhile the List's other sort factors order it.
+private struct DistanceSortNotice: View {
+    let location: PhoneLocation
+
+    var body: some View {
+        HStack(alignment: .center, spacing: CuratrSpacing.medium) {
+            switch location.access {
+            case .refused:
+                VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+                    Text("Distance needs your location")
+                        .curatrText(.rowTitle)
+                    Text("Allow it in Settings to sort by distance.")
+                        .curatrText(.caption)
+                }
+                Spacer(minLength: 0)
+                OpenSettingsButton()
+            case .undecided, .allowed:
+                if location.didFail {
+                    Text("Couldn't find your location to sort by distance.")
+                        .curatrText(.caption)
+                } else {
+                    ProgressView()
+                    Text("Finding your location to sort by distance…")
+                        .curatrText(.caption)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
     }
 }
 

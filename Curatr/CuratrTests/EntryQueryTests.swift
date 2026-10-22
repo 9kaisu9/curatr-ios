@@ -1,3 +1,4 @@
+import CoreLocation
 import XCTest
 @testable import Curatr
 
@@ -440,6 +441,87 @@ final class EntryQueryTests: XCTestCase {
 
     private func date(_ iso: String) -> Date {
         try! Date(iso + "T12:00:00Z", strategy: .iso8601)
+    }
+
+    // MARK: Distance (#156)
+
+    /// The phone standing at Borough Market.
+    private let borough = CLLocationCoordinate2D(latitude: 51.5055, longitude: -0.0910)
+
+    private func spot(_ latitude: Double, _ longitude: Double) -> Place {
+        Place(latitude: latitude, longitude: longitude, name: nil, address: nil)
+    }
+
+    func testDistanceIsOfferedOnlyWhileTheListUsesPlaces() {
+        XCTAssertFalse(EntrySortKey.available(in: SchemaDraft()).contains(.distance))
+        XCTAssertTrue(EntrySortKey.available(in: SchemaDraft(placesEnabled: true)).contains(.distance))
+    }
+
+    func testSortingByDistanceOrdersNearestFirstWithEntriesWithoutAPlaceLast() {
+        let entries = [
+            entry("No Place"),
+            entry("Shoreditch", place: spot(51.5246, -0.0786)),
+            entry("Padella", place: spot(51.5054, -0.0907)),
+            entry("Brixton", place: spot(51.4613, -0.1156)),
+        ]
+        let query = EntryQuery(sorts: [EntrySort(key: .distance, ascending: true)])
+
+        let shown = query.apply(to: entries, schema: SchemaDraft(placesEnabled: true), phoneAt: borough)
+
+        XCTAssertEqual(shown.map(\.name), ["Padella", "Shoreditch", "Brixton", "No Place"])
+    }
+
+    func testSortingByDistanceFarthestFirstStillPutsEntriesWithoutAPlaceLast() {
+        let entries = [
+            entry("No Place"),
+            entry("Padella", place: spot(51.5054, -0.0907)),
+            entry("Brixton", place: spot(51.4613, -0.1156)),
+        ]
+        let query = EntryQuery(sorts: [EntrySort(key: .distance, ascending: false)])
+
+        let shown = query.apply(to: entries, schema: SchemaDraft(placesEnabled: true), phoneAt: borough)
+
+        XCTAssertEqual(shown.map(\.name), ["Brixton", "Padella", "No Place"])
+    }
+
+    func testWithoutTheirLocationDistanceIsSkippedAndTheOtherFactorsStillSort() {
+        let entries = [
+            entry("Brixton", rating: 9, place: spot(51.4613, -0.1156)),
+            entry("Padella", rating: 7, place: spot(51.5054, -0.0907)),
+            entry("Unrated"),
+        ]
+        let query = EntryQuery(sorts: [
+            EntrySort(key: .distance, ascending: true),
+            EntrySort(key: .rating, ascending: true),
+        ])
+
+        let shown = query.apply(to: entries, schema: SchemaDraft(placesEnabled: true), phoneAt: nil)
+
+        XCTAssertEqual(shown.map(\.name), ["Padella", "Brixton", "Unrated"])
+    }
+
+    func testDistanceDoesNothingWhileTheListHasPlacesOff() {
+        let entries = [
+            entry("Brixton", place: spot(51.4613, -0.1156)),
+            entry("Padella", place: spot(51.5054, -0.0907)),
+        ]
+        let query = EntryQuery(sorts: [EntrySort(key: .distance, ascending: true)])
+
+        let shown = query.apply(to: entries, schema: SchemaDraft(placesEnabled: false), phoneAt: borough)
+
+        XCTAssertEqual(shown.map(\.name), ["Brixton", "Padella"])
+    }
+
+    func testEntriesTheSameDistanceAwayKeepTheirNewestFirstOrder() {
+        let entries = [
+            entry("Newer", place: spot(51.5054, -0.0907)),
+            entry("Older", place: spot(51.5054, -0.0907)),
+        ]
+        let query = EntryQuery(sorts: [EntrySort(key: .distance, ascending: true)])
+
+        let shown = query.apply(to: entries, schema: SchemaDraft(placesEnabled: true), phoneAt: borough)
+
+        XCTAssertEqual(shown.map(\.name), ["Newer", "Older"])
     }
 
     private func entry(
