@@ -31,6 +31,10 @@ struct CuratrApp: App {
         #endif
     }()
 
+    init() {
+        CuratrProgressViewStyle.tintRefreshControls()
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -85,6 +89,7 @@ struct CuratrApp: App {
             // became white text on a still-white field and vanished. Pinning the scheme keeps
             // what's drawn and what's inherited in agreement until a dark palette actually exists.
             .preferredColorScheme(.light)
+            .progressViewStyle(.curatr)
         }
     }
 }
