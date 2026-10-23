@@ -181,6 +181,7 @@ private struct CuratrScrim<Card: View>: View {
 }
 
 /// Both dialogs' entrance spring, and their exit: animated out first, then what was chosen reported.
+@MainActor
 private enum DialogAnimation {
     static let spring = Animation.spring(response: 0.3, dampingFraction: 0.85)
 
@@ -189,6 +190,7 @@ private enum DialogAnimation {
         then finish: @escaping (CuratrDialogAction?) -> Void,
         with action: CuratrDialogAction?
     ) {
+        HighFrameRate.request(for: 0.25)
         withAnimation(.easeOut(duration: 0.18)) {
             isShown.wrappedValue = false
         } completion: {

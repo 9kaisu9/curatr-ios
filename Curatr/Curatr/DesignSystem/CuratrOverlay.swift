@@ -34,6 +34,8 @@ private struct CuratrOverlayModifier<Overlay: View>: ViewModifier {
                     .presentationBackground(.clear)
             }
             .onChange(of: isPresented, initial: true) { _, isPresented in
+                // Long enough for any menu's or dialog's entrance to settle.
+                if isPresented { HighFrameRate.request(for: 0.5) }
                 withoutAnimation { isCoverShown = isPresented }
             }
             .onChange(of: isCoverShown) { _, isCoverShown in
@@ -45,5 +47,40 @@ private struct CuratrOverlayModifier<Overlay: View>: ViewModifier {
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction, change)
+    }
+}
+
+/// Asks for the screen's top frame rate (120 Hz on ProMotion) for a moment, while a menu or dialog
+/// animates. A ProMotion screen idles at a low rate, and the system raises it for its own
+/// animations and for scrolling, but not for SwiftUI's — so without this a Curatr card slides in
+/// at a fraction of the rate a native sheet does, and looks choppy beside it. An app's request
+/// above 60 Hz counts only with `CADisableMinimumFrameDurationOnPhone` in Info.plist.
+///
+/// The request is a display link that does nothing but name the rate it wants, kept alive until
+/// the latest moment any caller asked for.
+@MainActor
+final class HighFrameRate: NSObject {
+    private static let shared = HighFrameRate()
+
+    private var link: CADisplayLink?
+    private var until: CFTimeInterval = 0
+
+    static func request(for duration: CFTimeInterval) {
+        shared.request(until: CACurrentMediaTime() + duration)
+    }
+
+    private func request(until deadline: CFTimeInterval) {
+        until = max(until, deadline)
+        guard link == nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        guard link.timestamp >= until else { return }
+        link.invalidate()
+        self.link = nil
     }
 }
