@@ -62,7 +62,7 @@ _Avoid:_ "Media" — see the note on retired terms below (video is not supported
 
 ## Entry
 
-One record in a **List**: a **Name**, optionally a **Main Photo**, a **Rating** and a **Place**, plus a value for some or all of its Schema's **Fields**. The thing a user adds when they visit a restaurant.
+One record in a **List**: a **Name**, optionally a **Main Photo**, a **Rating** and a **Place**, plus a value for some or all of its Schema's **Fields**. Any Entry may also be a **Favorite**. The thing a user adds when they visit a restaurant.
 
 Two Entries in the same List may share a Name — the same restaurant visited twice is two Entries.
 
@@ -101,6 +101,18 @@ Like **Rating**, a Place's value belongs to the Entry, and whether a List uses P
 A List that uses Places can be sorted by how far each Entry's Place is from the phone, which needs the phone's location; that location is never stored. It can also be shown as a map — the same Entries, searched and filtered alike, as pins at their Places, with those that have no Place counted beside it — and narrowed to the area the map shows ("Search this area"), which only an Entry with a Place inside it passes. With Places switched off, nothing about Places applies to the List's view.
 
 _Avoid:_ "location" (keep that for where the phone is now — "use my current location" — not the thing recorded); "venue", "address" (an address is one part of a Place); "Location Field" (a Place is not a **Field**).
+
+## Favorite
+
+An **Entry** its **List** marks as one that matters: the "curate your favorites" that Curatr's name promises. The mark is either on or off. A List may have any number of Favorites, in no order, and the mark is independent of **Rating**: an Entry rated 6.0, or unrated, can be a Favorite, and a 9.8 need not be one. Only Entries are favorited. A List someone wants to keep is **Watched**.
+
+Like **Name** and **Main Photo**, it belongs to every Entry of every List, with no **Schema** switch. It is the List's verdict, not a viewer's: it belongs to the Entry, so everyone who can see the List sees the same Favorites, whether they are the owner, a grant-holder, a Watcher, or a visitor to the **Share Link** page. Anyone with **edit** may set or clear it, in any of three places: while adding the Entry, in its edit mode, or with one tap on the Entry while only viewing it. That tap changes nothing but the mark. It is not an edit of the Entry, so it never asks for a required **Field** the Entry is missing. A **Voice Entry** that says so proposes the mark, for the user to confirm like any other proposed value.
+
+A Favorite is marked wherever its Entry is shown: the List's tiles and rows, the Entry itself, and its pin on the map. A List's card does not show it. A List can be filtered to Favorites only, and the map follows that filter like any other. There is no Favorites-first sort, and the Share Link page keeps its one fixed order. Favoriting is never metered.
+
+The mark's glyph is not chosen yet (#191).
+
+_Avoid:_ "star" (reads as a **Rating**), "like" (a reaction from other people), "pick", "bookmark", "save" (each implies a viewer's own list, which a Favorite is not).
 
 ## Voice Entry
 
@@ -249,6 +261,6 @@ That difference no longer exists. Both turned out to be the same read path and t
 
 **Media** was the original name of the **Field Type** now called **Photo**. #21 ruled video out of v1 entirely rather than leaving it implied-but-deferred, so the general name overclaimed what the Field Type actually holds. If video is added later it is a new Field Type, not an expansion of this one.
 
-**Stelli** was the product's name up through #33. It was coined from Star + Elephant — a rating scale of stars, plus an elephant for "never forgets." #4 broke the first half: **Rating** became a 0.0–10.0 scale, not stars, so half the name's own etymology stopped being true. A long naming session settled on **Curatr** instead — rooted in "curate" (which already contains "rate" as its own last four letters, C-U-**RATE**), made literally true by a planned favoriting feature (log everything, rate what matters, curate your favorites — the favoriting mechanic itself is still fog, not yet a ticket). The elephant half of the name's origin survives independently as the mascot concept, now unnamed; its visual design is deferred (Prototype ticket to follow).
+**Stelli** was the product's name up through #33. It was coined from Star + Elephant — a rating scale of stars, plus an elephant for "never forgets." #4 broke the first half: **Rating** became a 0.0–10.0 scale, not stars, so half the name's own etymology stopped being true. A long naming session settled on **Curatr** instead — rooted in "curate" (which already contains "rate" as its own last four letters, C-U-**RATE**), made literally true by **Favorite** (log everything, rate what matters, curate your favorites — settled by #178). The elephant half of the name's origin survives independently as the mascot concept, now unnamed; its visual design is deferred (Prototype ticket to follow).
 
 Expect to meet all seven words in older issues and research notes. They mean the above.
