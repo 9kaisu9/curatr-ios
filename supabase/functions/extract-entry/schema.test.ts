@@ -57,10 +57,10 @@ Deno.test("buildExtractionJsonSchema marks every non-Photo Field required but nu
   }
 });
 
-Deno.test("buildExtractionJsonSchema top-level requires name and field_values, forbids extras", () => {
+Deno.test("buildExtractionJsonSchema top-level requires name, favorite and field_values, forbids extras", () => {
   const { jsonSchema } = buildExtractionJsonSchema(SAMPLE_SCHEMA);
   const schema = jsonSchema as any;
-  assertEquals(schema.required.sort(), ["field_values", "name"]);
+  assertEquals(schema.required.sort(), ["favorite", "field_values", "name"]);
   assertEquals(schema.additionalProperties, false);
   assertEquals(
     schema.properties.name.anyOf.some((b: any) => b.type === "null"),
@@ -134,6 +134,37 @@ Deno.test("parseExtractionText rejects a place that is neither a string nor null
     field_values: Object.fromEntries(fieldIds.map((id) => [id, null])),
   });
   assertThrows(() => parseExtractionText(raw, fieldIds));
+});
+
+Deno.test("buildExtractionJsonSchema always asks whether the Entry is a Favorite, whatever the Schema", () => {
+  for (const schema of [SAMPLE_SCHEMA, { fields: [], ratingEnabled: true, placesEnabled: true }]) {
+    const { jsonSchema } = buildExtractionJsonSchema(schema) as any;
+    assertEquals(jsonSchema.properties.favorite, { type: "boolean" });
+    assertEquals(jsonSchema.required.includes("favorite"), true);
+  }
+});
+
+Deno.test("EXTRACTION_SYSTEM_INSTRUCTIONS proposes a Favorite only when the speaker says so", () => {
+  assertEquals(EXTRACTION_SYSTEM_INSTRUCTIONS.includes("favourite"), true);
+  assertEquals(EXTRACTION_SYSTEM_INSTRUCTIONS.includes("never infer it"), true);
+});
+
+Deno.test("parseExtractionText carries through a proposed Favorite", () => {
+  const { fieldIds } = buildExtractionJsonSchema({ ...SAMPLE_SCHEMA, fields: [] });
+  const raw = JSON.stringify({ name: "Bao", favorite: true, field_values: {} });
+  assertEquals(parseExtractionText(raw, fieldIds).favorite, true);
+});
+
+Deno.test("parseExtractionText reads a missing favorite as not one", () => {
+  const { fieldIds } = buildExtractionJsonSchema({ ...SAMPLE_SCHEMA, fields: [] });
+  const raw = JSON.stringify({ name: "Bao", field_values: {} });
+  assertEquals(parseExtractionText(raw, fieldIds).favorite, false);
+});
+
+Deno.test("parseExtractionText rejects a favorite that is not a boolean", () => {
+  const { fieldIds } = buildExtractionJsonSchema({ ...SAMPLE_SCHEMA, fields: [] });
+  const raw = JSON.stringify({ name: "Bao", favorite: "yes", field_values: {} });
+  assertThrows(() => parseExtractionText(raw, fieldIds), Error, "favorite");
 });
 
 Deno.test("buildExtractionJsonSchema renders a Single-Select Field as a nullable enum of its options", () => {

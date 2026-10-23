@@ -8,6 +8,7 @@ final class SupabaseEntryRepositoryIntegrationTests: XCTestCase {
     private var insertedEntryIDs: [UUID] = []
     private var originalEntryCap: Int?
     private var didSwitchPlacesOn = false
+    private var didGrantOtherAccount = false
 
     override func tearDown() async throws {
         if !insertedEntryIDs.isEmpty {
@@ -29,6 +30,15 @@ final class SupabaseEntryRepositoryIntegrationTests: XCTestCase {
         if didSwitchPlacesOn {
             try await setSeededListPlacesEnabled(false)
             didSwitchPlacesOn = false
+        }
+        if didGrantOtherAccount {
+            try await IntegrationTestSupport.serviceRoleClient
+                .from("list_grant")
+                .delete()
+                .eq("list_id", value: SeededEntryFixtures.listID.rawValue)
+                .eq("account_id", value: IntegrationTestSupport.otherAccountID)
+                .execute()
+            didGrantOtherAccount = false
         }
     }
 
@@ -279,6 +289,98 @@ final class SupabaseEntryRepositoryIntegrationTests: XCTestCase {
         XCTAssertEqual(loaded?.place?.name, "Padella")
     }
 
+    // MARK: Favorite (#192)
+
+    func testTheMarkIsSavedAndToggledWithoutCountingAsAnEdit() async throws {
+        let repository = ownerRepository()
+        var entry = filledEntry(name: "Bao")
+        entry.setFavorite(true)
+        insertedEntryIDs.append(entry.id)
+        let entryID = try await repository.save(entry: entry, to: SeededEntryFixtures.listID)
+        var loaded = try await repository.load(listID: SeededEntryFixtures.listID).first { $0.id == entryID }
+        XCTAssertEqual(loaded?.isFavorite, true)
+        let editedAt = try await updatedAt(entryID)
+
+        try await repository.setFavorite(entryID: entryID, isFavorite: false)
+
+        loaded = try await repository.load(listID: SeededEntryFixtures.listID).first { $0.id == entryID }
+        XCTAssertEqual(loaded?.isFavorite, false)
+        let editedAtAfterToggle = try await updatedAt(entryID)
+        XCTAssertEqual(editedAtAfterToggle, editedAt)
+
+        var edit = EntryDraft(entry: try XCTUnwrap(loaded), schema: SeededEntryFixtures.schema)
+        edit.setFavorite(true)
+        try await repository.update(entry: edit)
+        loaded = try await repository.load(listID: SeededEntryFixtures.listID).first { $0.id == entryID }
+        XCTAssertEqual(loaded?.isFavorite, true)
+    }
+
+    func testAnEditGrantHolderCanSetTheMarkAndAViewGrantHolderCannot() async throws {
+        let entry = filledEntry(name: "Shared Bao")
+        insertedEntryIDs.append(entry.id)
+        let entryID = try await ownerRepository().save(entry: entry, to: SeededEntryFixtures.listID)
+        let grantHolder = SupabaseEntryRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.otherAccountID)
+        )
+
+        try await grant(.edit)
+        try await grantHolder.setFavorite(entryID: entryID, isFavorite: true)
+
+        try await grant(.view)
+        do {
+            try await grantHolder.setFavorite(entryID: entryID, isFavorite: false)
+            XCTFail("Expected setFavorite to throw .entryNotFound")
+        } catch let error as EntryRepositoryError {
+            XCTAssertEqual(error, .entryNotFound)
+        }
+
+        let seenByViewer = try await grantHolder.load(listID: SeededEntryFixtures.listID).first { $0.id == entryID }
+        XCTAssertEqual(seenByViewer?.isFavorite, true)
+    }
+
+    func testAnAccountWithNoAccessCannotSetTheMark() async throws {
+        let entry = filledEntry(name: "Owner Only Bao")
+        insertedEntryIDs.append(entry.id)
+        let entryID = try await ownerRepository().save(entry: entry, to: SeededEntryFixtures.listID)
+        let intruder = SupabaseEntryRepository(
+            accountSession: IntegrationTestSupport.accountSession(for: IntegrationTestSupport.otherAccountID)
+        )
+
+        do {
+            try await intruder.setFavorite(entryID: entryID, isFavorite: true)
+            XCTFail("Expected setFavorite to throw .entryNotFound")
+        } catch let error as EntryRepositoryError {
+            XCTAssertEqual(error, .entryNotFound)
+        }
+    }
+
+    private enum GrantPermission: String {
+        case view
+        case edit
+    }
+
+    /// Gives the other seeded Account `permission` on the seeded List, in place of any it held.
+    private func grant(_ permission: GrantPermission) async throws {
+        try await IntegrationTestSupport.serviceRoleClient
+            .from("list_grant")
+            .upsert(
+                [
+                    "list_id": SeededEntryFixtures.listID.rawValue.uuidString,
+                    "account_id": IntegrationTestSupport.otherAccountID.uuidString,
+                    "permission": permission.rawValue,
+                ],
+                onConflict: "list_id,account_id"
+            )
+            .execute()
+        didGrantOtherAccount = true
+    }
+
+    private func updatedAt(_ entryID: EntryID) async throws -> String? {
+        let rows: [UpdatedAtRow] = try await IntegrationTestSupport.serviceRoleClient
+            .from("entry").select("updated_at").eq("id", value: entryID.rawValue).execute().value
+        return rows.first?.updatedAt
+    }
+
     private func setSeededListPlacesEnabled(_ isEnabled: Bool) async throws {
         try await IntegrationTestSupport.serviceRoleClient
             .from("list")
@@ -359,5 +461,13 @@ private struct DeletedEntryRow: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case deletedAt = "deleted_at"
+    }
+}
+
+private struct UpdatedAtRow: Decodable {
+    let updatedAt: String
+
+    enum CodingKeys: String, CodingKey {
+        case updatedAt = "updated_at"
     }
 }

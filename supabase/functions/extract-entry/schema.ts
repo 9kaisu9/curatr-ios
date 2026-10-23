@@ -91,6 +91,10 @@ export function buildExtractionJsonSchema(
     },
   };
   const required = ["name", "field_values"];
+  // Unlike Rating and Place, always asked: every List has Favorites (#192), with no Schema switch.
+  // A plain boolean rather than a nullable one -- not saying it's a favourite is simply `false`.
+  topProperties.favorite = { type: "boolean" };
+  required.push("favorite");
   // Omitted entirely (not just left nullable) when this List has no Rating -- the model gets no
   // slot to fill rather than a slot it's told to always leave null, matching how Photo Fields are
   // never in `properties` at all either.
@@ -137,6 +141,7 @@ Rules:
 - The Entry's Name is the thing being entered -- typically the first proper noun or subject of the sentence (e.g. a restaurant, book, or place name). Propose it even when nothing else in the transcript maps to a Field.
 - If asked for a Rating, return it only when the speaker states an explicit rating (e.g. "eight out of ten", "4 out of 5 stars", "a solid seven"). This List's Rating is always on a 0-10 scale: convert an explicitly stated rating given on a different scale onto 0-10 proportionally (e.g. "4 out of 5" becomes 8), but never infer a Rating from general sentiment alone ("it was amazing" is not a Rating on its own), and never round beyond one decimal place.
 - If asked for a place, return where the speaker says this happened, worded as they said it -- the name of a restaurant, shop or other spot, a street, a neighbourhood, a town, with whatever they gave to pin it down (e.g. "Padella in Borough", "the bakery on Rue Cler") -- so it can be looked up on a map. Return null if no place was stated; never guess one from the Entry's Name alone.
+- Set favorite to true only when the speaker explicitly calls this Entry a favourite (e.g. "it's one of my favourites", "an all-time favourite", "this goes straight on my favourites"). Otherwise set it to false -- never infer it from enthusiasm, a high Rating, or "best I've ever had" on its own.
 - If the user message lists values already filled, the speaker is adding to an Entry they've started: return null for each of those unless this transcript clearly changes it ("actually, make it a seven"), and don't take a new Name from a passing mention.
 - Respond with nothing but the JSON object the response format requires -- no commentary before or after it.`;
 
@@ -196,7 +201,7 @@ export function parseExtractionText(
     throw new Error("extraction response was not a JSON object");
   }
 
-  const { name, rating, place, field_values: fieldValues } = parsed as Record<
+  const { name, rating, place, favorite, field_values: fieldValues } = parsed as Record<
     string,
     unknown
   >;
@@ -212,6 +217,10 @@ export function parseExtractionText(
   // Absent for a List without Places, the same as Rating.
   if (place !== undefined && place !== null && typeof place !== "string") {
     throw new Error("extraction response's place was neither a string nor null");
+  }
+  // Always asked for, but a response without it reads as "not a favourite" rather than failing.
+  if (favorite !== undefined && typeof favorite !== "boolean") {
+    throw new Error("extraction response's favorite was not a boolean");
   }
   if (
     typeof fieldValues !== "object" || fieldValues === null ||
@@ -231,6 +240,7 @@ export function parseExtractionText(
     name,
     rating: (rating as number | null | undefined) ?? null,
     place: (place as string | null | undefined) ?? null,
+    favorite: (favorite as boolean | undefined) ?? false,
     fieldValues: fieldValuesRecord,
   };
 }

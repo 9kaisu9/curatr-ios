@@ -159,6 +159,14 @@ function ratingBadge(
   }</span>`;
 }
 
+/** The Favorite mark (#192) beside a Favorite's Name, and nothing for any other Entry. The glyph is
+ * a placeholder mirroring the app's `FavoriteMark`, until #191 picks the real one for both. */
+function favoriteMark(entry: SharedListEntry): string {
+  return entry.favorite
+    ? `<span class="favorite" role="img" aria-label="Favorite" title="Favorite">♥</span>`
+    : "";
+}
+
 /** What a Place is called, as the app's `Place.title`: its name, else its address, else -- a spot
  * with neither -- "Dropped spot". */
 function placeTitle(place: SharedListPlace): string {
@@ -229,8 +237,8 @@ function entryRow(
   }">${
     photoTile("small", mainPhoto(entry), photoUrls)
   }<span class="entry-name">${escapeHtml(entry.name)}</span>${
-    ratingBadge(entry, schema)
-  }</a></li>`;
+    favoriteMark(entry)
+  }${ratingBadge(entry, schema)}</a></li>`;
 }
 
 // The app's type scale (`CuratrTextStyle`, #110), mirrored in the app's own Muli: screen title 22
@@ -260,12 +268,14 @@ ol { list-style: none; margin: 0; padding: 0; }
 .tile.large { width: 88px; height: 88px; }
 .tile.small svg { width: 20px; height: 20px; }
 .tile.large svg { width: 31px; height: 31px; }
+.favorite { flex: none; color: #DC2626; font-size: 18px; line-height: 1; margin-right: 8px; }
 .rating { flex: none; display: inline-flex; align-items: center; height: 32px; background: #F7B15B; border: 1px solid #000; border-radius: 50px; padding: 0 12px; font-weight: 700; font-size: 14px; }
 .rating.unrated { background: #fff; color: #666; }
 .back { display: inline-block; color: #000; font-weight: 700; text-decoration: none; margin: 0 0 20px; overflow-wrap: anywhere; }
 .entry-head { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
 .entry-head div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .entry-head h1 { margin: 0; }
+.entry-title { display: flex; align-items: center; }
 .place { display: inline-flex; flex-direction: column; align-items: flex-start; text-align: left; background: none; color: inherit; border: 0; border-radius: 0; padding: 0; font-weight: 400; text-decoration: underline; cursor: pointer; }
 .maps-sheet { width: min(100% - 32px, 400px); margin: auto auto 16px; padding: 16px; background: #F5F3ED; border: 1px solid #000; border-radius: 25px; color: #000; }
 .maps-sheet::backdrop { background: rgba(0, 0, 0, 0.3); }
@@ -421,9 +431,9 @@ export function renderEntryPage(
     }</a>
 <div class="entry-head">${
       photoTile("large", mainPhoto(entry), photoUrls)
-    }<div><h1>${escapeHtml(entry.name)}</h1>${
-      ratingBadge(entry, list.schema)
-    }</div></div>
+    }<div><span class="entry-title"><h1>${escapeHtml(entry.name)}</h1>${
+      favoriteMark(entry)
+    }</span>${ratingBadge(entry, list.schema)}</div></div>
 ${fields.length === 0 ? "" : `<dl>${fields.join("")}</dl>`}
 ${footer(`${links.reportPath}/${entry.id}`, "Report this Entry")}`,
     sharedHead(list, links),

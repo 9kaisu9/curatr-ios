@@ -524,9 +524,77 @@ final class EntryQueryTests: XCTestCase {
         XCTAssertEqual(shown.map(\.name), ["Newer", "Older"])
     }
 
+    // MARK: Favorites only (#192)
+
+    func testFavoritesOnlyKeepsJustTheFavoritesAsSoonAsItIsAdded() {
+        let entries = [entry("Padella", rating: 9.8), entry("Bao", rating: 6, favorite: true), entry("Unrated", favorite: true)]
+
+        let shown = EntryQuery(filters: [.favoritesOnly]).apply(to: entries, schema: SchemaDraft())
+
+        XCTAssertEqual(shown.map(\.name), ["Bao", "Unrated"])
+    }
+
+    func testFavoritesOnlyCombinesWithSearchOtherFiltersAndTheArea() {
+        let schema = SchemaDraft(ratingEnabled: true, placesEnabled: true)
+        let london = MapArea(south: 51.40, north: 51.60, west: -0.30, east: 0.10)
+        let soho = Place(latitude: 51.513, longitude: -0.135, name: nil, address: nil)
+        let paris = Place(latitude: 48.86, longitude: 2.35, name: nil, address: nil)
+        let entries = [
+            entry("Bao Soho", rating: 8, place: soho, favorite: true),
+            entry("Bao Paris", rating: 9, place: paris, favorite: true),
+            entry("Bao Fitzrovia", rating: 9, place: soho),
+            entry("Bao Borough", rating: 6, place: soho, favorite: true),
+            entry("Padella", rating: 10, place: soho, favorite: true),
+        ]
+        let query = EntryQuery(search: "bao", filters: [.favoritesOnly, .ratingRange(min: 7, max: nil), .area(london)])
+
+        let shown = query.apply(to: entries, schema: schema)
+
+        XCTAssertEqual(shown.map(\.name), ["Bao Soho"])
+    }
+
+    func testFavoritesOnlyAppliesToEveryListWhateverItsSchema() {
+        var schema = SchemaDraft()
+        schema.setRatingEnabled(false)
+
+        XCTAssertTrue(EntryFilter.favoritesOnly.applies(to: schema))
+        XCTAssertTrue(EntryFilter.favoritesOnly.applies(to: SchemaDraft(placesEnabled: true)))
+        XCTAssertEqual(EntryFilter.favoritesOnly.subject, .favorite)
+    }
+
+    func testFavoritesOnlyLeavesTheOrderAlone() {
+        let entries = [entry("Newer", rating: 6, favorite: true), entry("Older", rating: 9, favorite: true)]
+
+        let shown = EntryQuery(filters: [.favoritesOnly]).apply(to: entries, schema: SchemaDraft(ratingEnabled: true))
+
+        XCTAssertEqual(shown.map(\.name), ["Newer", "Older"])
+    }
+
+    func testFavoritesOnlyRoundTripsThroughItsEncoding() throws {
+        let query = EntryQuery(search: "bao", filters: [.ratingRange(min: 7, max: nil), .favoritesOnly])
+
+        let decoded = try JSONDecoder().decode(EntryQuery.self, from: JSONEncoder().encode(query))
+
+        XCTAssertEqual(decoded, query)
+    }
+
+    func testAQueryRememberedBeforeFavoritesStillDecodes() throws {
+        let remembered = """
+        {"search": "bao", "sorts": [{"key": {"name": {}}, "ascending": true}], "filters": [{"ratingRange": {"min": 7}}]}
+        """
+
+        let decoded = try JSONDecoder().decode(EntryQuery.self, from: Data(remembered.utf8))
+
+        XCTAssertEqual(
+            decoded,
+            EntryQuery(search: "bao", sorts: [EntrySort(key: .name, ascending: true)], filters: [.ratingRange(min: 7, max: nil)])
+        )
+    }
+
     private func entry(
-        _ name: String, rating: Double? = nil, place: Place? = nil, _ fieldValues: [FieldDraft.ID: FieldValue] = [:]
+        _ name: String, rating: Double? = nil, place: Place? = nil, favorite: Bool = false,
+        _ fieldValues: [FieldDraft.ID: FieldValue] = [:]
     ) -> Entry {
-        Entry(id: EntryID(), name: name, rating: rating, place: place, fieldValues: fieldValues)
+        Entry(id: EntryID(), name: name, rating: rating, place: place, isFavorite: favorite, fieldValues: fieldValues)
     }
 }

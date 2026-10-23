@@ -21,6 +21,12 @@ protocol EntryRepository: Sendable {
     /// to a List this Account can't edit.
     func update(entry: EntryDraft) async throws
 
+    /// Marks or unmarks an Entry as a Favorite (#192), the one-tap toggle while viewing it. Not an
+    /// edit: nothing else about the Entry changes, its Fields needn't be valid, and it keeps its place
+    /// in Recent Entries. Throws `EntryRepositoryError.entryNotFound`, as `update(entry:)` does, for an
+    /// Entry that doesn't exist, is deleted, or belongs to a List this Account can't edit.
+    func setFavorite(entryID: EntryID, isFavorite: Bool) async throws
+
     /// Soft-deletes an Entry: it leaves every view, but its row is kept. Throws
     /// `EntryRepositoryError.entryNotFound` for an Entry this Account can't reach.
     func delete(entryID: EntryID) async throws

@@ -156,17 +156,20 @@ enum EntrySortKey: Hashable, Codable, Sendable {
     }
 }
 
-/// What one `EntryFilter` is a condition on: an Entry's Rating, its Place, or its value for one Field.
+/// What one `EntryFilter` is a condition on: an Entry's Rating, its Place, whether it's a Favorite,
+/// or its value for one Field.
 enum EntryFilterSubject: Hashable, Sendable {
     case rating
     case area
+    case favorite
     case field(FieldDraft.ID)
 }
 
 /// One condition on an Entry: a range on a Number, Date or Rating (inclusive, either end optional),
 /// or equality on a Boolean, Single-Select or Multi-Select — where an Entry passes by holding any
-/// one of the picked Options — or a Place inside an area of the map (#158). A range with neither end, or no Option picked, is a filter added but
-/// not yet set: it's kept, so it stays on screen, but narrows nothing.
+/// one of the picked Options — or a Place inside an area of the map (#158), or being a Favorite
+/// (#192). A range with neither end, or no Option picked, is a filter added but not yet set: it's
+/// kept, so it stays on screen, but narrows nothing.
 enum EntryFilter: Hashable, Codable, Sendable {
     case ratingRange(min: Double?, max: Double?)
     case numberRange(FieldDraft.ID, min: Double?, max: Double?)
@@ -175,12 +178,16 @@ enum EntryFilter: Hashable, Codable, Sendable {
     case options(FieldDraft.ID, Set<FieldOptionDraft.ID>)
     /// Set from the map by "Search this area", never from the filter controls.
     case area(MapArea)
+    /// Only the List's Favorites. Has no "not yet set" state, so adding it narrows straight away,
+    /// and needs nothing of the Schema, so it applies to every List.
+    case favoritesOnly
 
     /// What this filter is a condition on. A List holds at most one filter per subject.
     var subject: EntryFilterSubject {
         switch self {
         case .ratingRange: .rating
         case .area: .area
+        case .favoritesOnly: .favorite
         case let .numberRange(fieldID, _, _), let .dateRange(fieldID, _, _), let .boolean(fieldID, _), let .options(fieldID, _):
             .field(fieldID)
         }
@@ -221,6 +228,8 @@ enum EntryFilter: Hashable, Codable, Sendable {
         case let .area(area):
             guard schema.placesEnabled else { return nil }
             return { $0.place(in: schema).map(area.contains) ?? false }
+        case .favoritesOnly:
+            return { $0.isFavorite }
         case let .numberRange(fieldID, min, max):
             guard Self.field(fieldID, in: schema, is: [.number]) else { return nil }
             return { $0.fieldValues[fieldID]?.number.map { Self.contains($0, min: min, max: max) } ?? false }

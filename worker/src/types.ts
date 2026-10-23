@@ -62,6 +62,8 @@ export interface SharedListEntry {
   photos: SharedListPhoto[];
   /** Null for none, and always null while the List has Places off. */
   place: SharedListPlace | null;
+  /** Whether the List marks this Entry as a Favorite (#192). Every List has them; never hidden. */
+  favorite: boolean;
 }
 
 /** How `profile_summary` names an Account: its Handle, and its display name if it has one. */

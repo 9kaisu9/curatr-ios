@@ -83,6 +83,10 @@ struct AddEntryView: View {
                             isRatingVoiceFilled: entry.ratingWasProposedByVoice,
                             isPlaceVoiceFilled: entry.placeWasProposedByVoice
                         )
+                        FavoriteFormRow(
+                            isFavorite: Binding(get: { entry.isFavorite }, set: { entry.setFavorite($0) }),
+                            isVoiceFilled: entry.favoriteWasProposedByVoice
+                        )
                         ForEach(schema.fields) { field in
                             FieldValueRowView(
                                 field: field,

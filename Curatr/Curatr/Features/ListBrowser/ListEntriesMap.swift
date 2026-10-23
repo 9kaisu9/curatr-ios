@@ -81,6 +81,7 @@ struct ListEntriesMap: View {
                 Annotation(pin.entry.name, coordinate: pin.place.coordinate, anchor: .center) {
                     EntryPin(
                         name: pin.entry.name,
+                        isFavorite: pin.entry.isFavorite,
                         showsName: showsNames || pin.id == selectedID,
                         isSelected: pin.id == selectedID
                     ) {
@@ -166,8 +167,10 @@ struct ListEntriesMap: View {
 }
 
 /// One Entry's pin: a bordered capsule with its Name, or a bordered dot while the map is crowded.
+/// A Favorite's pin carries the Favorite mark, beside its Name or in place of the dot's fill.
 private struct EntryPin: View {
     let name: String
+    let isFavorite: Bool
     let showsName: Bool
     let isSelected: Bool
     let action: () -> Void
@@ -176,14 +179,29 @@ private struct EntryPin: View {
         Button(action: action) {
             Group {
                 if showsName {
-                    Text(name)
-                        .curatrText(.control)
-                        .lineLimit(1)
-                        .frame(maxWidth: 160)
-                        .padding(.horizontal, CuratrSpacing.medium)
-                        .padding(.vertical, CuratrSpacing.xs + 2)
-                        .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)
-                        .curatrPillShape()
+                    HStack(spacing: CuratrSpacing.xs) {
+                        if isFavorite {
+                            FavoriteBadge(size: 12)
+                                .accessibilityHidden(true)
+                        }
+                        Text(name)
+                            .curatrText(.control)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: 160)
+                    .padding(.horizontal, CuratrSpacing.medium)
+                    .padding(.vertical, CuratrSpacing.xs + 2)
+                    .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)
+                    .curatrPillShape()
+                } else if isFavorite {
+                    FavoriteBadge(size: 10)
+                        .accessibilityHidden(true)
+                        .frame(width: 20, height: 20)
+                        .background(CuratrColor.white)
+                        .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                        .clipShape(Circle())
+                        .frame(width: 32, height: 32)
+                        .contentShape(Circle())
                 } else {
                     Circle()
                         .fill(CuratrColor.primaryActive)
@@ -196,12 +214,13 @@ private struct EntryPin: View {
             }
         }
         .buttonStyle(.curatr)
-        .accessibilityLabel(name)
+        .accessibilityLabel(isFavorite ? "\(name), Favorite" : name)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
-/// The card a tapped pin brings up: the Entry's Main Photo, Name and Rating, opening the Entry.
+/// The card a tapped pin brings up: the Entry's Main Photo, Name, Favorite mark and Rating, opening
+/// the Entry.
 private struct EntryMapCard: View {
     let entry: Entry
     let showsRating: Bool
@@ -214,10 +233,15 @@ private struct EntryMapCard: View {
                 HStack(spacing: CuratrSpacing.medium) {
                     MainPhotoThumbnail(photoID: entry.mainPhoto)
                     VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-                        Text(entry.name)
-                            .curatrText(.rowTitle)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
+                        HStack(spacing: CuratrSpacing.xs) {
+                            Text(entry.name)
+                                .curatrText(.rowTitle)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                            if entry.isFavorite {
+                                FavoriteBadge()
+                            }
+                        }
                         if showsRating {
                             RatingBadge(rating: entry.rating)
                         }

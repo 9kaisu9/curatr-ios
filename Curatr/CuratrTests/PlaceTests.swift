@@ -329,7 +329,7 @@ final class PlaceTests: XCTestCase {
     private func saveParams(_ draft: EntryDraft) -> SaveEntryParams {
         SaveEntryParams(
             entryID: draft.id, listID: UUID(), name: draft.trimmedName, rating: nil, fieldValues: [], photos: [],
-            place: draft.place
+            place: draft.place, isFavorite: draft.isFavorite
         )
     }
 

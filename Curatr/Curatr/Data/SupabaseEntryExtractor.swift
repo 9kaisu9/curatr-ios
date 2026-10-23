@@ -69,6 +69,9 @@ actor SupabaseEntryExtractor: EntryExtractor {
         if let place {
             entry.setProposedPlace(place)
         }
+        if response.favorite {
+            entry.setProposedFavorite(true)
+        }
         for field in schema.fields {
             guard let value = fieldValue(for: field, raw: response.fieldValues[field.id.uuidString]) else { continue }
             entry.setProposedFieldValue(value, for: field.id)
@@ -232,7 +235,7 @@ struct ExtractRequestField: Encodable, Sendable {
 
 // MARK: - Response
 
-/// `extract-entry`'s success response: `{name, rating, place, field_values}`, matching
+/// `extract-entry`'s success response: `{name, rating, place, favorite, field_values}`, matching
 /// `supabase/functions/extract-entry/types.ts`'s `ExtractionProposal` verbatim.
 struct ExtractResponse: Decodable, Sendable {
     let name: String?
@@ -244,11 +247,21 @@ struct ExtractResponse: Decodable, Sendable {
     /// Place. `nil` when none was stated, or the List doesn't use Places (the model was never
     /// asked), and from a function deployed before #139, which sends no key at all.
     let place: String?
+    /// Whether the speaker explicitly called the Entry a favourite (#192). Read as `false` from a
+    /// function deployed before Favorites, which sends no key at all.
+    let favorite: Bool
 
-    init(name: String?, rating: Double? = nil, place: String? = nil, fieldValues: [String: ExtractedFieldValue]) {
+    init(
+        name: String?,
+        rating: Double? = nil,
+        place: String? = nil,
+        favorite: Bool = false,
+        fieldValues: [String: ExtractedFieldValue]
+    ) {
         self.name = name
         self.rating = rating
         self.place = place
+        self.favorite = favorite
         self.fieldValues = fieldValues
     }
     /// Keyed by `ExtractRequestField.id` (a Field's `id.uuidString`) — one entry per Field sent in
@@ -259,7 +272,17 @@ struct ExtractResponse: Decodable, Sendable {
         case name
         case rating
         case place
+        case favorite
         case fieldValues = "field_values"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        name = try container.decodeIfPresent(String.self, forKey: .name)
+        rating = try container.decodeIfPresent(Double.self, forKey: .rating)
+        place = try container.decodeIfPresent(String.self, forKey: .place)
+        favorite = try container.decodeIfPresent(Bool.self, forKey: .favorite) ?? false
+        fieldValues = try container.decode([String: ExtractedFieldValue].self, forKey: .fieldValues)
     }
 }
 

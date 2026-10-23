@@ -55,6 +55,9 @@ export interface ExtractionProposal {
    * the app to look up, never a resolved Place. `null` whenever none was stated, or whenever
    * `ListSchema.placesEnabled` was false (the model was never asked). */
   place: string | null;
+  /** Whether the speaker explicitly called the Entry a favourite (#192). Asked of every List, since
+   * every List has Favorites; `false` whenever they didn't say so. */
+  favorite: boolean;
   /** Keyed by `FieldSchema.id`, one entry per non-Photo Field in the List's Schema. */
   fieldValues: Record<string, unknown>;
 }

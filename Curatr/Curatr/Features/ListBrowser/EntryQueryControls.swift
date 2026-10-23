@@ -11,11 +11,11 @@ import SwiftUI
 /// their direction, and removed with × or all at once with Clear All.
 ///
 /// **Filter** works the same way: filters are added one at a time from what this List can be
-/// filtered on — a range on the Rating or a Number or Date Field, an answer on a Boolean Field,
-/// Options on a Single- or Multi-Select Field — and removed with ×. Every filter set must hold for
-/// an Entry to show; one added but not yet set narrows nothing. An area set on the map by "Search
-/// this area" (#158) shows here as "In this area", to be removed but not added; while the List has
-/// Places off it's hidden, and kept.
+/// filtered on — Favorites only (#192), a range on the Rating or a Number or Date Field, an answer on
+/// a Boolean Field, Options on a Single- or Multi-Select Field — and removed with ×. Every filter set
+/// must hold for an Entry to show; one added but not yet set narrows nothing. An area set on the map
+/// by "Search this area" (#158) shows here as "In this area", to be removed but not added; while the
+/// List has Places off it's hidden, and kept.
 ///
 /// The whole sheet is one `List` rather than a `ScrollView`, since that's what gives the sort
 /// factors drag-to-reorder; it's styled to read as Curatr's usual cards on its usual background.
@@ -221,11 +221,11 @@ struct EntrySortFilterSheet: View {
         nonmutating set { query.filters = newValue }
     }
 
-    /// What this List can be filtered on: its Rating while Ratings are on, and every Field but a
-    /// Text or Photo one.
+    /// What this List can be filtered on: whether an Entry is a Favorite, which every List can be,
+    /// its Rating while Ratings are on, and every Field but a Text or Photo one.
     private var availableSubjects: [EntryFilterSubject] {
         let fields = schema.fields.filter { $0.type != .text && $0.type != .photo }.map { EntryFilterSubject.field($0.id) }
-        return (schema.ratingEnabled ? [.rating] : []) + fields
+        return [.favorite] + (schema.ratingEnabled ? [.rating] : []) + fields
     }
 
     /// Whether a filter on `subject` has a card: anything that can be added here, and an area while
@@ -280,12 +280,14 @@ struct EntrySortFilterSheet: View {
         switch subject {
         case .rating: "Rating"
         case .area: "In this area"
+        case .favorite: "Favorites"
         case let .field(fieldID): schema.field(fieldID)?.displayName ?? "Field"
         }
     }
 
     /// A newly added filter starts unset, so it narrows nothing until it's given a range or an
-    /// Option — except a Boolean one, which has no unset answer and so starts on Yes.
+    /// Option — except a Boolean one, which has no unset answer and so starts on Yes, and Favorites
+    /// only, which has nothing to set.
     private func addFilter(on subject: EntryFilterSubject) {
         let filter: EntryFilter? = switch subject {
         case .rating:
@@ -293,6 +295,8 @@ struct EntrySortFilterSheet: View {
         case .area:
             // Only ever set from the map.
             nil
+        case .favorite:
+            .favoritesOnly
         case let .field(fieldID):
             switch schema.field(fieldID)?.type {
             case .number: .numberRange(fieldID, min: nil, max: nil)
@@ -312,6 +316,9 @@ struct EntrySortFilterSheet: View {
             rangeFields(.rating, lowerBound: 0, upperBound: 10, fractionLength: 1)
         case .area:
             Text("Entries whose Place is inside the area searched on the map.")
+                .curatrText(.caption)
+        case .favorite:
+            Text("Only the Entries marked as Favorites.")
                 .curatrText(.caption)
         case let .field(fieldID):
             if let field = schema.field(fieldID) {
@@ -371,7 +378,7 @@ struct EntrySortFilterSheet: View {
                 switch subject {
                 case .rating: setFilter(.ratingRange(min: min, max: max), for: subject)
                 case let .field(fieldID): setFilter(.numberRange(fieldID, min: min, max: max), for: subject)
-                case .area: break
+                case .area, .favorite: break
                 }
             }
         )
