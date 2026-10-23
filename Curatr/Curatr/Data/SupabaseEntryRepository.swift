@@ -29,7 +29,8 @@ actor SupabaseEntryRepository: EntryRepository {
             rating: entry.rating,
             fieldValues: Self.fieldValueParams(from: entry),
             photos: Self.photoParams(from: entry),
-            place: entry.place
+            place: entry.place,
+            isFavorite: entry.isFavorite
         )
         do {
             try await client.rpc("save_entry", params: params).execute()
@@ -68,6 +69,16 @@ actor SupabaseEntryRepository: EntryRepository {
     func update(entry: EntryDraft) async throws {
         do {
             try await client.rpc("update_entry", params: UpdateEntryParams(entry: entry)).execute()
+        } catch {
+            throw EntryRepositoryError.classify(error, otherwise: .saveFailed)
+        }
+    }
+
+    func setFavorite(entryID: EntryID, isFavorite: Bool) async throws {
+        do {
+            try await client
+                .rpc("set_entry_favorite", params: SetEntryFavoriteParams(entryID: entryID.rawValue, isFavorite: isFavorite))
+                .execute()
         } catch {
             throw EntryRepositoryError.classify(error, otherwise: .saveFailed)
         }
@@ -146,6 +157,7 @@ struct SaveEntryParams: Encodable, Sendable {
     let fieldValues: [FieldValueParam]
     let photos: [PhotoParam]
     let place: Place?
+    let isFavorite: Bool
 
     enum CodingKeys: String, CodingKey {
         case entryID = "p_entry_id"
@@ -155,6 +167,7 @@ struct SaveEntryParams: Encodable, Sendable {
         case fieldValues = "p_field_values"
         case photos = "p_photos"
         case place = "p_place"
+        case isFavorite = "p_favorite"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -166,6 +179,7 @@ struct SaveEntryParams: Encodable, Sendable {
         try container.encode(fieldValues, forKey: .fieldValues)
         try container.encode(photos, forKey: .photos)
         try container.encode(place, forKey: .place)
+        try container.encode(isFavorite, forKey: .isFavorite)
     }
 }
 
@@ -234,7 +248,8 @@ struct PhotoParam: Encodable, Sendable, Equatable {
 ///
 /// `place` says what the edit does to the Place: null leaves it as stored — a draft that doesn't
 /// cover it (Places were off when it was laid out) never showed it — an empty object clears it,
-/// and a Place replaces it whole.
+/// and a Place replaces it whole. `isFavorite` is always sent: a draft always speaks for the mark,
+/// having started from the one stored.
 struct UpdateEntryParams: Encodable, Sendable {
     let entryID: UUID
     let name: String
@@ -243,6 +258,7 @@ struct UpdateEntryParams: Encodable, Sendable {
     let fieldValues: [FieldValueParam]
     let photos: [PhotoParam]
     let place: PlaceUpdate?
+    let isFavorite: Bool
 
     /// What an edit sends as `p_place` when it covers the Place.
     enum PlaceUpdate: Encodable, Sendable, Equatable {
@@ -268,6 +284,7 @@ struct UpdateEntryParams: Encodable, Sendable {
         fieldValues = SupabaseEntryRepository.fieldValueParams(from: entry)
         photos = SupabaseEntryRepository.photoParams(from: entry)
         place = entry.coversPlace ? entry.place.map(PlaceUpdate.set) ?? .clear : nil
+        isFavorite = entry.isFavorite
     }
 
     enum CodingKeys: String, CodingKey {
@@ -278,6 +295,7 @@ struct UpdateEntryParams: Encodable, Sendable {
         case fieldValues = "p_field_values"
         case photos = "p_photos"
         case place = "p_place"
+        case isFavorite = "p_favorite"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -289,6 +307,19 @@ struct UpdateEntryParams: Encodable, Sendable {
         try container.encode(fieldValues, forKey: .fieldValues)
         try container.encode(photos, forKey: .photos)
         try container.encode(place, forKey: .place)
+        try container.encode(isFavorite, forKey: .isFavorite)
+    }
+}
+
+/// `set_entry_favorite`'s parameters: the Entry, and the mark — nothing else, since the toggle
+/// changes nothing else.
+struct SetEntryFavoriteParams: Encodable, Sendable {
+    let entryID: UUID
+    let isFavorite: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case entryID = "p_entry_id"
+        case isFavorite = "p_favorite"
     }
 }
 
@@ -326,6 +357,8 @@ struct LoadedEntry: Decodable, Sendable {
     let photos: [LoadedPhoto]?
     /// Null while the List has Places off, and absent from a backend predating Place.
     let place: Place?
+    /// Absent from a backend predating Favorites, and read then as not one.
+    let favorite: Bool?
 
     /// Each value row is read through its Field's *current* Type, which `load_entries` labels it
     /// with — so a Single-Select widened to Multi-Select reads back as Multi-Select with nothing
@@ -374,6 +407,7 @@ struct LoadedEntry: Decodable, Sendable {
             rating: rating,
             mainPhoto: mainPhoto,
             place: place,
+            isFavorite: favorite ?? false,
             fieldValues: fieldValues
         )
     }

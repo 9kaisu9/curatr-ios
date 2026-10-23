@@ -83,5 +83,23 @@
     "description": "a List that uses Places, where the transcript never says where -- place must come back null, not guessed from the Name",
     "transcript": "Padella again, the pici is still the best thing on the menu.",
     "schema": { "fields": [], "rating_enabled": false, "places_enabled": true }
+  },
+  {
+    "description": "the speaker calls the Entry one of their favourites -- favorite must come back true",
+    "transcript": "Bao in Soho, honestly it's one of my favourites, I'd give it a seven.",
+    "schema": { "fields": [], "rating_enabled": true },
+    "expected_favorite": true
+  },
+  {
+    "description": "an all-time favourite on a List with no Rating -- favorite must come back true",
+    "transcript": "Middlemarch. An all-time favourite, this goes straight on my favourites.",
+    "schema": { "fields": [], "rating_enabled": false },
+    "expected_favorite": true
+  },
+  {
+    "description": "enthusiasm and a high Rating alone -- favorite must come back false, never inferred",
+    "transcript": "Padella, it was amazing, a nine, best pasta I've ever had.",
+    "schema": { "fields": [], "rating_enabled": true },
+    "expected_favorite": false
   }
 ]

@@ -167,4 +167,25 @@ final class EntryTests: XCTestCase {
         XCTAssertEqual(entry.fieldValues[snapsID], .photo([snap]))
         XCTAssertEqual(entry.photoIDs, [mainPhoto, snap])
     }
+
+    // MARK: Favorite (#192)
+
+    func testSavingAnEditCarriesItsFavoriteMark() {
+        let entry = Entry(id: EntryID(), name: "Bao", rating: 6, fieldValues: [:])
+        var draft = EntryDraft(entry: entry, schema: SchemaDraft())
+
+        draft.setFavorite(true)
+
+        XCTAssertTrue(entry.updated(with: draft).isFavorite)
+        draft.setFavorite(false)
+        XCTAssertFalse(Entry(id: entry.id, name: "Bao", rating: 6, isFavorite: true, fieldValues: [:]).updated(with: draft).isFavorite)
+    }
+
+    func testANewDraftSavedAsAFavoriteBecomesOne() {
+        var draft = EntryDraft()
+        draft.setName("Bao")
+        draft.setFavorite(true)
+
+        XCTAssertTrue(Entry(draft: draft).isFavorite)
+    }
 }

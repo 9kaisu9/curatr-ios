@@ -93,13 +93,14 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         // doesn't reach `save_entry` with a null — it fails to find `save_entry` at all, and every
         // un-rated Entry is un-saveable.
         let params = SaveEntryParams(
-            entryID: UUID(), listID: UUID(), name: "Padella", rating: nil, fieldValues: [], photos: [], place: nil
+            entryID: UUID(), listID: UUID(), name: "Padella", rating: nil, fieldValues: [], photos: [], place: nil,
+            isFavorite: false
         )
 
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
         XCTAssertEqual(
             Set(encoded.keys),
-            ["p_entry_id", "p_list_id", "p_name", "p_rating", "p_field_values", "p_photos", "p_place"]
+            ["p_entry_id", "p_list_id", "p_name", "p_rating", "p_field_values", "p_photos", "p_place", "p_favorite"]
         )
         XCTAssertTrue(encoded["p_rating"] is NSNull)
     }
@@ -219,7 +220,7 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
         XCTAssertEqual(
             Set(encoded.keys),
-            ["p_entry_id", "p_name", "p_rating", "p_field_ids", "p_field_values", "p_photos", "p_place"]
+            ["p_entry_id", "p_name", "p_rating", "p_field_ids", "p_field_values", "p_photos", "p_place", "p_favorite"]
         )
         XCTAssertTrue(encoded["p_rating"] is NSNull)
     }
@@ -292,6 +293,50 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         let id = UUID(uuidString: "0F8FAD5B-D9CB-469F-A165-70867728950E")!
 
         XCTAssertEqual(PhotoID(rawValue: id).objectName, "0f8fad5b-d9cb-469f-a165-70867728950e")
+    }
+
+    // MARK: Favorite (#192)
+
+    func testSavingSendsTheMark() throws {
+        var draft = EntryDraft()
+        draft.setFavorite(true)
+        let params = SaveEntryParams(
+            entryID: draft.id, listID: UUID(), name: "Bao", rating: nil, fieldValues: [], photos: [], place: nil,
+            isFavorite: draft.isFavorite
+        )
+
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
+
+        XCTAssertEqual(encoded["p_favorite"] as? Bool, true)
+    }
+
+    func testAnEditSendsTheDraftsMark() throws {
+        var draft = EntryDraft(name: "Bao")
+        draft.setFavorite(true)
+
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(UpdateEntryParams(entry: draft))) as! [String: Any]
+
+        XCTAssertEqual(encoded["p_favorite"] as? Bool, true)
+    }
+
+    func testTheOneTapToggleSendsOnlyTheEntryAndTheMark() throws {
+        let params = SetEntryFavoriteParams(entryID: uuid("e1"), isFavorite: false)
+
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params)) as! [String: Any]
+
+        XCTAssertEqual(Set(encoded.keys), ["p_entry_id", "p_favorite"])
+        XCTAssertEqual(encoded["p_favorite"] as? Bool, false)
+    }
+
+    func testReadsALoadedEntrysMark() throws {
+        let json = """
+        [{"id": "00000000-0000-0000-0000-0000000000e1", "name": "Bao", "rating": 6, "values": [], "favorite": true},
+         {"id": "00000000-0000-0000-0000-0000000000e2", "name": "Padella", "rating": null, "values": []}]
+        """
+
+        let entries = try JSONDecoder().decode([LoadedEntry].self, from: Data(json.utf8)).map(\.entry)
+
+        XCTAssertEqual(entries.map(\.isFavorite), [true, false])
     }
 
     private func uuid(_ suffix: String) -> UUID {

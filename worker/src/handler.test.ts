@@ -56,6 +56,7 @@ function entry(overrides: Partial<SharedListEntry>): SharedListEntry {
     values: [],
     photos: [],
     place: null,
+    favorite: false,
     ...overrides,
   };
 }
@@ -398,6 +399,50 @@ Deno.test("the List page lists each Entry as the app does: Name and Rating, link
   }
   // Field values are the Entry page's; the List page stays a list.
   assert(!text.includes("Ask for the secret sauce"));
+});
+
+/** The Entry rows of a List page, in order, each as its Name and whether it carries the mark. */
+function favoriteMarks(html: string): [string, boolean][] {
+  return [...html.matchAll(/<a class="entry-row"[^>]*>([\s\S]*?)<\/a>/g)].map((
+    row,
+  ) => [
+    textOf(/<span class="entry-name">([\s\S]*?)<\/span>/.exec(row[1])![1]),
+    row[1].includes('class="favorite"'),
+  ]);
+}
+
+Deno.test("the List page marks its Favorites, and only them, in the order it always had", async () => {
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({
+      entries: [
+        entry({ name: "Route 66 Steakhouse", rating: 9.8 }),
+        entry({ name: "Burgermeister", rating: 6, favorite: true }),
+        entry({ name: "Curry 36", favorite: true }),
+      ],
+    }),
+  });
+  const html = await pageHtml(deps);
+
+  assertEquals(favoriteMarks(html), [
+    ["Route 66 Steakhouse", false],
+    ["Burgermeister", true],
+    ["Curry 36", true],
+  ]);
+  assertStringIncludes(html, 'aria-label="Favorite"');
+});
+
+Deno.test("an Entry's page marks a Favorite beside its Name, and nothing else", async () => {
+  const favorite = entry({ name: "Burgermeister", favorite: true });
+  const plain = entry({ name: "Curry 36" });
+  const deps = fakeDeps({
+    [TOKEN]: sharedList({ entries: [favorite, plain] }),
+  });
+
+  const favoriteHtml = await entryPageHtml(deps, favorite.id);
+  const plainHtml = await entryPageHtml(deps, plain.id);
+
+  assert(/<h1>Burgermeister<\/h1><span class="favorite"/.test(favoriteHtml));
+  assert(!plainHtml.includes('class="favorite"'));
 });
 
 Deno.test("an Entry's page shows its Rating and every Field, in Schema order", async () => {

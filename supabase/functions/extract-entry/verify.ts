@@ -2,7 +2,8 @@
 // synthetic transcripts run directly against the deployed function, asserting response shape
 // (not extraction accuracy)." This needs a real deployment and a real Anthropic API key behind
 // it, so it can't run in CI or against the local stack -- it's a script for a human to run once
-// `extract-entry` is deployed, not part of `deno test`.
+// `extract-entry` is deployed, not part of `deno test`. A fixture may also name what it expects of
+// the Favorite mark, the one value checked for accuracy rather than shape.
 //
 // Usage (from this directory):
 //   FUNCTION_URL=https://<project-ref>.supabase.co/functions/v1/extract-entry \
@@ -32,6 +33,9 @@ interface Fixture {
   description: string;
   transcript: string;
   schema: FixtureSchema;
+  /** Whether the speaker called the Entry a favourite. Checked when given, since proposing the mark
+   * only when it was said, never from enthusiasm, is the rule (#192) -- not just a shape. */
+  expected_favorite?: boolean;
 }
 
 function typeError(field: FieldSchema, value: unknown): string | null {
@@ -144,6 +148,19 @@ async function verifyFixture(
       `place: Places are off for this List, expected null, got ${
         JSON.stringify(body.place)
       }`,
+    );
+  }
+
+  if (typeof body.favorite !== "boolean") {
+    problems.push(
+      `favorite: expected a boolean, got ${JSON.stringify(body.favorite)}`,
+    );
+  } else if (
+    fixture.expected_favorite !== undefined &&
+    body.favorite !== fixture.expected_favorite
+  ) {
+    problems.push(
+      `favorite: expected ${fixture.expected_favorite}, got ${body.favorite}`,
     );
   }
 

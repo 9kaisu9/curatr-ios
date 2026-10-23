@@ -163,6 +163,45 @@ final class FakeEntryRepositoryTests: XCTestCase {
         XCTAssertEqual(recent, [RecentEntry(listID: listID, entry: seeded)])
     }
 
+
+    // MARK: Favorite (#192)
+
+    func testSettingTheMarkIsWhatTheNextLoadReturns() async throws {
+        let listID = ListID()
+        let repository = FakeEntryRepository()
+        let entryID = try await repository.save(entry: named("Bao"), to: listID)
+
+        try await repository.setFavorite(entryID: entryID, isFavorite: true)
+
+        var entries = try await repository.load(listID: listID)
+        XCTAssertEqual(entries.first?.isFavorite, true)
+        try await repository.setFavorite(entryID: entryID, isFavorite: false)
+        entries = try await repository.load(listID: listID)
+        XCTAssertEqual(entries.first?.isFavorite, false)
+    }
+
+    func testSettingTheMarkIsNotAnEditSoTheEntryKeepsItsPlaceInRecentEntries() async throws {
+        let repository = FakeEntryRepository()
+        let oldID = try await repository.save(entry: named("Old"), to: ListID())
+        _ = try await repository.save(entry: named("New"), to: ListID())
+
+        try await repository.setFavorite(entryID: oldID, isFavorite: true)
+
+        let recent = try await repository.loadRecent(limit: 10)
+        XCTAssertEqual(recent.map(\.entry.name), ["New", "Old"])
+        XCTAssertEqual(recent.last?.entry.isFavorite, true)
+    }
+
+    func testSettingTheMarkOnAnEntryThatIsntThereFailsWithEntryNotFound() async throws {
+        let repository = FakeEntryRepository()
+
+        do {
+            try await repository.setFavorite(entryID: EntryID(), isFavorite: true)
+            XCTFail("Expected setFavorite to throw")
+        } catch let error as EntryRepositoryError {
+            XCTAssertEqual(error, .entryNotFound)
+        }
+    }
     private func named(_ name: String) -> EntryDraft {
         var draft = EntryDraft()
         draft.setName(name)

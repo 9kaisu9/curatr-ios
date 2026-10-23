@@ -70,6 +70,8 @@ targets:
     info:
       path: Curatr/Info.plist
       properties:
+        # SwiftUI's own animations above 60 Hz on ProMotion (#171).
+        CADisableMinimumFrameDurationOnPhone: true
         UILaunchScreen: {}
         UIAppFonts:
           - Muli-Regular.ttf

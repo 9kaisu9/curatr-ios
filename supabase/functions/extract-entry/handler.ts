@@ -79,6 +79,7 @@ export async function handleExtractRequest(
         name: result.name,
         rating: result.rating,
         place: result.place,
+        favorite: result.favorite,
         field_values: result.fieldValues,
       });
     }

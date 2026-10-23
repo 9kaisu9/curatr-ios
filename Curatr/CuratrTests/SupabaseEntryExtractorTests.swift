@@ -152,6 +152,34 @@ final class SupabaseEntryExtractorTests: XCTestCase {
         XCTAssertNil(entry.rating)
     }
 
+    // MARK: Response — Favorite (#192)
+
+    func testEntryDraftProposesTheMarkWhenTheSpeakerCalledItAFavourite() throws {
+        let response = try JSONDecoder().decode(
+            ExtractResponse.self, from: Data(#"{"name": "Bao", "favorite": true, "field_values": {}}"#.utf8)
+        )
+
+        let entry = SupabaseEntryExtractor.entryDraft(from: response, schema: SchemaDraft())
+
+        XCTAssertTrue(entry.isFavorite)
+        XCTAssertTrue(entry.favoriteWasProposedByVoice)
+    }
+
+    func testEntryDraftLeavesTheMarkOffWhenItWasNotSaid() throws {
+        let said = try JSONDecoder().decode(
+            ExtractResponse.self, from: Data(#"{"name": "Bao", "favorite": false, "field_values": {}}"#.utf8)
+        )
+        let predating = try JSONDecoder().decode(
+            ExtractResponse.self, from: Data(#"{"name": "Bao", "field_values": {}}"#.utf8)
+        )
+
+        for response in [said, predating] {
+            let entry = SupabaseEntryExtractor.entryDraft(from: response, schema: SchemaDraft())
+            XCTAssertFalse(entry.isFavorite)
+            XCTAssertFalse(entry.favoriteWasProposedByVoice)
+        }
+    }
+
     // MARK: Response — Field values
 
     func testEntryDraftMapsATextFieldValue() {

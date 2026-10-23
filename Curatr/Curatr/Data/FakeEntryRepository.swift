@@ -58,6 +58,11 @@ actor FakeEntryRepository: EntryRepository {
         recentEntryIDs.insert(EntryID(rawValue: draft.id), at: 0)
     }
 
+    func setFavorite(entryID: EntryID, isFavorite: Bool) async throws {
+        let (listID, index) = try locate(entryID)
+        entriesByListID[listID]![index].isFavorite = isFavorite
+    }
+
     func delete(entryID: EntryID) async throws {
         let (listID, index) = try locate(entryID)
         entriesByListID[listID]!.remove(at: index)

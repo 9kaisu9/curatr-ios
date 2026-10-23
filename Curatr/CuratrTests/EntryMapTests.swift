@@ -82,11 +82,24 @@ final class EntryMapTests: XCTestCase {
         XCTAssertFalse(EntryMap.showsNames(visiblePinCount: EntryMap.crowdedPinCount + 1))
     }
 
+    func testWithFavoritesOnlyTheMapPinsJustTheFavorites() {
+        let padella = entry("Padella", place: spot(51.5054, -0.0907), favorite: true)
+        let prufrock = entry("Prufrock", place: spot(51.5203, -0.1096))
+        let entries = [padella, prufrock, entry("No Place", favorite: true)]
+
+        let shown = EntryQuery(filters: [.favoritesOnly]).apply(to: entries, schema: places)
+        let map = EntryMap(entries: shown, schema: places)
+
+        XCTAssertEqual(map.pins.map(\.entry), [padella])
+        XCTAssertTrue(map.pins.allSatisfy(\.entry.isFavorite))
+        XCTAssertEqual(map.unplacedCount, 1)
+    }
+
     private func spot(_ latitude: Double, _ longitude: Double) -> Place {
         Place(latitude: latitude, longitude: longitude, name: nil, address: nil)
     }
 
-    private func entry(_ name: String, place: Place? = nil) -> Entry {
-        Entry(id: EntryID(), name: name, rating: nil, place: place, fieldValues: [:])
+    private func entry(_ name: String, place: Place? = nil, favorite: Bool = false) -> Entry {
+        Entry(id: EntryID(), name: name, rating: nil, place: place, isFavorite: favorite, fieldValues: [:])
     }
 }

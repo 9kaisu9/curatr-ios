@@ -11,6 +11,9 @@ struct Entry: Identifiable, Hashable, Sendable {
     var rating: Double?
     var mainPhoto: PhotoID?
     var place: Place?
+    /// Whether the List marks this Entry as one that matters (#192). The Entry's own, not a
+    /// viewer's: everyone who can see the List sees the same Favorites, and every List has them.
+    var isFavorite: Bool
     /// Every value the Entry holds for a live Field, a Photo Field's Photos included.
     var fieldValues: [FieldDraft.ID: FieldValue]
 
@@ -20,6 +23,7 @@ struct Entry: Identifiable, Hashable, Sendable {
         rating: Double?,
         mainPhoto: PhotoID? = nil,
         place: Place? = nil,
+        isFavorite: Bool = false,
         fieldValues: [FieldDraft.ID: FieldValue]
     ) {
         self.id = id
@@ -27,6 +31,7 @@ struct Entry: Identifiable, Hashable, Sendable {
         self.rating = rating
         self.mainPhoto = mainPhoto
         self.place = place
+        self.isFavorite = isFavorite
         self.fieldValues = fieldValues
     }
 
@@ -49,16 +54,17 @@ struct Entry: Identifiable, Hashable, Sendable {
         self = updated(with: draft)
     }
 
-    /// This Entry once `draft` — an edit of it — has been saved. Name, Main Photo and Rating are
-    /// replaced, as is the value of every Field the draft carries, cleared ones included, and the
-    /// Place if the draft covers it. A value for any Field the draft doesn't carry is kept: the draft
-    /// was laid out against one Schema, and a value outside it isn't something the edit could have
-    /// meant to remove.
+    /// This Entry once `draft` — an edit of it — has been saved. Name, Main Photo, Rating and the
+    /// Favorite mark are replaced, as is the value of every Field the draft carries, cleared ones
+    /// included, and the Place if the draft covers it. A value for any Field the draft doesn't carry
+    /// is kept: the draft was laid out against one Schema, and a value outside it isn't something
+    /// the edit could have meant to remove.
     func updated(with draft: EntryDraft) -> Entry {
         var updated = self
         updated.name = draft.trimmedName
         updated.rating = draft.rating
         updated.mainPhoto = draft.mainPhoto
+        updated.isFavorite = draft.isFavorite
         if draft.coversPlace {
             updated.place = draft.place
         }
@@ -83,7 +89,8 @@ extension EntryDraft {
             rating: entry.rating,
             fieldValues: schema.fields.map { FieldValueDraft(fieldID: $0.id, value: entry.fieldValues[$0.id]) },
             place: entry.place,
-            coversPlace: schema.placesEnabled
+            coversPlace: schema.placesEnabled,
+            isFavorite: entry.isFavorite
         )
     }
 }

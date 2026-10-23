@@ -28,6 +28,12 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
     /// with Places on. One that doesn't never showed the Place, so saving it leaves the Place as
     /// stored, the way a value for a Field the draft doesn't carry is left.
     private(set) var coversPlace: Bool
+    /// Whether the Entry is a Favorite (#192). Every List has the mark, so unlike a Place there's
+    /// nothing for a draft not to cover.
+    private(set) var isFavorite: Bool
+    /// Whether Voice Entry proposed the mark — the speaker called the Entry a favourite — and the
+    /// user hasn't changed it since.
+    private(set) var favoriteWasProposedByVoice: Bool
 
     init(
         id: UUID = UUID(),
@@ -39,7 +45,9 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         fieldValues: [FieldValueDraft] = [],
         place: Place? = nil,
         placeWasProposedByVoice: Bool = false,
-        coversPlace: Bool = false
+        coversPlace: Bool = false,
+        isFavorite: Bool = false,
+        favoriteWasProposedByVoice: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -51,6 +59,8 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         self.place = place
         self.placeWasProposedByVoice = placeWasProposedByVoice
         self.coversPlace = coversPlace
+        self.isFavorite = isFavorite
+        self.favoriteWasProposedByVoice = favoriteWasProposedByVoice
     }
 
     /// A blank Entry ready for the typed path: one unset `FieldValueDraft` per Field in `schema`,
@@ -108,6 +118,20 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         placeWasProposedByVoice = true
     }
 
+    /// Marks or unmarks the Entry as a Favorite as the user's own choice, clearing
+    /// `favoriteWasProposedByVoice`.
+    mutating func setFavorite(_ newValue: Bool) {
+        isFavorite = newValue
+        favoriteWasProposedByVoice = false
+    }
+
+    /// Sets the mark as Voice Entry proposed it, flagged until the user changes it via
+    /// `setFavorite(_:)`.
+    mutating func setProposedFavorite(_ newValue: Bool) {
+        isFavorite = newValue
+        favoriteWasProposedByVoice = true
+    }
+
     /// Every Photo this draft holds: its Main Photo first, then each Photo Field's in Schema order.
     var photoIDs: [PhotoID] {
         [mainPhoto].compactMap { $0 } + fieldValues.flatMap { $0.value?.photoIDs ?? [] }
@@ -127,6 +151,11 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         }
         if let place = proposal.place, place != self.place {
             merged.setProposedPlace(place)
+        }
+        // Extraction only ever proposes the mark, never its absence: not hearing "favourite" says
+        // nothing about an Entry already marked.
+        if proposal.isFavorite, !isFavorite {
+            merged.setProposedFavorite(true)
         }
         for proposed in proposal.fieldValues {
             guard let value = proposed.value, value != fieldValue(for: proposed.fieldID)?.value else { continue }

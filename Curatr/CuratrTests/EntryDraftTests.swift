@@ -340,4 +340,58 @@ final class EntryDraftTests: XCTestCase {
 
         XCTAssertEqual(draft.photoIDs, photos)
     }
+
+    // MARK: Favorite (#192)
+
+    func testADraftOfAStoredEntryStartsWithItsMark() {
+        let favorite = Entry(id: EntryID(), name: "Bao", rating: nil, isFavorite: true, fieldValues: [:])
+        let plain = Entry(id: EntryID(), name: "Padella", rating: nil, fieldValues: [:])
+
+        XCTAssertTrue(EntryDraft(entry: favorite, schema: SchemaDraft()).isFavorite)
+        XCTAssertFalse(EntryDraft(entry: plain, schema: SchemaDraft()).isFavorite)
+        XCTAssertFalse(EntryDraft(entry: favorite, schema: SchemaDraft()).favoriteWasProposedByVoice)
+    }
+
+    func testEveryListSupportsFavoritesAndANewDraftIsNotOne() {
+        XCTAssertFalse(EntryDraft(schema: SchemaDraft()).isFavorite)
+    }
+
+    func testSetFavoriteClearsFavoriteWasProposedByVoice() {
+        var draft = EntryDraft()
+        draft.setProposedFavorite(true)
+        XCTAssertTrue(draft.isFavorite)
+        XCTAssertTrue(draft.favoriteWasProposedByVoice)
+
+        draft.setFavorite(false)
+
+        XCTAssertFalse(draft.isFavorite)
+        XCTAssertFalse(draft.favoriteWasProposedByVoice)
+    }
+
+    func testMergingAVoiceProposalOfTheMarkProposesIt() {
+        var proposed = EntryDraft()
+        proposed.setProposedFavorite(true)
+
+        let merged = EntryDraft().merging(voiceProposal: proposed)
+
+        XCTAssertTrue(merged.isFavorite)
+        XCTAssertTrue(merged.favoriteWasProposedByVoice)
+    }
+
+    func testAVoiceProposalThatSaysNothingOfTheMarkKeepsTheOneTyped() {
+        var typed = EntryDraft()
+        typed.setFavorite(true)
+
+        let merged = typed.merging(voiceProposal: EntryDraft())
+
+        XCTAssertTrue(merged.isFavorite)
+        XCTAssertFalse(merged.favoriteWasProposedByVoice)
+    }
+
+    func testAMarkedDraftIsValidatedLikeAnyOther() {
+        var draft = EntryDraft()
+        draft.setFavorite(true)
+
+        XCTAssertEqual(draft.validate(against: SchemaDraft()), [.blankName])
+    }
 }

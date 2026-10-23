@@ -33,13 +33,14 @@ struct CuratrIconCircle: View {
     let systemImage: String
     var background: Color = CuratrColor.lightGray
     var iconRotation: Angle = .zero
+    var foreground: Color = CuratrColor.black
 
     static let diameter: CGFloat = 40
 
     var body: some View {
         Image(systemName: systemImage)
             .rotationEffect(iconRotation)
-            .foregroundStyle(CuratrColor.black)
+            .foregroundStyle(foreground)
             .frame(width: Self.diameter, height: Self.diameter)
             .background(background)
             .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))

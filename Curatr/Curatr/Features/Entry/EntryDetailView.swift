@@ -10,10 +10,13 @@ import SwiftUI
 /// bounds apply only to a value being changed: a stored value outside them shows, and saves, as it
 /// is (ADR-0002).
 ///
+/// While viewing, the Favorite toggle (#192) sets or clears the mark with one tap. That isn't an
+/// edit: it changes only the mark, shows at once, and undoes itself if the save fails.
+///
 /// `canEdit` false — a view grant-holder or Share Link Watcher — leaves only viewing: no Edit, no
-/// Delete. The backend refuses those writes anyway; this keeps them from being offered. No
-/// `entryRepository` at all — a link's preview, before anything is claimed or Watched — means the
-/// same.
+/// Delete, and the Favorite mark as a badge rather than a toggle. The backend refuses those writes
+/// anyway; this keeps them from being offered. No `entryRepository` at all — a link's preview,
+/// before anything is claimed or Watched — means the same.
 ///
 /// Anyone who can see the Entry can report it, the List's own owner included: an Entry carries no
 /// authorship, and one an edit grant-holder added is exactly what an owner may need to tell Curatr
@@ -38,6 +41,8 @@ struct EntryDetailView: View {
     @State private var isDeleting = false
     @State private var isConfirmingDelete = false
     @State private var isReporting = false
+    /// The latest Favorite toggle's save, which the next one waits behind so taps land in order.
+    @State private var favoriteSave: Task<Void, Never>?
     @State private var errorTitle = ""
     @State private var errorMessage: String?
 
@@ -140,6 +145,13 @@ struct EntryDetailView: View {
                     }
                 }
             }
+            Spacer(minLength: 0)
+            if canEdit {
+                FavoriteToggle(isFavorite: Binding(get: { entry.isFavorite }, set: setFavorite))
+                    .disabled(isDeleting)
+            } else if entry.isFavorite {
+                FavoriteBadge(size: 22)
+            }
         }
         ForEach(schema.fields) { field in
             VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
@@ -189,6 +201,7 @@ struct EntryDetailView: View {
             }
         }
         RatingAndPlaceRow(schema: schema, rating: ratingBinding, place: placeBinding)
+        FavoriteFormRow(isFavorite: Binding(get: { draft?.isFavorite ?? false }, set: { draft?.setFavorite($0) }))
         ForEach(schema.fields) { field in
             FieldValueRowView(field: field, value: fieldValueBinding(for: field))
         }
@@ -254,6 +267,28 @@ struct EntryDetailView: View {
                 Task { await photoUploads.upload(photoIDs) }
                 onChanged()
             } catch {
+                errorTitle = "Couldn't save"
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// The one-tap toggle: shown at once, then saved on its own, apart from any edit, after any
+    /// earlier tap's save so the last tap is what's stored. A failed save puts the mark back —
+    /// unless another tap has changed it since — and says why.
+    private func setFavorite(_ isFavorite: Bool) {
+        guard let entryRepository else { return }
+        entry.isFavorite = isFavorite
+        let earlier = favoriteSave
+        favoriteSave = Task {
+            await earlier?.value
+            do {
+                try await entryRepository.setFavorite(entryID: entry.id, isFavorite: isFavorite)
+                onChanged()
+            } catch {
+                if entry.isFavorite == isFavorite {
+                    entry.isFavorite = !isFavorite
+                }
                 errorTitle = "Couldn't save"
                 errorMessage = error.localizedDescription
             }
