@@ -8,6 +8,9 @@ import SwiftUI
 /// A search across the top only moves the map — to a park, a street, a town — so the pin can be
 /// set from there; it never picks the result itself, which is what the search before this screen
 /// is for.
+///
+/// Its controls over the map are Curatr circles (#170): My location, and a compass shown only while
+/// the map is turned.
 struct PinDropView: View {
     /// Where the map opens: the Place being changed, if there is one.
     let startingAt: Place?
@@ -19,8 +22,13 @@ struct PinDropView: View {
     @State private var isSaving = false
     @State private var search = PlaceSearch()
     @State private var isMovingToResult = false
+    /// Where the map is pointing, for the compass: how far it's turned, and turning it back.
+    @State private var camera: MapCamera?
+    /// Used only by the My location circle, which asks for access the first time it's tapped.
+    @State private var phone = PhoneLocation()
+    /// My location was tapped before access was decided: centre on the phone once it's given.
+    @State private var isWaitingToCentre = false
     @FocusState private var isSearchFocused: Bool
-    @Namespace private var mapScope
 
     init(startingAt: Place?, onPick: @escaping (Place) -> Void) {
         self.startingAt = startingAt
@@ -41,15 +49,18 @@ struct PinDropView: View {
             ZStack {
                 // You, as the blue dot, for something to set the pin against — shown only with
                 // location access.
-                Map(position: $position, scope: mapScope) {
+                Map(position: $position) {
                     UserAnnotation()
                 }
                 .mapControls {}
                 .onMapCameraChange(frequency: .continuous) { context in
                     center = context.region.center
+                    camera = context.camera
                 }
                 // Search favours wherever the map is now, so "High St" means the one in view.
                 .onMapCameraChange(frequency: .onEnd) { context in
+                    // Continuous updates can miss MapKit snapping a slight turn back to north.
+                    camera = context.camera
                     search.favour(context.region.center)
                 }
                 Image(systemName: "mappin")
@@ -61,15 +72,8 @@ struct PinDropView: View {
                     .accessibilityHidden(true)
             }
             .overlay(alignment: .top) { searchOverlay }
-            // Bottom-right, clear of the search bar: centres the map on you.
-            .overlay(alignment: .bottomTrailing) {
-                VStack(spacing: CuratrSpacing.small) {
-                    MapUserLocationButton(scope: mapScope)
-                    MapCompass(scope: mapScope)
-                }
-                .padding(CuratrSpacing.large)
-            }
-            .mapScope(mapScope)
+            // Bottom-right, clear of the search bar.
+            .overlay(alignment: .bottomTrailing) { mapControls }
             VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
                 Text("Move the map until the pin marks the spot.")
                     .curatrText(.caption)
@@ -83,6 +87,45 @@ struct PinDropView: View {
             .background(CuratrColor.background)
         }
         .curatrNavBar("Pick on map")
+        .onChange(of: phone.access) {
+            // Refused, nothing to wait for: a later grant in Settings mustn't move the map.
+            guard isWaitingToCentre, phone.access != .undecided else { return }
+            isWaitingToCentre = false
+            if phone.access == .allowed { centreOnPhone() }
+        }
+    }
+
+    /// Curatr circles over the map, never MapKit's glass ones (ADR-0012): one centres on you, and
+    /// a compass, only while the map is turned, turns it back to north.
+    private var mapControls: some View {
+        VStack(spacing: CuratrSpacing.small) {
+            CuratrIconButton(systemImage: "location", accessibilityLabel: "My location") {
+                switch phone.access {
+                case .allowed: centreOnPhone()
+                case .undecided:
+                    isWaitingToCentre = true
+                    phone.askForAccess()
+                case .refused: break
+                }
+            }
+            if let camera, isRotated {
+                // An arrow to north, wherever the map has turned it.
+                CuratrIconButton(systemImage: "arrow.up", accessibilityLabel: "Reset to north", iconRotation: .degrees(-camera.heading)) {
+                    withAnimation { position = .camera(MapNorth.northUp(camera)) }
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.default, value: isRotated)
+        .padding(CuratrSpacing.large)
+    }
+
+    private var isRotated: Bool {
+        camera.map { MapNorth.isRotated(heading: $0.heading) } ?? false
+    }
+
+    private func centreOnPhone() {
+        withAnimation { position = .userLocation(fallback: position) }
     }
 
     private var searchOverlay: some View {
