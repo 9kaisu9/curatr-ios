@@ -16,6 +16,7 @@ final class CuratrDialogTests: XCTestCase {
         app.buttons.containing(.staticText, identifier: "Gödel, Escher, Bach").firstMatch.tap()
         XCTAssertTrue(app.navBarTitle("Gödel, Escher, Bach").waitForExistence(timeout: 5))
 
+        app.buttons["More"].tap()
         app.buttons["Delete Entry"].tap()
         XCTAssertTrue(app.staticTexts["Delete this Entry?"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["It will be removed from this List."].exists)
@@ -26,6 +27,7 @@ final class CuratrDialogTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Delete this Entry?"].waitForNonExistence(timeout: 5), "a tap outside didn't cancel")
         XCTAssertTrue(app.navBarTitle("Gödel, Escher, Bach").exists, "cancelling deleted the Entry")
 
+        app.buttons["More"].tap()
         app.buttons["Delete Entry"].tap()
         app.dialogButton("Delete Entry").tap()
         XCTAssertTrue(app.navBarTitle("Books I've Read").waitForExistence(timeout: 5), "deleting didn't leave the Entry")

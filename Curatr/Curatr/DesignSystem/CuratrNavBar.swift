@@ -2,12 +2,15 @@ import SwiftUI
 
 /// A pushed screen's header, drawn by Curatr in place of the system navigation bar (ADR-0012): a
 /// bordered circle back button on the left, the screen's title centred, its own actions on the
-/// right, and a 1px divider below — the same shape as `CuratrModalHeader`, so a pushed screen and a
-/// sheet read as one family.
+/// right, on the screen's own ground with no divider below — the same shape as `CuratrModalHeader`,
+/// so a pushed screen and a sheet read as one family.
 ///
 /// Applied with `.curatrNavBar(_:trailing:)`, which also hides the system bar. The title is
 /// centred on the screen whatever sits either side of it, when it fits; a longer one moves over to
 /// use the room by the narrower side, and only then truncates.
+///
+/// `isTitleShown` false hides the title for a screen that already shows it large in its content —
+/// an Entry's Name — and fades it in as that scrolls up under the bar.
 ///
 /// Swipe-back: hiding the system bar turns the edge-swipe pop off, so `.curatrNavBar` puts an
 /// `InteractivePopGesture` behind the screen to turn it back on for its stack. A screen that must not be left mid-edit still says so with
@@ -15,6 +18,7 @@ import SwiftUI
 /// system bar.
 struct CuratrNavBar<Leading: View, Trailing: View>: View {
     let title: String
+    var isTitleShown = true
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
 
@@ -22,34 +26,32 @@ struct CuratrNavBar<Leading: View, Trailing: View>: View {
     @State private var trailingWidth: CGFloat = 0
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                ViewThatFits(in: .horizontal) {
-                    // Clear of whichever side is wider, so the title is centred on the screen
-                    // rather than in whatever room the two sides leave it…
-                    titleText
-                        .padding(.horizontal, max(leadingWidth, trailingWidth) + CuratrSpacing.small)
-                    // …unless that would cut it short: then it takes all the room between them.
-                    titleText
-                        .padding(.leading, leadingWidth + CuratrSpacing.small)
-                        .padding(.trailing, trailingWidth + CuratrSpacing.small)
-                }
-                HStack(spacing: CuratrSpacing.small) {
-                    HStack(spacing: CuratrSpacing.small) { leading }
-                        .onGeometryChange(for: CGFloat.self, of: \.size.width) { leadingWidth = $0 }
-                    Spacer(minLength: 0)
-                    HStack(spacing: CuratrSpacing.small) { trailing }
-                        .onGeometryChange(for: CGFloat.self, of: \.size.width) { trailingWidth = $0 }
-                }
+        ZStack {
+            ViewThatFits(in: .horizontal) {
+                // Clear of whichever side is wider, so the title is centred on the screen
+                // rather than in whatever room the two sides leave it…
+                titleText
+                    .padding(.horizontal, max(leadingWidth, trailingWidth) + CuratrSpacing.small)
+                // …unless that would cut it short: then it takes all the room between them.
+                titleText
+                    .padding(.leading, leadingWidth + CuratrSpacing.small)
+                    .padding(.trailing, trailingWidth + CuratrSpacing.small)
             }
-            .frame(minHeight: CuratrIconCircle.diameter)
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.top, CuratrSpacing.small)
-            .padding(.bottom, CuratrSpacing.medium)
-            Rectangle()
-                .fill(CuratrColor.border)
-                .frame(height: 1)
+            .opacity(isTitleShown ? 1 : 0)
+            .offset(y: isTitleShown ? 0 : 6)
+            .accessibilityHidden(!isTitleShown)
+            HStack(spacing: CuratrSpacing.small) {
+                HStack(spacing: CuratrSpacing.small) { leading }
+                    .onGeometryChange(for: CGFloat.self, of: \.size.width) { leadingWidth = $0 }
+                Spacer(minLength: 0)
+                HStack(spacing: CuratrSpacing.small) { trailing }
+                    .onGeometryChange(for: CGFloat.self, of: \.size.width) { trailingWidth = $0 }
+            }
         }
+        .frame(minHeight: CuratrIconCircle.diameter)
+        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+        .padding(.top, CuratrSpacing.small)
+        .padding(.bottom, CuratrSpacing.medium)
         .background(CuratrColor.background.ignoresSafeArea(edges: .top))
     }
 
@@ -84,11 +86,12 @@ extension View {
     /// button — Cancel, while an edit is open — and hides the system navigation bar.
     func curatrNavBar<Leading: View, Trailing: View>(
         _ title: String,
+        isTitleShown: Bool = true,
         @ViewBuilder leading: () -> Leading,
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         VStack(spacing: 0) {
-            CuratrNavBar(title: title, leading: leading, trailing: trailing)
+            CuratrNavBar(title: title, isTitleShown: isTitleShown, leading: leading, trailing: trailing)
             self.frame(maxHeight: .infinity)
         }
         .background { InteractivePopGesture().frame(width: 0, height: 0) }

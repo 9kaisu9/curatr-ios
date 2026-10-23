@@ -1,6 +1,6 @@
 import XCTest
 
-/// Favorites (#192): marking one while adding an Entry and with one tap while viewing one, the mark
+/// Favorites (#192): marking one while adding an Entry and from the menu while viewing one, the mark
 /// in the List's rows, narrowing the List to Favorites only, and the map following that filter.
 final class FavoriteTests: XCTestCase {
     private var app: XCUIApplication!
@@ -30,14 +30,14 @@ final class FavoriteTests: XCTestCase {
         XCTAssertTrue(badge(in: "Bar Italia").exists, "a Favorite added as one isn't marked in the List")
         XCTAssertFalse(badge(in: "Kaffeine").exists, "an Entry that isn't a Favorite is marked")
 
-        // With one tap, while only viewing an Entry.
+        // From the "⋯" menu, while only viewing an Entry.
         row("Monmouth Coffee").tap()
         XCTAssertTrue(app.navBarTitle("Monmouth Coffee").waitForExistence(timeout: 5))
-        let viewToggle = app.switches["FavoriteToggle"]
-        XCTAssertEqual(viewToggle.value as? String, "0")
-        viewToggle.tap()
-        XCTAssertEqual(viewToggle.value as? String, "1", "the tap didn't mark it at once")
-        XCTAssertTrue(app.buttons["Edit"].exists, "the tap entered edit mode")
+        XCTAssertFalse(app.images["FavoriteBadge"].exists)
+        app.buttons["More"].tap()
+        app.buttons["Favorite"].tap()
+        XCTAssertTrue(app.images["FavoriteBadge"].waitForExistence(timeout: 2), "Favorite didn't mark it at once")
+        XCTAssertTrue(app.buttons["Edit"].exists, "Favorite entered edit mode")
         CuratrUITour.screenshot("favorite-entry-view")
         app.swipeBack()
 

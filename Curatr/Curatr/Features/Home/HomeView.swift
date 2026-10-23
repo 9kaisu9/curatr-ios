@@ -24,9 +24,6 @@ struct HomeView<EntriesDestination: View>: View {
     /// Bumped by whoever learns the Account's Lists changed out from under this screen — a Watch
     /// landing from a link — to refetch without a reappearance.
     var refreshID = 0
-    /// Provisional, DEBUG builds only (nil in Release): shows a Sign Out button in the header until
-    /// a real Account screen owns signing out.
-    var onDebugSignOut: (() -> Void)?
     @ViewBuilder let entriesDestination: (ListSummary) -> EntriesDestination
 
     /// How many Lists home shows before "Lists ›" takes over: two rows of the grid. Newest first
@@ -117,43 +114,24 @@ struct HomeView<EntriesDestination: View>: View {
         )
     }
 
+    /// No title: home is where the app opens, so naming it tells no one anything. Signing out is
+    /// the Profile's business.
     private var header: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Home")
-                    .curatrText(.screenTitle)
-                Spacer()
-                NewListButton { isCreatingList = true }
-                NavigationLink(value: HomeRoute.ownProfile) {
-                    ProfilePictureView(picture: ownProfile?.picture, size: 40)
-                }
-                .buttonStyle(.curatr)
-                .accessibilityLabel("Your Profile")
-            }
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.top, CuratrSpacing.large)
-            .padding(.bottom, CuratrSpacing.medium)
+        HStack {
             #if DEBUG
-            HStack {
-                BackendBadgeView()
-                Spacer()
-                if let onDebugSignOut {
-                    Button("Sign Out", action: onDebugSignOut)
-                        .curatrText(.control)
-                        .padding(.horizontal, CuratrSpacing.medium)
-                        .frame(minHeight: 28)
-                        .background(CuratrColor.white)
-                        .curatrPillShape()
-                        .buttonStyle(.curatr)
-                }
-            }
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.bottom, CuratrSpacing.medium)
+            BackendBadgeView()
             #endif
-            Rectangle()
-                .fill(CuratrColor.border)
-                .frame(height: 1)
+            Spacer()
+            NewListButton { isCreatingList = true }
+            NavigationLink(value: HomeRoute.ownProfile) {
+                ProfilePictureView(picture: ownProfile?.picture, size: 40)
+            }
+            .buttonStyle(.curatr)
+            .accessibilityLabel("Your Profile")
         }
+        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+        .padding(.top, CuratrSpacing.large)
+        .padding(.bottom, CuratrSpacing.medium)
     }
 
     @ViewBuilder

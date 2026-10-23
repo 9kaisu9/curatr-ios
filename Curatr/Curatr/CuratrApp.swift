@@ -39,24 +39,14 @@ struct CuratrApp: App {
         WindowGroup {
             Group {
                 if let accountSession = authSessionStore.accountSession {
-                    #if DEBUG
-                    SignedInRootView(
-                        accountSession: accountSession,
-                        openedLink: $openedLink,
-                        openedProfile: $openedProfile,
-                        linkToWatchAfterSignIn: $linkToWatchAfterSignIn,
-                        onDebugSignOut: { Task { await authSessionStore.signOut() } }
-                    )
-                    .environment(\.requestAccountDeletion) { try await authSessionStore.requestAccountDeletion() }
-                    #else
                     SignedInRootView(
                         accountSession: accountSession,
                         openedLink: $openedLink,
                         openedProfile: $openedProfile,
                         linkToWatchAfterSignIn: $linkToWatchAfterSignIn
                     )
+                    .environment(\.signOut) { await authSessionStore.signOut() }
                     .environment(\.requestAccountDeletion) { try await authSessionStore.requestAccountDeletion() }
-                    #endif
                 } else {
                     SignInView(store: authSessionStore)
                         .curatrSheet(item: $openedLink) { opened in
@@ -143,27 +133,6 @@ private struct SignedInRootView: View {
     /// `Curatr Real Backend` scheme — recording every purchase with the server (#92).
     private let subscriptionStore: SubscriptionStore
     private let allowanceStore: VoiceEntryAllowanceStore
-    #if DEBUG
-    private var onDebugSignOut: () -> Void = {}
-    #endif
-
-    #if DEBUG
-    init(
-        accountSession: AccountSession,
-        openedLink: Binding<OpenedLink?>,
-        openedProfile: Binding<ProfileLink?>,
-        linkToWatchAfterSignIn: Binding<SharingLink?>,
-        onDebugSignOut: @escaping () -> Void
-    ) {
-        self.init(
-            accountSession: accountSession,
-            openedLink: openedLink,
-            openedProfile: openedProfile,
-            linkToWatchAfterSignIn: linkToWatchAfterSignIn
-        )
-        self.onDebugSignOut = onDebugSignOut
-    }
-    #endif
 
     init(
         accountSession: AccountSession,
@@ -289,21 +258,12 @@ private struct SignedInRootView: View {
         ))
     }
 
-    private var debugSignOut: (() -> Void)? {
-        #if DEBUG
-        onDebugSignOut
-        #else
-        nil
-        #endif
-    }
-
     var body: some View {
         HomeView(
             repository: schemaRepository,
             entryRepository: entryRepository,
             sharingRepository: sharingRepository,
-            refreshID: listsRefreshID,
-            onDebugSignOut: debugSignOut
+            refreshID: listsRefreshID
         ) { list in
             ListEntriesView(list: list, repository: schemaRepository, entryRepository: entryRepository) { schema in
                 AddEntryView(
