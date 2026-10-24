@@ -55,6 +55,12 @@ extension XCUIApplication {
     /// Home has no title, so it's known by its profile button, which no other screen has.
     var homeScreen: XCUIElement { buttons["Your Profile"] }
 
+    /// Opens edit mode on the Entry screen, from its "⋯" menu.
+    func editEntry() {
+        buttons["More"].tap()
+        buttons["Edit Entry"].tap()
+    }
+
     func navBarTitle(_ title: String) -> XCUIElement {
         staticTexts.matching(NSPredicate(format: "label == %@", title))
             .matching(NSPredicate(format: "(traits & %d) != 0", UIAccessibilityTraits.header.rawValue))

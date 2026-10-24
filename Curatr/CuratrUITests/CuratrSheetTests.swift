@@ -54,7 +54,7 @@ final class CuratrSheetTests: XCTestCase {
         swipeSheetDown()
         XCTAssertTrue(app.staticTexts["Report"].waitForNonExistence(timeout: 5), "Report didn't swipe away")
 
-        app.buttons["Edit"].tap()
+        app.editEntry()
         app.buttons.matching(NSPredicate(format: "label == 'Prufrock Coffee'")).firstMatch.tap()
         CuratrUITour.allowLocationIfAsked()
         XCTAssertTrue(app.staticTexts["Choose a Place"].waitForExistence(timeout: 5))

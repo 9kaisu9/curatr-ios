@@ -34,7 +34,7 @@ final class CuratrNavBarTests: XCTestCase {
         app.buttons.containing(.staticText, identifier: "The Remains of the Day").firstMatch.tap()
         assertPushed(title: "The Remains of the Day", screenshot: "entry-detail")
 
-        app.buttons["Edit"].tap()
+        app.editEntry()
         XCTAssertTrue(navBarTitle("Edit Entry").waitForExistence(timeout: 5))
         CuratrUITour.screenshot("entry-detail-editing")
         // Mid-edit an edge-swipe mustn't drop the edit; only Cancel leaves it.
@@ -84,23 +84,23 @@ final class CuratrNavBarTests: XCTestCase {
     }
 
     /// The Entry's Name shows large in its content, so the bar leaves it out until it scrolls away.
-    /// The Entry's Name shows large in its content, so the bar leaves it out until it scrolls away.
-    /// A long Note at the largest text size, so the Entry is long enough to scroll.
-    func testEntryNameMovesIntoTheBarOnScroll() {
+    /// The Entry's buttons float: its content scrolls up beneath them to the top of the screen. A
+    /// long Note at the largest text size, so the Entry is long enough to scroll.
+    func testEntryScrollsUnderFloatingButtons() {
         app.terminate()
         app = CuratrUITour.launchSignedIn(largestText: true)
         openList("Books I've Read")
         app.buttons.containing(.staticText, identifier: "The Remains of the Day").firstMatch.tap()
         XCTAssertTrue(navBarTitle("The Remains of the Day").waitForExistence(timeout: 5))
-        app.buttons["Edit"].tap()
+        app.editEntry()
         let notes = app.textFields.element(boundBy: app.textFields.count - 1)
         notes.tap()
         notes.typeText(String(repeating: "A butler looks back on a life of service. ", count: 12))
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["More"].waitForExistence(timeout: 5))
 
         app.swipeUp()
-        XCTAssertTrue(navBarTitle("The Remains of the Day").exists, "the Name left with nothing in the bar")
+        XCTAssertTrue(app.buttons["Back"].isHittable, "the floating buttons scrolled away")
         CuratrUITour.screenshot("entry-detail-scrolled")
     }
 

@@ -9,8 +9,10 @@ import SwiftUI
 /// centred on the screen whatever sits either side of it, when it fits; a longer one moves over to
 /// use the room by the narrower side, and only then truncates.
 ///
-/// `isTitleShown` false hides the title for a screen that already shows it large in its content —
-/// an Entry's Name — and fades it in as that scrolls up under the bar.
+/// `isFloating` is for a screen that already shows its title large in its content — an Entry's
+/// Name: the bar leaves the title out and draws no ground of its own, so only its buttons float
+/// over the screen, and the content scrolls up beneath them to the top of the screen. The content
+/// still starts below them.
 ///
 /// Swipe-back: hiding the system bar turns the edge-swipe pop off, so `.curatrNavBar` puts an
 /// `InteractivePopGesture` behind the screen to turn it back on for its stack. A screen that must not be left mid-edit still says so with
@@ -18,7 +20,7 @@ import SwiftUI
 /// system bar.
 struct CuratrNavBar<Leading: View, Trailing: View>: View {
     let title: String
-    var isTitleShown = true
+    var isFloating = false
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
 
@@ -37,9 +39,8 @@ struct CuratrNavBar<Leading: View, Trailing: View>: View {
                     .padding(.leading, leadingWidth + CuratrSpacing.small)
                     .padding(.trailing, trailingWidth + CuratrSpacing.small)
             }
-            .opacity(isTitleShown ? 1 : 0)
-            .offset(y: isTitleShown ? 0 : 6)
-            .accessibilityHidden(!isTitleShown)
+            .opacity(isFloating ? 0 : 1)
+            .accessibilityHidden(isFloating)
             HStack(spacing: CuratrSpacing.small) {
                 HStack(spacing: CuratrSpacing.small) { leading }
                     .onGeometryChange(for: CGFloat.self, of: \.size.width) { leadingWidth = $0 }
@@ -52,7 +53,7 @@ struct CuratrNavBar<Leading: View, Trailing: View>: View {
         .padding(.horizontal, CuratrSpacing.screenHorizontal)
         .padding(.top, CuratrSpacing.small)
         .padding(.bottom, CuratrSpacing.medium)
-        .background(CuratrColor.background.ignoresSafeArea(edges: .top))
+        .background((isFloating ? Color.clear : CuratrColor.background).ignoresSafeArea(edges: .top))
     }
 
     private var titleText: some View {
@@ -86,13 +87,24 @@ extension View {
     /// button — Cancel, while an edit is open — and hides the system navigation bar.
     func curatrNavBar<Leading: View, Trailing: View>(
         _ title: String,
-        isTitleShown: Bool = true,
+        isFloating: Bool = false,
         @ViewBuilder leading: () -> Leading,
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
-        VStack(spacing: 0) {
-            CuratrNavBar(title: title, isTitleShown: isTitleShown, leading: leading, trailing: trailing)
-            self.frame(maxHeight: .infinity)
+        let bar = CuratrNavBar(title: title, isFloating: isFloating, leading: leading, trailing: trailing)
+        return Group {
+            if isFloating {
+                // An inset rather than a row above: a scroll view starts its content below the bar
+                // but scrolls it on up beneath it.
+                self
+                    .frame(maxHeight: .infinity)
+                    .safeAreaInset(edge: .top, spacing: 0) { bar }
+            } else {
+                VStack(spacing: 0) {
+                    bar
+                    self.frame(maxHeight: .infinity)
+                }
+            }
         }
         .background { InteractivePopGesture().frame(width: 0, height: 0) }
         .toolbar(.hidden, for: .navigationBar)

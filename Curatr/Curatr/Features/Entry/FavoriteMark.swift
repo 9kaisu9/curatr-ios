@@ -13,10 +13,12 @@ enum FavoriteMark {
     static let color = CuratrColor.favorite
 }
 
-/// The mark as a control: a bordered circle, filled while the Entry is a Favorite, with the house
-/// press feedback. Reads to VoiceOver as a "Favorite" switch, with its on/off state.
+/// The mark as a control: a bordered circle holding a black heart — filled while the Entry is a
+/// Favorite, an outline while it isn't — with the house press feedback. `background` is white on
+/// a form, and the nav bar's grey on the Entry screen. Reads to VoiceOver as a "Favorite" switch, with its on/off state.
 struct FavoriteToggle: View {
     @Binding var isFavorite: Bool
+    var background: Color = CuratrColor.white
 
     @Environment(\.isEnabled) private var isEnabled
 
@@ -26,8 +28,8 @@ struct FavoriteToggle: View {
         } label: {
             CuratrIconCircle(
                 systemImage: isFavorite ? FavoriteMark.glyph : FavoriteMark.offGlyph,
-                background: CuratrColor.white,
-                foreground: isFavorite ? FavoriteMark.color : CuratrColor.black
+                background: background,
+                foreground: CuratrColor.black
             )
             .opacity(isEnabled ? 1 : 0.4)
         }
@@ -40,7 +42,7 @@ struct FavoriteToggle: View {
 }
 
 /// The mark as display only, for an Entry that is a Favorite: in its row, on its map pin and card,
-/// and on the Entry screen for someone who can't change it. Shown only on a Favorite; an Entry that
+/// and in the Entry screen's nav bar, drawn there as a circle, for someone who can't change it. Shown only on a Favorite; an Entry that
 /// isn't one shows nothing.
 struct FavoriteBadge: View {
     var size: CGFloat = 16
