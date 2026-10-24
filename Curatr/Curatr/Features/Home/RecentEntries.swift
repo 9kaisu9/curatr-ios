@@ -30,9 +30,11 @@ struct RecentEntryRow: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if recent.entry.rating != nil {
-                    RatingBadge(rating: recent.entry.rating)
-                }
+                EntryRowMarks(
+                    isFavorite: recent.entry.isFavorite,
+                    showsRating: recent.entry.rating != nil,
+                    rating: recent.entry.rating
+                )
             }
             .contentShape(Rectangle())
         }

@@ -233,18 +233,11 @@ private struct EntryMapCard: View {
                 HStack(spacing: CuratrSpacing.medium) {
                     MainPhotoThumbnail(photoID: entry.mainPhoto)
                     VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-                        HStack(spacing: CuratrSpacing.xs) {
-                            Text(entry.name)
-                                .curatrText(.rowTitle)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.leading)
-                            if entry.isFavorite {
-                                FavoriteBadge()
-                            }
-                        }
-                        if showsRating {
-                            RatingBadge(rating: entry.rating)
-                        }
+                        Text(entry.name)
+                            .curatrText(.rowTitle)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        EntryRowMarks(isFavorite: entry.isFavorite, showsRating: showsRating, rating: entry.rating)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")

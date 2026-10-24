@@ -353,8 +353,9 @@ private struct DistanceSortNotice: View {
     }
 }
 
-/// One Entry in a List's Entry list: Main Photo, Name, the Favorite mark on a Favorite, and its
-/// Rating when the List uses Ratings.
+/// One Entry in a List's Entry list: Main Photo, Name, and at the end its Rating when the List
+/// uses Ratings, with the Favorite mark on a Favorite right beside it — away from the Name, so it
+/// can't be read as part of it.
 struct EntryRow: View {
     let entry: Entry
     let showsRating: Bool
@@ -366,13 +367,8 @@ struct EntryRow: View {
                 .curatrText(.rowTitle)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
-            if entry.isFavorite {
-                FavoriteBadge()
-            }
             Spacer(minLength: 0)
-            if showsRating {
-                RatingBadge(rating: entry.rating)
-            }
+            EntryRowMarks(isFavorite: entry.isFavorite, showsRating: showsRating, rating: entry.rating)
         }
         .contentShape(Rectangle())
     }

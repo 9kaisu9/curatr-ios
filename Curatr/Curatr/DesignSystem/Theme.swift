@@ -15,9 +15,6 @@ enum CuratrColor {
     static let border = Color.black
     static let error = Color(hex: 0xDC2626)
     static let rating = Color(hex: 0xF7B15B)
-    /// The Favorite mark (#192). Its own token though it shares `error`'s red for now: the mark
-    /// isn't a warning, and #191 may well recolour it.
-    static let favorite = Color(hex: 0xDC2626)
 }
 
 enum CuratrRadius {

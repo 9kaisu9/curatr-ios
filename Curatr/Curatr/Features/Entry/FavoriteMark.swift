@@ -9,8 +9,8 @@ enum FavoriteMark {
     static let glyph = "heart.fill"
     /// The same, outlined: the toggle while it's off.
     static let offGlyph = "heart"
-    /// The glyph's colour while on.
-    static let color = CuratrColor.favorite
+    /// The glyph's colour: black, like the rest of Curatr's chrome.
+    static let color = CuratrColor.black
 }
 
 /// The mark as a control: a bordered circle holding a black heart — filled while the Entry is a
@@ -29,7 +29,7 @@ struct FavoriteToggle: View {
             CuratrIconCircle(
                 systemImage: isFavorite ? FavoriteMark.glyph : FavoriteMark.offGlyph,
                 background: background,
-                foreground: CuratrColor.black
+                foreground: FavoriteMark.color
             )
             .opacity(isEnabled ? 1 : 0.4)
         }
@@ -53,6 +53,26 @@ struct FavoriteBadge: View {
             .foregroundStyle(FavoriteMark.color)
             .accessibilityLabel("Favorite")
             .accessibilityIdentifier("FavoriteBadge")
+    }
+}
+
+/// What an Entry's row shows after its Name: the Favorite mark on a Favorite, then the Rating when
+/// `showsRating`. Kept together, so the mark reads as one of the Entry's values, not part of its
+/// Name.
+struct EntryRowMarks: View {
+    let isFavorite: Bool
+    let showsRating: Bool
+    let rating: Double?
+
+    var body: some View {
+        HStack(spacing: CuratrSpacing.small) {
+            if isFavorite {
+                FavoriteBadge()
+            }
+            if showsRating {
+                RatingBadge(rating: rating)
+            }
+        }
     }
 }
 
