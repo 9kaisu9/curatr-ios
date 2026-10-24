@@ -74,8 +74,9 @@ struct EntryMap: Equatable {
         )
     }
 
-    /// Whether pins show their Entry's Name, or collapse to dots because too many are in view.
-    static func showsNames(visiblePinCount: Int) -> Bool {
+    /// Whether pins show their label — the Entry's Rating — or collapse to dots because too many
+    /// are in view.
+    static func showsLabels(visiblePinCount: Int) -> Bool {
         visiblePinCount <= crowdedPinCount
     }
 }
