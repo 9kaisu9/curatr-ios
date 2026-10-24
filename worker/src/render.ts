@@ -314,6 +314,9 @@ legend, .label { display: block; margin: 0 0 8px; }
 textarea, input[type=email] { width: 100%; font: inherit; background: #fff; border: 1px solid #000; border-radius: 14px; padding: 12px 14px; margin: 0 0 20px; }
 textarea { min-height: 140px; resize: vertical; }
 button { font: inherit; font-weight: 700; background: #000; color: #fff; border: 0; border-radius: 50px; padding: 12px 22px; }
+/* Keyboard focus shows plainly on the cream background (the Report forms' accessibility check, #197). */
+a:focus-visible, input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+.choice:focus-within { outline: 3px solid #000; outline-offset: 2px; }
 .error { color: #B3261E; font-weight: 700; margin: 0 0 16px; }
 .hint { color: #666; font-size: 14px; margin: -12px 0 20px; }
 `;
@@ -446,11 +449,12 @@ ${footer(`${links.reportPath}/${entry.id}`, "Report this Entry")}`,
  * seen the App Store listing. */
 export const CONTACT_EMAIL = "support@getcuratr.app";
 
-/** A List's, an Entry's or a Profile's page foot: reporting it, and the contact address. */
+/** A List's, an Entry's or a Profile's page foot: reporting it, and the contact address -- also
+ * where a complaint or an appeal goes (OSA s.21), so it says so. */
 function footer(reportPath: string, reportLabel: string): string {
   return `<footer class="footer"><a href="${escapeHtml(reportPath)}">${
     escapeHtml(reportLabel)
-  }</a> · Questions? <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></footer>`;
+  }</a> · Questions, complaints or appeals? <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></footer>`;
 }
 
 /** Each Report category as the form offers it, in the order it offers them. */
@@ -479,6 +483,8 @@ export interface ReportFormPage {
   category: string;
   details: string;
   error: string | null;
+  /** For an Entry, where its intimate image Report is made instead; null otherwise. */
+  intimateImagePath: string | null;
 }
 
 /** What a Report form says it's asking about. A Profile is reported for what's on the page itself:
@@ -510,10 +516,12 @@ export function renderReportFormPage(page: ReportFormPage): string {
 <p class="description">${escapeHtml(reportFormPrompt(page.about))}</p>
 <p class="description">Is it your own work, used without permission? <a href="/copyright">Copyright claims go to our designated agent</a> instead.</p>
 ${
-      page.error === null
+      page.intimateImagePath === null
         ? ""
-        : `<p class="error">${escapeHtml(page.error)}</p>\n`
-    }<form method="post" action="${escapeHtml(page.action)}">
+        : `<p class="description">Is it an intimate image of you, or of someone you act for, shared without consent? <a href="${
+          escapeHtml(page.intimateImagePath)
+        }">Report an intimate image instead</a>, and we'll hide it while we look.</p>\n`
+    }${errorLine(page.error)}<form method="post" action="${escapeHtml(page.action)}">
 <input type="hidden" name="form_token" value="${escapeHtml(page.formToken)}">
 <fieldset><legend>What's the problem?</legend>
 ${choices.join("\n")}
@@ -524,6 +532,75 @@ ${choices.join("\n")}
     }</textarea>
 <button type="submit">Send Report</button>
 </form>`,
+  );
+}
+
+/** A form's error, announced to screen readers the moment it appears. */
+function errorLine(error: string | null): string {
+  return error === null ? "" : `<p class="error" role="alert">${escapeHtml(error)}</p>\n`;
+}
+
+export interface IntimateImageFormPage {
+  /** The Entry's name. */
+  subjectName: string;
+  /** Where the form posts. */
+  action: string;
+  /** The Entry's page, to go back to. */
+  backPath: string;
+  formToken: string;
+  /** What was chosen and typed last time, sent back when it needs fixing. */
+  subjectRole: string;
+  email: string;
+  details: string;
+  declared: boolean;
+  error: string | null;
+}
+
+/** An intimate image Report (CONTEXT.md, Report; OSA s.20A): who the reporter is to the person
+ * shown, an address to reach them at, and the declarations. Everything a valid one needs and nothing
+ * more -- an account of the problem is optional. */
+export function renderIntimateImageFormPage(page: IntimateImageFormPage): string {
+  const role = (value: string, label: string) =>
+    `<label class="choice"><input type="radio" name="subject_role" value="${value}"${
+      page.subjectRole === value ? " checked" : ""
+    } required> ${label}</label>`;
+  return documentShell(
+    `Report an intimate image`,
+    `<a class="back" href="${escapeHtml(page.backPath)}">← Back</a>
+<h1>Report an intimate image</h1>
+<p class="description">If ${
+      escapeHtml(page.subjectName)
+    } shows an intimate image of you, or of someone you're acting for, shared without their consent, tell us here. We normally hide it straight away, and always act within 48 hours. Whoever posted it is never told who reported it.</p>
+${errorLine(page.error)}<form method="post" action="${escapeHtml(page.action)}">
+<input type="hidden" name="form_token" value="${escapeHtml(page.formToken)}">
+<fieldset><legend>Who is in the image?</legend>
+${role("subject", "Me")}
+${role("acting_for_subject", "Someone I'm acting for")}
+</fieldset>
+<label class="label" for="email">Your email address</label>
+<p class="hint" id="email-hint">So we can tell you what we did. We use it for nothing else.</p>
+<input type="email" name="email" id="email" value="${
+      escapeHtml(page.email)
+    }" autocomplete="email" aria-describedby="email-hint" required>
+<label class="label" for="details">Anything else we should know? (Optional)</label>
+<textarea name="details" id="details" maxlength="${MAX_REPORT_DETAILS}">${
+      escapeHtml(page.details)
+    }</textarea>
+<label class="choice"><input type="checkbox" name="declared"${
+      page.declared ? " checked" : ""
+    } required> I confirm this is an intimate image, that I'm the person shown or acting for them, and that this report is made in good faith and is true to the best of my knowledge.</label>
+<button type="submit">Send Report</button>
+</form>`,
+  );
+}
+
+/** Confirms an intimate image Report arrived. Its address came with it, so nothing more is asked. */
+export function renderIntimateImageReceivedPage(back: ReportBackLink): string {
+  return documentShell(
+    "Report received",
+    `<h1>We've received your report</h1>
+<p class="description">Thank you. We look at intimate image reports first, and act on them within 48 hours. We'll write to you once we have. If you disagree with what we decide, reply to that email to appeal.</p>
+${backFooter(back)}`,
   );
 }
 
@@ -547,17 +624,13 @@ export function renderReportReceivedPage(page: ReportReceivedPage): string {
   return documentShell(
     "Report received",
     `<h1>We've received your report</h1>
-<p class="description">Thank you. We review every report promptly, and act on credible ones before we've finished looking into them.</p>
-${
-      page.error === null
-        ? ""
-        : `<p class="error">${escapeHtml(page.error)}</p>\n`
-    }<form method="post" action="${escapeHtml(page.action)}">
+<p class="description">Thank you. We review every report promptly, and act on credible ones before we've finished looking into them. If you disagree with what we decide, reply to our email to appeal.</p>
+${errorLine(page.error)}<form method="post" action="${escapeHtml(page.action)}">
 <label class="label" for="email">Your email address</label>
-<p class="hint">Optional — so we can tell you what we decided. We use it for nothing else.</p>
+<p class="hint" id="email-hint">Optional — so we can tell you what we decided. We use it for nothing else.</p>
 <input type="email" name="email" id="email" value="${
       escapeHtml(page.email)
-    }" autocomplete="email" required>
+    }" autocomplete="email" aria-describedby="email-hint" required>
 <button type="submit">Send</button>
 </form>
 ${backFooter(page.back)}`,

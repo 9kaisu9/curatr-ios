@@ -1,5 +1,5 @@
 // The real `ShareLinkDeps.openShareLink`, `loadProfile`, `submitReport`, `submitProfileReport`,
-// `addReportEmail` and `signPhotoUrls`: PostgREST calls to `open_share_link`, `load_profile` and
+// `submitIntimateImageReport`, `addReportEmail` and `signPhotoUrls`: PostgREST calls to `open_share_link`, `load_profile` and
 // `add_report_email`, as the anonymous role, and calls to the `sign-photo-urls` and
 // `submit-web-report` Edge Functions. Each decides for themselves what an anonymous visitor may
 // have -- the function checks the token, the Edge Function signs only Public Lists' live Photos --
@@ -67,6 +67,8 @@ async function submitWebReport(
     // The token, or the Entry under it, or the Handle, reaches nothing -- the dead link's answer.
     case "dead_link":
       return { kind: "dead_link" };
+    case "invalid":
+      return { kind: "invalid", message: String(answer.message ?? "") };
     default:
       throw new Error(
         `submit-web-report answered ${JSON.stringify(answer)}`,
@@ -138,6 +140,23 @@ export function makeSubmitProfileReport(
       kind: "profile",
       handle: report.handle,
       category: report.category,
+      details: report.details,
+      reporter_ip: report.reporterIp,
+    });
+}
+
+export function makeSubmitIntimateImageReport(
+  config: SupabaseConfig,
+  workerReportSecret: string,
+): ShareLinkDeps["submitIntimateImageReport"] {
+  return (report) =>
+    submitWebReport(config, workerReportSecret, {
+      kind: "intimate_image",
+      token: report.token,
+      entry_id: report.entryId,
+      subject_role: report.subjectRole,
+      declared: report.declared,
+      email: report.email,
       details: report.details,
       reporter_ip: report.reporterIp,
     });

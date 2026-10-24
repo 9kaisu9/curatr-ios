@@ -5,6 +5,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { handleSubmitWebReportRequest } from "./handler.ts";
 import {
+  makeRecordIntimateImageReport,
   makeRecordProfileReport,
   makeRecordShareLinkReport,
 } from "./supabase.ts";
@@ -21,5 +22,6 @@ Deno.serve((req) =>
     workerSecret,
     recordShareLinkReport: makeRecordShareLinkReport(admin),
     recordProfileReport: makeRecordProfileReport(admin),
+    recordIntimateImageReport: makeRecordIntimateImageReport(admin),
   })
 );

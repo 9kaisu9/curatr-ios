@@ -27,6 +27,20 @@ actor FakeModerationRepository: ModerationRepository {
         return reportID
     }
 
+    func submitIntimateImageReport(
+        _ draft: IntimateImageReportDraft,
+        about entryID: EntryID,
+        in listID: ListID
+    ) async throws -> ReportID {
+        guard draft.issues.isEmpty else { throw ModerationRepositoryError.saveFailed }
+        guard draft.trimmedEmail.contains("@") else { throw ModerationRepositoryError.invalidEmail }
+        submitted.append(Submitted(subject: .entry(entryID, in: listID), category: .intimateImage, details: draft.trimmedDetails))
+        let reportID = ReportID(rawValue: UUID())
+        reportIDs.insert(reportID)
+        emails[reportID] = draft.trimmedEmail
+        return reportID
+    }
+
     func addEmail(_ email: String, to report: ReportID) async throws {
         guard email.contains("@") else { throw ModerationRepositoryError.invalidEmail }
         guard reportIDs.contains(report), emails[report] == nil else { throw ModerationRepositoryError.notFound }
