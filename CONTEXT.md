@@ -189,6 +189,8 @@ _Avoid:_ "public account" — every Account has a Profile; what varies is which 
 
 A Curatr user identity. Owns **Lists**, holds an **Entitlement**, has a **Profile**, is the subject of **Permission** grants, and can end itself via **Account Deletion**.
 
+An Account belongs to someone aged 16 or older — one minimum age everywhere Curatr is offered, never a per-country number. Nobody is asked to prove it: signing in is the confirmation, and the sign-in screen says so. An Account Curatr learns belongs to someone younger is ended by **Account Removal**.
+
 _Avoid:_ "user" when you mean the identity record.
 
 ## Entitlement
@@ -243,7 +245,15 @@ During the grace period the Account is inert in the same way **Quarantine** make
 
 Account Deletion does not cancel an active App Store subscription — the Account is told to do that separately, since Curatr has no way to do it on the Account's behalf.
 
-_Avoid:_ conflating with **Quarantine** — Quarantine is imposed by Curatr and reversible only by Curatr; Account Deletion is chosen by the Account and reversible only by the Account itself, and becomes permanent once the window closes.
+_Avoid:_ conflating with **Quarantine** — Quarantine is imposed by Curatr and reversible only by Curatr; Account Deletion is chosen by the Account and reversible only by the Account itself, and becomes permanent once the window closes. Nor with **Account Removal**, which is the same ending imposed by Curatr instead of chosen.
+
+## Account Removal
+
+The permanent removal of an **Account**, imposed by Curatr rather than chosen by the Account. For an Account that belongs to someone under the minimum age, or that a **Report** shows is run by a proscribed terrorist organisation — cases where Quarantine's reversibility is the wrong answer.
+
+It starts as a **Quarantine**: from the first moment, every Public List flips to Private and the Account can change nothing. Signing in does not undo it. For 30 days Curatr alone can reverse it, so a mistaken Removal — an adult wrongly reported as a child, the wrong Account — can still be put right. When the 30 days end, the Account ends exactly as under **Account Deletion**: its Lists deleted outright, Entries it wrote in other people's Lists untouched, and its Voice Entry transcripts already gone from the first day. The Account is told it has been removed in the same way Quarantine tells it — the reason's category and the contact address, so it can dispute it.
+
+_Avoid:_ "ban" (Curatr's word for a permanent end is Removal), "deletion" for this (Account Deletion is the Account's own choice), "suspend".
 
 ---
 
