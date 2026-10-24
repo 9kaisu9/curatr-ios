@@ -359,6 +359,8 @@ struct LoadedEntry: Decodable, Sendable {
     let place: Place?
     /// Absent from a backend predating Favorites, and read then as not one.
     let favorite: Bool?
+    /// Absent from a backend predating the Entry hold, and read then as not held.
+    let held: Bool?
 
     /// Each value row is read through its Field's *current* Type, which `load_entries` labels it
     /// with — so a Single-Select widened to Multi-Select reads back as Multi-Select with nothing
@@ -401,7 +403,7 @@ struct LoadedEntry: Decodable, Sendable {
                 mainPhoto = photoID
             }
         }
-        return Entry(
+        var entry = Entry(
             id: EntryID(rawValue: id),
             name: name,
             rating: rating,
@@ -410,6 +412,8 @@ struct LoadedEntry: Decodable, Sendable {
             isFavorite: favorite ?? false,
             fieldValues: fieldValues
         )
+        entry.isHeld = held ?? false
+        return entry
     }
 }
 

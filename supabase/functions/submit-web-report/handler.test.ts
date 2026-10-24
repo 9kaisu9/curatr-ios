@@ -3,6 +3,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   handleSubmitWebReportRequest,
+  type IntimateImageWebReport,
   type ProfileWebReport,
   type ShareLinkWebReport,
   type SubmitWebReportDeps,
@@ -21,9 +22,11 @@ function fakeDeps(
 ): SubmitWebReportDeps & {
   shareLinkReports: ShareLinkWebReport[];
   profileReports: ProfileWebReport[];
+  intimateImageReports: IntimateImageWebReport[];
 } {
   const shareLinkReports: ShareLinkWebReport[] = [];
   const profileReports: ProfileWebReport[] = [];
+  const intimateImageReports: IntimateImageWebReport[] = [];
   return {
     workerSecret: SECRET,
     // As `submit_web_share_link_report` answers.
@@ -40,8 +43,19 @@ function fakeDeps(
       profileReports.push(report);
       return { kind: "recorded", reportId: REPORT_ID };
     },
+    // As `submit_web_intimate_image_report` answers: never dropped, 'CT014' without its
+    // declarations.
+    recordIntimateImageReport: async (report) => {
+      if (report.token === DEAD_TOKEN) return { kind: "dead_link" };
+      if (!report.declared) {
+        return { kind: "invalid", message: "an intimate image Report needs its declarations" };
+      }
+      intimateImageReports.push(report);
+      return { kind: "recorded", reportId: REPORT_ID };
+    },
     shareLinkReports,
     profileReports,
+    intimateImageReports,
     ...overrides,
   };
 }
@@ -225,4 +239,71 @@ Deno.test("a failure to record is a server error, never a confirmation", async (
   );
   assertEquals(response.status, 500);
   assertEquals(await response.json(), { error: "recording_failed" });
+});
+
+Deno.test("records an intimate image Report with its declarations and address, never dropped", async () => {
+  const deps = fakeDeps();
+  const response = await handleSubmitWebReportRequest(
+    postRequest({
+      kind: "intimate_image",
+      token: TOKEN,
+      entry_id: ENTRY_ID,
+      subject_role: "subject",
+      declared: true,
+      email: "me@example.com",
+      details: "",
+      reporter_ip: NOISY_IP,
+    }),
+    deps,
+  );
+
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), { outcome: "recorded", report_id: REPORT_ID });
+  assertEquals(deps.intimateImageReports, [{
+    token: TOKEN,
+    entryId: ENTRY_ID,
+    subjectRole: "subject",
+    declared: true,
+    email: "me@example.com",
+    details: "",
+    reporterIp: NOISY_IP,
+  }]);
+});
+
+Deno.test("an intimate image Report the database can't accept answers as invalid, with why", async () => {
+  const response = await handleSubmitWebReportRequest(
+    postRequest({
+      kind: "intimate_image",
+      token: TOKEN,
+      entry_id: ENTRY_ID,
+      subject_role: "acting_for_subject",
+      declared: false,
+      email: "me@example.com",
+      details: "",
+      reporter_ip: "203.0.113.7",
+    }),
+    fakeDeps(),
+  );
+
+  assertEquals(await response.json(), {
+    outcome: "invalid",
+    message: "an intimate image Report needs its declarations",
+  });
+});
+
+Deno.test("an intimate image Report is always about one Entry, by someone it names", async () => {
+  const base = {
+    kind: "intimate_image",
+    token: TOKEN,
+    entry_id: ENTRY_ID,
+    subject_role: "subject",
+    declared: true,
+    email: "me@example.com",
+    details: "",
+    reporter_ip: "203.0.113.7",
+  };
+  for (const body of [{ ...base, entry_id: null }, { ...base, subject_role: "friend" }, { ...base, declared: "yes" }]) {
+    const response = await handleSubmitWebReportRequest(postRequest(body), fakeDeps());
+    assertEquals(response.status, 400, JSON.stringify(body));
+  }
 });

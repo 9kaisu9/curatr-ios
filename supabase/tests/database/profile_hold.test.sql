@@ -4,12 +4,12 @@
 -- Quarantine keeps a Profile from being edited too. Run with `supabase test db`. Fixtures are
 -- self-contained, independent of supabase/seed.sql, per #63's precedent.
 --
--- Accounts: 01 is the one held; 02 is Quarantined; 03 signs up after 01's Handle is retired, with
--- the name that Handle came from.
+-- Accounts: 01 is the one held; 02 is Quarantined; 03 signs up after 01's Handle is retired, and
+-- tries to pick it.
 begin;
 create extension if not exists pgtap;
 
-select plan(22);
+select plan(23);
 
 insert into auth.users (instance_id, id, aud, role, email)
 values
@@ -21,6 +21,7 @@ set role authenticated;
 
 set request.jwt.claims to '{"sub":"95959595-9595-9595-9595-959595959501","role":"authenticated"}';
 select ensure_profile('Slur Name');
+select set_handle('slurname');
 update profile set bio = 'Something offensive.' where account_id = auth.uid();
 
 set request.jwt.claims to '{"sub":"95959595-9595-9595-9595-959595959502","role":"authenticated"}';
@@ -76,14 +77,20 @@ select throws_ok(
 
 set role authenticated;
 set request.jwt.claims to '{"sub":"95959595-9595-9595-9595-959595959503","role":"authenticated"}';
-select isnt(
-    ensure_profile('Slur Name') ->> 'handle',
-    'slurname',
+select ensure_profile('Slur Name');
+select throws_ok(
+    $$ select set_handle('slurname') $$,
+    'CT020', 'that Handle is taken',
     'a retired Handle is never given out again'
 );
 
 -- What the held Account sees and can't do.
 set request.jwt.claims to '{"sub":"95959595-9595-9595-9595-959595959501","role":"authenticated"}';
+select throws_ok(
+    $$ select set_handle('backagain') $$,
+    'CT015', 'this Profile is held',
+    'a held Profile can''t pick a new Handle'
+);
 select is(
     load_moderation_notices() -> 'profile_hold',
     '{"category": "harassment"}'::jsonb,

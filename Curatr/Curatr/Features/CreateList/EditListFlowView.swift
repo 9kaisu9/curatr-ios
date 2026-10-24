@@ -15,6 +15,7 @@ struct EditListFlowView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(PhotoUploads.self) private var photoUploads
+    @Environment(\.profileRepository) private var profileRepository
 
     @State private var name = ""
     @State private var icon: ListIcon?
@@ -35,6 +36,8 @@ struct EditListFlowView: View {
     @State private var isLoaded = false
     @State private var isSaving = false
     @State private var didSave = false
+    /// The first time a save leaves a List Public, the Handle prompt shows before the flow closes.
+    @State private var handlePrompt: OwnProfile?
     @State private var loadErrorMessage: String?
     @State private var saveErrorMessage: String?
 
@@ -65,6 +68,9 @@ struct EditListFlowView: View {
             actions: [.cancel("OK") { dismiss() }]
         )
         .curatrErrorDialog("Couldn't save", message: $saveErrorMessage)
+        .sheet(item: $handlePrompt, onDismiss: { dismiss() }) { own in
+            HandleSheet(purpose: .firstPublic, own: own)
+        }
         .curatrActionSheet(
             "Regenerate Share Link?",
             isPresented: $isConfirmingRegenerate,
@@ -191,7 +197,11 @@ struct EditListFlowView: View {
                 saveErrorMessage = firstError.localizedDescription
             } else {
                 onSaved()
-                dismiss()
+                if let own = await HandleSheet.isPromptDue(after: details.visibility, in: profileRepository) {
+                    handlePrompt = own
+                } else {
+                    dismiss()
+                }
             }
         }
     }

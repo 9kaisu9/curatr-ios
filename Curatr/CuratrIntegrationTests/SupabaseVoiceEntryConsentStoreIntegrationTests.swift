@@ -71,4 +71,23 @@ final class SupabaseVoiceEntryConsentStoreIntegrationTests: XCTestCase {
 
         XCTAssertEqual(status, .accepted)
     }
+
+    /// "Not Now" asks again on the next mic tap, so a yes must be able to follow a no — and consent
+    /// must be withdrawable (#197).
+    func testADecisionCanChangeEitherWay() async throws {
+        let accountID = IntegrationTestSupport.otherAccountID
+        consentedAccountIDs.append(accountID)
+        let store = SupabaseVoiceEntryConsentStore(
+            accountSession: IntegrationTestSupport.accountSession(for: accountID)
+        )
+
+        try await store.recordDecision(.declined, for: AccountID(rawValue: accountID))
+        try await store.recordDecision(.accepted, for: AccountID(rawValue: accountID))
+        let accepted = try await store.status(for: AccountID(rawValue: accountID))
+        try await store.recordDecision(.declined, for: AccountID(rawValue: accountID))
+        let withdrawn = try await store.status(for: AccountID(rawValue: accountID))
+
+        XCTAssertEqual(accepted, .accepted)
+        XCTAssertEqual(withdrawn, .declined)
+    }
 }

@@ -14,6 +14,8 @@ enum EntryRepositoryError: Equatable, Sendable {
     case accountQuarantined
     /// The signed-in Account is in Account Deletion's grace period ('CT016'): inert, as in Quarantine.
     case accountBeingDeleted
+    /// The signed-in Account has been removed ('CT018'): inert, as in Quarantine, for good.
+    case accountRemoved
     case saveFailed
     case loadFailed
     case deleteFailed
@@ -34,6 +36,7 @@ enum EntryRepositoryError: Equatable, Sendable {
             case "CT005": return .entryNotFound
             case "CT012": return .accountQuarantined
             case "CT016": return .accountBeingDeleted
+            case "CT018": return .accountRemoved
             default: break
             }
         }
@@ -52,6 +55,8 @@ extension EntryRepositoryError: LocalizedError {
             return ModerationNotice.quarantinedWriteMessage
         case .accountBeingDeleted:
             return AccountDeletion.inertWriteMessage
+        case .accountRemoved:
+            return ModerationNotice.removedWriteMessage
         case .saveFailed:
             return "Couldn't save this Entry. Check your connection and try again."
         case .loadFailed:

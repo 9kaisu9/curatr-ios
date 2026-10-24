@@ -68,9 +68,34 @@ struct EntryDetailView: View {
         _entry = State(initialValue: entry)
     }
 
+    /// Only the owner ever sees a held Entry, so only the owner ever sees this: what happened, and
+    /// where to ask or appeal — never who reported it (CONTEXT.md, Report).
+    private var heldBanner: some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            Label("This Entry is hidden", systemImage: "eye.slash")
+                .curatrText(.rowTitle)
+            Text("After a Report that it shows an intimate image shared without consent, only you can see this Entry while we look into it.")
+                .curatrText(.body)
+                .fixedSize(horizontal: false, vertical: true)
+            if let mail = URL(string: "mailto:\(ModerationNotice.contactEmail)") {
+                Link("Questions or an appeal? \(ModerationNotice.contactEmail)", destination: mail)
+                    .curatrText(.control)
+                    .underline()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(CuratrSpacing.cardPadding)
+        .background(CuratrColor.primary)
+        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.medium).stroke(CuratrColor.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.medium))
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: CuratrSpacing.large) {
+                if entry.isHeld {
+                    heldBanner
+                }
                 if draft != nil {
                     editingContent
                 } else {

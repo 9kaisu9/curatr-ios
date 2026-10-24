@@ -80,10 +80,45 @@ final class SupabaseModerationRepositoryIntegrationTests: XCTestCase {
         }
     }
 
+    /// An intimate image Report reaches `submit_intimate_image_report` with its declarations, and
+    /// holds the Entry: its owner still loads it, marked held (#197).
+    func testAnIntimateImageReportHoldsTheEntryAndItsOwnerSeesItHeld() async throws {
+        let listID = try await createList(ListDetails(name: "Coffee", visibility: .public))
+        let entries = SupabaseEntryRepository(accountSession: ownerSession)
+        var entry = EntryDraft(schema: SchemaDraft())
+        entry.setName("Padella")
+        let entryID = try await entries.save(entry: entry, to: listID)
+        var draft = IntimateImageReportDraft()
+        draft.subjectRole = .subject
+        draft.email = "not an address"
+        draft.declared = true
+        let moderation = SupabaseModerationRepository(accountSession: ownerSession)
+
+        do {
+            _ = try await moderation.submitIntimateImageReport(draft, about: entryID, in: listID)
+            XCTFail("expected a failure")
+        } catch {
+            XCTAssertEqual(error as? ModerationRepositoryError, .invalidEmail)
+        }
+        draft.email = "me@example.com"
+        _ = try await moderation.submitIntimateImageReport(draft, about: entryID, in: listID)
+
+        let loaded = try await entries.load(listID: listID)
+        XCTAssertEqual(loaded.first { $0.id == entryID }?.isHeld, true)
+    }
+
     func testAProfileIsReportedByItsHandleAndTakesAnEmail() async throws {
         let other = SupabaseModerationRepository(accountSession: otherSession)
         let report = ReportDraft(category: .harassment, details: "The display name is a slur.")
 
+        do {
+            _ = try await other.submitReport(report, about: .profile(handle: "OliveOwner"))
+            XCTFail("expected a failure")
+        } catch {
+            XCTAssertEqual(error as? ModerationRepositoryError, .notFound, "a Profile that isn't public, as if nobody held it (#193)")
+        }
+
+        _ = try await createList(ListDetails(name: "Coffee", visibility: .public))
         let reportID = try await other.submitReport(report, about: .profile(handle: "OliveOwner"))
         try await other.addEmail("other@example.com", to: reportID)
 
@@ -121,10 +156,10 @@ final class SupabaseModerationRepositoryIntegrationTests: XCTestCase {
             .execute()
 
         let notices = try await SupabaseModerationRepository(accountSession: ownerSession).loadNotices()
-        XCTAssertEqual(notices.ownProfileNotice, ModerationNotice(kind: .profileHeld, category: .harassment))
+        XCTAssertEqual(notices.ownProfileNotice, ModerationNotice.profileHeld(.harassment))
 
         let profiles = SupabaseProfileRepository(accountSession: ownerSession)
-        let profile = try await profiles.loadOwnProfile()
+        let profile = try await profiles.loadOwnProfile().profile
         XCTAssertNil(profile.displayName)
         do {
             var edit = ProfileEdit(profile: profile)

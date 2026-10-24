@@ -315,6 +315,7 @@ private struct SignedInRootView: View {
         .environment(\.photoImageCache, photoImageCache)
         .environment(\.profileRepository, profileRepository)
         .environment(\.moderationRepository, moderationRepository)
+        .environment(\.voiceEntryConsent, VoiceEntryConsentAccess(store: consentStore, accountID: accountSession.accountID))
         .task {
             if let link = linkToWatchAfterSignIn {
                 linkToWatchAfterSignIn = nil

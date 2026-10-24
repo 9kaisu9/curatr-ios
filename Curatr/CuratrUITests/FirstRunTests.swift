@@ -57,7 +57,7 @@ final class FirstRunTests: XCTestCase {
 
         // Speaking goes down the mic's path at once: here, the consent the fake hasn't been given.
         app.buttons["Speak an Entry"].tap()
-        let consent = app.buttons["Not now"]
+        let consent = app.buttons["Not Now"]
         XCTAssertTrue(consent.waitForExistence(timeout: 5), "Speak didn't ask for consent first")
         CuratrUITour.screenshot("first-run-speak-consent")
 

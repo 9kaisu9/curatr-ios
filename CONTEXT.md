@@ -177,7 +177,11 @@ _Avoid:_ "Import", "subscribe", "follow" (a person, not a List), "block"/"remove
 
 ## Handle
 
-The `[a-z0-9_]{3,20}` slug that addresses an **Account**'s **Profile**, at `/@handle`. Auto-assigned at Account creation — in practice the Account's first completed sign-in, since that is the only moment Apple hands over the name — from the display name (lowercased, non-conforming characters stripped; a numeric suffix resolves a collision, a random handle covers a display name that yields nothing valid) and immutable afterward — no renames, no release-and-reclaim. The one exception is an operator acting on an upheld **Report** against the Handle itself: they may replace it with a random one, and the old Handle is retired for good, never assigned to anyone again. Checked at assignment against a reserved-word list (route segments, operational addresses, the brand name) so a Handle can never shadow a real path on the Share Link domain.
+The `[a-z0-9_]{3,20}` slug that addresses an **Account**'s **Profile**, at `/@handle`. Random at Account creation, never made from the name sign-in gave, and the Account's to pick or change: freely while its Profile isn't public, then once every 30 days. The first time one of its Lists goes Public, it's offered a skippable prompt to pick one, pre-filled only from a display name it wrote itself, and told its Profile is now visible.
+
+A change takes effect at once: `/@old` stops resolving, with no redirect, since a redirect would publicly tie the old identity to the new one. The old Handle is held for its Account for 30 days — only it may take it back — then released to anyone. Share Links never carry a Handle, so they keep working. Every pick is checked for uniqueness and against a reserved-word list (route segments, operational addresses, the brand name), so a Handle can never shadow a real path on the Share Link domain. While an operator holds the Profile, or the Account is Quarantined, it can't change its Handle.
+
+An operator acting on an upheld **Report** against the Handle itself may replace it with a random one; that Handle is retired for good, never assigned to anyone again.
 
 Squatting and lookalike impersonation are accepted, not solved: first-come-first-served, no dispute process.
 
@@ -185,13 +189,15 @@ _Avoid:_ "username" (implies sign-in; a Handle is address-only — sign-in stays
 
 ## Profile
 
-An **Account**'s public page. Shows its profile picture (a default icon until one is set), its display name, its **Handle**, a short bio it writes itself (at most 160 characters), and — as cards, the same two-column grid the app's home shows Lists in — every **List** it owns or holds an **edit** grant on that is currently Public. A card for a List held through an edit grant says whose List it is. The display name starts as the name sign-in gave; with none, the Profile goes by its Handle — never the email.
+An **Account**'s public page. Shows its profile picture (a default icon until one is set), its display name, its **Handle**, a short bio it writes itself (at most 160 characters), and — as cards, the same two-column grid the app's home shows Lists in — every **List** it owns or holds an **edit** grant on that is currently Public. A card for a List held through an edit grant says whose List it is. The display name starts empty, and the Account goes by its Handle everywhere until it writes one — never the email, and never the name sign-in gave unless it chooses it, which its editor offers as a one-tap fill.
+
+A Profile exists publicly only while its Account **owns** at least one Public List. At any other time its address reads exactly like a dead link, so whether the Account exists can't be told; making the last Public List Private takes the Profile back to that. An edit grant on someone else's Public List puts a card on a Profile that's already public, but never makes one public — someone else's Visibility change must never publish you.
 
 Reached on the web at its Handle's address (`/@handle`), and in the app by tapping a **List**'s owner wherever someone else's List is shown. There is no in-app people search or directory of Accounts: a Profile is only ever one link or one List away.
 
-An Account's *own* Profile, opened from the profile button at the top right of the app's home (showing its picture, or the default icon), is not that page but the place to edit it: picture, display name and bio, plus its Handle and a link to share. It offers a view of the Profile as others see it.
+An Account's *own* Profile, opened from the profile button at the top right of the app's home (showing its picture, or the default icon), is not that page but the place to edit it: picture, display name, bio and Handle, and whether it's public. While it is, it offers a link to share and a view of the Profile as others see it.
 
-_Avoid:_ "public account" — every Account has a Profile; what varies is which Lists are Public enough to appear on it. "Avatar" — it's the **profile picture**.
+_Avoid:_ "public account" — every Account has a Profile, but it's public only while the Account owns a Public List. "Avatar" — it's the **profile picture**.
 
 ## Account
 
@@ -227,19 +233,23 @@ A claim, submitted by someone who can see an **Entry**, a **List**, or an **Acco
 
 Anyone who can see the content may submit one — including the holder of a **Share Link**, who has no **Account**, and the owner of a **List** about an Entry someone else authored in it. A Profile itself can also be the subject — a Report targeting an Account directly, with no List or Entry attached, for content on the Profile page itself (its display name, handle, picture or bio). A Report is never shown to the party it concerns, so reporting carries no risk of retaliation. One sent from the web with no Account is held to rate limits, per sender and per thing reported. Over them, it is dropped while the sender is still told it arrived.
 
+An **intimate image Report** is a Report on one **Entry** that it shows an intimate image of someone, shared without their consent, made by the person shown or someone acting for them (UK Online Safety Act s.20A). It carries what makes it valid instead of an account of the problem: who the reporter is to the person shown, their confirmation that it is an intimate image and that the Report is made in good faith and true, and an email address — required, unlike any other Report's. It is never dropped by the web rate limits. On arrival it **holds** the Entry: hidden from everyone but its List's owner — its Photos too, wherever they're served — until an operator lifts the hold or deals with the Account. That takes the content down at once, well inside the 48 hours the Act allows, whether or not anyone is at a desk. A reporter over the hourly limit still has their Report recorded, but it holds nothing on its own, so false Reports can't hide Entries in bulk. The owner sees the Entry marked hidden, with the contact address, and never who reported it.
+
 Reporting is distinct from the remedy: a List owner who deletes an offending Entry has cleaned up their List, but has not told Curatr there is a person to deal with.
 
 Copyright claims are not Reports — they go to the published designated agent, because a valid claim must carry things a Report does not collect.
 
-_Avoid:_ "flag" (that is a state on content, not an act by a person), "complaint", "takedown" (that is a remedy, not a claim).
+A complaint about anything else — how a Report was handled, or an appeal against a remedy — goes to the contact address, which every moderation banner, every web page's footer and every Report's confirmation names for it.
+
+_Avoid:_ "flag" (that is a state on content, not an act by a person), "complaint" for a Report (a complaint is about Curatr's handling, and goes to the contact address), "takedown" (that is a remedy, not a claim), "NCII" (say intimate image Report).
 
 ## Quarantine
 
-A state an **Account** is placed in when a **Report** against it is upheld. It may still read the **Lists** it owns; it may not add or change **Entries**, Share anything, grant **Permission**, or edit its **Profile** — nor create, change or delete a List, so everything an operator may need while dealing with the Report stays as it was. Every **List** it owns that was Public flips back to Private — which, per Sharing, ends its Share Link and drops it from the Account's **Profile** — and named grants that others hold on its Lists stop working. The Profile page itself stays reachable, showing whatever it would for an Account with no Public Lists — Quarantine stops the Account's content reaching anyone without disclosing that Quarantine is the reason.
+A state an **Account** is placed in when a **Report** against it is upheld. It may still read the **Lists** it owns; it may not add or change **Entries**, Share anything, grant **Permission**, or edit its **Profile** — nor create, change or delete a List, so everything an operator may need while dealing with the Report stays as it was. Every **List** it owns that was Public flips back to Private — which, per Sharing, ends its Share Link and drops it from the Account's **Profile** — and named grants that others hold on its Lists stop working. With no Public List left, its Profile reads as a dead link, exactly as any Profile that isn't public does — Quarantine stops the Account's content reaching anyone without disclosing that Quarantine is the reason.
 
 An operator can also apply the narrower, List-scoped version of this same action outside a full Quarantine — forcing a single Public List back to Private, where it stays until the operator lifts the hold — as the moderation rung between removing one **Entry** and Quarantining the whole Account. It has no effect on an already-Private List, which has no persistent public link to sever; moderating one of those has nowhere to go but Quarantine. The owner is told, in a banner on that List: the Report category, never its text, plus the contact address — the same treatment Quarantine itself gives.
 
-A **Report** on a Profile's own content has its own narrower remedy, since Quarantine leaves the Profile page showing everything but its Lists: an operator can hold the Profile, clearing its display name, bio and picture — and, for an offensive Handle, replacing the Handle — and keeping the Account from editing it until the hold is lifted. The Account is told the same way: the category and the contact address, on its own Profile.
+A **Report** on a Profile's own content has its own narrower remedy, for a Profile that should stay up: an operator can hold the Profile, clearing its display name, bio and picture — and, for an offensive Handle, replacing the Handle — and keeping the Account from editing it until the hold is lifted. The Account is told the same way: the category and the contact address, on its own Profile.
 
 Quarantine is reversible and is not deletion: the Account keeps everything it had, and is told which category of Report caused it, never the Report's text. **Entries** it authored inside other people's Lists are untouched, since those sit in a List someone else owns.
 

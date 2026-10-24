@@ -2,13 +2,13 @@
 -- Profile). Run with `supabase test db`. Fixtures are self-contained, independent of
 -- supabase/seed.sql, per #63's precedent.
 --
--- Accounts: 01 is Kai Su, who owns two Lists; 02 is a second Kai Su; 03 signed in with no name at
--- all; 04 has a name only in what sign-in recorded; 05 is invited to edit 01's Public List, 06 to
--- view it.
+-- Accounts: 01 is Kai Su, who owns two Lists; 03 signed in with no name at all; 04 has a name only
+-- in what sign-in recorded; 05 is invited to edit 01's Public List, 06 to view it. Profile gating
+-- and renames have their own suite, profile_gating.test.sql.
 begin;
 create extension if not exists pgtap;
 
-select plan(36);
+select plan(38);
 
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
 values
@@ -93,30 +93,32 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------------------------
--- ensure_profile: the Handle is assigned once, at the Account's first sign-in
+-- ensure_profile: a random Handle and no display name, at the Account's first sign-in (#193)
 -- ---------------------------------------------------------------------------------------------
 
 set role authenticated;
 set request.jwt.claims to '{"sub":"91919191-9191-9191-9191-919191919101","role":"authenticated"}';
 
-select is(
-    ensure_profile('  Kai Su  '),
-    '{"handle":"kaisu","display_name":"Kai Su"}'::jsonb,
-    'the first sign-in assigns a Handle from the display name, and keeps the name'
+select matches(
+    ensure_profile('  Kai Su  ') ->> 'handle',
+    '^user_[a-z0-9]{10}$',
+    'the first sign-in assigns a random Handle, never one from the sign-in name'
 );
-
 select is(
-    ensure_profile('Someone Else'),
-    '{"handle":"kaisu","display_name":"Kai Su"}'::jsonb,
-    'signing in again changes nothing: the Handle is assigned once'
+    ensure_profile('  Kai Su  ') -> 'display_name',
+    'null'::jsonb,
+    'and no display name: the Account goes by its Handle until it writes one'
 );
-
-set request.jwt.claims to '{"sub":"91919191-9191-9191-9191-919191919102","role":"authenticated"}';
-
 select is(
-    ensure_profile('Kai Su') ->> 'handle',
-    'kaisu2',
-    'a taken Handle takes the next numeric suffix'
+    (select signed_in_name from profile where account_id = auth.uid()),
+    'Kai Su',
+    'the name sign-in gave is kept, for the Account''s own editor to offer'
+);
+insert into remembered select 'kai_first_handle', handle from profile where account_id = auth.uid();
+select is(
+    ensure_profile('Someone Else') ->> 'handle',
+    (select value from remembered where key = 'kai_first_handle'),
+    'signing in again changes nothing'
 );
 
 set request.jwt.claims to '{"sub":"91919191-9191-9191-9191-919191919103","role":"authenticated"}';
@@ -124,27 +126,37 @@ set request.jwt.claims to '{"sub":"91919191-9191-9191-9191-919191919103","role":
 select matches(
     ensure_profile(null) ->> 'handle',
     '^user_[a-z0-9]{10}$',
-    'no name at all gets a random Handle'
+    'no name at all gets a random Handle too'
 );
-
 select is(
-    (select display_name from profile where account_id = '91919191-9191-9191-9191-919191919103'),
+    (select signed_in_name from profile where account_id = '91919191-9191-9191-9191-919191919103'),
     null,
-    '... and no display name, never the email'
+    '... and no sign-in name, never the email'
 );
 
 set request.jwt.claims to '{"sub":"91919191-9191-9191-9191-919191919104","role":"authenticated"}';
 
 select is(
-    ensure_profile(''),
-    '{"handle":"miameta","display_name":"Mia Meta"}'::jsonb,
-    'with no name given, the name sign-in recorded is used'
+    ensure_profile('') -> 'display_name',
+    'null'::jsonb,
+    'with no name given, the name sign-in recorded isn''t shown either'
+);
+select is(
+    (select signed_in_name from profile where account_id = '91919191-9191-9191-9191-919191919104'),
+    'Mia Meta',
+    '... only kept for the Account'
 );
 
+-- The Handles and names the rest of this suite reads by: each Account's own picks.
+set request.jwt.claims to '{"sub":"91919191-9191-9191-9191-919191919101","role":"authenticated"}';
+select set_handle('kaisu');
+update profile set display_name = 'Kai Su' where account_id = auth.uid();
 set request.jwt.claims to '{"sub":"91919191-9191-9191-9191-919191919105","role":"authenticated"}';
 select ensure_profile('Eddie Editor');
+select set_handle('eddieeditor');
 set request.jwt.claims to '{"sub":"91919191-9191-9191-9191-919191919106","role":"authenticated"}';
 select ensure_profile('Vic Viewer');
+select set_handle('vicviewer');
 
 set role anon;
 set request.jwt.claims to '{"role":"anon"}';
@@ -157,7 +169,7 @@ select throws_ok(
 );
 
 -- ---------------------------------------------------------------------------------------------
--- A Handle is immutable, and the row is its owner's alone to read directly
+-- A Handle changes only through set_handle, and the row is its owner's alone to read directly
 -- ---------------------------------------------------------------------------------------------
 
 set role authenticated;
@@ -167,7 +179,7 @@ select throws_ok(
     $$ update profile set handle = 'newname' where account_id = '91919191-9191-9191-9191-919191919101' $$,
     '42501',
     null,
-    'the owner can''t rename their Handle'
+    'the owner can''t write its Handle directly'
 );
 
 select is(
@@ -182,7 +194,7 @@ select throws_ok(
     $$ update profile set handle = 'renamed' where account_id = '91919191-9191-9191-9191-919191919101' $$,
     'CT011',
     null,
-    'not even the database owner can rename a Handle: no rename, no reclaim'
+    'not even the database owner can rename a Handle outside set_handle'
 );
 
 set role anon;
@@ -257,10 +269,11 @@ select is(
     'a Public List the Account holds an edit grant on is listed too, with its owner'
 );
 
-select is(
-    jsonb_array_length(load_profile('vicviewer') -> 'lists'),
-    0,
-    'a view grant puts nothing on a Profile'
+select throws_ok(
+    $$ select load_profile('vicviewer') $$,
+    'CT010',
+    null,
+    'a view grant opens no Profile: an Account that owns no Public List has none to show'
 );
 
 select is(
@@ -282,10 +295,11 @@ update list set visibility = 'private' where id = '91919191-9191-9191-9191-91919
 set role anon;
 set request.jwt.claims to '{"role":"anon"}';
 
-select is(
-    jsonb_array_length(load_profile('kaisu') -> 'lists'),
-    0,
-    'a List set Private leaves the Profile at once'
+select throws_ok(
+    $$ select load_profile('kaisu') $$,
+    'CT010',
+    null,
+    'its last Public List set Private, the Profile reads as a dead link at once'
 );
 
 select is(

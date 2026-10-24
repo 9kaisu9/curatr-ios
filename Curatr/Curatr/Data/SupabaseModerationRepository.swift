@@ -35,6 +35,27 @@ actor SupabaseModerationRepository: ModerationRepository {
         }
     }
 
+    func submitIntimateImageReport(
+        _ draft: IntimateImageReportDraft,
+        about entryID: EntryID,
+        in listID: ListID
+    ) async throws -> ReportID {
+        guard draft.issues.isEmpty, let subjectRole = draft.subjectRole else { throw ModerationRepositoryError.saveFailed }
+        do {
+            let params = SubmitIntimateImageReportParams(
+                listID: listID.rawValue,
+                entryID: entryID.rawValue,
+                subjectRole: subjectRole.rawValue,
+                declared: draft.declared,
+                email: draft.trimmedEmail,
+                details: draft.trimmedDetails
+            )
+            return ReportID(rawValue: try await submit("submit_intimate_image_report", params))
+        } catch {
+            throw ModerationRepositoryError.classify(error, otherwise: .saveFailed)
+        }
+    }
+
     private func submit(_ function: String, _ params: some Encodable & Sendable) async throws -> UUID {
         try await client.rpc(function, params: params).execute().value
     }
@@ -106,6 +127,25 @@ struct SubmitProfileReportParams: Encodable, Sendable {
     }
 }
 
+/// Encoded under `submit_intimate_image_report`'s argument names.
+struct SubmitIntimateImageReportParams: Encodable, Sendable {
+    let listID: UUID
+    let entryID: UUID
+    let subjectRole: String
+    let declared: Bool
+    let email: String
+    let details: String
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "p_list_id"
+        case entryID = "p_entry_id"
+        case subjectRole = "p_subject_role"
+        case declared = "p_declared"
+        case email = "p_email"
+        case details = "p_details"
+    }
+}
+
 struct AddReportEmailParams: Encodable, Sendable {
     let reportID: UUID
     let email: String
@@ -138,18 +178,44 @@ struct LoadedModerationNotices: Decodable, Sendable {
     let quarantine: Notice?
     let heldLists: [HeldList]
     let profileHold: Notice?
+    let removal: Removal?
+
+    /// A Removal: the reason, and when it becomes final, as Postgres writes a timestamp.
+    struct Removal: Decodable, Sendable {
+        let reason: AccountRemoval.Reason
+        let endsAt: Date
+
+        enum CodingKeys: String, CodingKey {
+            case reason
+            case endsAt = "ends_at"
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            reason = try container.decode(AccountRemoval.Reason.self, forKey: .reason)
+            let text = try container.decode(String.self, forKey: .endsAt)
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions.insert(.withFractionalSeconds)
+            guard let date = formatter.date(from: text) ?? ISO8601DateFormatter().date(from: text) else {
+                throw DecodingError.dataCorruptedError(forKey: .endsAt, in: container, debugDescription: "bad ends_at \(text)")
+            }
+            endsAt = date
+        }
+    }
 
     enum CodingKeys: String, CodingKey {
         case quarantine
         case heldLists = "held_lists"
         case profileHold = "profile_hold"
+        case removal
     }
 
     var notices: ModerationNotices {
         ModerationNotices(
             quarantine: quarantine?.category,
             heldLists: Dictionary(heldLists.map { (ListID(rawValue: $0.listID), $0.category) }, uniquingKeysWith: { first, _ in first }),
-            profileHold: profileHold?.category
+            profileHold: profileHold?.category,
+            removal: removal.map { AccountRemoval(reason: $0.reason, endsAt: $0.endsAt) }
         )
     }
 }

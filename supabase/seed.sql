@@ -139,11 +139,10 @@ select vault.create_secret(
 )
 where not exists (select 1 from vault.secrets where name = 'service_role_key');
 
--- Both accounts' Profiles (#91), so their Handles are a fixed @oliveowner and @ottoother rather
--- than whatever a first sign-in would roll.
-select create_profile(seeded.id, seeded.name)
-from (values
-    ('11111111-1111-1111-1111-111111111111'::uuid, 'Olive Owner'),
-    ('22222222-2222-2222-2222-222222222222'::uuid, 'Otto Other')
-) as seeded (id, name)
-where not exists (select 1 from profile where account_id = seeded.id);
+-- Both accounts' Profiles (#91), with a fixed @oliveowner and @ottoother rather than the random
+-- Handle a first sign-in rolls, and names they've written for themselves.
+insert into profile (account_id, handle, display_name, signed_in_name)
+values
+    ('11111111-1111-1111-1111-111111111111', 'oliveowner', 'Olive Owner', 'Olive Owner'),
+    ('22222222-2222-2222-2222-222222222222', 'ottoother', 'Otto Other', 'Otto Other')
+on conflict (account_id) do nothing;

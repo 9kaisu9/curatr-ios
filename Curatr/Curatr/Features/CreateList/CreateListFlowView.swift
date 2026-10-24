@@ -17,6 +17,7 @@ struct CreateListFlowView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(PhotoUploads.self) private var photoUploads
+    @Environment(\.profileRepository) private var profileRepository
 
     @State private var name = ""
     @State private var icon: ListIcon?
@@ -26,6 +27,8 @@ struct CreateListFlowView: View {
     @State private var currentPage = 0
     @State private var isSaving = false
     @State private var didSave = false
+    /// The first time a save leaves a List Public, the Handle prompt shows before the flow closes.
+    @State private var handlePrompt: OwnProfile?
     @State private var saveErrorMessage: String?
 
     private let pageCount = 3
@@ -80,6 +83,9 @@ struct CreateListFlowView: View {
             }
         }
         .curatrErrorDialog("Couldn't save", message: $saveErrorMessage)
+        .sheet(item: $handlePrompt, onDismiss: { dismiss() }) { own in
+            HandleSheet(purpose: .firstPublic, own: own)
+        }
     }
 
     private var canCreate: Bool {
@@ -123,7 +129,11 @@ struct CreateListFlowView: View {
                 didSave = true
                 uploadIconPhoto()
                 onSaved(ListSummary(id: listID, details: list))
-                dismiss()
+                if let own = await HandleSheet.isPromptDue(after: list.visibility, in: profileRepository) {
+                    handlePrompt = own
+                } else {
+                    dismiss()
+                }
             } catch {
                 saveErrorMessage = error.localizedDescription
             }

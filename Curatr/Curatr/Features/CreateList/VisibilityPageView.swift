@@ -23,6 +23,9 @@ struct VisibilityPageView: View {
     var onRegenerateShareLink: (() -> Void)?
     var onDeleteList: (() -> Void)?
 
+    /// Said the moment Public is chosen: who will see what (Children's code standard 4; #194).
+    static let publicNotice = "Anyone with the link, and anyone who opens your Profile, can see this List: its Entries, Photos and Places."
+
     var body: some View {
         ZStack(alignment: .bottom) {
             ScrollView {
@@ -46,6 +49,11 @@ struct VisibilityPageView: View {
                         )
                     }
                     .frame(maxWidth: .infinity)
+                    if visibility == .public {
+                        Text(Self.publicNotice)
+                            .curatrText(.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if visibility == .public, let onRegenerateShareLink {
                         shareLinkCard(onRegenerate: onRegenerateShareLink)
                     }

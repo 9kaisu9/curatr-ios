@@ -28,7 +28,7 @@ final class ReportDraftTests: XCTestCase {
     func testEveryCategoryIsNamedAsTheBackendNamesIt() {
         XCTAssertEqual(
             ReportCategory.allCases.map(\.rawValue),
-            ["sexual_content", "violence_or_hate", "harassment", "illegal", "other"]
+            ["sexual_content", "violence_or_hate", "harassment", "illegal", "other", "intimate_image"]
         )
     }
 }
