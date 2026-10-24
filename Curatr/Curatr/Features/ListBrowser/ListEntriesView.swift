@@ -149,6 +149,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 message: loadErrorMessage,
                 actions: [.cancel("OK")]
             )
+            // Outside every sheet and destination here, so Add Entry and Edit Entry's Place picker
+            // can say a Place on this List is seen by everyone who sees the List (#197).
+            .environment(\.isOnPublicList, list.details.visibility == .public)
     }
 
     @ViewBuilder

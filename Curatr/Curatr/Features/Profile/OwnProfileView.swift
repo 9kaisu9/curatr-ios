@@ -10,9 +10,11 @@ import SwiftUI
 /// A new picture is staged in `PhotoUploads` when picked and uploaded once the Profile naming it
 /// has saved, as a List's photo icon is: the backend refuses bytes no row claims yet.
 ///
-/// "Sign Out" and "Delete Account" sit at the bottom, reachable whatever else the screen shows — a
-/// Profile that won't load, a Quarantine — since App Store review requires deletion always be
-/// available (#95).
+/// "Your Data" sits at the bottom, reachable whatever else the screen shows — a Profile that won't
+/// load, a Quarantine — since App Store review requires deletion always be available (#95), and
+/// the Children's code wants every right one tap away (#194): Voice Entry's consent, withdrawn as
+/// easily as it was given; a copy of the Account's data; a complaint about how it's used; the
+/// privacy policy; and deleting the Account. "Sign Out" sits under it.
 struct OwnProfileView: View {
     /// After a save, so home's profile button shows the new picture.
     var onSaved: (Profile) -> Void = { _ in }
@@ -33,6 +35,10 @@ struct OwnProfileView: View {
     @State private var isConfirmingAccountDeletion = false
     @State private var isRequestingAccountDeletion = false
     @State private var accountDeletionErrorMessage: String?
+    @Environment(\.voiceEntryConsent) private var voiceEntryConsent
+    @State private var voiceEntryStatus: VoiceEntryConsentStatus?
+    @State private var isWithdrawingVoiceEntry = false
+    @State private var voiceEntryErrorMessage: String?
 
     var body: some View {
         content
@@ -56,6 +62,7 @@ struct OwnProfileView: View {
                 actions: [CuratrDialogAction("Delete Account", role: .destructive, action: deleteAccount)]
             )
             .curatrErrorDialog("Couldn't delete your Account", message: $accountDeletionErrorMessage)
+            .curatrErrorDialog("Couldn't turn off Voice Entry", message: $voiceEntryErrorMessage)
     }
 
     private var canSave: Bool {
@@ -178,21 +185,99 @@ struct OwnProfileView: View {
     }
 
     private var accountSection: some View {
-        VStack(spacing: CuratrSpacing.large) {
+        VStack(alignment: .leading, spacing: CuratrSpacing.section) {
+            yourDataSection
             CuratrPillButton(title: isSigningOut ? "Signing Out…" : "Sign Out", filled: false) {
                 isSigningOut = true
                 // On return the app is signed out, taking this screen with it.
                 Task { await signOut() }
             }
             .disabled(isSigningOut || isRequestingAccountDeletion)
-            Button(isRequestingAccountDeletion ? "Deleting…" : "Delete Account") {
-                isConfirmingAccountDeletion = true
-            }
-            .curatrText(.button, color: CuratrColor.error)
-            .disabled(isSigningOut || isRequestingAccountDeletion)
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
         .padding(.top, CuratrSpacing.section)
+    }
+
+    private var yourDataSection: some View {
+        let handle = profile?.handle
+        return VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            fieldLabel("Your Data")
+            CuratrCard {
+                VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                    voiceEntryRow
+                    Divider()
+                    dataLink("Request a Copy of Your Data", destination: YourData.copyRequest(handle: handle))
+                    Divider()
+                    dataLink("Make a Complaint About How We Use Your Data", destination: YourData.complaint(handle: handle))
+                    Divider()
+                    dataLink("Privacy Policy", destination: YourData.privacyPolicyURL)
+                    Divider()
+                    Button(isRequestingAccountDeletion ? "Deleting…" : "Delete Account") {
+                        isConfirmingAccountDeletion = true
+                    }
+                    .curatrText(.control, color: CuratrColor.error)
+                    .buttonStyle(.curatr)
+                    .disabled(isSigningOut || isRequestingAccountDeletion)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Text("Requests and complaints go to \(ModerationNotice.contactEmail). We reply to every complaint within 30 days.")
+                .curatrText(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// One tap turns it off, as one tap turned it on (GDPR Art. 7(3)). Turning it back on is the mic's
+    /// own question, the next time it's tapped.
+    @ViewBuilder
+    private var voiceEntryRow: some View {
+        HStack(alignment: .center, spacing: CuratrSpacing.small) {
+            VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+                Text("Voice Entry")
+                    .curatrText(.control)
+                Text(
+                    voiceEntryStatus == .accepted
+                        ? "On. Your recordings go to AssemblyAI, and their transcripts to Anthropic."
+                        : "Off. The mic asks before your first recording is sent anywhere."
+                )
+                .curatrText(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            if voiceEntryStatus == .accepted {
+                CuratrPillButton(title: isWithdrawingVoiceEntry ? "Turning Off…" : "Turn Off", filled: false, compact: true, action: withdrawVoiceEntry)
+                    .disabled(isWithdrawingVoiceEntry)
+            }
+        }
+    }
+
+    private func dataLink(_ title: String, destination: URL) -> some View {
+        Link(destination: destination) {
+            HStack {
+                Text(title)
+                    .curatrText(.control)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: CuratrSpacing.small)
+                Image(systemName: "arrow.up.right")
+                    .foregroundStyle(CuratrColor.gray)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.curatr)
+    }
+
+    private func withdrawVoiceEntry() {
+        isWithdrawingVoiceEntry = true
+        Task {
+            defer { isWithdrawingVoiceEntry = false }
+            do {
+                try await voiceEntryConsent.withdraw()
+                voiceEntryStatus = .declined
+            } catch {
+                voiceEntryErrorMessage = "Voice Entry is still on. Check your connection and try again."
+            }
+        }
     }
 
     /// On success the app signs out, taking this screen with it.
@@ -227,6 +312,7 @@ struct OwnProfileView: View {
         } catch {
             if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
+        voiceEntryStatus = try? await voiceEntryConsent.status()
         // Best effort, as on a List: with no answer, a save is refused with the reason anyway.
         if let notices = try? await moderationRepository.loadNotices() {
             moderationNotice = notices.ownProfileNotice

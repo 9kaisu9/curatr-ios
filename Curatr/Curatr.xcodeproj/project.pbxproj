@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		002FC9A5F1FBF7F238B2E70E /* AccountSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8B0EEE033DB21BF2615228F /* AccountSession.swift */; };
+		00A1744E45CA668B1B40EA48 /* YourData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 833FEAD626E265B2DA1A4790 /* YourData.swift */; };
 		01C590F687E64ED807B719ED /* RecentEntries.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54218C3B7B0669F9BC3BF3E7 /* RecentEntries.swift */; };
 		0268B43D1EA64EA8CD120033 /* NetworkAvailability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52B0A3FE3496737946727FDC /* NetworkAvailability.swift */; };
 		02AC7D1AAB25561044BE01E7 /* StoreKitSubscriptionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03C1A7FCA1A34204DBBBEBA6 /* StoreKitSubscriptionStoreTests.swift */; };
@@ -36,6 +37,7 @@
 		15B36887690CE4A52C16D1D5 /* SupabaseProfileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9A9005086B2D0FDB3082F9 /* SupabaseProfileRepository.swift */; };
 		15C4534D47A088960AAA7F90 /* EntryQueryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379A59CF10262105775FDDCF /* EntryQueryStore.swift */; };
 		162E00437CD8D6FF99AD7544 /* VoiceEntryConsentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAAB8F82A00007F073AC8BE6 /* VoiceEntryConsentView.swift */; };
+		17DDDF68503F489FA2FECEA4 /* PrivacySurfacesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B4F626721713DC80493148 /* PrivacySurfacesTests.swift */; };
 		1D84F44ABB8DCAE235E05F1A /* ModerationNotices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44DD2492CE421B169E0760B1 /* ModerationNotices.swift */; };
 		21070ECC3935E34D49B8982B /* SharingRepositoryError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 876391C4413E79B53A58963A /* SharingRepositoryError.swift */; };
 		2175C7FBAD92606E433A90C0 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 851CDE2FD673C3745DDB448D /* Supabase */; };
@@ -466,6 +468,7 @@
 		80A56997C0F0427338109294 /* SupabaseEntryExtractorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseEntryExtractorTests.swift; sourceTree = "<group>"; };
 		816E88E02F324AB98C1BAFA6 /* ListMapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListMapTests.swift; sourceTree = "<group>"; };
 		8186261117BCBE8CC4F6F29E /* FieldDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldDraftTests.swift; sourceTree = "<group>"; };
+		833FEAD626E265B2DA1A4790 /* YourData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YourData.swift; sourceTree = "<group>"; };
 		83F4CE92106D40FCFA857BCA /* CuratrSheetGrabberTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrSheetGrabberTests.swift; sourceTree = "<group>"; };
 		842539D8A00D4A241F1D23B6 /* ListIconColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListIconColor.swift; sourceTree = "<group>"; };
 		8436B16D6D315A4820FCFBA9 /* FakeEntitlementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeEntitlementTests.swift; sourceTree = "<group>"; };
@@ -555,6 +558,7 @@
 		CDBA1B744EAEFA870B5E4530 /* FavoriteMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteMark.swift; sourceTree = "<group>"; };
 		CFB0F738DBC1561C06FFC7B9 /* DeleteListConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteListConfirmation.swift; sourceTree = "<group>"; };
 		D018C98BF098953606E80ED5 /* Curatr.storekit */ = {isa = PBXFileReference; path = Curatr.storekit; sourceTree = "<group>"; };
+		D0B4F626721713DC80493148 /* PrivacySurfacesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacySurfacesTests.swift; sourceTree = "<group>"; };
 		D102585EA995941BE43C2782 /* ProfileLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileLinkTests.swift; sourceTree = "<group>"; };
 		D382DD825C781E2A493C4208 /* FakeVoiceEntryTranscriptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeVoiceEntryTranscriptStore.swift; sourceTree = "<group>"; };
 		D39A7BB6F1AEF276925E1F93 /* LocalDevJWT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalDevJWT.swift; sourceTree = "<group>"; };
@@ -673,6 +677,7 @@
 				8D3131FFA35EE1FDE722D45F /* PhotoOverlayTests.swift */,
 				77E9CD6B1E7F39901B0F2748 /* PhotoUploadsTests.swift */,
 				102DCCB548B93478BB841B1C /* PlaceTests.swift */,
+				D0B4F626721713DC80493148 /* PrivacySurfacesTests.swift */,
 				4BE6657E90F0C7DA8A90C6B9 /* ProfileEditTests.swift */,
 				D102585EA995941BE43C2782 /* ProfileLinkTests.swift */,
 				C1479B10084AF5EF7467AEC8 /* ReportDraftTests.swift */,
@@ -901,6 +906,7 @@
 				F40884005F74CDD3229BE5B3 /* VoiceEntryPrompt.swift */,
 				1D597118803D883807B8106A /* VoiceEntryRecordingClock.swift */,
 				009866A2CCB970512FE03330 /* WatchedList.swift */,
+				833FEAD626E265B2DA1A4790 /* YourData.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -1441,6 +1447,7 @@
 				DF14E064C661BA7897538895 /* VoiceEntryTranscriptStore.swift in Sources */,
 				CA1A62FD38790C735E0AF3AE /* VoiceEntryView.swift in Sources */,
 				A20008BC294C5D6E7C50BF3E /* WatchedList.swift in Sources */,
+				00A1744E45CA668B1B40EA48 /* YourData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1506,6 +1513,7 @@
 				8C6E21030C161BD819AF89A9 /* PhotoOverlayTests.swift in Sources */,
 				0E40F9E5ADFC712BBA462382 /* PhotoUploadsTests.swift in Sources */,
 				F7D7C7263DE6575C1624C1B8 /* PlaceTests.swift in Sources */,
+				17DDDF68503F489FA2FECEA4 /* PrivacySurfacesTests.swift in Sources */,
 				45A6E5407934939A855A81C8 /* ProfileEditTests.swift in Sources */,
 				10993DFF7532C38E96F62B66 /* ProfileLinkTests.swift in Sources */,
 				5AC980246479DFEE2D3D37B8 /* ReportDraftTests.swift in Sources */,
