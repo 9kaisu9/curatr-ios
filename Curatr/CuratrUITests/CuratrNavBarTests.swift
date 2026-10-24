@@ -12,6 +12,7 @@ final class CuratrNavBarTests: XCTestCase {
     }
 
     func testListBrowserAndListEntries() {
+        CuratrUITour.screenshot("home")
         app.buttons["Lists"].firstMatch.tap()
         assertPushed(title: "Lists", screenshot: "list-browser")
         app.buttons.containing(.staticText, identifier: "Books I've Read").firstMatch.tap()
@@ -20,12 +21,12 @@ final class CuratrNavBarTests: XCTestCase {
         swipeBack()
         XCTAssertTrue(navBarTitle("Lists").waitForExistence(timeout: 5), "edge-swipe left List entries")
         tapBack()
-        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 5), "back left the List browser")
+        XCTAssertTrue(app.homeScreen.waitForExistence(timeout: 5), "back left the List browser")
 
         app.buttons["Lists"].firstMatch.tap()
         XCTAssertTrue(navBarTitle("Lists").waitForExistence(timeout: 5))
         swipeBack()
-        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 5), "edge-swipe left the List browser")
+        XCTAssertTrue(app.homeScreen.waitForExistence(timeout: 5), "edge-swipe left the List browser")
     }
 
     func testEntryDetailAndEditing() {
@@ -75,11 +76,32 @@ final class CuratrNavBarTests: XCTestCase {
         app.buttons["Recent Entries"].firstMatch.tap()
         assertPushed(title: "Recent Entries", screenshot: "recent-entries")
         swipeBack()
-        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 5), "edge-swipe left Recent Entries")
+        XCTAssertTrue(app.homeScreen.waitForExistence(timeout: 5), "edge-swipe left Recent Entries")
         app.buttons["Recent Entries"].firstMatch.tap()
         XCTAssertTrue(navBarTitle("Recent Entries").waitForExistence(timeout: 5))
         tapBack()
-        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 5), "back left Recent Entries")
+        XCTAssertTrue(app.homeScreen.waitForExistence(timeout: 5), "back left Recent Entries")
+    }
+
+    /// The Entry's Name shows large in its content, so the bar leaves it out until it scrolls away.
+    /// The Entry's Name shows large in its content, so the bar leaves it out until it scrolls away.
+    /// A long Note at the largest text size, so the Entry is long enough to scroll.
+    func testEntryNameMovesIntoTheBarOnScroll() {
+        app.terminate()
+        app = CuratrUITour.launchSignedIn(largestText: true)
+        openList("Books I've Read")
+        app.buttons.containing(.staticText, identifier: "The Remains of the Day").firstMatch.tap()
+        XCTAssertTrue(navBarTitle("The Remains of the Day").waitForExistence(timeout: 5))
+        app.buttons["Edit"].tap()
+        let notes = app.textFields.element(boundBy: app.textFields.count - 1)
+        notes.tap()
+        notes.typeText(String(repeating: "A butler looks back on a life of service. ", count: 12))
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 5))
+
+        app.swipeUp()
+        XCTAssertTrue(navBarTitle("The Remains of the Day").exists, "the Name left with nothing in the bar")
+        CuratrUITour.screenshot("entry-detail-scrolled")
     }
 
     /// A recent Entry loads its List's Schema before Entry detail can show, which once flashed the
@@ -98,6 +120,10 @@ final class CuratrNavBarTests: XCTestCase {
     func testOwnProfileAndProfile() {
         app.buttons["Your Profile"].tap()
         assertPushed(title: "Your Profile", screenshot: "own-profile")
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["Sign Out"].waitForExistence(timeout: 5), "Your Profile has no Sign Out")
+        CuratrUITour.screenshot("own-profile-account")
+        app.swipeDown()
         app.buttons["View My Profile"].tap()
         let profileTitle = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '@'")).firstMatch
         XCTAssertTrue(profileTitle.waitForExistence(timeout: 5))
@@ -111,7 +137,7 @@ final class CuratrNavBarTests: XCTestCase {
         tapBack()
         XCTAssertTrue(navBarTitle("Your Profile").waitForExistence(timeout: 5), "back left the Profile")
         swipeBack()
-        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 5), "edge-swipe left Your Profile")
+        XCTAssertTrue(app.homeScreen.waitForExistence(timeout: 5), "edge-swipe left Your Profile")
     }
 
     // MARK: Helpers

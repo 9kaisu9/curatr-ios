@@ -10,11 +10,16 @@ import SwiftUI
 /// bounds apply only to a value being changed: a stored value outside them shows, and saves, as it
 /// is (ADR-0002).
 ///
-/// While viewing, the Favorite toggle (#192) sets or clears the mark with one tap. That isn't an
-/// edit: it changes only the mark, shows at once, and undoes itself if the save fails.
+/// While viewing, the nav bar holds the Edit pencil and a "⋯" menu of the rest: Favorite (#192),
+/// Report, and Delete. Favorite there sets or clears the mark in one step. That isn't an edit: it
+/// changes only the mark, shows at once, and undoes itself if the save fails. The mark itself shows
+/// beside the Name as a badge.
+///
+/// The Name shows large at the top, so the nav bar leaves its title out until that has scrolled up
+/// under it, then fades it in.
 ///
 /// `canEdit` false — a view grant-holder or Share Link Watcher — leaves only viewing: no Edit, no
-/// Delete, and the Favorite mark as a badge rather than a toggle. The backend refuses those writes
+/// Favorite, no Delete. The backend refuses those writes
 /// anyway; this keeps them from being offered. No `entryRepository` at all — a link's preview,
 /// before anything is claimed or Watched — means the same.
 ///
@@ -43,6 +48,10 @@ struct EntryDetailView: View {
     @State private var isReporting = false
     /// The latest Favorite toggle's save, which the next one waits behind so taps land in order.
     @State private var favoriteSave: Task<Void, Never>?
+    /// Where the Name's bottom edge sits in the scrolled content, and whether it has scrolled up
+    /// past the nav bar: then the nav bar shows it instead.
+    @State private var nameBottom: CGFloat = 0
+    @State private var isNameScrolledAway = false
     @State private var errorTitle = ""
     @State private var errorMessage: String?
 
@@ -75,9 +84,20 @@ struct EntryDetailView: View {
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
             .padding(.vertical, CuratrSpacing.large)
+            .coordinateSpace(.named(Self.contentSpace))
+        }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > nameBottom
+        } action: { _, scrolledAway in
+            withAnimation(.easeOut(duration: 0.2)) { isNameScrolledAway = scrolledAway }
         }
         .background(CuratrColor.background)
-        .curatrNavBar(draft == nil ? entry.name : "Edit Entry", leading: { navBarLeading }, trailing: { navBarTrailing })
+        .curatrNavBar(
+            draft == nil ? entry.name : "Edit Entry",
+            isTitleShown: draft != nil || isNameScrolledAway,
+            leading: { navBarLeading },
+            trailing: { navBarTrailing }
+        )
         // Mid-edit, leaving is Cancel's job: this keeps an edge-swipe from popping the screen and
         // dropping the edit, as it did under the system bar.
         .navigationBarBackButtonHidden(draft != nil)
@@ -114,17 +134,34 @@ struct EntryDetailView: View {
                 .disabled(isSaving || !draft.validate(against: schema).isEmpty)
         } else {
             if canEdit {
-                CuratrPillButton(title: "Edit", filled: false, compact: true) {
+                CuratrIconButton(systemImage: "pencil", accessibilityLabel: "Edit") {
                     self.draft = EntryDraft(entry: entry, schema: schema)
                 }
                 .disabled(isDeleting)
             }
-            if canReport {
-                CuratrMoreMenu(items: [
-                    CuratrMenuItem("Report Entry", systemImage: "flag") { isReporting = true },
-                ])
+            if !moreMenuItems.isEmpty {
+                CuratrMoreMenu(items: moreMenuItems)
+                    .disabled(isDeleting)
             }
         }
+    }
+
+    private var moreMenuItems: [CuratrMenuItem] {
+        var items: [CuratrMenuItem] = []
+        if canEdit {
+            items.append(entry.isFavorite
+                ? CuratrMenuItem("Remove Favorite", systemImage: FavoriteMark.offGlyph) { setFavorite(false) }
+                : CuratrMenuItem("Favorite", systemImage: FavoriteMark.glyph) { setFavorite(true) })
+        }
+        if canReport {
+            items.append(CuratrMenuItem("Report Entry", systemImage: "flag") { isReporting = true })
+        }
+        if canEdit {
+            items.append(CuratrMenuItem("Delete Entry", systemImage: "trash", role: .destructive) {
+                isConfirmingDelete = true
+            })
+        }
+        return items
     }
 
     // MARK: Viewing
@@ -136,6 +173,10 @@ struct EntryDetailView: View {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text(entry.name)
                     .curatrText(.screenTitle)
+                    .accessibilityAddTraits(.isHeader)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).maxY } action: {
+                        nameBottom = $0
+                    }
                 HStack(spacing: CuratrSpacing.small) {
                     if schema.ratingEnabled {
                         RatingBadge(rating: entry.rating)
@@ -146,10 +187,7 @@ struct EntryDetailView: View {
                 }
             }
             Spacer(minLength: 0)
-            if canEdit {
-                FavoriteToggle(isFavorite: Binding(get: { entry.isFavorite }, set: setFavorite))
-                    .disabled(isDeleting)
-            } else if entry.isFavorite {
+            if entry.isFavorite {
                 FavoriteBadge(size: 22)
             }
         }
@@ -173,14 +211,9 @@ struct EntryDetailView: View {
             PlaceMap(place: place)
                 .padding(.top, CuratrSpacing.small)
         }
-        if canEdit {
-            CuratrPillButton(title: isDeleting ? "Deleting…" : "Delete Entry", filled: false) {
-                isConfirmingDelete = true
-            }
-            .disabled(isDeleting)
-            .padding(.top, CuratrSpacing.large)
-        }
     }
+
+    private static let contentSpace = "EntryDetailContent"
 
     private var shownPlace: Place? {
         entry.place(in: schema)

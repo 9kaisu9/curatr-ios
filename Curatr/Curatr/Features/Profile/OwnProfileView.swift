@@ -10,8 +10,9 @@ import SwiftUI
 /// A new picture is staged in `PhotoUploads` when picked and uploaded once the Profile naming it
 /// has saved, as a List's photo icon is: the backend refuses bytes no row claims yet.
 ///
-/// "Delete Account" sits at the bottom, reachable whatever else the screen shows — a Profile that
-/// won't load, a Quarantine — since App Store review requires it always be available (#95).
+/// "Sign Out" and "Delete Account" sit at the bottom, reachable whatever else the screen shows — a
+/// Profile that won't load, a Quarantine — since App Store review requires deletion always be
+/// available (#95).
 struct OwnProfileView: View {
     /// After a save, so home's profile button shows the new picture.
     var onSaved: (Profile) -> Void = { _ in }
@@ -26,6 +27,8 @@ struct OwnProfileView: View {
     @State private var saveErrorMessage: String?
     @State private var isSaving = false
     @State private var isPickingPicture = false
+    @Environment(\.signOut) private var signOut
+    @State private var isSigningOut = false
     @Environment(\.requestAccountDeletion) private var requestAccountDeletion
     @State private var isConfirmingAccountDeletion = false
     @State private var isRequestingAccountDeletion = false
@@ -72,7 +75,7 @@ struct OwnProfileView: View {
                     displayNameField(edit, handle: profile.handle)
                     bioField(edit)
                     handleSection(profile.handle)
-                    accountDeletionSection
+                    accountSection
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.vertical, CuratrSpacing.large)
@@ -85,7 +88,7 @@ struct OwnProfileView: View {
                     .curatrText(.secondary)
                     .multilineTextAlignment(.center)
                 CuratrPillButton(title: "Try Again") { Task { await load() } }
-                accountDeletionSection
+                accountSection
                     .padding(.top, CuratrSpacing.section)
             }
             .padding(.horizontal, CuratrSpacing.section)
@@ -174,12 +177,20 @@ struct OwnProfileView: View {
         }
     }
 
-    private var accountDeletionSection: some View {
-        Button(isRequestingAccountDeletion ? "Deleting…" : "Delete Account") {
-            isConfirmingAccountDeletion = true
+    private var accountSection: some View {
+        VStack(spacing: CuratrSpacing.large) {
+            CuratrPillButton(title: isSigningOut ? "Signing Out…" : "Sign Out", filled: false) {
+                isSigningOut = true
+                // On return the app is signed out, taking this screen with it.
+                Task { await signOut() }
+            }
+            .disabled(isSigningOut || isRequestingAccountDeletion)
+            Button(isRequestingAccountDeletion ? "Deleting…" : "Delete Account") {
+                isConfirmingAccountDeletion = true
+            }
+            .curatrText(.button, color: CuratrColor.error)
+            .disabled(isSigningOut || isRequestingAccountDeletion)
         }
-        .curatrText(.button, color: CuratrColor.error)
-        .disabled(isRequestingAccountDeletion)
         .frame(maxWidth: .infinity)
         .padding(.top, CuratrSpacing.section)
     }

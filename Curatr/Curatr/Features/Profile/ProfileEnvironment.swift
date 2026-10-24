@@ -13,3 +13,9 @@ extension EnvironmentValues {
     /// once, where the signed-in app is built; the default is only ever seen by a preview.
     @Entry var requestAccountDeletion: @MainActor @Sendable () async throws -> Void = {}
 }
+
+extension EnvironmentValues {
+    /// Signs the Account out on this device (`AuthSessionStore.signOut`). Set once, where the
+    /// signed-in app is built; the default is only ever seen by a preview.
+    @Entry var signOut: @MainActor @Sendable () async -> Void = {}
+}

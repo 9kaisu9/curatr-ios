@@ -22,7 +22,7 @@ enum CuratrUITour {
             signIn.tap()
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Owner'")).firstMatch.tap()
         }
-        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 15), "never reached home")
+        XCTAssertTrue(app.homeScreen.waitForExistence(timeout: 15), "never reached home")
         return app
     }
 
@@ -52,6 +52,9 @@ enum CuratrUITour {
 extension XCUIApplication {
     /// A `CuratrNavBar` title, marked as a header so it can't be mistaken for the same words in the
     /// screen's body.
+    /// Home has no title, so it's known by its profile button, which no other screen has.
+    var homeScreen: XCUIElement { buttons["Your Profile"] }
+
     func navBarTitle(_ title: String) -> XCUIElement {
         staticTexts.matching(NSPredicate(format: "label == %@", title))
             .matching(NSPredicate(format: "(traits & %d) != 0", UIAccessibilityTraits.header.rawValue))
