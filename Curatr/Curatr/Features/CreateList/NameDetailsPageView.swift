@@ -17,6 +17,7 @@ struct NameDetailsPageView: View {
                     Text("Basic Information")
                         .curatrText(.modalTitle)
                     nameAndIconRow
+                    PhotoCardColorSection(icon: $icon, name: name, description: description)
                     descriptionField
                     RatingSectionView(draft: $draft)
                     PlacesSectionView(draft: $draft)

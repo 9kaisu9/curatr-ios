@@ -16,7 +16,7 @@ struct ListIconView: View {
                 .foregroundStyle(iconColor.color)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(backgroundColor.color)
-        case let .photo(photoID):
+        case let .photo(photoID, _):
             PhotoImage(photoID: photoID) { placeholder }
         case .none:
             placeholder

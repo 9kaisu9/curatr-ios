@@ -178,9 +178,17 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
     }
 
     func testRoundTripsAPhotoIcon() {
-        let icon = ListIcon.photo(PhotoID())
+        let icon = ListIcon.photo(PhotoID(), backgroundColor: .teal)
 
         XCTAssertEqual(ListIconPayload(icon: icon).listIcon, icon)
+    }
+
+    func testReadsAPhotoIconSavedBeforeCardColoursAsAWhiteCard() throws {
+        let payload = try JSONDecoder().decode(ListIconPayload.self, from: Data("""
+        {"kind": "photo", "photo_id": "0f8fad5b-d9cb-469f-a165-70867728950e"}
+        """.utf8))
+
+        XCTAssertEqual(payload.listIcon?.backgroundColor, .white)
     }
 
     func testWritesAPhotoIconAsAReferenceToItsObjectNotItsBytes() throws {
