@@ -14,7 +14,8 @@ import SwiftUI
 /// beneath them: the Name shows large at the top, so the bar needs no title. They are the Favorite
 /// toggle (#192) and a "⋯" menu of the rest: Edit, Report, and Delete. The toggle sets or clears
 /// the mark with one tap. That isn't an edit: it changes only the mark, shows at once, and undoes
-/// itself if the save fails.
+/// itself if the save fails. Edit mode has no Favorite of its own: the mark is set only from here,
+/// and an edit saves it as it was.
 ///
 /// `canEdit` false — a view grant-holder or Share Link Watcher — leaves only viewing: no Edit, no
 /// Delete, and the Favorite mark, on a Favorite, as a badge rather than a toggle. The backend refuses those writes
@@ -218,7 +219,6 @@ struct EntryDetailView: View {
             }
         }
         RatingAndPlaceRow(schema: schema, rating: ratingBinding, place: placeBinding)
-        FavoriteFormRow(isFavorite: Binding(get: { draft?.isFavorite ?? false }, set: { draft?.setFavorite($0) }))
         ForEach(schema.fields) { field in
             FieldValueRowView(field: field, value: fieldValueBinding(for: field))
         }

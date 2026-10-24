@@ -152,11 +152,8 @@ struct EntryDraft: Identifiable, Equatable, Sendable {
         if let place = proposal.place, place != self.place {
             merged.setProposedPlace(place)
         }
-        // Extraction only ever proposes the mark, never its absence: not hearing "favourite" says
-        // nothing about an Entry already marked.
-        if proposal.isFavorite, !isFavorite {
-            merged.setProposedFavorite(true)
-        }
+        // The mark is left out: an Entry is marked only from its own screen, so Add Entry, the one
+        // form a proposal lands on, has nowhere to show it.
         for proposed in proposal.fieldValues {
             guard let value = proposed.value, value != fieldValue(for: proposed.fieldID)?.value else { continue }
             merged.setProposedFieldValue(value, for: proposed.fieldID)

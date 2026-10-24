@@ -368,14 +368,14 @@ final class EntryDraftTests: XCTestCase {
         XCTAssertFalse(draft.favoriteWasProposedByVoice)
     }
 
-    func testMergingAVoiceProposalOfTheMarkProposesIt() {
+    func testMergingAVoiceProposalOfTheMarkLeavesItOut() {
         var proposed = EntryDraft()
         proposed.setProposedFavorite(true)
 
         let merged = EntryDraft().merging(voiceProposal: proposed)
 
-        XCTAssertTrue(merged.isFavorite)
-        XCTAssertTrue(merged.favoriteWasProposedByVoice)
+        XCTAssertFalse(merged.isFavorite)
+        XCTAssertFalse(merged.favoriteWasProposedByVoice)
     }
 
     func testAVoiceProposalThatSaysNothingOfTheMarkKeepsTheOneTyped() {
