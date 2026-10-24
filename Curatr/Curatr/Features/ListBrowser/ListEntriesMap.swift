@@ -2,9 +2,9 @@ import MapKit
 import SwiftUI
 
 /// A List's Entries as pins on a map (#157), the Map half of the List view's List / Map toggle: every
-/// Entry the List's search and filters let through, at its Place. A pin is a Curatr capsule with the
-/// Entry's Name, collapsing to a dot once too many are in view; tapping one brings up a small card
-/// of the Entry, which opens it.
+/// Entry the List's search and filters let through, at its Place. A pin shows the Entry's Rating —
+/// never its Name, which the card has — collapsing to a dot once too many are in view; tapping one
+/// brings up a small card of the Entry, which opens it.
 ///
 /// It opens framing every pin — a lone one at street level. With none, it centres on the phone only
 /// if location access was already given, and otherwise leaves MapKit's default region: opening the
@@ -65,11 +65,11 @@ struct ListEntriesMap: View {
         map.pins.first { $0.id == selectedID }
     }
 
-    /// Whether pins show Names: until too many are in view at once.
-    private var showsNames: Bool {
-        guard let visibleRegion else { return EntryMap.showsNames(visiblePinCount: map.pins.count) }
+    /// Whether pins show their labels: until too many are in view at once.
+    private var showsLabels: Bool {
+        guard let visibleRegion else { return EntryMap.showsLabels(visiblePinCount: map.pins.count) }
         let inView = MapArea(region: visibleRegion)
-        return EntryMap.showsNames(visiblePinCount: map.pins.count { inView.contains($0.place) })
+        return EntryMap.showsLabels(visiblePinCount: map.pins.count { inView.contains($0.place) })
     }
 
     var body: some View {
@@ -78,11 +78,19 @@ struct ListEntriesMap: View {
                 UserAnnotation()
             }
             ForEach(map.pins) { pin in
-                Annotation(pin.entry.name, coordinate: pin.place.coordinate, anchor: .center) {
+                let rating = showsRating ? pin.entry.rating : nil
+                let showsLabel = showsLabels || pin.id == selectedID
+                // A rating pill's nose points at the Place; a dot sits centred on it.
+                Annotation(
+                    pin.entry.name,
+                    coordinate: pin.place.coordinate,
+                    anchor: EntryPin.isPill(rating: rating, showsLabel: showsLabel) ? .bottom : .center
+                ) {
                     EntryPin(
                         name: pin.entry.name,
+                        rating: rating,
                         isFavorite: pin.entry.isFavorite,
-                        showsName: showsNames || pin.id == selectedID,
+                        showsLabel: showsLabel,
                         isSelected: pin.id == selectedID
                     ) {
                         withAnimation(.snappy) { selectedID = pin.id }
@@ -166,56 +174,95 @@ struct ListEntriesMap: View {
     }
 }
 
-/// One Entry's pin: a bordered capsule with its Name, or a bordered dot while the map is crowded.
-/// A Favorite's pin carries the Favorite mark, beside its Name or in place of the dot's fill.
+/// One Entry's pin. Its label is the Entry's Rating, never its Name: the card a tap brings up
+/// already has that, and a map of Names was clutter.
+///
+/// - Rated: an orange pill with the number, and a black heart before it on a Favorite, with a nose
+///   underneath, like a map pin's, whose tip is on the Place.
+/// - Unrated, or in a List without Ratings: a white dot, or a white circle with the heart on a
+///   Favorite. "Unrated" on every such pin would be the clutter again.
+/// - Crowded (`showsLabel` false): every pin a dot — orange if rated, white if not — and a
+///   Favorite still its heart circle.
+///
+/// The selected pin grows a little and takes a heavier border, so orange only ever means a Rating.
 private struct EntryPin: View {
     let name: String
+    /// nil when the Entry has none, or the List doesn't use Ratings.
+    let rating: Double?
     let isFavorite: Bool
-    let showsName: Bool
+    let showsLabel: Bool
     let isSelected: Bool
     let action: () -> Void
 
+    static func isPill(rating: Double?, showsLabel: Bool) -> Bool {
+        showsLabel && rating != nil
+    }
+
     var body: some View {
         Button(action: action) {
-            Group {
-                if showsName {
-                    HStack(spacing: CuratrSpacing.xs) {
-                        if isFavorite {
-                            FavoriteBadge(size: 12)
-                                .accessibilityHidden(true)
-                        }
-                        Text(name)
-                            .curatrText(.control)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: 160)
-                    .padding(.horizontal, CuratrSpacing.medium)
-                    .padding(.vertical, CuratrSpacing.xs + 2)
-                    .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)
-                    .curatrPillShape()
-                } else if isFavorite {
-                    FavoriteBadge(size: 10)
-                        .accessibilityHidden(true)
-                        .frame(width: 20, height: 20)
-                        .background(CuratrColor.white)
-                        .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-                        .clipShape(Circle())
-                        .frame(width: 32, height: 32)
-                        .contentShape(Circle())
-                } else {
-                    Circle()
-                        .fill(CuratrColor.primaryActive)
-                        .frame(width: 14, height: 14)
-                        .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-                        // A bigger target than the dot itself.
-                        .frame(width: 32, height: 32)
-                        .contentShape(Circle())
-                }
-            }
+            pin
+                // Grown from the nose's tip, so a selected pill still points at its Place.
+                .scaleEffect(isSelected ? 1.15 : 1, anchor: Self.isPill(rating: rating, showsLabel: showsLabel) ? .bottom : .center)
+                // A bigger target than a dot itself.
+                .frame(minWidth: 32, minHeight: 32)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.curatr)
         .accessibilityLabel(isFavorite ? "\(name), Favorite" : name)
+        .accessibilityValue(rating.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var borderWidth: CGFloat { isSelected ? 2 : 1 }
+
+    @ViewBuilder
+    private var pin: some View {
+        if showsLabel, let rating {
+            HStack(spacing: CuratrSpacing.xs) {
+                if isFavorite {
+                    FavoriteBadge(size: 11)
+                        .accessibilityHidden(true)
+                }
+                Text(rating.formatted(.number.precision(.fractionLength(1))))
+                    .curatrText(.control)
+            }
+            .padding(.horizontal, CuratrSpacing.small + 2)
+            .padding(.vertical, CuratrSpacing.xs)
+            .padding(.bottom, RatingPinShape.noseHeight)
+            .background(RatingPinShape().fill(CuratrColor.rating))
+            .overlay(RatingPinShape().stroke(CuratrColor.border, lineWidth: borderWidth))
+        } else if isFavorite {
+            FavoriteBadge(size: 10)
+                .accessibilityHidden(true)
+                .frame(width: 20, height: 20)
+                .background(CuratrColor.white)
+                .clipShape(Circle())
+                .overlay(Circle().stroke(CuratrColor.border, lineWidth: borderWidth))
+        } else {
+            Circle()
+                .fill(rating == nil ? CuratrColor.white : CuratrColor.rating)
+                .frame(width: 14, height: 14)
+                .overlay(Circle().stroke(CuratrColor.border, lineWidth: borderWidth))
+        }
+    }
+}
+
+/// A rating pin's outline: a capsule with a small nose centred below it, as one shape so the
+/// border runs round both without a seam.
+private struct RatingPinShape: Shape {
+    static let noseHeight: CGFloat = 6
+    static let noseWidth: CGFloat = 10
+
+    func path(in rect: CGRect) -> Path {
+        let body = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - Self.noseHeight)
+        let capsule = Path(roundedRect: body, cornerRadius: body.height / 2)
+        var nose = Path()
+        // Starts inside the capsule, so the union leaves no line across the nose's base.
+        nose.move(to: CGPoint(x: rect.midX - Self.noseWidth / 2, y: body.maxY - 2))
+        nose.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        nose.addLine(to: CGPoint(x: rect.midX + Self.noseWidth / 2, y: body.maxY - 2))
+        nose.closeSubpath()
+        return capsule.union(nose)
     }
 }
 

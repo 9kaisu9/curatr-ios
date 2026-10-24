@@ -77,9 +77,9 @@ final class EntryMapTests: XCTestCase {
     }
 
     func testPinsShowNamesUntilTheMapIsCrowded() {
-        XCTAssertTrue(EntryMap.showsNames(visiblePinCount: 1))
-        XCTAssertTrue(EntryMap.showsNames(visiblePinCount: EntryMap.crowdedPinCount))
-        XCTAssertFalse(EntryMap.showsNames(visiblePinCount: EntryMap.crowdedPinCount + 1))
+        XCTAssertTrue(EntryMap.showsLabels(visiblePinCount: 1))
+        XCTAssertTrue(EntryMap.showsLabels(visiblePinCount: EntryMap.crowdedPinCount))
+        XCTAssertFalse(EntryMap.showsLabels(visiblePinCount: EntryMap.crowdedPinCount + 1))
     }
 
     func testWithFavoritesOnlyTheMapPinsJustTheFavorites() {
