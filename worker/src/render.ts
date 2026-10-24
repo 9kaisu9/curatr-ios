@@ -268,7 +268,7 @@ ol { list-style: none; margin: 0; padding: 0; }
 .tile.large { width: 88px; height: 88px; }
 .tile.small svg { width: 20px; height: 20px; }
 .tile.large svg { width: 31px; height: 31px; }
-.favorite { flex: none; color: #DC2626; font-size: 18px; line-height: 1; margin-right: 8px; }
+.favorite { flex: none; color: #000; font-size: 18px; line-height: 1; margin-right: 8px; }
 .rating { flex: none; display: inline-flex; align-items: center; height: 32px; background: #F7B15B; border: 1px solid #000; border-radius: 50px; padding: 0 12px; font-weight: 700; font-size: 14px; }
 .rating.unrated { background: #fff; color: #666; }
 .back { display: inline-block; color: #000; font-weight: 700; text-decoration: none; margin: 0 0 20px; overflow-wrap: anywhere; }
