@@ -1,6 +1,6 @@
 import XCTest
 
-/// Favorites (#192): marking one while adding an Entry and with one tap while viewing one, the mark
+/// Favorites (#192): marking one with one tap while viewing it (never while adding it), the mark
 /// in the List's rows, narrowing the List to Favorites only, and the map following that filter.
 final class FavoriteTests: XCTestCase {
     private var app: XCUIApplication!
@@ -13,21 +13,12 @@ final class FavoriteTests: XCTestCase {
     func testFavoritesAreMarkedFilteredAndMapped() {
         app.openList("Coffee Spots")
 
-        // While adding an Entry.
+        // Add Entry has no mark: it's set only from the Entry's own screen.
         app.buttons["Add Entry"].tap()
-        let name = app.textFields["e.g. Padella"]
-        XCTAssertTrue(name.waitForExistence(timeout: 5))
-        name.tap()
-        name.typeText("Bar Italia")
-        let addToggle = app.switches["FavoriteToggle"]
-        XCTAssertTrue(addToggle.exists, "Add Entry has no Favorite toggle")
-        addToggle.tap()
-        XCTAssertEqual(addToggle.value as? String, "1", "the toggle didn't turn on")
-        CuratrUITour.screenshot("favorite-add-entry")
-        app.buttons["Save"].tap()
-
-        XCTAssertTrue(row("Bar Italia").waitForExistence(timeout: 5))
-        XCTAssertTrue(badge(in: "Bar Italia").exists, "a Favorite added as one isn't marked in the List")
+        XCTAssertTrue(app.textFields["e.g. Padella"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["FavoriteToggle"].exists, "Add Entry offers the Favorite mark")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(row("Monmouth Coffee").waitForExistence(timeout: 5))
         XCTAssertFalse(badge(in: "Kaffeine").exists, "an Entry that isn't a Favorite is marked")
 
         // With one tap on the nav bar's heart, while only viewing an Entry.
@@ -55,7 +46,6 @@ final class FavoriteTests: XCTestCase {
         app.buttons["Apply"].tap()
 
         XCTAssertTrue(app.staticTexts["Kaffeine"].waitForNonExistence(timeout: 5), "the filter didn't narrow the List")
-        XCTAssertTrue(app.staticTexts["Bar Italia"].exists)
         XCTAssertTrue(app.staticTexts["Monmouth Coffee"].exists)
         XCTAssertEqual(app.buttons["Sort and Filter"].value as? String, "On")
 
@@ -64,7 +54,6 @@ final class FavoriteTests: XCTestCase {
         let pin = app.buttons["Monmouth Coffee, Favorite"].firstMatch
         XCTAssertTrue(pin.waitForExistence(timeout: 5), "the Favorite's pin isn't marked")
         XCTAssertFalse(app.buttons["Kaffeine"].exists, "the map didn't follow the filter")
-        XCTAssertTrue(app.buttons["1 Entry has no Place"].exists, "Bar Italia, with no Place, isn't counted")
         CuratrUITour.screenshot("favorite-map")
     }
 

@@ -56,20 +56,6 @@ struct FavoriteBadge: View {
     }
 }
 
-/// The toggle as the Add Entry and Edit Entry forms show it, labelled like the Entry's other own
-/// values, with Voice Entry's mic while it's a proposal.
-struct FavoriteFormRow: View {
-    @Binding var isFavorite: Bool
-    var isVoiceFilled = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            FieldLabel(text: "Favorite", isVoiceFilled: isVoiceFilled)
-            FavoriteToggle(isFavorite: $isFavorite)
-        }
-    }
-}
-
 #Preview {
     @Previewable @State var isFavorite = true
     HStack(spacing: CuratrSpacing.medium) {
