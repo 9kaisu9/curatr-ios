@@ -138,18 +138,44 @@ struct LoadedModerationNotices: Decodable, Sendable {
     let quarantine: Notice?
     let heldLists: [HeldList]
     let profileHold: Notice?
+    let removal: Removal?
+
+    /// A Removal: the reason, and when it becomes final, as Postgres writes a timestamp.
+    struct Removal: Decodable, Sendable {
+        let reason: AccountRemoval.Reason
+        let endsAt: Date
+
+        enum CodingKeys: String, CodingKey {
+            case reason
+            case endsAt = "ends_at"
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            reason = try container.decode(AccountRemoval.Reason.self, forKey: .reason)
+            let text = try container.decode(String.self, forKey: .endsAt)
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions.insert(.withFractionalSeconds)
+            guard let date = formatter.date(from: text) ?? ISO8601DateFormatter().date(from: text) else {
+                throw DecodingError.dataCorruptedError(forKey: .endsAt, in: container, debugDescription: "bad ends_at \(text)")
+            }
+            endsAt = date
+        }
+    }
 
     enum CodingKeys: String, CodingKey {
         case quarantine
         case heldLists = "held_lists"
         case profileHold = "profile_hold"
+        case removal
     }
 
     var notices: ModerationNotices {
         ModerationNotices(
             quarantine: quarantine?.category,
             heldLists: Dictionary(heldLists.map { (ListID(rawValue: $0.listID), $0.category) }, uniquingKeysWith: { first, _ in first }),
-            profileHold: profileHold?.category
+            profileHold: profileHold?.category,
+            removal: removal.map { AccountRemoval(reason: $0.reason, endsAt: $0.endsAt) }
         )
     }
 }

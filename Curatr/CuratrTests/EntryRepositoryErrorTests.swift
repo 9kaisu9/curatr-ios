@@ -46,6 +46,12 @@ final class EntryRepositoryErrorTests: XCTestCase {
         XCTAssertEqual(EntryRepositoryError.classify(error, otherwise: .saveFailed), .accountQuarantined)
     }
 
+    func testClassifyReturnsAccountRemovedForPostgrestCT018() {
+        let error = PostgrestError(code: "CT018", message: "this Account has been removed")
+        XCTAssertEqual(EntryRepositoryError.classify(error, otherwise: .saveFailed), .accountRemoved)
+        XCTAssertEqual(EntryRepositoryError.accountRemoved.errorDescription, ModerationNotice.removedWriteMessage)
+    }
+
     func testClassifyReturnsAccountBeingDeletedForPostgrestCT016() {
         let error = PostgrestError(code: "CT016", message: "this Account is being deleted")
         XCTAssertEqual(EntryRepositoryError.classify(error, otherwise: .saveFailed), .accountBeingDeleted)

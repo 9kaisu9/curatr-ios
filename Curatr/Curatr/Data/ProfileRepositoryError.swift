@@ -9,6 +9,8 @@ enum ProfileRepositoryError: Error, Equatable, Sendable {
     case accountQuarantined
     /// The signed-in Account is in Account Deletion's grace period ('CT016'), so its Profile can't be edited.
     case accountBeingDeleted
+    /// The signed-in Account has been removed ('CT018'): inert, as in Quarantine, for good.
+    case accountRemoved
     /// An operator holds this Profile ('CT015'), so it can't be edited for now.
     case profileHeld
     case saveFailed
@@ -20,6 +22,7 @@ enum ProfileRepositoryError: Error, Equatable, Sendable {
             case "CT010": return .profileNotFound
             case "CT012": return .accountQuarantined
             case "CT016": return .accountBeingDeleted
+            case "CT018": return .accountRemoved
             case "CT015": return .profileHeld
             default: break
             }
@@ -37,6 +40,8 @@ extension ProfileRepositoryError: LocalizedError {
             ModerationNotice.quarantinedWriteMessage
         case .accountBeingDeleted:
             AccountDeletion.inertWriteMessage
+        case .accountRemoved:
+            ModerationNotice.removedWriteMessage
         case .profileHeld:
             ModerationNotice.profileHeldWriteMessage
         case .saveFailed:

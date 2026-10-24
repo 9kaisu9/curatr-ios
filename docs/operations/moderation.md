@@ -1,8 +1,10 @@
 # Moderation: dealing with a Report
 
 There is no admin UI in v1 (#24). The `report` table is the queue, and the Supabase SQL editor,
-signed in as `postgres`, is where every action is taken. Nothing escalates by itself, and nothing
-here ever deletes: Account Deletion is the Account's own act, never a remedy.
+signed in as `postgres`, is where every action is taken. Nothing escalates by itself. The ladder
+never deletes: only Account Removal ends an Account, for the two cases it's for, and then only
+after 30 days in which it can be reversed. Account Deletion is the Account's own act, never a
+remedy.
 
 ## Reading the queue
 
@@ -82,6 +84,43 @@ select lift_profile_hold('<account id>');   -- it may edit again; nothing cleare
 ```
 
 Categories: `sexual_content`, `violence_or_hate`, `harassment`, `illegal`, `other`.
+
+## Account Removal
+
+Not a rung: Quarantine's reversibility is the wrong answer for two cases (CONTEXT.md, Account
+Removal):
+
+- `under_minimum_age` — the Account belongs to someone under 16. This usually arrives as an email
+  to support@getcuratr.app or an *other* Report, not as proof. There's no age check to run, so act
+  on a credible claim.
+- `proscribed_organisation` — a Report shows the Account is run by a proscribed terrorist
+  organisation.
+
+```sql
+select remove_account('<account id>', 'under_minimum_age');                 -- answers when it ends
+select remove_account('<account id>', 'proscribed_organisation', '<report id>');
+```
+
+From that moment it's Quarantined: every Public List goes Private, grants others hold on its Lists
+stop working, and it can't change anything. Its Voice Entry transcripts are erased at once. It
+stays signed in. Signing in doesn't undo a Removal, and Home shows it the reason, the date it
+becomes final, and support@getcuratr.app.
+
+For 30 days only Curatr can undo it: an adult wrongly reported as a child, or the wrong Account.
+Reversing it lifts the Quarantine as well, and its Lists stay Private. `lift_quarantine` refuses a
+removed Account, so use this instead:
+
+```sql
+select reverse_account_removal('<account id>');
+```
+
+After 30 days the hourly `sweep_account_deletions` ends it as Account Deletion does: every List it
+owns is deleted outright, then the Account. Entries it added to other people's Lists stay. To see
+what's pending:
+
+```sql
+select account_id, reason, removed_at + interval '30 days' as ends_at from account_removal;
+```
 
 ## Closing a Report
 
