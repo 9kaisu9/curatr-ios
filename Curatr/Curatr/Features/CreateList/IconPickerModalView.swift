@@ -43,7 +43,7 @@ struct IconPickerModalView: View {
         "laptopcomputer", "desktopcomputer", "camera", "phone", "wifi",
         "heart", "star", "flag", "person.2",
         "briefcase", "building.2",
-        "pawprint",
+        "pawprint", "toilet", "square.grid.3x3.fill",
         "bookmark", "paintbrush", "hammer", "wrench.and.screwdriver", "key", "lightbulb",
     ]
 

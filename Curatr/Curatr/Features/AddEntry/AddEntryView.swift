@@ -6,6 +6,10 @@ import SwiftUI
 /// Place if the List's Schema has them on), followed by the List's own Fields in Schema order.
 /// Saving is blocked only by `EntryDraft.validate(against:)`'s two rules; nothing about how a value
 /// arrived matters.
+///
+/// Opened from an empty List's "Speak an Entry" (#179), it goes straight down the mic's own path
+/// on appearing — consent if never given, then the allowance check, then recording — so every
+/// branch (declined, paywall, month spent, microphone off) is the one a mic tap would take.
 struct AddEntryView: View {
     let listID: ListID
     let schema: SchemaDraft
@@ -17,6 +21,8 @@ struct AddEntryView: View {
     let consentStore: VoiceEntryConsentStore
     let allowanceStore: VoiceEntryAllowanceStore
     let subscriptionStore: SubscriptionStore
+    /// Start down the mic's path as soon as this appears, and record without waiting for a tap.
+    var startsWithVoiceEntry = false
     var onSaved: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
@@ -41,6 +47,9 @@ struct AddEntryView: View {
     @State private var voiceEntryAllowance: VoiceEntryAllowance?
     @State private var isPresentingPaywall = false
     @State private var resetNotice: String?
+    /// Whether the Voice Entry screen about to open records straight away. True only on the way in
+    /// from "Speak an Entry"; a later mic tap opens it waiting for the record button as usual.
+    @State private var recordsOnOpen = false
 
     init(
         listID: ListID,
@@ -53,6 +62,7 @@ struct AddEntryView: View {
         consentStore: VoiceEntryConsentStore,
         allowanceStore: VoiceEntryAllowanceStore,
         subscriptionStore: SubscriptionStore,
+        startsWithVoiceEntry: Bool = false,
         onSaved: @escaping () -> Void = {}
     ) {
         self.listID = listID
@@ -65,6 +75,7 @@ struct AddEntryView: View {
         self.consentStore = consentStore
         self.allowanceStore = allowanceStore
         self.subscriptionStore = subscriptionStore
+        self.startsWithVoiceEntry = startsWithVoiceEntry
         self.onSaved = onSaved
         self._entry = State(initialValue: EntryDraft(schema: schema))
     }
@@ -108,7 +119,15 @@ struct AddEntryView: View {
             }
         }
         .background(CuratrColor.background)
-        .task { await loadVoiceEntryConsent() }
+        .task {
+            await loadVoiceEntryConsent()
+            // Consent unknown means the mic stays hidden, so "Speak an Entry" lands on the form.
+            if startsWithVoiceEntry, hasLoadedVoiceEntryConsent {
+                await loadVoiceEntryAllowance()
+                recordsOnOpen = true
+                askForVoiceEntry()
+            }
+        }
         .task { await loadVoiceEntryAllowance() }
         // The server's count can move while the app is away — a renewal, the month turning over,
         // a Voice Entry on another device — so it's re-read on coming back (#7).
@@ -123,7 +142,10 @@ struct AddEntryView: View {
                 photoUploads.discard(entry.photoIDs)
             }
         }
-        .curatrSheet(isPresented: $isPresentingVoiceEntry, onDismiss: { Task { await loadVoiceEntryAllowance() } }) {
+        .curatrSheet(isPresented: $isPresentingVoiceEntry, onDismiss: {
+            recordsOnOpen = false
+            Task { await loadVoiceEntryAllowance() }
+        }) {
             VoiceEntryView(
                 schema: schema,
                 entry: entry,
@@ -132,6 +154,7 @@ struct AddEntryView: View {
                 fallbackTranscriber: fallbackTranscriber,
                 extractor: entryExtractor,
                 loadAllowance: { try? await allowanceStore.allowance() },
+                startsRecording: recordsOnOpen,
                 onContinue: { entry = $0 }
             )
         }
@@ -152,6 +175,8 @@ struct AddEntryView: View {
         .curatrSheet(isPresented: $isPresentingConsent, onDismiss: {
             if voiceEntryConsent == .accepted {
                 startVoiceEntry()
+            } else {
+                recordsOnOpen = false
             }
         }) {
             VoiceEntryConsentView(onDecision: handleConsentDecision)
@@ -195,6 +220,16 @@ struct AddEntryView: View {
         voiceEntryAllowance = try? await allowanceStore.allowance()
     }
 
+    /// Until the Account has said yes to Voice Entry — never asked, or "Not now" last time — this
+    /// asks first; a yes goes straight on to recording.
+    private func askForVoiceEntry() {
+        if voiceEntryConsent == .accepted {
+            startVoiceEntry()
+        } else {
+            isPresentingConsent = true
+        }
+    }
+
     /// Checks before recording, never after (#7): someone out of Voice Entries is told so before
     /// they've said anything, rather than having their words taken and then refused.
     private func startVoiceEntry() {
@@ -211,16 +246,9 @@ struct AddEntryView: View {
 
     // MARK: Fixed header
 
-    /// The bottom bar's mic, beside Save. Until the Account has said yes to Voice Entry — never
-    /// asked, or "Not now" last time — a tap asks first; a yes goes straight on to recording.
+    /// The bottom bar's mic, beside Save.
     private var micButton: some View {
-        Button {
-            if voiceEntryConsent == .accepted {
-                startVoiceEntry()
-            } else {
-                isPresentingConsent = true
-            }
-        } label: {
+        Button(action: askForVoiceEntry) {
             Image(systemName: "mic.fill")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(CuratrColor.black)

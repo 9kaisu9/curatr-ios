@@ -17,6 +17,9 @@ import Foundation
 enum SeededEntryFixtures {
     static let listID = ListID(rawValue: UUID(uuidString: "33333333-3333-3333-3333-333333333333")!)
     static let ownerAccountID = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
+    /// `supabase/test_accounts.sql`'s brand-new Account: no Lists, Trial Grant untouched — first run
+    /// (#179). The Debug build's fakes start it empty too, rather than seeded like everyone else.
+    static let newAccountID = UUID(uuidString: "77777777-7777-7777-7777-777777777777")!
 
     #if DEBUG
     /// Credentials `supabase/seed.sql` gives `ownerAccountID`. Not a secret in any meaningful

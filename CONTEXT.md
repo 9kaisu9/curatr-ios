@@ -24,6 +24,14 @@ A Schema changes in place and has no versions. A change governs what can be ente
 
 _Avoid:_ "template", "form", "structure"; "migration", "schema version" (changing a Schema is editing data, not restructuring).
 
+## Starter
+
+A ready-made Name, icon and **Schema** offered to an **Account** that owns no **Lists**, filling in Create List so a first List needn't start from a blank page. Everything it fills in can be changed before saving, and nothing is saved until then.
+
+A Starter is never stored. A List made from one is an ordinary List with no link back to it, so changing a Starter never reaches a List already made from it. Once an Account owns a List, Create List starts blank.
+
+_Avoid:_ "template" (it promises an ongoing link a Schema doesn't have), "example".
+
 ## Field
 
 One typed slot in a **Schema** — a name, a **Field Type**, and whether it is required. Field Types: Text, Number, Date, Boolean, Single-Select, Multi-Select, Photo.

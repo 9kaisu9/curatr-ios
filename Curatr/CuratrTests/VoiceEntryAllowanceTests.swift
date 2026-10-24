@@ -67,4 +67,32 @@ final class VoiceEntryAllowanceTests: XCTestCase {
             "43 of 100 left this month · resets 1 November"
         )
     }
+
+    // MARK: The line under "Speak an Entry" on an empty List (#179)
+
+    func testFreeLineCountsAnUnspentTrialGrant() {
+        let allowance = VoiceEntryAllowance(kind: .trialGrant, allowance: 20, remaining: 20, resetsAt: nil, monthlyAllowance: 100)
+
+        XCTAssertEqual(allowance.freeVoiceEntriesLine, "You have 20 free Voice Entries")
+    }
+
+    func testFreeLineSaysOneInTheSingular() {
+        let allowance = VoiceEntryAllowance(kind: .trialGrant, allowance: 20, remaining: 1, resetsAt: nil, monthlyAllowance: 100)
+
+        XCTAssertEqual(allowance.freeVoiceEntriesLine, "You have 1 free Voice Entry")
+    }
+
+    func testNoFreeLineOnceTheTrialGrantIsSpent() {
+        let allowance = VoiceEntryAllowance(kind: .trialGrant, allowance: 20, remaining: 0, resetsAt: nil, monthlyAllowance: 100)
+
+        XCTAssertNil(allowance.freeVoiceEntriesLine)
+    }
+
+    /// A subscriber's allowance was paid for: calling it free would be wrong, and a counter on an
+    /// empty List would make it feel metered.
+    func testNoFreeLineForASubscriber() {
+        let allowance = VoiceEntryAllowance(kind: .monthly, allowance: 100, remaining: 97, resetsAt: resetsAt, monthlyAllowance: 100)
+
+        XCTAssertNil(allowance.freeVoiceEntriesLine)
+    }
 }
