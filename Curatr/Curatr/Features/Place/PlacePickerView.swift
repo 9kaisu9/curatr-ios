@@ -15,6 +15,7 @@ struct PlacePickerView: View {
     let onPick: (Place) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isOnPublicList) private var isOnPublicList
     @State private var search = PlaceSearch()
     @State private var resolving: MKLocalSearchCompletion?
     @State private var didFailToResolve = false
@@ -40,6 +41,10 @@ struct PlacePickerView: View {
         }
     }
 
+    /// Said the moment a Place is picked for a Public List — "Use this spot" above all, the way a
+    /// home address ends up public (Children's code standards 4 and 10; #194).
+    static let publicListNotice = "This List is Public: everyone who can see it will see this Place."
+
     private var searchContent: some View {
         VStack(spacing: 0) {
             CuratrModalHeader(title: "Choose a Place", onClose: { dismiss() })
@@ -47,6 +52,11 @@ struct PlacePickerView: View {
                 CuratrTextField(placeholder: "Search for a place or address", text: $search.query)
                     .focused($isQueryFocused)
                     .submitLabel(.search)
+                if isOnPublicList {
+                    Text(Self.publicListNotice)
+                        .curatrText(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if search.isFailed || didFailToResolve {
                     Text("Couldn't search right now. Check your connection and try again.")
                         .curatrText(.caption, color: CuratrColor.error)
@@ -202,4 +212,10 @@ struct PlacePickerView: View {
             dismiss()
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Whether the Entry being added or edited belongs to a Public List, so the Place picker can say
+    /// who will see the Place. Set by the List's screen; false anywhere else.
+    @Entry var isOnPublicList = false
 }

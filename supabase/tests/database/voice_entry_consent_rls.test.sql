@@ -1,5 +1,6 @@
--- SQL-level test suite for #66: RLS on voice_entry_consent, and that a decision, once made, is
--- final (no update policy exists at all). Run with `supabase test db`. Fixtures are self-contained,
+-- SQL-level test suite for #66: RLS on voice_entry_consent, and that no client can revise a
+-- decision directly (no update policy exists at all) -- changing one goes through
+-- `set_voice_entry_consent`, voice_entry_consent_change.test.sql. Run with `supabase test db`. Fixtures are self-contained,
 -- independent of supabase/seed.sql, per #63's precedent.
 begin;
 create extension if not exists pgtap;
@@ -33,12 +34,12 @@ select is(
     'the recorded decision is readable back by its own account'
 );
 
--- A decision is final: no update policy exists at all, so RLS filters the update to zero rows
+-- No update policy exists at all, so RLS filters a direct update to zero rows
 -- (a silent no-op, not an error -- there's simply no USING clause an update could ever match).
 select is_empty(
     $$ update voice_entry_consent set accepted = false
        where account_id = '99999999-9999-9999-9999-999999999901' returning 1 $$,
-    'a decision cannot be revised -- no update policy exists'
+    'a decision cannot be revised directly -- no update policy exists'
 );
 
 select is(

@@ -134,6 +134,11 @@ struct SharedListPreviewView: View {
             Text(invitationLine(preview))
                 .curatrText(.caption)
                 .multilineTextAlignment(.center)
+            if !didWatch {
+                Text(Self.identityNotice(joining: preview.permission == .edit && link.isGrant, owner: preview.owner))
+                    .curatrText(.caption)
+                    .multilineTextAlignment(.center)
+            }
         }
         .padding(.bottom, CuratrSpacing.medium)
     }
@@ -144,6 +149,13 @@ struct SharedListPreviewView: View {
         case (.grant, .view): "You're invited to Watch this List."
         case (.shareLink, _): "Watch this List to keep it with your own."
         }
+    }
+
+    /// Said before Watching or joining: it isn't anonymous (Children's code standards 4 and 9;
+    /// #194). Watching a Public List puts the watcher on its owner's list of who watches.
+    static func identityNotice(joining: Bool, owner: ProfileSummary?) -> String {
+        let who = owner?.name ?? "The owner"
+        return joining ? "\(who) will see that you've joined." : "\(who) will see that you're watching."
     }
 
     @ViewBuilder

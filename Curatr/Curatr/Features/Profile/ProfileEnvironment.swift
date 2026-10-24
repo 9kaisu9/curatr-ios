@@ -19,3 +19,9 @@ extension EnvironmentValues {
     /// signed-in app is built; the default is only ever seen by a preview.
     @Entry var signOut: @MainActor @Sendable () async -> Void = {}
 }
+
+extension EnvironmentValues {
+    /// The signed-in Account's Voice Entry decision, for its own Profile to show and withdraw. Set
+    /// once, where the signed-in app is built; the default is only ever seen by a preview.
+    @Entry var voiceEntryConsent: VoiceEntryConsentAccess = .none
+}
