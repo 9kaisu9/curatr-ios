@@ -42,7 +42,7 @@ struct ModerationNotice: Equatable, Sendable {
     let category: ReportCategory
 
     /// Where to ask about it — the same address the Share Link page gives.
-    static let contactEmail = "support@curatr.io"
+    static let contactEmail = "support@getcuratr.app"
 
     /// Every repository's answer to a Quarantined Account's write ('CT012'): what it can't do, and
     /// where to ask — never the Report itself (CONTEXT.md, Quarantine).

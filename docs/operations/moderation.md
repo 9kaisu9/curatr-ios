@@ -42,7 +42,7 @@ select subject_account_id, count(*) from report group by 1 order by 2 desc;
    don't.
 2. **One Public List** — hold it Private. Its Share Link ends, it leaves the Profile, and its owner
    can't make it Public again until the hold is lifted. They're shown the category and
-   support@curatr.io on the List. An already-Private List has no link to sever, so this refuses it:
+   support@getcuratr.app on the List. An already-Private List has no link to sever, so this refuses it:
    use Quarantine.
 
    ```sql
@@ -52,7 +52,7 @@ select subject_account_id, count(*) from report group by 1 order by 2 desc;
 
 3. **The Account** — Quarantine. Every Public List it owns goes Private. Grants others hold on its
    Lists stop working, and its Profile shows no Lists. It can still read its own Lists but can't
-   change, share or delete anything. It's shown the category and support@curatr.io. Entries it
+   change, share or delete anything. It's shown the category and support@getcuratr.app. Entries it
    added to other people's Lists are untouched; remove one of those with rung 1.
 
    ```sql
@@ -68,7 +68,7 @@ The ladder above never changes a Profile's name, Handle, picture or bio. Quarant
 Profile of Lists, but the page stays up, still showing its name, Handle, picture and bio, so it
 gives nothing away. When a Report on the Profile itself is upheld, hold the Profile instead, or as
 well. This clears its display name, bio and picture (the picture's bytes go at once), and its
-Account can't edit them until the hold is lifted. It's shown the category and support@curatr.io on
+Account can't edit them until the hold is lifted. It's shown the category and support@getcuratr.app on
 its Profile. Its Lists are untouched.
 
 For an offensive Handle, pass `true` last. The Account gets a random `user_…` Handle. The old
@@ -96,5 +96,5 @@ Retention (privacy policy): resolved Reports are deleted after 12 months.
 
 ## Copyright
 
-A copyright claim isn't a Report. It reaches support@curatr.io as a § 512(c)(3) notice through the
+A copyright claim isn't a Report. It reaches support@getcuratr.app as a § 512(c)(3) notice through the
 designated agent details on `/copyright` and in the Terms of Use, §7.

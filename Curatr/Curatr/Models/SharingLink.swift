@@ -41,9 +41,10 @@ enum SharingLink: Hashable, Sendable {
     }
 
     /// The Share Link page's domains (`worker/`): the page's own, and the subdomain its Watch link
-    /// is served from so iOS hands that tap to the app. Both are claimed in `Curatr.entitlements`,
+    /// is served from so iOS hands that tap to the app. The Smart App Banner names a List on either
+    /// (`/share/<token>`, never Watch). Both are claimed in `Curatr.entitlements`,
     /// and are the domains `worker/wrangler.toml` serves (`APP_LINK_ORIGIN`).
-    static let webHosts: Set<String> = ["curatr.io", "app.curatr.io"]
+    static let webHosts: Set<String> = ["getcuratr.app", "app.getcuratr.app"]
 
     /// nil for any URL that isn't exactly `curatr://grant/<token>` or `curatr://share/<token>`, or
     /// one of the Share Link page's: `/share/<token>`, `/share/<token>/<entry id>` (the List's, for

@@ -55,6 +55,6 @@ final class ModerationNoticesTests: XCTestCase {
         let notice = ModerationNotice(kind: .listHeldPrivate, category: .violenceOrHate)
 
         XCTAssertTrue(notice.message.contains("Violence or hate"))
-        XCTAssertEqual(ModerationNotice.contactEmail, "support@curatr.io")
+        XCTAssertEqual(ModerationNotice.contactEmail, "support@getcuratr.app")
     }
 }

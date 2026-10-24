@@ -362,7 +362,9 @@ export interface ShareLinkPageLinks {
   /** Where reporting the List starts; an Entry's Report adds its id. */
   reportPath: string;
   /** Safari's Smart App Banner, which opens the app at `appArgument` when it's installed and
-   * offers the App Store when it isn't -- with no JavaScript. Null until Curatr is listed. */
+   * offers the App Store when it isn't -- with no JavaScript. Null until Curatr is listed.
+   * `appArgument` is the List's `/share/<token>`, not Watch: opening from the banner shows the
+   * List with Watch a tap away, and only the Watch link Watches on open (#115). */
   appBanner: { appStoreId: string; appArgument: string } | null;
 }
 
@@ -442,7 +444,7 @@ ${footer(`${links.reportPath}/${entry.id}`, "Report this Entry")}`,
 
 /** Where to reach Curatr: on every Share Link page (#24), since someone handed a QR code has never
  * seen the App Store listing. */
-export const CONTACT_EMAIL = "support@curatr.io";
+export const CONTACT_EMAIL = "support@getcuratr.app";
 
 /** A List's, an Entry's or a Profile's page foot: reporting it, and the contact address. */
 function footer(reportPath: string, reportLabel: string): string {

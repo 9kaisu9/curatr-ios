@@ -99,7 +99,7 @@ export interface ShareLinkDeps {
   appStoreId: string | null;
   /** `<Team ID>.<bundle id>`: the app apple-app-site-association lets claim this domain's links. */
   appleAppId: string;
-  /** A second subdomain's origin (`https://app.curatr.io`) the Watch link points at, or null to
+  /** A second subdomain's origin (`https://app.getcuratr.app`) the Watch link points at, or null to
    * point it at the page's own. iOS keeps a tap on a link to the page's own domain in Safari, even
    * one the app claims, so only a link to another domain can open the app from the page (#108).
    * That subdomain is this same Worker, serving nothing but Watch links and its own claim on them. */
@@ -176,7 +176,8 @@ function appSiteAssociation(appleAppId: string): Response {
  *
  * Everything else is the uniform 404. On `appLinkOrigin`, only Watch links, the claim and the
  * typeface its fallback page is set in are served: it's where the Watch link points, never where
- * a page lives. */
+ * a page lives. The banner's `app-argument` names a List there too, but Safari hands that to the
+ * installed app and never loads it. */
 export async function handleShareLinkRequest(
   req: Request,
   deps: ShareLinkDeps,
@@ -274,14 +275,15 @@ export async function handleShareLinkRequest(
   }
   if (list === null) return notFound();
 
+  const listPath = `/share/${token}`;
   const watchPath = `/watch/${token}`;
   const links: ShareLinkPageLinks = {
-    listPath: `/share/${token}`,
+    listPath,
     watchUrl: `${deps.appLinkOrigin ?? ""}${watchPath}`,
     reportPath: `/report/${token}`,
     appBanner: deps.appStoreId === null ? null : {
       appStoreId: deps.appStoreId,
-      appArgument: `${deps.appLinkOrigin ?? url.origin}${watchPath}`,
+      appArgument: `${deps.appLinkOrigin ?? url.origin}${listPath}`,
     },
   };
   if (entryId === undefined) {

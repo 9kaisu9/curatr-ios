@@ -24,7 +24,7 @@ replacement for that pass.
 
 ## Who we are
 
-Curatr is operated by Kai Su, a sole trader (Einzelunternehmen) established in Germany, Joß-Fritz-Str. 2, 71034 Böblingen, Germany ("**we**", "**us**"). For anything in this policy, or to exercise any of the rights below, contact **support@curatr.io** or **[SUPPORT PHONE]**.
+Curatr is operated by Kai Su, a sole trader (Einzelunternehmen) established in Germany, Joß-Fritz-Str. 2, 71034 Böblingen, Germany ("**we**", "**us**"). For anything in this policy, or to exercise any of the rights below, contact **support@getcuratr.app** or **[SUPPORT PHONE]**.
 
 Because we're established in Germany, the GDPR applies to how we handle your data regardless of where you live.
 
@@ -81,7 +81,7 @@ If you're in the EU/EEA or UK, you have the right under GDPR to:
 - **Export** it (data portability)
 - **Object to or restrict** certain processing
 
-To exercise any of these, email **support@curatr.io** or call **[SUPPORT PHONE]**. We'll respond without undue delay.
+To exercise any of these, email **support@getcuratr.app** or call **[SUPPORT PHONE]**. We'll respond without undue delay.
 
 ## Children
 
@@ -95,4 +95,4 @@ If we materially change what we collect or why, we'll update this page and, wher
 
 **Kai Su**
 Joß-Fritz-Str. 2, 71034 Böblingen, Germany
-**support@curatr.io** · **[SUPPORT PHONE]**
+**support@getcuratr.app** · **[SUPPORT PHONE]**

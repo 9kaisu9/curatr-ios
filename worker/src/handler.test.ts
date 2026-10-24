@@ -744,14 +744,14 @@ Deno.test("a long List shows only its newest 200 Entries, and says so", async ()
   assertStringIncludes(text, "The newest 200 of 250 Entries");
 });
 
-Deno.test("Watching means the app: a Watch link and the App Store banner, never a web sign-up", async () => {
+Deno.test("Watching means the app: a Watch link and an App Store banner that opens the List, never a web sign-up", async () => {
   const deps = fakeDeps();
   const html = await pageHtml(deps);
   assertStringIncludes(html, `href="/watch/${TOKEN}"`);
   assertStringIncludes(textOf(html), "Watch in the Curatr app");
   assertStringIncludes(
     html,
-    `<meta name="apple-itunes-app" content="app-id=6700000000, app-argument=https://share.test/watch/${TOKEN}">`,
+    `<meta name="apple-itunes-app" content="app-id=6700000000, app-argument=https://share.test/share/${TOKEN}">`,
   );
   assert(!/<form|<input|sign up|sign-up|create an account/i.test(html));
 });
@@ -805,13 +805,13 @@ Deno.test("the app may claim Share and Watch links, through apple-app-site-assoc
   });
 });
 
-Deno.test("with an app subdomain, the Watch link and the banner point there, so iOS opens the app", async () => {
+Deno.test("with an app subdomain, the Watch link and the banner point there, so iOS opens the app, the banner naming the List, not Watch", async () => {
   const deps = fakeDeps(undefined, { appLinkOrigin: APP_LINK_ORIGIN });
   const html = await pageHtml(deps);
   assertStringIncludes(html, `href="${APP_LINK_ORIGIN}/watch/${TOKEN}"`);
   assertStringIncludes(
     html,
-    `<meta name="apple-itunes-app" content="app-id=6700000000, app-argument=${APP_LINK_ORIGIN}/watch/${TOKEN}">`,
+    `<meta name="apple-itunes-app" content="app-id=6700000000, app-argument=${APP_LINK_ORIGIN}/share/${TOKEN}">`,
   );
 });
 
@@ -1436,11 +1436,11 @@ Deno.test("the List page and each Entry's page link to reporting it, and give th
   });
   const listHtml = await pageHtml(deps);
   assertStringIncludes(listHtml, `href="/report/${TOKEN}"`);
-  assertStringIncludes(listHtml, "support@curatr.io");
+  assertStringIncludes(listHtml, "support@getcuratr.app");
 
   const entryHtml = await entryPageHtml(deps, ROUTE_66_ID);
   assertStringIncludes(entryHtml, `href="/report/${TOKEN}/${ROUTE_66_ID}"`);
-  assertStringIncludes(entryHtml, "support@curatr.io");
+  assertStringIncludes(entryHtml, "support@getcuratr.app");
 });
 
 Deno.test("a Report form asks for a category and an account of the problem, and routes copyright away", async () => {
@@ -1771,7 +1771,7 @@ Deno.test("copyright claims go to the designated agent, not a Report", async () 
   const html = await response.text();
   const text = textOf(html);
   assertStringIncludes(text, "Designated Agent");
-  assertStringIncludes(text, "support@curatr.io");
+  assertStringIncludes(text, "support@getcuratr.app");
   assertStringIncludes(text, "512(c)(3)");
   assert(!html.includes("<form"));
 });
@@ -1796,7 +1796,7 @@ Deno.test("a Profile links to reporting it, and gives the contact address", asyn
   const html = await response.text();
   assertStringIncludes(html, `href="/report/@kaisu"`);
   assertStringIncludes(textOf(html), "Report this Profile");
-  assertStringIncludes(html, "support@curatr.io");
+  assertStringIncludes(html, "support@getcuratr.app");
 });
 
 Deno.test("a Profile's Report form is about its name, and goes back to the Profile", async () => {

@@ -21,7 +21,7 @@ lawyer before EU/UK launch — treat this as that hand-written starting point.
 
 *Last updated: [DATE] · Effective from publication*
 
-By creating an Account or continuing past the sign-up screen, you agree to these Terms and to our [Privacy Policy](https://curatr.io/privacy). If you don't agree, don't use Curatr.
+By creating an Account or continuing past the sign-up screen, you agree to these Terms and to our [Privacy Policy](https://getcuratr.app/privacy). If you don't agree, don't use Curatr.
 
 ## 1. What Curatr is
 
@@ -66,7 +66,7 @@ If you believe content on Curatr infringes your copyright, contact our designate
 
 **Designated Agent:** Kai Su
 Joß-Fritz-Str. 2, 71034 Böblingen, Germany
-**support@curatr.io**
+**support@getcuratr.app**
 
 A valid notice under 17 U.S.C. § 512(c)(3) must identify the work, identify the material and where it is, and include your contact details, a good-faith statement, and your signature.
 
@@ -100,4 +100,4 @@ These Terms are governed by German law. If you're a consumer, this doesn't take 
 
 **Kai Su**
 Joß-Fritz-Str. 2, 71034 Böblingen, Germany
-**support@curatr.io** · **[SUPPORT PHONE]**
+**support@getcuratr.app** · **[SUPPORT PHONE]**

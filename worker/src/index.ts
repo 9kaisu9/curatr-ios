@@ -23,7 +23,7 @@ interface Env {
   APP_STORE_ID: string;
   /** Vars (wrangler.toml): `<Team ID>.<bundle id>`. */
   APPLE_APP_ID: string;
-  /** Vars (wrangler.toml): the Watch link's subdomain, `https://app.curatr.io`. Empty until #35. */
+  /** Vars (wrangler.toml): the Watch link's subdomain, `https://app.getcuratr.app`. Empty until #35. */
   APP_LINK_ORIGIN: string;
 }
 
