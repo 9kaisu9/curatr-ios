@@ -27,7 +27,7 @@ struct ListBrowserView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
             .curatrNavBar("Lists") {
-                NewListButton { newList = .scratch }
+                NewListButton(newList: $newList)
             }
             .task { await load() }
             .createListSheet($newList, repository: repository, onDismiss: reload)
@@ -105,12 +105,27 @@ struct ListBrowserView: View {
     }
 }
 
-/// The round "+" that opens New List, in home's header and the List browser's nav bar alike.
+/// The round "+" that opens New List, in home's header and the List browser's nav bar alike. A tap
+/// opens a blank Create List; a long-press opens the Starters first (#179), so an Account with Lists
+/// can still begin from one without blank creation costing a tap more.
 struct NewListButton: View {
-    let action: () -> Void
+    @Binding var newList: NewListStart?
+
+    @State private var isBrowsingStarters = false
 
     var body: some View {
-        CuratrIconButton(systemImage: "plus", accessibilityLabel: "New List", background: CuratrColor.primary, action: action)
+        CuratrIconButton(systemImage: "plus", accessibilityLabel: "New List", background: CuratrColor.primary) {
+            newList = .scratch
+        }
+        // Off while the Starters are up, so the finger lifting after the long-press doesn't open a
+        // blank Create List as well.
+        .disabled(isBrowsingStarters)
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            isBrowsingStarters = true
+        })
+        .accessibilityAction(named: "New List from a Starter") { isBrowsingStarters = true }
+        .starterGallerySheet(isPresented: $isBrowsingStarters) { newList = NewListStart(starter: $0) }
     }
 }
 

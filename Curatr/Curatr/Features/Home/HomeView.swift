@@ -128,7 +128,7 @@ struct HomeView<EntriesDestination: View>: View {
             BackendBadgeView()
             #endif
             Spacer()
-            NewListButton { newList = .scratch }
+            NewListButton(newList: $newList)
             NavigationLink(value: HomeRoute.ownProfile) {
                 ProfilePictureView(picture: ownProfile?.picture, size: 40)
             }
