@@ -36,6 +36,13 @@ struct SignInView: View {
                 .signInWithAppleButtonStyle(.black)
                 .frame(height: 50)
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            // Signing in is the age confirmation and the acceptance of the Terms — no extra tap, no
+            // birth date (#184, CONTEXT.md Account).
+            Text(Self.confirmationLine)
+                .curatrText(.caption)
+                .tint(CuratrColor.black)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
             if let message = store.signInFailure?.message {
                 Text(message)
                     .curatrText(.secondary, color: CuratrColor.error)
@@ -71,6 +78,20 @@ struct SignInView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(CuratrColor.background)
+    }
+
+    /// Where the Terms of Use are published — beside the Privacy Policy the Terms themselves link to
+    /// at `/privacy`.
+    static let termsURL = URL(string: "https://getcuratr.app/terms")!
+
+    /// "Terms" is the one tappable, underlined word.
+    static var confirmationLine: AttributedString {
+        var line = AttributedString("By continuing you confirm you're 16 or older and agree to the Terms.")
+        if let range = line.range(of: "Terms") {
+            line[range].link = termsURL
+            line[range].underlineStyle = .single
+        }
+        return line
     }
 
     private func configure(_ request: ASAuthorizationAppleIDRequest) {
