@@ -191,7 +191,7 @@ struct HomeView<EntriesDestination: View>: View {
         } catch {
             if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
-        if let profile = try? await profileRepository.loadOwnProfile() {
+        if let profile = try? await profileRepository.loadOwnProfile().profile {
             ownProfile = profile
         }
         if let notices = try? await moderationRepository.loadNotices() {

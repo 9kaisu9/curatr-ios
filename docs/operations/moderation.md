@@ -66,16 +66,18 @@ select subject_account_id, count(*) from report group by 1 order by 2 desc;
 
 ## A Profile's own content
 
-The ladder above never changes a Profile's name, Handle, picture or bio. Quarantine empties the
-Profile of Lists, but the page stays up, still showing its name, Handle, picture and bio, so it
-gives nothing away. When a Report on the Profile itself is upheld, hold the Profile instead, or as
+The ladder above never changes a Profile's name, Handle, picture or bio. Quarantine flips every
+Public List Private, and a Profile is public only while its Account owns a Public List, so the
+Profile then reads as a dead link, as any private one does (#193). A Profile can be reported only
+while it's public. When a Report on the Profile itself is upheld, hold the Profile instead, or as
 well. This clears its display name, bio and picture (the picture's bytes go at once), and its
 Account can't edit them until the hold is lifted. It's shown the category and support@getcuratr.app on
 its Profile. Its Lists are untouched.
 
 For an offensive Handle, pass `true` last. The Account gets a random `user_…` Handle. The old
-`/@handle` becomes a dead link and is retired: no Account is ever given it again. This is the one
-way a Handle ever changes.
+`/@handle` becomes a dead link and is retired: no Account is ever given it again. An Account can
+change its own Handle too, but not while its Profile is held or it's Quarantined, and only once
+every 30 days while its Profile is public, so it can't hop Handles to escape a Report.
 
 ```sql
 select hold_profile('<account id>', '<category>', '<report id>');         -- name, bio, picture

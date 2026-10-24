@@ -1,6 +1,6 @@
 -- SQL-level test suite for #94: a Report on an Account's Profile itself -- its Handle or display
--- name -- with no List or Entry attached, and a Quarantined Account's Profile looking exactly like
--- one with no Public Lists. Run with `supabase test db`. Fixtures are self-contained, independent of
+-- name -- with no List or Entry attached, and a Quarantined Account's Profile reading as a dead
+-- link, exactly as one with no Public List does. Run with `supabase test db`. Fixtures are self-contained, independent of
 -- supabase/seed.sql, per #63's precedent.
 --
 -- Accounts: 01 is the one reported, owning a Public List, and later Quarantined; 02 has no Lists at
@@ -8,7 +8,7 @@
 begin;
 create extension if not exists pgtap;
 
-select plan(16);
+select plan(14);
 
 insert into auth.users (instance_id, id, aud, role, email)
 values
@@ -23,10 +23,12 @@ set role authenticated;
 
 set request.jwt.claims to '{"sub":"94949494-9494-9494-9494-949494949401","role":"authenticated"}';
 select ensure_profile('Offensive Name');
+select set_handle('offensivename');
 select create_list('94949494-9494-9494-9494-949494949410'::uuid, 'Public one', '', null, 'public', true, false, '[]'::jsonb);
 
 set request.jwt.claims to '{"sub":"94949494-9494-9494-9494-949494949402","role":"authenticated"}';
 select ensure_profile('Nothing Public');
+select set_handle('nothingpublic');
 
 -- ---------------------------------------------------------------------------------------------
 -- Reporting a Profile: anyone, by its Handle, with no List or Entry
@@ -111,30 +113,22 @@ select quarantine_account('94949494-9494-9494-9494-949494949401', 'harassment',
 
 set role anon;
 set request.jwt.claims to '{"role":"anon"}';
-select lives_ok(
+select throws_ok(
     $$ select load_profile('offensivename') $$,
-    'a Quarantined Account''s Profile still resolves'
+    'CT010', 'no such link',
+    'a Quarantined Account''s Profile, with no Public List left, reads as a dead link'
 );
-select is(
-    load_profile('offensivename') -> 'lists',
-    '[]'::jsonb,
-    'showing no Public Lists'
-);
-select is(
-    load_profile('offensivename') - 'handle' - 'display_name',
-    load_profile('nothingpublic') - 'handle' - 'display_name',
-    'and nothing besides its name tells it from an Account that has no Public Lists'
-);
-select is(
-    array(select jsonb_object_keys(load_profile('offensivename')) order by 1),
-    array(select jsonb_object_keys(load_profile('nothingpublic')) order by 1),
-    'not even which keys it answers with'
+select throws_ok(
+    $$ select load_profile('nothingpublic') $$,
+    'CT010', 'no such link',
+    'exactly as the Profile of an Account that never had a Public List does'
 );
 set role service_role;
 set request.jwt.claims to '{"role":"service_role"}';
-select lives_ok(
-    $$ select submit_web_profile_report('offensivename', 'other', 'Still offensive.', '203.0.113.94') $$,
-    'and it can still be reported, as any other Profile can'
+select throws_ok(
+    $$ select submit_web_profile_report('nothingpublic', 'other', 'Probing.', '203.0.113.94') $$,
+    'CT010', 'no such link',
+    'and a Report sent to a Profile that isn''t public tells nobody it exists'
 );
 
 select * from finish();

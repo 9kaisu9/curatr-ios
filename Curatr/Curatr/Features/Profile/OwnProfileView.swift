@@ -1,8 +1,12 @@
 import SwiftUI
 
 /// The Account's own Profile, from home's profile button: not the page others see, but where it's
-/// edited — picture, display name, bio — alongside the Handle, which never changes, a link to share,
-/// and "View My Profile" for the page as others see it (CONTEXT.md, Profile).
+/// edited — picture, display name, bio, Handle — and, while it's public, a link to share and "View
+/// My Profile" for the page as others see it (CONTEXT.md, Profile). It's public only while the
+/// Account owns a Public List, and says which it is (#193).
+///
+/// The display name starts empty; the name sign-in gave is offered as a one-tap fill, never used
+/// unasked.
 ///
 /// After a Report, an operator may hold the Profile, or Quarantine the Account: either way a banner
 /// says so, and the Profile can't be saved until it's lifted.
@@ -21,7 +25,8 @@ struct OwnProfileView: View {
     @Environment(PhotoUploads.self) private var photoUploads
     @Environment(\.moderationRepository) private var moderationRepository
     @State private var moderationNotice: ModerationNotice?
-    @State private var profile: Profile?
+    @State private var own: OwnProfile?
+    @State private var isChangingHandle = false
     @State private var edit: ProfileEdit?
     @State private var loadErrorMessage: String?
     @State private var saveErrorMessage: String?
@@ -49,6 +54,15 @@ struct OwnProfileView: View {
                 edit?.picture = picture
             }
             .curatrErrorDialog("Couldn't save your Profile", message: $saveErrorMessage)
+            .sheet(isPresented: $isChangingHandle) {
+                if let own {
+                    HandleSheet(purpose: .change, own: own) { saved in
+                        guard let saved else { return }
+                        self.own = saved
+                        onSaved(saved.profile)
+                    }
+                }
+            }
             .curatrActionSheet(
                 "Delete your Account?",
                 isPresented: $isConfirmingAccountDeletion,
@@ -58,6 +72,8 @@ struct OwnProfileView: View {
             .curatrErrorDialog("Couldn't delete your Account", message: $accountDeletionErrorMessage)
     }
 
+    private var profile: Profile? { own?.profile }
+
     private var canSave: Bool {
         guard let profile, let edit else { return false }
         return !isSaving && moderationNotice == nil && edit.issues.isEmpty && edit.hasChanges(from: profile)
@@ -65,16 +81,16 @@ struct OwnProfileView: View {
 
     @ViewBuilder
     private var content: some View {
-        if let profile, let edit = Binding($edit) {
+        if let own, let edit = Binding($edit) {
             ScrollView {
                 VStack(alignment: .leading, spacing: CuratrSpacing.section) {
                     if let moderationNotice {
                         ModerationBanner(notice: moderationNotice)
                     }
                     pictureSection(edit)
-                    displayNameField(edit, handle: profile.handle)
+                    displayNameField(edit, own: own)
                     bioField(edit)
-                    handleSection(profile.handle)
+                    handleSection(own)
                     accountSection
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
@@ -115,11 +131,19 @@ struct OwnProfileView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func displayNameField(_ edit: Binding<ProfileEdit>, handle: String) -> some View {
+    private func displayNameField(_ edit: Binding<ProfileEdit>, own: OwnProfile) -> some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            fieldLabel("Display Name")
+            fieldLabel("Display Name (Optional)")
             // With no name, the Profile goes by its Handle, so that's what the empty field shows.
-            CuratrTextField(placeholder: "@\(handle)", text: edit.displayName)
+            CuratrTextField(placeholder: "@\(own.profile.handle)", text: edit.displayName)
+            if let signedInName = own.signedInName, edit.wrappedValue.savedDisplayName == nil {
+                Button("Use “\(signedInName)”") {
+                    edit.wrappedValue.displayName = signedInName
+                }
+                .curatrText(.control)
+                .underline()
+                .buttonStyle(.curatr)
+            }
             if edit.wrappedValue.issues.contains(.displayNameTooLong) {
                 issueText("At most \(ProfileEdit.displayNameLimit) characters.")
             }
@@ -145,35 +169,54 @@ struct OwnProfileView: View {
         }
     }
 
-    private func handleSection(_ handle: String) -> some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+    private func handleSection(_ own: OwnProfile) -> some View {
+        let handle = own.profile.handle
+        return VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             fieldLabel("Handle")
-            Text("@\(handle)")
-                .curatrText(.rowTitle)
-            Text("Your Profile's address. It can't be changed.")
-                .curatrText(.caption)
-            HStack(spacing: CuratrSpacing.small) {
-                ShareLink(item: ProfileLink(handle: handle).url) {
-                    Label("Share Profile", systemImage: "square.and.arrow.up")
-                        .curatrText(.button)
-                        .padding(.horizontal, CuratrSpacing.large)
-                        .frame(minHeight: 44)
-                        .background(CuratrColor.white)
-                        .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-                        .clipShape(Capsule())
+            HStack {
+                Text("@\(handle)")
+                    .curatrText(.rowTitle)
+                Spacer()
+                CuratrPillButton(title: "Change", filled: false, compact: true) {
+                    isChangingHandle = true
                 }
-                .buttonStyle(.curatr)
-                NavigationLink(value: ProfileRoute(handle: handle)) {
-                    Text("View My Profile")
-                        .curatrText(.button, color: CuratrColor.white)
-                        .padding(.horizontal, CuratrSpacing.large)
-                        .frame(minHeight: 44)
-                        .background(CuratrColor.black)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(.curatr)
+                .disabled(moderationNotice != nil || own.renamableFrom != nil)
             }
-            .padding(.top, CuratrSpacing.small)
+            if let renamableFrom = own.renamableFrom {
+                Text("You can change it again on \(renamableFrom.formatted(date: .long, time: .omitted)).")
+                    .curatrText(.caption)
+            }
+            Text(
+                own.isPublic
+                    ? "Your Profile is public while you have a Public List. Anyone can see it at this address."
+                    : "Your Profile is private. Nobody can visit it until you make a List Public."
+            )
+            .curatrText(.caption)
+            .fixedSize(horizontal: false, vertical: true)
+            if own.isPublic {
+                HStack(spacing: CuratrSpacing.small) {
+                    ShareLink(item: ProfileLink(handle: handle).url) {
+                        Label("Share Profile", systemImage: "square.and.arrow.up")
+                            .curatrText(.button)
+                            .padding(.horizontal, CuratrSpacing.large)
+                            .frame(minHeight: 44)
+                            .background(CuratrColor.white)
+                            .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.curatr)
+                    NavigationLink(value: ProfileRoute(handle: handle)) {
+                        Text("View My Profile")
+                            .curatrText(.button, color: CuratrColor.white)
+                            .padding(.horizontal, CuratrSpacing.large)
+                            .frame(minHeight: 44)
+                            .background(CuratrColor.black)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.curatr)
+                }
+                .padding(.top, CuratrSpacing.small)
+            }
         }
     }
 
@@ -221,8 +264,8 @@ struct OwnProfileView: View {
     private func load() async {
         do {
             let loaded = try await repository.loadOwnProfile()
-            profile = loaded
-            edit = ProfileEdit(profile: loaded)
+            own = loaded
+            edit = ProfileEdit(profile: loaded.profile)
             loadErrorMessage = nil
         } catch {
             if let message = error.loadFailureMessage { loadErrorMessage = message }
@@ -240,10 +283,10 @@ struct OwnProfileView: View {
             defer { isSaving = false }
             do {
                 let saved = try await repository.saveOwnProfile(edit)
-                profile = saved
-                self.edit = ProfileEdit(profile: saved)
-                onSaved(saved)
-                if let picture = saved.picture, picture != previous.picture {
+                own = saved
+                self.edit = ProfileEdit(profile: saved.profile)
+                onSaved(saved.profile)
+                if let picture = saved.profile.picture, picture != previous.picture {
                     await photoUploads.upload([picture])
                 }
             } catch {

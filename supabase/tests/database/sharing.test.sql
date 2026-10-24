@@ -384,8 +384,8 @@ set request.jwt.claims to '{"sub":"88888888-8888-8888-8888-888888888801","role":
 select is(
     (select jsonb_agg(jsonb_build_array(g ->> 'name', g ->> 'permission') order by g ->> 'permission' desc)
      from jsonb_array_elements(load_membership('88888888-8888-8888-8888-888888888810'::uuid) -> 'grants') g),
-    '[["Vera Viewer", "view"], ["Curatr user", "edit"]]'::jsonb,
-    'the owner sees every grant-holder, by display name (never the email), view apart from edit'
+    '[["Curatr user", "view"], ["Curatr user", "edit"]]'::jsonb,
+    'the owner sees every grant-holder, view apart from edit -- never by the email, nor by a name sign-in gave that it never wrote itself (#193)'
 );
 
 set request.jwt.claims to '{"sub":"88888888-8888-8888-8888-888888888804","role":"authenticated"}';
@@ -544,8 +544,8 @@ set request.jwt.claims to '{"sub":"88888888-8888-8888-8888-888888888801","role":
 
 select is(
     (select jsonb_agg(w ->> 'name') from jsonb_array_elements(load_membership('88888888-8888-8888-8888-888888888811'::uuid) -> 'watchers') w),
-    '["Wes Watcher"]'::jsonb,
-    'the owner sees who Watches a Public List, by identity'
+    '["Curatr user"]'::jsonb,
+    'the owner sees who Watches a Public List -- not by a name sign-in gave (#193)'
 );
 
 select is(

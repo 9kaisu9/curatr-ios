@@ -17,6 +17,10 @@ values
 
 select create_profile('91919191-9191-9191-9191-919191919201', 'Pia Picture');
 select create_profile('91919191-9191-9191-9191-919191919202', 'Yuri You');
+-- Handles are random at creation now (#193); this suite reads Pia's by name.
+select set_config('curatr.replacing_handle', 'on', true);
+update profile set handle = 'piapicture' where account_id = '91919191-9191-9191-9191-919191919201';
+select set_config('curatr.replacing_handle', 'off', true);
 
 -- 02's List with a photo icon, and an Entry Photo on it, for the claim guards to collide with.
 insert into list (id, account_id, icon)
@@ -179,6 +183,8 @@ select is(
 -- ---------------------------------------------------------------------------------------------
 
 update profile set bio = 'Burgers, mostly.' where account_id = '91919191-9191-9191-9191-919191919201';
+-- A Profile is public only while its Account owns a Public List (#193).
+update list set visibility = 'public' where id = '91919191-9191-9191-9191-919191919212';
 
 set role anon;
 set request.jwt.claims to '{"role":"anon"}';
@@ -188,6 +194,10 @@ select is(
     '{"handle":"piapicture","display_name":null,"bio":"Burgers, mostly.","picture_photo_id":"91919191-9191-9191-9191-9191919192b1"}'::jsonb,
     'a Profile shows its bio and picture'
 );
+
+set role authenticated;
+set request.jwt.claims to '{"sub":"91919191-9191-9191-9191-919191919201","role":"authenticated"}';
+update list set visibility = 'private' where id = '91919191-9191-9191-9191-919191919212';
 
 -- ---------------------------------------------------------------------------------------------
 -- Purge (ADR-0006)

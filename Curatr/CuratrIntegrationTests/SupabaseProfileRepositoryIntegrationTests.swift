@@ -34,14 +34,16 @@ final class SupabaseProfileRepositoryIntegrationTests: XCTestCase {
         let repository = SupabaseProfileRepository(accountSession: ownerSession)
 
         let loaded = try await repository.loadOwnProfile()
-        XCTAssertEqual(loaded, Profile(handle: "oliveowner", displayName: "Olive Owner", bio: nil, picture: nil))
+        XCTAssertEqual(loaded.profile, Profile(handle: "oliveowner", displayName: "Olive Owner", bio: nil, picture: nil))
+        XCTAssertEqual(loaded.signedInName, "Olive Owner")
+        XCTAssertFalse(loaded.isPublic, "the seeded List is Private")
 
-        var edit = ProfileEdit(profile: loaded)
+        var edit = ProfileEdit(profile: loaded.profile)
         edit.displayName = " Olive O. "
         edit.bio = "Coffee, mostly."
         let saved = try await repository.saveOwnProfile(edit)
 
-        XCTAssertEqual(saved, Profile(handle: "oliveowner", displayName: "Olive O.", bio: "Coffee, mostly.", picture: nil))
+        XCTAssertEqual(saved.profile, Profile(handle: "oliveowner", displayName: "Olive O.", bio: "Coffee, mostly.", picture: nil))
         let reloaded = try await repository.loadOwnProfile()
         XCTAssertEqual(reloaded, saved)
     }
@@ -49,7 +51,7 @@ final class SupabaseProfileRepositoryIntegrationTests: XCTestCase {
     func testAnyoneSeesAProfileWithItsPublicListsOnly() async throws {
         let publicList = try await createList(ListDetails(name: "Coffee", description: "Flat whites", visibility: .public))
         _ = try await createList(ListDetails(name: "Secret", visibility: .private))
-        var edit = ProfileEdit(profile: try await SupabaseProfileRepository(accountSession: ownerSession).loadOwnProfile())
+        var edit = ProfileEdit(profile: try await SupabaseProfileRepository(accountSession: ownerSession).loadOwnProfile().profile)
         edit.bio = "Coffee, mostly."
         _ = try await SupabaseProfileRepository(accountSession: ownerSession).saveOwnProfile(edit)
 
@@ -66,6 +68,32 @@ final class SupabaseProfileRepositoryIntegrationTests: XCTestCase {
         ))
     }
 
+    func testAProfileWithNoPublicListIsNotFound() async throws {
+        do {
+            _ = try await SupabaseProfileRepository(accountSession: otherSession).loadProfile(handle: "oliveowner")
+            XCTFail("expected profileNotFound")
+        } catch {
+            XCTAssertEqual(error as? ProfileRepositoryError, .profileNotFound)
+        }
+    }
+
+    func testAnAccountPicksItsHandleAndCanTakeItsOldOneBack() async throws {
+        let repository = SupabaseProfileRepository(accountSession: ownerSession)
+
+        let renamed = try await repository.setHandle("Olive_Picks")
+        XCTAssertEqual(renamed.profile.handle, "olive_picks")
+        XCTAssertNil(renamed.renamableFrom, "a private Profile renames freely")
+
+        do {
+            _ = try await SupabaseProfileRepository(accountSession: otherSession).setHandle("oliveowner")
+            XCTFail("expected handleTaken")
+        } catch {
+            XCTAssertEqual(error as? ProfileRepositoryError, .handleTaken, "a let-go Handle is held for its Account")
+        }
+        let restored = try await repository.setHandle("oliveowner")
+        XCTAssertEqual(restored.profile.handle, "oliveowner")
+    }
+
     func testAHandleNobodyHoldsIsNotFound() async throws {
         do {
             _ = try await SupabaseProfileRepository(accountSession: otherSession).loadProfile(handle: "nobody_holds_this")
@@ -77,7 +105,7 @@ final class SupabaseProfileRepositoryIntegrationTests: XCTestCase {
 
     func testAProfilePictureIsUploadedByItsAccountAndSeenByAnyone() async throws {
         let repository = SupabaseProfileRepository(accountSession: ownerSession)
-        var edit = ProfileEdit(profile: try await repository.loadOwnProfile())
+        var edit = ProfileEdit(profile: try await repository.loadOwnProfile().profile)
         let picture = PhotoID()
         edit.picture = picture
         let jpeg = try testJPEG()
@@ -85,7 +113,7 @@ final class SupabaseProfileRepositoryIntegrationTests: XCTestCase {
         let saved = try await repository.saveOwnProfile(edit)
         try await SupabasePhotoStore(accountSession: ownerSession).upload(jpeg, for: picture)
 
-        XCTAssertEqual(saved.picture, picture)
+        XCTAssertEqual(saved.profile.picture, picture)
         let urls = try await SupabasePhotoStore(accountSession: otherSession).signedURLs(for: [picture])
         let url = try XCTUnwrap(urls[picture])
         let (fetched, response) = try await URLSession.shared.data(from: url)
