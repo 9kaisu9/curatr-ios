@@ -43,7 +43,7 @@ final class FirstRunTests: XCTestCase {
         // Saved, it lands inside the new List, not back on home.
         XCTAssertTrue(app.navBarTitle("Chocolate Bars").waitForExistence(timeout: 10), "saving didn't open the new List")
         XCTAssertTrue(app.buttons["Speak an Entry"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Try saying: \u{201C}This one, 8 out of 10, Dark, cocoa % 30, Nuts\u{201D}"].exists,
+        XCTAssertTrue(app.staticTexts["Try saying: \u{201C}This one, 8 out of 10, Dark, cocoa 30%, Nuts\u{201D}"].exists,
                       "the sentence to try isn't the List's own")
         XCTAssertTrue(app.staticTexts["You have 20 free Voice Entries"].waitForExistence(timeout: 5), "what's free isn't said")
         XCTAssertTrue(app.buttons["Type Instead"].exists)
@@ -69,6 +69,17 @@ final class FirstRunTests: XCTestCase {
         XCTAssertTrue(app.buttons["Stop recording"].waitForExistence(timeout: 10), "Speak didn't start recording")
         XCTAssertFalse(app.buttons["Start recording"].exists)
         CuratrUITour.screenshot("first-run-speak-recording")
+
+        // Throw that one away and leave Add Entry, back to the still-empty List.
+        app.buttons["Close"].firstMatch.tap()
+        app.buttons["Discard"].tap()
+        XCTAssertTrue(app.staticTexts["Add Entry"].waitForExistence(timeout: 5))
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Speak an Entry"].waitForExistence(timeout: 5))
+
+        // Consent given now, Speak goes straight to recording: no sheet in between, no tap.
+        app.buttons["Speak an Entry"].tap()
+        XCTAssertTrue(app.buttons["Stop recording"].waitForExistence(timeout: 10), "a second Speak didn't start recording")
     }
 
     func testTheStartersAndTheEmptyListAtTheLargestText() {
@@ -77,11 +88,13 @@ final class FirstRunTests: XCTestCase {
 
         app.buttons["Daily Journal, Starter"].tap()
         XCTAssertTrue(app.staticTexts["Create List"].waitForExistence(timeout: 5))
+        CuratrUITour.screenshot("first-run-create-list-largest-text")
         tapOnScreen("Next")
         tapOnScreen("Next")
-        CuratrUITour.screenshot("first-run-visibility-largest-text")
         tapOnScreen("Create List")
         XCTAssertTrue(app.buttons["Speak an Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Try saying: \u{201C}This one, 8 out of 10, yesterday, Great, Work\u{201D}"].exists)
+        XCTAssertTrue(app.staticTexts["You have 20 free Voice Entries"].waitForExistence(timeout: 5))
         CuratrUITour.screenshot("first-run-empty-list-largest-text")
         XCTAssertEqual(app.state, .runningForeground, "the app left the foreground on the empty List")
     }

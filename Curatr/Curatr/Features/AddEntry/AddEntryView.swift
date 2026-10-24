@@ -1,5 +1,12 @@
 import SwiftUI
 
+/// How Add Entry opens: on the form, or straight down the mic's path — an empty List's "Speak an
+/// Entry" (#179).
+enum AddEntryStart {
+    case typing
+    case speaking
+}
+
 /// The Add Entry screen: one flat form, never a multi-step pager, reachable by typing directly or
 /// by recording and landing here pre-filled with what extraction proposed — the same screen either
 /// way. Always starts with the fixed header every Entry carries (Name, Main Photo, and Rating and
@@ -21,8 +28,8 @@ struct AddEntryView: View {
     let consentStore: VoiceEntryConsentStore
     let allowanceStore: VoiceEntryAllowanceStore
     let subscriptionStore: SubscriptionStore
-    /// Start down the mic's path as soon as this appears, and record without waiting for a tap.
-    var startsWithVoiceEntry = false
+    /// `.speaking` starts down the mic's path as soon as this appears, recording without a tap.
+    var start: AddEntryStart = .typing
     var onSaved: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
@@ -33,7 +40,10 @@ struct AddEntryView: View {
     @State private var isSaving = false
     @State private var didSave = false
     @State private var saveErrorMessage: String?
-    @State private var isPresentingVoiceEntry = false
+    /// The Voice Entry screen while it's up. It carries whether to record on opening, so the
+    /// screen and that answer always arrive together — set apart, the screen could open before the
+    /// answer reached it, and wait on its record button after "Speak an Entry".
+    @State private var voiceEntryOpening: VoiceEntryOpening?
     /// `false` until `loadVoiceEntryConsent()` resolves, and for good if it fails outright — the mic
     /// stays hidden (fail closed) rather than risk recording on an unknown consent status.
     @State private var hasLoadedVoiceEntryConsent = false
@@ -47,9 +57,14 @@ struct AddEntryView: View {
     @State private var voiceEntryAllowance: VoiceEntryAllowance?
     @State private var isPresentingPaywall = false
     @State private var resetNotice: String?
-    /// Whether the Voice Entry screen about to open records straight away. True only on the way in
-    /// from "Speak an Entry"; a later mic tap opens it waiting for the record button as usual.
-    @State private var recordsOnOpen = false
+    /// Whether Voice Entry records as soon as it opens once consent is given — true only on the
+    /// way in from "Speak an Entry"; a mic tap opens it waiting for the record button as usual.
+    @State private var recordsAfterConsent = false
+
+    private struct VoiceEntryOpening: Identifiable {
+        let id = UUID()
+        let startsRecording: Bool
+    }
 
     init(
         listID: ListID,
@@ -62,7 +77,7 @@ struct AddEntryView: View {
         consentStore: VoiceEntryConsentStore,
         allowanceStore: VoiceEntryAllowanceStore,
         subscriptionStore: SubscriptionStore,
-        startsWithVoiceEntry: Bool = false,
+        start: AddEntryStart = .typing,
         onSaved: @escaping () -> Void = {}
     ) {
         self.listID = listID
@@ -75,7 +90,7 @@ struct AddEntryView: View {
         self.consentStore = consentStore
         self.allowanceStore = allowanceStore
         self.subscriptionStore = subscriptionStore
-        self.startsWithVoiceEntry = startsWithVoiceEntry
+        self.start = start
         self.onSaved = onSaved
         self._entry = State(initialValue: EntryDraft(schema: schema))
     }
@@ -120,12 +135,17 @@ struct AddEntryView: View {
         }
         .background(CuratrColor.background)
         .task {
+            // A sheet presented over this one while it is still sliding up is dropped without a
+            // word — and its flag stays set, so nothing shows and the mic can't bring it back. On a
+            // fast connection both loads can land inside that window, so "Speak an Entry" waits
+            // for this sheet to have arrived as well, timed alongside the loads rather than after.
+            async let arrived: Void = Self.waitForPresentation(start)
             await loadVoiceEntryConsent()
             // Consent unknown means the mic stays hidden, so "Speak an Entry" lands on the form.
-            if startsWithVoiceEntry, hasLoadedVoiceEntryConsent {
+            if start == .speaking, hasLoadedVoiceEntryConsent {
                 await loadVoiceEntryAllowance()
-                recordsOnOpen = true
-                askForVoiceEntry()
+                await arrived
+                askForVoiceEntry(startsRecording: true)
             }
         }
         .task { await loadVoiceEntryAllowance() }
@@ -142,10 +162,7 @@ struct AddEntryView: View {
                 photoUploads.discard(entry.photoIDs)
             }
         }
-        .curatrSheet(isPresented: $isPresentingVoiceEntry, onDismiss: {
-            recordsOnOpen = false
-            Task { await loadVoiceEntryAllowance() }
-        }) {
+        .curatrSheet(item: $voiceEntryOpening, onDismiss: { Task { await loadVoiceEntryAllowance() } }) { opening in
             VoiceEntryView(
                 schema: schema,
                 entry: entry,
@@ -154,7 +171,7 @@ struct AddEntryView: View {
                 fallbackTranscriber: fallbackTranscriber,
                 extractor: entryExtractor,
                 loadAllowance: { try? await allowanceStore.allowance() },
-                startsRecording: recordsOnOpen,
+                startsRecording: opening.startsRecording,
                 onContinue: { entry = $0 }
             )
         }
@@ -174,10 +191,9 @@ struct AddEntryView: View {
         // the first is still dismissing would be dropped.
         .curatrSheet(isPresented: $isPresentingConsent, onDismiss: {
             if voiceEntryConsent == .accepted {
-                startVoiceEntry()
-            } else {
-                recordsOnOpen = false
+                startVoiceEntry(startsRecording: recordsAfterConsent)
             }
+            recordsAfterConsent = false
         }) {
             VoiceEntryConsentView(onDecision: handleConsentDecision)
                 // On the consent sheet, which is still up when its decision fails to save: a
@@ -185,6 +201,13 @@ struct AddEntryView: View {
                 .curatrErrorDialog("Couldn't save your choice", message: $consentErrorMessage)
         }
         .curatrErrorDialog("Couldn't save", message: $saveErrorMessage)
+    }
+
+    /// Long enough for a sheet's slide-up to finish, and only waited out when about to present
+    /// another sheet straight away.
+    private static func waitForPresentation(_ start: AddEntryStart) async {
+        guard start == .speaking else { return }
+        try? await Task.sleep(for: .milliseconds(600))
     }
 
     // MARK: Voice Entry consent
@@ -222,20 +245,21 @@ struct AddEntryView: View {
 
     /// Until the Account has said yes to Voice Entry — never asked, or "Not now" last time — this
     /// asks first; a yes goes straight on to recording.
-    private func askForVoiceEntry() {
+    private func askForVoiceEntry(startsRecording: Bool) {
         if voiceEntryConsent == .accepted {
-            startVoiceEntry()
+            startVoiceEntry(startsRecording: startsRecording)
         } else {
+            recordsAfterConsent = startsRecording
             isPresentingConsent = true
         }
     }
 
     /// Checks before recording, never after (#7): someone out of Voice Entries is told so before
     /// they've said anything, rather than having their words taken and then refused.
-    private func startVoiceEntry() {
+    private func startVoiceEntry(startsRecording: Bool) {
         switch voiceEntryAllowance?.gate ?? .record {
         case .record:
-            isPresentingVoiceEntry = true
+            voiceEntryOpening = VoiceEntryOpening(startsRecording: startsRecording)
         case .paywall:
             isPresentingPaywall = true
         case .waitForReset(let resetsAt):
@@ -248,7 +272,7 @@ struct AddEntryView: View {
 
     /// The bottom bar's mic, beside Save.
     private var micButton: some View {
-        Button(action: askForVoiceEntry) {
+        Button { askForVoiceEntry(startsRecording: false) } label: {
             Image(systemName: "mic.fill")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(CuratrColor.black)

@@ -12,7 +12,8 @@ import SwiftUI
 /// The profile button at the top right, the Account's picture or the default icon, leads to its own
 /// Profile (CONTEXT.md, Profile).
 ///
-/// An Account with no Lists at all — its own or Watched — sees the Starters (#179). Saving a new List,
+/// An Account that owns no Lists sees the Starters where its Lists would be (#179), above any it
+/// Watches. Saving a new List,
 /// from here or anywhere pushed on top, opens it (`openList`).
 ///
 /// A Quarantined Account sees why beneath the header: the Report's category and where to ask.
@@ -127,7 +128,7 @@ struct HomeView<EntriesDestination: View>: View {
             BackendBadgeView()
             #endif
             Spacer()
-            NewListButton { newList = NewListStart(starter: nil) }
+            NewListButton { newList = .scratch }
             NavigationLink(value: HomeRoute.ownProfile) {
                 ProfilePictureView(picture: ownProfile?.picture, size: 40)
             }
@@ -162,14 +163,18 @@ struct HomeView<EntriesDestination: View>: View {
                                 }
                             }
                         }
-                        VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-                            SectionHeaderLink(title: "Lists", route: .allLists)
-                            ListGrid(
-                                lists: Array(lists.prefix(Self.homeListCount)),
-                                onEdit: { editingList = $0 },
-                                onShare: { sharingList = $0 },
-                                onDelete: { deletingList = $0 }
-                            )
+                        if lists.isEmpty {
+                            StartersView { newList = $0 }
+                        } else {
+                            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                                SectionHeaderLink(title: "Lists", route: .allLists)
+                                ListGrid(
+                                    lists: Array(lists.prefix(Self.homeListCount)),
+                                    onEdit: { editingList = $0 },
+                                    onShare: { sharingList = $0 },
+                                    onDelete: { deletingList = $0 }
+                                )
+                            }
                         }
                         WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch, onLeave: { leavingList = $0 })
                     }

@@ -36,8 +36,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
     let repository: SchemaRepository
     let entryRepository: EntryRepository
     let queryStore: EntryQueryStore
-    /// Add Entry for this Schema — started recording a Voice Entry when the `Bool` is true.
-    @ViewBuilder let addEntry: (SchemaDraft, Bool) -> AddEntryContent
+    /// Add Entry for this Schema, opened on the form or already speaking.
+    @ViewBuilder let addEntry: (SchemaDraft, AddEntryStart) -> AddEntryContent
     /// The Account's Voice Entry allowance, for an empty List's free-Voice-Entries line.
     let loadVoiceEntryAllowance: () async -> VoiceEntryAllowance?
 
@@ -45,8 +45,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var loaded: Loaded?
     @State private var loadErrorMessage: String?
     @State private var isAddingEntry = false
-    /// Whether the Add Entry being opened starts recording — "Speak an Entry" rather than typing.
-    @State private var addsByVoice = false
+    /// How the Add Entry being opened starts: typing, or speaking from "Speak an Entry".
+    @State private var addEntryStart = AddEntryStart.typing
     @State private var voiceEntryAllowance: VoiceEntryAllowance?
     @State private var openedEntry: Entry?
     @State private var query: EntryQuery
@@ -67,7 +67,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
         entryRepository: EntryRepository,
         queryStore: EntryQueryStore = EntryQueryStore(),
         loadVoiceEntryAllowance: @escaping () async -> VoiceEntryAllowance? = { nil },
-        @ViewBuilder addEntry: @escaping (SchemaDraft, Bool) -> AddEntryContent
+        @ViewBuilder addEntry: @escaping (SchemaDraft, AddEntryStart) -> AddEntryContent
     ) {
         self.list = list
         self.repository = repository
@@ -117,14 +117,14 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     ])
                 }
                 if list.access.canEditEntries {
-                    CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry") { addEntry(byVoice: false) }
+                    CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry") { presentAddEntry(.typing) }
                         .disabled(loaded == nil)
                 }
             }
             .task { await load() }
             .curatrSheet(isPresented: $isAddingEntry, onDismiss: reload) {
                 if let loaded {
-                    addEntry(loaded.schema, addsByVoice)
+                    addEntry(loaded.schema, addEntryStart)
                 }
             }
             .curatrSheet(isPresented: $isReporting) {
@@ -261,35 +261,30 @@ struct ListEntriesView<AddEntryContent: View>: View {
         .padding(.bottom, CuratrSpacing.medium)
     }
 
-    @ViewBuilder
     private func noEntries(_ schema: SchemaDraft) -> some View {
-        if list.access.canEditEntries {
-            VStack(spacing: CuratrSpacing.medium) {
-                Text("No Entries yet")
-                    .curatrText(.sectionTitle)
-                    .multilineTextAlignment(.center)
+        VStack(spacing: CuratrSpacing.medium) {
+            Text("No Entries yet")
+                .curatrText(.sectionTitle)
+                .multilineTextAlignment(.center)
+            if list.access.canEditEntries {
                 Text("Try saying: \u{201C}\(VoiceEntrySample(schema: schema).sentence)\u{201D}")
                     .curatrText(.secondary)
                     .multilineTextAlignment(.center)
-                CuratrPillButton(title: "Speak an Entry", fillWidth: true) { addEntry(byVoice: true) }
+                CuratrPillButton(title: "Speak an Entry", fillWidth: true) { presentAddEntry(.speaking) }
                     .padding(.top, CuratrSpacing.small)
                 if let line = voiceEntryAllowance?.freeVoiceEntriesLine {
                     Text(line)
                         .curatrText(.caption)
                 }
-                CuratrPillButton(title: "Type Instead", filled: false, fillWidth: true) { addEntry(byVoice: false) }
+                CuratrPillButton(title: "Type Instead", filled: false, fillWidth: true) { presentAddEntry(.typing) }
             }
-            .padding(.horizontal, CuratrSpacing.section)
-            .padding(.top, CuratrSpacing.large)
-        } else {
-            Text("No Entries yet")
-                .curatrText(.sectionTitle)
-                .padding(.top, CuratrSpacing.large)
         }
+        .padding(.horizontal, CuratrSpacing.section)
+        .padding(.top, CuratrSpacing.large)
     }
 
-    private func addEntry(byVoice: Bool) {
-        addsByVoice = byVoice
+    private func presentAddEntry(_ start: AddEntryStart) {
+        addEntryStart = start
         isAddingEntry = true
     }
 

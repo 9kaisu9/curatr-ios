@@ -34,8 +34,11 @@ enum CuratrUITour {
             app.signOut()
         }
         if signIn.waitForExistence(timeout: 3) {
+            let pick = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", account)).firstMatch
             signIn.tap()
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", account)).firstMatch.tap()
+            // Just after signing out the screen can still be settling, and the menu misses the tap.
+            if !pick.waitForExistence(timeout: 3) { signIn.tap() }
+            pick.tap()
         }
         XCTAssertTrue(app.homeScreen.waitForExistence(timeout: 15), "never reached home")
         return app
@@ -76,7 +79,7 @@ extension XCUIApplication {
         let signOut = buttons["Sign Out"]
         XCTAssertTrue(signOut.waitForExistence(timeout: 5))
         // At the foot of the Profile, below whatever else it shows.
-        while !signOut.isHittable { swipeUp() }
+        for _ in 0..<5 where !signOut.isHittable { swipeUp() }
         signOut.tap()
         XCTAssertTrue(buttons["Sign in as a test Account (DEBUG)"].waitForExistence(timeout: 10), "never signed out")
     }

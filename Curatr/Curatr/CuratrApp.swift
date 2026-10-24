@@ -274,7 +274,7 @@ private struct SignedInRootView: View {
                 repository: schemaRepository,
                 entryRepository: entryRepository,
                 loadVoiceEntryAllowance: { try? await allowanceStore.allowance() }
-            ) { schema, startsWithVoiceEntry in
+            ) { schema, start in
                 AddEntryView(
                     listID: list.id,
                     schema: schema,
@@ -286,7 +286,7 @@ private struct SignedInRootView: View {
                     consentStore: consentStore,
                     allowanceStore: allowanceStore,
                     subscriptionStore: subscriptionStore,
-                    startsWithVoiceEntry: startsWithVoiceEntry
+                    start: start
                 )
             }
         }

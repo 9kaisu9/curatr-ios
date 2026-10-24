@@ -8,7 +8,7 @@ import Foundation
 /// Field — and stops after `maxValues` things, so it reads like something a person would say
 /// rather than a form read aloud. Deterministic, so screenshots and tests are stable.
 struct VoiceEntrySample: Equatable {
-    static let maxValues = 4
+    private static let maxValues = 4
 
     let sentence: String
 
@@ -27,11 +27,18 @@ struct VoiceEntrySample: Equatable {
     /// How a value for `field` would be said, or `nil` when it's left out: Photos can't be spoken,
     /// Text has no stand-in that reads as speech, and a second Date would only repeat "yesterday".
     private static func spoken(_ field: FieldDraft, saidADate: inout Bool) -> String? {
+        // A range in brackets — "Heat (1–10)" — is for reading, not saying.
         let name = field.trimmedName.lowercased()
+            .replacingOccurrences(of: #"\s*\([^)]*\)$"#, with: "", options: .regularExpression)
         switch field.type {
         case .singleSelect, .multiSelect:
             return field.options.first { !$0.retired }?.name
         case .number:
+            // "Cocoa %" is said "cocoa 30%", not "cocoa % 30".
+            if name.hasSuffix("%") {
+                let stem = name.dropLast().trimmingCharacters(in: .whitespaces)
+                return "\(stem) \(number(within: field))%"
+            }
             return "\(name) \(number(within: field))"
         case .boolean:
             return name

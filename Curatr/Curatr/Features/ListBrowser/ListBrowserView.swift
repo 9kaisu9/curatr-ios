@@ -27,7 +27,7 @@ struct ListBrowserView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
             .curatrNavBar("Lists") {
-                NewListButton { newList = NewListStart(starter: nil) }
+                NewListButton { newList = .scratch }
             }
             .task { await load() }
             .createListSheet($newList, repository: repository, onDismiss: reload)

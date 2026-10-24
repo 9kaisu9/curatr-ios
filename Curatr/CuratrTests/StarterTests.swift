@@ -1,12 +1,27 @@
+import UIKit
 import XCTest
 @testable import Curatr
 
 final class StarterTests: XCTestCase {
-    func testOffersSixStartersInTheDecidedOrder() {
+    func testLeadsWithTheFamiliarOneThenTheUnusual() {
         XCTAssertEqual(
             Starter.all.map(\.name),
-            ["Restaurants", "Daily Journal", "Chocolate Bars", "Public Toilets", "Concerts", "Dogs I've Met"]
+            [
+                "Restaurants", "Daily Journal", "Chocolate Bars", "Public Toilets", "Concerts", "Dogs I've Met",
+                "Hot Sauces", "Swimming Spots", "Hikes", "Board Games", "Döner", "Sunsets", "Ice Cream",
+                "Playgrounds", "Street Art", "Croissants", "Museums", "Running Routes",
+            ]
         )
+    }
+
+    /// A currency is right in one country only, so a price is a level: Low, Medium or High.
+    func testNoPriceIsMoney() {
+        for starter in Starter.all {
+            for field in starter.schema.fields where field.name.localizedCaseInsensitiveContains("price") {
+                XCTAssertEqual(field.type, .singleSelect, "\(starter.name): \(field.name)")
+                XCTAssertEqual(field.options.map(\.name), ["Low", "Medium", "High"], "\(starter.name): \(field.name)")
+            }
+        }
     }
 
     func testEveryStarterSavesAsIs() {
@@ -38,7 +53,7 @@ final class StarterTests: XCTestCase {
         XCTAssertFalse(Starter.all.contains { $0.schema.ratingRequired }, "Rating is never required")
         XCTAssertEqual(
             Starter.all.filter { $0.schema.placesRequired }.map(\.name),
-            ["Restaurants", "Public Toilets"]
+            ["Restaurants", "Public Toilets", "Swimming Spots", "Playgrounds", "Street Art"]
         )
     }
 
@@ -66,6 +81,7 @@ final class StarterTests: XCTestCase {
                 return XCTFail("\(starter.name) needs a symbol icon")
             }
             XCTAssertTrue(IconPickerModalView.options.contains(name), "\(starter.name): \(name)")
+            XCTAssertNotNil(UIImage(systemName: name), "\(starter.name): no symbol named \(name)")
         }
     }
 

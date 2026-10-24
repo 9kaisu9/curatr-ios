@@ -39,6 +39,18 @@ final class VoiceEntrySampleTests: XCTestCase {
         XCTAssertEqual(VoiceEntrySample(schema: schema).sentence, "This one, hours slept 7, year 1993, price 12")
     }
 
+    func testARangeInTheNameIsntSaid() {
+        let schema = schema(fields: [FieldDraft(name: "Heat (1–10)", type: .number, lowerBound: 1, upperBound: 10, position: 0)])
+
+        XCTAssertEqual(VoiceEntrySample(schema: schema).sentence, "This one, heat 4")
+    }
+
+    func testAPercentageIsSaidAsOne() {
+        let schema = schema(fields: [FieldDraft(name: "Cocoa %", type: .number, lowerBound: 0, upperBound: 100, position: 0)])
+
+        XCTAssertEqual(VoiceEntrySample(schema: schema).sentence, "This one, cocoa 30%")
+    }
+
     func testAnUnboundedNumberNeverLandsOutsideAOneSidedBound() {
         let schema = schema(fields: [FieldDraft(name: "Floors", type: .number, lowerBound: 50, position: 0)])
 
