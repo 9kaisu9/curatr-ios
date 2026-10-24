@@ -80,11 +80,11 @@ struct ListEntriesMap: View {
             ForEach(map.pins) { pin in
                 let rating = showsRating ? pin.entry.rating : nil
                 let showsLabel = showsLabels || pin.id == selectedID
-                // A rating pill's nose points at the Place; a dot sits centred on it.
+                // A pill's nose points at the Place; a crowded map's dot sits centred on it.
                 Annotation(
                     pin.entry.name,
                     coordinate: pin.place.coordinate,
-                    anchor: EntryPin.isPill(rating: rating, showsLabel: showsLabel) ? .bottom : .center
+                    anchor: showsLabel ? .bottom : .center
                 ) {
                     EntryPin(
                         name: pin.entry.name,
@@ -177,14 +177,13 @@ struct ListEntriesMap: View {
 /// One Entry's pin. Its label is the Entry's Rating, never its Name: the card a tap brings up
 /// already has that, and a map of Names was clutter.
 ///
-/// - Rated: an orange pill with the number, and a black heart before it on a Favorite, with a nose
-///   underneath, like a map pin's, whose tip is on the Place.
-/// - Unrated, or in a List without Ratings: a white dot, or a white circle with the heart on a
-///   Favorite. "Unrated" on every such pin would be the clutter again.
-/// - Crowded (`showsLabel` false): every pin a dot — orange if rated, white if not — and a
-///   Favorite still its heart circle.
+/// Every pin is the same orange pill, with a nose underneath, like a map pin's, whose tip is on
+/// the Place, so the map reads as one style:
+/// - Rated: the number, with a black heart before it on a Favorite.
+/// - Unrated, or in a List without Ratings: "–", or just the heart on a Favorite.
+/// - Crowded (`showsLabel` false): an orange dot, or an orange circle with the heart on a Favorite.
 ///
-/// The selected pin grows a little and takes a heavier border, so orange only ever means a Rating.
+/// The selected pin grows a little and takes a heavier border.
 private struct EntryPin: View {
     let name: String
     /// nil when the Entry has none, or the List doesn't use Ratings.
@@ -194,15 +193,11 @@ private struct EntryPin: View {
     let isSelected: Bool
     let action: () -> Void
 
-    static func isPill(rating: Double?, showsLabel: Bool) -> Bool {
-        showsLabel && rating != nil
-    }
-
     var body: some View {
         Button(action: action) {
             pin
                 // Grown from the nose's tip, so a selected pill still points at its Place.
-                .scaleEffect(isSelected ? 1.15 : 1, anchor: Self.isPill(rating: rating, showsLabel: showsLabel) ? .bottom : .center)
+                .scaleEffect(isSelected ? 1.15 : 1, anchor: showsLabel ? .bottom : .center)
                 // A bigger target than a dot itself.
                 .frame(minWidth: 32, minHeight: 32)
                 .contentShape(Rectangle())
@@ -217,15 +212,23 @@ private struct EntryPin: View {
 
     @ViewBuilder
     private var pin: some View {
-        if showsLabel, let rating {
+        if showsLabel {
             HStack(spacing: CuratrSpacing.xs) {
                 if isFavorite {
                     FavoriteBadge(size: 11)
                         .accessibilityHidden(true)
                 }
-                Text(rating.formatted(.number.precision(.fractionLength(1))))
-                    .curatrText(.control)
+                if let rating {
+                    Text(rating.formatted(.number.precision(.fractionLength(1))))
+                        .curatrText(.control)
+                } else if !isFavorite {
+                    Text("–")
+                        .curatrText(.control)
+                        .accessibilityHidden(true)
+                }
             }
+            // A heart alone is shorter than a number; every pill stays one height.
+            .frame(minHeight: 20)
             .padding(.horizontal, CuratrSpacing.small + 2)
             .padding(.vertical, CuratrSpacing.xs)
             .padding(.bottom, RatingPinShape.noseHeight)
@@ -235,19 +238,19 @@ private struct EntryPin: View {
             FavoriteBadge(size: 10)
                 .accessibilityHidden(true)
                 .frame(width: 20, height: 20)
-                .background(CuratrColor.white)
+                .background(CuratrColor.rating)
                 .clipShape(Circle())
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: borderWidth))
         } else {
             Circle()
-                .fill(rating == nil ? CuratrColor.white : CuratrColor.rating)
+                .fill(CuratrColor.rating)
                 .frame(width: 14, height: 14)
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: borderWidth))
         }
     }
 }
 
-/// A rating pin's outline: a capsule with a small nose centred below it, as one shape so the
+/// A pin's outline: a capsule with a small nose centred below it, as one shape so the
 /// border runs round both without a seam.
 private struct RatingPinShape: Shape {
     static let noseHeight: CGFloat = 6
