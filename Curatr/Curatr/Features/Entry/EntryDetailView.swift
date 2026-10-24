@@ -128,7 +128,7 @@ struct EntryDetailView: View {
                 FavoriteToggle(isFavorite: Binding(get: { entry.isFavorite }, set: setFavorite), background: CuratrColor.lightGray)
                     .disabled(isDeleting)
             } else if entry.isFavorite {
-                CuratrIconCircle(systemImage: FavoriteMark.glyph)
+                CuratrIconCircle(systemImage: FavoriteMark.glyph, foreground: FavoriteMark.color)
                     .accessibilityLabel("Favorite")
                     .accessibilityIdentifier("FavoriteBadge")
             }
