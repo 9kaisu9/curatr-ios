@@ -12,6 +12,10 @@ import SwiftUI
 /// The profile button at the top right, the Account's picture or the default icon, leads to its own
 /// Profile (CONTEXT.md, Profile).
 ///
+/// An Account that owns no Lists sees the Starters where its Lists would be (#179), above any it
+/// Watches. Saving a new List,
+/// from here or anywhere pushed on top, opens it (`openList`).
+///
 /// A Quarantined Account sees why beneath the header: the Report's category and where to ask.
 ///
 /// Owns the app's one `NavigationStack`, so every destination — the List browser, a List's
@@ -38,7 +42,9 @@ struct HomeView<EntriesDestination: View>: View {
     @State private var watchedLists: [WatchedList] = []
     @State private var recentEntries: [RecentEntry] = []
     @State private var loadErrorMessage: String?
-    @State private var isCreatingList = false
+    @State private var newList: NewListStart?
+    /// The stack's path, so a List just created can be pushed from code, not only by a tap.
+    @State private var path = NavigationPath()
     @State private var editingList: ListSummary?
     @State private var sharingList: ListSummary?
     @State private var deletingList: ListSummary?
@@ -53,7 +59,7 @@ struct HomeView<EntriesDestination: View>: View {
     @Environment(\.moderationRepository) private var moderationRepository
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             VStack(spacing: 0) {
                 header
                 if let accountNotice {
@@ -90,9 +96,7 @@ struct HomeView<EntriesDestination: View>: View {
                 entriesDestination(list)
             }
         }
-        .curatrSheet(isPresented: $isCreatingList, onDismiss: reload) {
-            CreateListFlowView(repository: repository)
-        }
+        .createListSheet($newList, repository: repository, onDismiss: reload)
         .curatrSheet(item: $editingList, onDismiss: reload) { list in
             EditListFlowView(listID: list.id, repository: repository)
         }
@@ -112,6 +116,8 @@ struct HomeView<EntriesDestination: View>: View {
             message: loadErrorMessage,
             actions: [.cancel("OK")]
         )
+        // Outermost, so both the stack's screens and the sheets above reach it.
+        .environment(\.openList) { path.append($0) }
     }
 
     /// No title: home is where the app opens, so naming it tells no one anything. Signing out is
@@ -122,7 +128,7 @@ struct HomeView<EntriesDestination: View>: View {
             BackendBadgeView()
             #endif
             Spacer()
-            NewListButton { isCreatingList = true }
+            NewListButton { newList = .scratch }
             NavigationLink(value: HomeRoute.ownProfile) {
                 ProfilePictureView(picture: ownProfile?.picture, size: 40)
             }
@@ -138,7 +144,11 @@ struct HomeView<EntriesDestination: View>: View {
     private var content: some View {
         if let lists {
             if lists.isEmpty && watchedLists.isEmpty {
-                NoListsView { isCreatingList = true }
+                ScrollView {
+                    StartersView { newList = $0 }
+                        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                        .padding(.vertical, CuratrSpacing.large)
+                }
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.section) {
@@ -153,14 +163,18 @@ struct HomeView<EntriesDestination: View>: View {
                                 }
                             }
                         }
-                        VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-                            SectionHeaderLink(title: "Lists", route: .allLists)
-                            ListGrid(
-                                lists: Array(lists.prefix(Self.homeListCount)),
-                                onEdit: { editingList = $0 },
-                                onShare: { sharingList = $0 },
-                                onDelete: { deletingList = $0 }
-                            )
+                        if lists.isEmpty {
+                            StartersView { newList = $0 }
+                        } else {
+                            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                                SectionHeaderLink(title: "Lists", route: .allLists)
+                                ListGrid(
+                                    lists: Array(lists.prefix(Self.homeListCount)),
+                                    onEdit: { editingList = $0 },
+                                    onShare: { sharingList = $0 },
+                                    onDelete: { deletingList = $0 }
+                                )
+                            }
                         }
                         WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch, onLeave: { leavingList = $0 })
                     }

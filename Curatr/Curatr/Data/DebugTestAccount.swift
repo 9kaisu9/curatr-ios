@@ -19,6 +19,7 @@ struct DebugTestAccount: Identifiable {
         DebugTestAccount(email: "trial-spent@example.com", purpose: "Trial Grant spent: paywall"),
         DebugTestAccount(email: "subscriber@example.com", purpose: "Subscribed: 97 of 100 left"),
         DebugTestAccount(email: "subscriber-spent@example.com", purpose: "Subscribed: this month spent"),
+        DebugTestAccount(email: "new@example.com", purpose: "New: no Lists, first run"),
     ]
 }
 #endif

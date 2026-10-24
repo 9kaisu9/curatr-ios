@@ -8,9 +8,12 @@ import SwiftUI
 /// reserves `CuratrSpacing.floatingControlsClearance` at its own bottom so nothing ends up
 /// hidden under its own floating row. Ends in one `SchemaRepository.create` call, made here on
 /// the last page — no individual page ever talks to the repository.
+///
+/// Opened from a Starter (#179), it starts with that Starter's Name, icon and Schema, every bit of it
+/// editable; nothing is saved until Create List, and the List keeps no link back to the Starter.
 struct CreateListFlowView: View {
     let repository: SchemaRepository
-    var onSaved: (ListID) -> Void = { _ in }
+    var onSaved: (ListSummary) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(PhotoUploads.self) private var photoUploads
@@ -29,6 +32,16 @@ struct CreateListFlowView: View {
     @State private var saveErrorMessage: String?
 
     private let pageCount = 3
+
+    init(repository: SchemaRepository, starter: Starter? = nil, onSaved: @escaping (ListSummary) -> Void = { _ in }) {
+        self.repository = repository
+        self.onSaved = onSaved
+        if let starter {
+            _name = State(initialValue: starter.name)
+            _icon = State(initialValue: starter.icon)
+            _draft = State(initialValue: starter.schema)
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -115,7 +128,7 @@ struct CreateListFlowView: View {
                 let listID = try await repository.create(list: list, schema: draft)
                 didSave = true
                 uploadIconPhoto()
-                onSaved(listID)
+                onSaved(ListSummary(id: listID, details: list))
                 if let own = await HandleSheet.isPromptDue(after: list.visibility, in: profileRepository) {
                     handlePrompt = own
                 } else {

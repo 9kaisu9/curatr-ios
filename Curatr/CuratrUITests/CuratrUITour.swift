@@ -11,16 +11,34 @@ import XCTest
 enum CuratrUITour {
     /// `largestText` launches at the largest accessibility text size, for what Dynamic Type does
     /// to a screen.
-    static func launchSignedIn(largestText: Bool = false) -> XCUIApplication {
+    ///
+    /// A session outlives the app, so whichever Account was last signed in comes back on launch.
+    /// Every test but first run's is Owner's; one asking for another Account signs out first, and
+    /// signs back out when done (`signOut()`), so the next Owner test signs in afresh.
+    static func launchSignedIn(as account: String = "Owner", largestText: Bool = false) -> XCUIApplication {
+        // The picker is a system menu, which at the largest text pushes later Accounts off screen
+        // where they can't be reached: sign in at the default size, then come back at the largest.
+        if largestText, account != "Owner" {
+            let signedIn = launchSignedIn(as: account)
+            // Let the session reach the keychain before the app goes.
+            Thread.sleep(forTimeInterval: 2)
+            signedIn.terminate()
+        }
         let app = XCUIApplication()
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launch()
         let signIn = app.buttons["Sign in as a test Account (DEBUG)"]
+        if account != "Owner", !largestText, !signIn.waitForExistence(timeout: 3), app.homeScreen.exists {
+            app.signOut()
+        }
         if signIn.waitForExistence(timeout: 3) {
+            let pick = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", account)).firstMatch
             signIn.tap()
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Owner'")).firstMatch.tap()
+            // Just after signing out the screen can still be settling, and the menu misses the tap.
+            if !pick.waitForExistence(timeout: 3) { signIn.tap() }
+            pick.tap()
         }
         XCTAssertTrue(app.homeScreen.waitForExistence(timeout: 15), "never reached home")
         return app
@@ -54,6 +72,17 @@ extension XCUIApplication {
     /// screen's body.
     /// Home has no title, so it's known by its profile button, which no other screen has.
     var homeScreen: XCUIElement { buttons["Your Profile"] }
+
+    /// Signs out from home, through the Account's own Profile.
+    func signOut() {
+        homeScreen.tap()
+        let signOut = buttons["Sign Out"]
+        XCTAssertTrue(signOut.waitForExistence(timeout: 5))
+        // At the foot of the Profile, below whatever else it shows.
+        for _ in 0..<5 where !signOut.isHittable { swipeUp() }
+        signOut.tap()
+        XCTAssertTrue(buttons["Sign in as a test Account (DEBUG)"].waitForExistence(timeout: 10), "never signed out")
+    }
 
     /// Opens edit mode on the Entry screen, from its "⋯" menu.
     func editEntry() {

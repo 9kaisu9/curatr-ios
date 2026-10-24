@@ -166,6 +166,9 @@ private struct SignedInRootView: View {
         )
         transcriptStore = SupabaseVoiceEntryTranscriptStore(accountSession: accountSession)
         #else
+        // The brand-new test Account starts with nothing, for first run (#179); everyone else gets the
+        // fixtures below.
+        let startsEmpty = accountSession.accountID.rawValue == SeededEntryFixtures.newAccountID
         // Seeded with two Lists, each holding Entries, so the browser, Edit List, the Entry list
         // and Add Entry all have something to open on a fresh Simulator launch — and, through the
         // second, an Entry's Place, the Place picker and a Date filter.
@@ -178,14 +181,14 @@ private struct SignedInRootView: View {
             visited.name = "Visited"
             placesSchema.updateField(visited)
         }
-        let fakeSchemaRepository = FakeSchemaRepository(
+        let fakeSchemaRepository = startsEmpty ? FakeSchemaRepository() : FakeSchemaRepository(
             schemasByListID: [fixtureListID: fixtureSchema, placesListID: placesSchema],
             listDetailsByListID: [
                 fixtureListID: EditListFixtures.editingExistingListDetails,
                 placesListID: ListDetails(name: "Coffee Spots", description: "Flat whites worth the detour."),
             ]
         )
-        let fakeEntryRepository = FakeEntryRepository(
+        let fakeEntryRepository = startsEmpty ? FakeEntryRepository() : FakeEntryRepository(
             entriesByListID: [
                 fixtureListID: EditListFixtures.existingEntries(in: fixtureSchema),
                 placesListID: [
@@ -244,8 +247,9 @@ private struct SignedInRootView: View {
         transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()
         // One fake behind both, so buying turns the allowance monthly. It starts with the Trial
-        // Grant spent, so the paywall is one tap from launch; a fake purchase lasts the run.
-        let entitlement = FakeEntitlement(trialGrantRemaining: 0)
+        // Grant spent, so the paywall is one tap from launch — except for the brand-new Account,
+        // whose first run says what's free. A fake purchase lasts the run.
+        let entitlement = FakeEntitlement(trialGrantRemaining: startsEmpty ? FakeEntitlement.trialGrant : 0)
         subscriptionStore = entitlement
         allowanceStore = entitlement
         fallbackTranscriber = AppleOnDeviceTranscriber()
@@ -265,7 +269,12 @@ private struct SignedInRootView: View {
             sharingRepository: sharingRepository,
             refreshID: listsRefreshID
         ) { list in
-            ListEntriesView(list: list, repository: schemaRepository, entryRepository: entryRepository) { schema in
+            ListEntriesView(
+                list: list,
+                repository: schemaRepository,
+                entryRepository: entryRepository,
+                loadVoiceEntryAllowance: { try? await allowanceStore.allowance() }
+            ) { schema, start in
                 AddEntryView(
                     listID: list.id,
                     schema: schema,
@@ -276,7 +285,8 @@ private struct SignedInRootView: View {
                     accountSession: accountSession,
                     consentStore: consentStore,
                     allowanceStore: allowanceStore,
-                    subscriptionStore: subscriptionStore
+                    subscriptionStore: subscriptionStore,
+                    start: start
                 )
             }
         }

@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Every List the Account owns, newest first, pushed from home's "Lists ›" — the whole catalogue
 /// home only previews, and where searching Lists will live once it exists. The Lists it Watches sit
-/// beneath its own, dead tiles included, so they need no screen of their own.
+/// beneath its own, dead tiles included, so they need no screen of their own. Owning none, it offers
+/// the Starters instead (#179) — above any Lists it Watches.
 ///
 /// Loads its own Lists rather than borrowing home's, fetch-on-open like everything else (#6). A
 /// List's Entries are reached through the `NavigationStack` `HomeView` owns, which registers that
@@ -15,7 +16,7 @@ struct ListBrowserView: View {
     @State private var lists: [ListSummary]?
     @State private var watchedLists: [WatchedList] = []
     @State private var loadErrorMessage: String?
-    @State private var isCreatingList = false
+    @State private var newList: NewListStart?
     @State private var editingList: ListSummary?
     @State private var sharingList: ListSummary?
     @State private var deletingList: ListSummary?
@@ -26,12 +27,10 @@ struct ListBrowserView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
             .curatrNavBar("Lists") {
-                NewListButton { isCreatingList = true }
+                NewListButton { newList = .scratch }
             }
             .task { await load() }
-            .curatrSheet(isPresented: $isCreatingList, onDismiss: reload) {
-                CreateListFlowView(repository: repository)
-            }
+            .createListSheet($newList, repository: repository, onDismiss: reload)
             .curatrSheet(item: $editingList, onDismiss: reload) { list in
                 EditListFlowView(listID: list.id, repository: repository)
             }
@@ -54,24 +53,24 @@ struct ListBrowserView: View {
     @ViewBuilder
     private var content: some View {
         if let lists {
-            if lists.isEmpty && watchedLists.isEmpty {
-                NoListsView { isCreatingList = true }
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: CuratrSpacing.section) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: CuratrSpacing.section) {
+                    if lists.isEmpty {
+                        StartersView { newList = $0 }
+                    } else {
                         ListGrid(
                             lists: lists,
                             onEdit: { editingList = $0 },
                             onShare: { sharingList = $0 },
                             onDelete: { deletingList = $0 }
                         )
-                        WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch, onLeave: { leavingList = $0 })
                     }
-                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                    .padding(.vertical, CuratrSpacing.large)
+                    WatchingSection(watchedLists: watchedLists, onDismiss: dismissWatch, onLeave: { leavingList = $0 })
                 }
-                .refreshable { await load() }
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                .padding(.vertical, CuratrSpacing.large)
             }
+            .refreshable { await load() }
         } else if let loadErrorMessage {
             ListsLoadErrorView(message: loadErrorMessage, onRetry: reload)
         } else {
@@ -112,28 +111,6 @@ struct NewListButton: View {
 
     var body: some View {
         CuratrIconButton(systemImage: "plus", accessibilityLabel: "New List", background: CuratrColor.primary, action: action)
-    }
-}
-
-/// What an Account with no Lists sees, wherever Lists would be: a way to make the first one.
-struct NoListsView: View {
-    let onCreate: () -> Void
-
-    var body: some View {
-        VStack(spacing: CuratrSpacing.medium) {
-            Image(systemName: "list.bullet.rectangle")
-                .font(.system(size: 44))
-                .foregroundStyle(CuratrColor.gray)
-            Text("No Lists yet")
-                .curatrText(.sectionTitle)
-            Text("A List holds everything you rate — restaurants, coffee, books. Start with one.")
-                .curatrText(.secondary)
-                .multilineTextAlignment(.center)
-            CuratrPillButton(title: "Create Your First List", action: onCreate)
-                .padding(.top, CuratrSpacing.small)
-        }
-        .padding(.horizontal, CuratrSpacing.section)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

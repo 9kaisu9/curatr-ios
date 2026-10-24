@@ -25,6 +25,10 @@ import SwiftUI
 /// A List reached by Watching it shows the same Entries, search, sort, filter and map as the owner's
 /// own (#22, #157); only a view Permission takes Add Entry and editing away (`ListAccess.canEditEntries`).
 ///
+/// An empty List the Account can add to leads with speaking (#179): "Speak an Entry", a sentence to
+/// try built from its own Schema (`VoiceEntrySample`), and — while the Trial Grant is unspent — how
+/// many Voice Entries are free, with typing one step behind. Speak opens Add Entry already recording.
+///
 /// Someone else's List can be reported from here (#93). One of the Account's own carries a banner
 /// when an operator has acted on it — held it Private, or Quarantined the Account.
 struct ListEntriesView<AddEntryContent: View>: View {
@@ -32,12 +36,18 @@ struct ListEntriesView<AddEntryContent: View>: View {
     let repository: SchemaRepository
     let entryRepository: EntryRepository
     let queryStore: EntryQueryStore
-    @ViewBuilder let addEntry: (SchemaDraft) -> AddEntryContent
+    /// Add Entry for this Schema, opened on the form or already speaking.
+    @ViewBuilder let addEntry: (SchemaDraft, AddEntryStart) -> AddEntryContent
+    /// The Account's Voice Entry allowance, for an empty List's free-Voice-Entries line.
+    let loadVoiceEntryAllowance: () async -> VoiceEntryAllowance?
 
     /// nil until the first load lands, so "still loading" and "no Entries" never look alike.
     @State private var loaded: Loaded?
     @State private var loadErrorMessage: String?
     @State private var isAddingEntry = false
+    /// How the Add Entry being opened starts: typing, or speaking from "Speak an Entry".
+    @State private var addEntryStart = AddEntryStart.typing
+    @State private var voiceEntryAllowance: VoiceEntryAllowance?
     @State private var openedEntry: Entry?
     @State private var query: EntryQuery
     /// Shown as a map only while the List uses Places; remembered either way.
@@ -56,13 +66,15 @@ struct ListEntriesView<AddEntryContent: View>: View {
         repository: SchemaRepository,
         entryRepository: EntryRepository,
         queryStore: EntryQueryStore = EntryQueryStore(),
-        @ViewBuilder addEntry: @escaping (SchemaDraft) -> AddEntryContent
+        loadVoiceEntryAllowance: @escaping () async -> VoiceEntryAllowance? = { nil },
+        @ViewBuilder addEntry: @escaping (SchemaDraft, AddEntryStart) -> AddEntryContent
     ) {
         self.list = list
         self.repository = repository
         self.entryRepository = entryRepository
         self.queryStore = queryStore
         self.addEntry = addEntry
+        self.loadVoiceEntryAllowance = loadVoiceEntryAllowance
         _query = State(initialValue: queryStore.query(for: list.id))
         _mode = State(initialValue: queryStore.mode(for: list.id))
     }
@@ -105,14 +117,14 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     ])
                 }
                 if list.access.canEditEntries {
-                    CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry") { isAddingEntry = true }
+                    CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry") { presentAddEntry(.typing) }
                         .disabled(loaded == nil)
                 }
             }
             .task { await load() }
             .curatrSheet(isPresented: $isAddingEntry, onDismiss: reload) {
                 if let loaded {
-                    addEntry(loaded.schema)
+                    addEntry(loaded.schema, addEntryStart)
                 }
             }
             .curatrSheet(isPresented: $isReporting) {
@@ -207,7 +219,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 header
                 let shown = query.apply(to: loaded.entries, schema: loaded.schema, phoneAt: location.coordinate)
                 if loaded.entries.isEmpty {
-                    noEntries
+                    noEntries(loaded.schema)
                 } else if shown.isEmpty {
                     noMatches
                 } else {
@@ -252,15 +264,31 @@ struct ListEntriesView<AddEntryContent: View>: View {
         .padding(.bottom, CuratrSpacing.medium)
     }
 
-    private var noEntries: some View {
+    private func noEntries(_ schema: SchemaDraft) -> some View {
         VStack(spacing: CuratrSpacing.medium) {
             Text("No Entries yet")
                 .curatrText(.sectionTitle)
+                .multilineTextAlignment(.center)
             if list.access.canEditEntries {
-                CuratrPillButton(title: "Add Entry") { isAddingEntry = true }
+                Text("Try saying: \u{201C}\(VoiceEntrySample(schema: schema).sentence)\u{201D}")
+                    .curatrText(.secondary)
+                    .multilineTextAlignment(.center)
+                CuratrPillButton(title: "Speak an Entry", fillWidth: true) { presentAddEntry(.speaking) }
+                    .padding(.top, CuratrSpacing.small)
+                if let line = voiceEntryAllowance?.freeVoiceEntriesLine {
+                    Text(line)
+                        .curatrText(.caption)
+                }
+                CuratrPillButton(title: "Type Instead", filled: false, fillWidth: true) { presentAddEntry(.typing) }
             }
         }
+        .padding(.horizontal, CuratrSpacing.section)
         .padding(.top, CuratrSpacing.large)
+    }
+
+    private func presentAddEntry(_ start: AddEntryStart) {
+        addEntryStart = start
+        isAddingEntry = true
     }
 
     private var noMatches: some View {
@@ -314,6 +342,10 @@ struct ListEntriesView<AddEntryContent: View>: View {
             loadErrorMessage = nil
         } catch {
             if let message = error.loadFailureMessage { loadErrorMessage = message }
+        }
+        // Only an empty List says how many Voice Entries are free, so only then is it worth asking.
+        if list.access.canEditEntries, loaded?.entries.isEmpty == true {
+            voiceEntryAllowance = await loadVoiceEntryAllowance()
         }
         if list.access.isOwner, let notices = try? await moderationRepository.loadNotices() {
             moderationNotice = notices.notice(forOwnedList: list.id)

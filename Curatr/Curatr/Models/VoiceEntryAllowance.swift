@@ -38,6 +38,14 @@ struct VoiceEntryAllowance: Equatable, Sendable {
         }
     }
 
+    /// The line under "Speak an Entry" on an empty List (#179), telling someone who hasn't paid that
+    /// trying it costs nothing. `nil` once the Trial Grant is spent, and for a subscriber — whose
+    /// Voice Entries aren't free, and who shouldn't meet a counter on an empty List.
+    var freeVoiceEntriesLine: String? {
+        guard kind == .trialGrant, remaining > 0 else { return nil }
+        return remaining == 1 ? "You have 1 free Voice Entry" : "You have \(remaining) free Voice Entries"
+    }
+
     var summary: String { summary(locale: .current) }
 
     func summary(locale: Locale) -> String {
