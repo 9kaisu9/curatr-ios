@@ -9,6 +9,12 @@ enum ReportCategory: String, CaseIterable, Codable, Sendable {
     case harassment
     case illegal
     case other
+    /// An intimate image Report's category (OSA s.20A). Never picked on the ordinary form: it has its
+    /// own path, with its declarations — see `IntimateImageReportDraft`.
+    case intimateImage = "intimate_image"
+
+    /// What the ordinary Report form offers.
+    static let pickable: [ReportCategory] = [.sexualContent, .violenceOrHate, .harassment, .illegal, .other]
 
     var label: String {
         switch self {
@@ -17,6 +23,7 @@ enum ReportCategory: String, CaseIterable, Codable, Sendable {
         case .harassment: "Harassment"
         case .illegal: "Something illegal"
         case .other: "Something else"
+        case .intimateImage: "An intimate image"
         }
     }
 }

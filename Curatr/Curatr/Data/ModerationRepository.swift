@@ -11,6 +11,15 @@ protocol ModerationRepository: Sendable {
     /// Throws `.notFound` for one it can no longer see, or a Handle no Account holds.
     func submitReport(_ draft: ReportDraft, about subject: ReportSubject) async throws -> ReportID
 
+    /// Sends an intimate image Report on an Entry the signed-in Account can see. It's never dropped,
+    /// and normally hides the Entry from everyone but its owner at once. Throws `.notFound` for an
+    /// Entry it can no longer see, and `.invalidEmail` for an address that isn't one.
+    func submitIntimateImageReport(
+        _ draft: IntimateImageReportDraft,
+        about entryID: EntryID,
+        in listID: ListID
+    ) async throws -> ReportID
+
     /// Leaves an email address on a Report just sent, so its reporter can be told what was decided.
     /// Once only: throws `.notFound` for a Report that already has one, and `.invalidEmail` for
     /// something that isn't an address.

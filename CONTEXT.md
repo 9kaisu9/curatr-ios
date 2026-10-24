@@ -219,11 +219,15 @@ A claim, submitted by someone who can see an **Entry**, a **List**, or an **Acco
 
 Anyone who can see the content may submit one — including the holder of a **Share Link**, who has no **Account**, and the owner of a **List** about an Entry someone else authored in it. A Profile itself can also be the subject — a Report targeting an Account directly, with no List or Entry attached, for content on the Profile page itself (its display name, handle, picture or bio). A Report is never shown to the party it concerns, so reporting carries no risk of retaliation. One sent from the web with no Account is held to rate limits, per sender and per thing reported. Over them, it is dropped while the sender is still told it arrived.
 
+An **intimate image Report** is a Report on one **Entry** that it shows an intimate image of someone, shared without their consent, made by the person shown or someone acting for them (UK Online Safety Act s.20A). It carries what makes it valid instead of an account of the problem: who the reporter is to the person shown, their confirmation that it is an intimate image and that the Report is made in good faith and true, and an email address — required, unlike any other Report's. It is never dropped by the web rate limits. On arrival it **holds** the Entry: hidden from everyone but its List's owner — its Photos too, wherever they're served — until an operator lifts the hold or deals with the Account. That takes the content down at once, well inside the 48 hours the Act allows, whether or not anyone is at a desk. A reporter over the hourly limit still has their Report recorded, but it holds nothing on its own, so false Reports can't hide Entries in bulk. The owner sees the Entry marked hidden, with the contact address, and never who reported it.
+
 Reporting is distinct from the remedy: a List owner who deletes an offending Entry has cleaned up their List, but has not told Curatr there is a person to deal with.
 
 Copyright claims are not Reports — they go to the published designated agent, because a valid claim must carry things a Report does not collect.
 
-_Avoid:_ "flag" (that is a state on content, not an act by a person), "complaint", "takedown" (that is a remedy, not a claim).
+A complaint about anything else — how a Report was handled, or an appeal against a remedy — goes to the contact address, which every moderation banner, every web page's footer and every Report's confirmation names for it.
+
+_Avoid:_ "flag" (that is a state on content, not an act by a person), "complaint" for a Report (a complaint is about Curatr's handling, and goes to the contact address), "takedown" (that is a remedy, not a claim), "NCII" (say intimate image Report).
 
 ## Quarantine
 

@@ -12,6 +12,8 @@ import {
   renderCopyrightPage,
   renderEntryPage,
   renderErrorPage,
+  renderIntimateImageFormPage,
+  renderIntimateImageReceivedPage,
   renderNotFoundPage,
   renderNotOnAppStorePage,
   renderProfilePage,
@@ -54,12 +56,28 @@ export interface SubmittedProfileReport {
   reporterIp: string;
 }
 
+/** An intimate image Report as an Entry's page sends it (CONTEXT.md, Report; OSA s.20A). */
+export interface SubmittedIntimateImageReport {
+  token: string;
+  entryId: string;
+  subjectRole: "subject" | "acting_for_subject";
+  /** The reporter confirming the s.20A declarations. */
+  declared: boolean;
+  email: string;
+  /** Optional: trimmed, and empty when none was given. */
+  details: string;
+  /** As `SubmittedReport.reporterIp`. */
+  reporterIp: string;
+}
+
 /** What sending a Report came to (`submit-web-report`): its id; nothing, because a limit dropped
- * it; or nothing, because the Share Link, Entry or Handle reaches nothing any more. */
+ * it; nothing, because the Share Link, Entry or Handle reaches nothing any more; or nothing,
+ * because the database couldn't accept an input, and why. */
 export type ReportOutcome =
   | { kind: "recorded"; reportId: string }
   | { kind: "dropped" }
-  | { kind: "dead_link" };
+  | { kind: "dead_link" }
+  | { kind: "invalid"; message: string };
 
 export interface ShareLinkDeps {
   /** The List a Share Link token currently reaches, or null when it reaches none -- revoked,
@@ -82,6 +100,11 @@ export interface ShareLinkDeps {
   /** Sends a Report on a Profile on likewise: the dead link when no Account holds the Handle.
    * Throws only when saving itself failed. */
   submitProfileReport(report: SubmittedProfileReport): Promise<ReportOutcome>;
+  /** Sends an intimate image Report on: never dropped by a limit. The dead link when the token no
+   * longer reaches a List holding the Entry. Throws only when saving itself failed. */
+  submitIntimateImageReport(
+    report: SubmittedIntimateImageReport,
+  ): Promise<ReportOutcome>;
   /** Leaves the reporter's email address on their Report (`add_report_email`): "invalid" for one
    * that isn't an address, "not_found" for a Report that's unknown, too old, or already has one. */
   addReportEmail(
@@ -183,7 +206,8 @@ export async function handleShareLinkRequest(
   deps: ShareLinkDeps,
 ): Promise<Response> {
   const url = new URL(req.url);
-  const isReport = url.pathname.startsWith("/report/");
+  const isReport = url.pathname.startsWith("/report/") ||
+    url.pathname.startsWith("/intimate-image/");
   if (
     req.method !== "GET" && req.method !== "HEAD" &&
     !(isReport && req.method === "POST")
@@ -220,6 +244,9 @@ export async function handleShareLinkRequest(
   if (isAppLinkOrigin && !url.pathname.startsWith("/watch/")) return notFound();
   if (url.pathname === "/copyright") {
     return htmlResponse(200, renderCopyrightPage());
+  }
+  if (url.pathname.startsWith("/intimate-image/")) {
+    return await handleIntimateImageRequest(req, url, deps, htmlResponse, notFound);
   }
   if (isReport) {
     return await handleReportRequest(req, url, deps, htmlResponse, notFound);
@@ -327,6 +354,8 @@ interface ReportTarget {
   formSubject: string;
   /** Where the confirmation goes back to: the List, or the Profile. */
   back: ReportBackLink;
+  /** For an Entry, where its intimate image Report is made; null otherwise. */
+  intimateImagePath: string | null;
   /** The name the form shows, or null when there's nothing to report -- the uniform 404. Throws
    * only when the lookup itself failed. */
   subjectName(): Promise<string | null>;
@@ -428,6 +457,7 @@ async function handleReportRequest(
           visitorIp,
           deps.now(),
         ),
+        intimateImagePath: target.intimateImagePath,
         ...fields,
       }),
     );
@@ -486,6 +516,10 @@ async function handleReportRequest(
   }
   if (outcome.kind === "dead_link") return notFound();
   if (outcome.kind === "dropped") return dropped();
+  // The form's own checks match the database's, so this is only ever a mismatch between them.
+  if (outcome.kind === "invalid") {
+    return await form(400, { category, details, error: "We couldn't accept that. Check it and try again." });
+  }
   return confirm(outcome.reportId);
 }
 
@@ -506,6 +540,7 @@ function reportTarget(
       backPath: profilePath,
       back: { path: profilePath, label: "Back to the Profile" },
       formSubject: `profile:${handle}`,
+      intimateImagePath: null,
       subjectName: async () => {
         const profile = await deps.loadProfile(handle);
         return profile === null ? null : profileName(profile);
@@ -528,6 +563,7 @@ function reportTarget(
     formSubject: entryId === null
       ? `share:${token}`
       : `share:${token}/${entryId.toLowerCase()}`,
+    intimateImagePath: entryId === null ? null : `/intimate-image/${token}/${entryId}`,
     subjectName: async () => {
       const list = await deps.openShareLink(token);
       if (list === null) return null;
@@ -539,6 +575,128 @@ function reportTarget(
     submit: (category, details, reporterIp) =>
       deps.submitReport({ token, entryId, category, details, reporterIp }),
   };
+}
+
+/** `/intimate-image/<token>/<entry id>`: an intimate image Report on one Entry, through its Share
+ * Link, and `/received` under it. A token or Entry that reaches nothing is the uniform 404. Unlike
+ * other web Reports, one is never dropped without a word: from a form this visitor didn't fetch, it
+ * asks them to send it again (the moderation playbook's D13 policy). */
+async function handleIntimateImageRequest(
+  req: Request,
+  url: URL,
+  deps: ShareLinkDeps,
+  htmlResponse: (status: number, html: string) => Response,
+  notFound: () => Response,
+): Promise<Response> {
+  const [, token, entryId, ...rest] = url.pathname.split("/").slice(1);
+  if (
+    !TOKEN_PATTERN.test(token ?? "") || !UUID_PATTERN.test(entryId ?? "") ||
+    rest.length > 1 || (rest.length === 1 && rest[0] !== "received")
+  ) {
+    return notFound();
+  }
+  const path = `/intimate-image/${token}/${entryId}`;
+  const listPath = `/share/${token}`;
+  if (rest.length === 1) {
+    return htmlResponse(
+      200,
+      renderIntimateImageReceivedPage({ path: listPath, label: "Back to the List" }),
+    );
+  }
+
+  const visitorIp = req.headers.get("cf-connecting-ip") ?? "";
+  const formSubject = `intimate:${token}/${entryId.toLowerCase()}`;
+  type Fields = {
+    subjectRole: string;
+    email: string;
+    details: string;
+    declared: boolean;
+    error: string | null;
+  };
+  const form = async (status: number, fields: Fields) => {
+    let name: string | null;
+    try {
+      const list = await deps.openShareLink(token);
+      name = list?.entries.find((e) => e.id.toLowerCase() === entryId.toLowerCase())?.name ?? null;
+    } catch (error) {
+      console.error("failed to look up what's being reported", error);
+      return htmlResponse(500, renderErrorPage());
+    }
+    if (name === null) return notFound();
+    return htmlResponse(
+      status,
+      renderIntimateImageFormPage({
+        subjectName: name,
+        action: path,
+        backPath: `${listPath}/${entryId}`,
+        formToken: await mintFormToken(deps.reportFormSecret, formSubject, visitorIp, deps.now()),
+        ...fields,
+      }),
+    );
+  };
+
+  if (req.method !== "POST") {
+    return await form(200, { subjectRole: "", email: "", details: "", declared: false, error: null });
+  }
+
+  const posted = await formFields(req);
+  const fields: Fields = {
+    subjectRole: String(posted.get("subject_role") ?? ""),
+    email: String(posted.get("email") ?? "").trim(),
+    details: String(posted.get("details") ?? "").trim(),
+    declared: posted.get("declared") !== null,
+    error: null,
+  };
+  const subjectRole = fields.subjectRole;
+  const error = subjectRole !== "subject" && subjectRole !== "acting_for_subject"
+    ? "Say who is in the image."
+    : fields.email === ""
+    ? "Give an email address, so we can tell you what we did."
+    : fields.details.length > MAX_REPORT_DETAILS
+    ? `Keep it under ${MAX_REPORT_DETAILS} characters.`
+    : !fields.declared
+    ? "Confirm the statement at the end of the form."
+    : null;
+  if (error !== null) return await form(400, { ...fields, error });
+
+  const fetchedForm = visitorIp !== "" && await formTokenIsValid(
+    deps.reportFormSecret,
+    String(posted.get("form_token") ?? ""),
+    formSubject,
+    visitorIp,
+    deps.now(),
+  );
+  if (!fetchedForm) {
+    return await form(400, { ...fields, error: "This form has expired. Please send it again." });
+  }
+
+  let outcome: ReportOutcome;
+  try {
+    outcome = await deps.submitIntimateImageReport({
+      token,
+      entryId,
+      subjectRole: subjectRole as SubmittedIntimateImageReport["subjectRole"],
+      declared: true,
+      email: fields.email,
+      details: fields.details,
+      reporterIp: visitorIp,
+    });
+  } catch (error) {
+    console.error("failed to submit an intimate image Report", error);
+    return htmlResponse(500, renderErrorPage());
+  }
+  if (outcome.kind === "dead_link") return notFound();
+  if (outcome.kind === "invalid") {
+    return await form(400, { ...fields, error: "That doesn't look like an email address." });
+  }
+  if (outcome.kind === "dropped") {
+    console.error("an intimate image Report was dropped, which should never happen");
+    return htmlResponse(500, renderErrorPage());
+  }
+  return new Response(null, {
+    status: 303,
+    headers: { location: `${path}/received`, "cache-control": "no-store" },
+  });
 }
 
 function isReportCategory(value: string): value is ReportCategory {

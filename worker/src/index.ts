@@ -6,6 +6,7 @@ import {
   makeLoadProfile,
   makeOpenShareLink,
   makeSignPhotoUrls,
+  makeSubmitIntimateImageReport,
   makeSubmitProfileReport,
   makeSubmitReport,
 } from "./supabase.ts";
@@ -40,6 +41,10 @@ export default {
       signPhotoUrls: makeSignPhotoUrls(supabase),
       submitReport: makeSubmitReport(supabase, workerReportSecret),
       submitProfileReport: makeSubmitProfileReport(
+        supabase,
+        workerReportSecret,
+      ),
+      submitIntimateImageReport: makeSubmitIntimateImageReport(
         supabase,
         workerReportSecret,
       ),

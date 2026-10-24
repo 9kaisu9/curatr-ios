@@ -11,7 +11,7 @@ select id, created_at, category, details, list_id, entry_id, subject_account_id,
        share_link_token is not null as via_share_link, reporter_account_id, reporter_email
 from report
 where resolved_at is null
-order by category in ('sexual_content', 'illegal') desc, created_at;
+order by category = 'intimate_image' desc, category in ('sexual_content', 'illegal') desc, created_at;
 ```
 
 A Report sent from the web with no Account also carries `reporter_ip` (#113), for spotting one
@@ -27,7 +27,7 @@ bio, as `/@handle` shows them. `subject_account_id` is the Account the Profile b
 select handle, display_name, bio from profile where account_id = '<subject account id>';
 ```
 
-*Sexual content* and *illegal* are same-day; everything else within a few days. Act on a credible
+*Intimate image* Reports come first: check the queue daily. *Sexual content* and *illegal* are same-day; everything else within a few days. Act on a credible
 Report first, then investigate: every remedy below is reversible.
 
 "This Account keeps getting reported":
@@ -61,6 +61,50 @@ select subject_account_id, count(*) from report group by 1 order by 2 desc;
    ```
 
    A Quarantined Account can't edit its Profile either.
+
+## Intimate image Reports
+
+An intimate image Report (UK Online Safety Act s.20A) is about one Entry. It carries `subject_role`
+(the person shown, or someone acting for them), `declared_at`, and a required `reporter_email`.
+It holds the Entry on arrival, so the content is already down for everyone but its owner, which
+meets the Act's 48 hours (s.10(3A)). One from a reporter over the hourly limit holds nothing:
+
+```sql
+select r.id, r.entry_id, r.created_at, h.entry_id is not null as held
+from report r left join entry_hold h on h.entry_id = r.entry_id
+where r.category = 'intimate_image' and r.resolved_at is null;
+
+select hold_entry('<entry id>', '<report id>');   -- if it isn't held yet: do this within 48 hours
+```
+
+Then decide, and write to the reporter either way:
+
+- **It is what it says.** Keep the hold: that's the takedown. Check the same Account's other Lists
+  for the same or substantially the same image, and hold those Entries too (s.10(3A)). Quarantine or
+  Remove the Account if it fits.
+- **It isn't intimate image content, or the reporter isn't the person shown or acting for them**
+  (s.10(3B)). Lift the hold. The Entry is seen again exactly as before.
+
+  ```sql
+  select lift_entry_hold('<entry id>');
+  ```
+
+`hold_entry` also works by hand, for any Entry, without an intimate image Report.
+
+## Complaints and appeals
+
+Anything that isn't a Report on a piece of content goes to support@getcuratr.app: a complaint about
+how a Report was handled, or an appeal against a remedy (OSA s.21). Every moderation banner, every
+web page's footer and every Report confirmation says so. Kai decides each one. Acknowledge within a
+few days, decide promptly, and reverse the remedy if the appeal succeeds, as far as possible. A
+removed Photo can't be restored (ADR-0006).
+
+## Reports dropped without a word
+
+The ICU D13 written policy belongs here, reviewed yearly. Ordinary web Reports over the rate limits,
+and ones from a form the visitor never fetched, are dropped while the sender is told they arrived.
+Intimate image Reports never are: over the limit they're recorded without a hold, and from an
+unfetched form the visitor is asked to send it again.
 
 ## A Profile's own content
 

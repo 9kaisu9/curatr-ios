@@ -35,6 +35,27 @@ actor SupabaseModerationRepository: ModerationRepository {
         }
     }
 
+    func submitIntimateImageReport(
+        _ draft: IntimateImageReportDraft,
+        about entryID: EntryID,
+        in listID: ListID
+    ) async throws -> ReportID {
+        guard draft.issues.isEmpty, let subjectRole = draft.subjectRole else { throw ModerationRepositoryError.saveFailed }
+        do {
+            let params = SubmitIntimateImageReportParams(
+                listID: listID.rawValue,
+                entryID: entryID.rawValue,
+                subjectRole: subjectRole.rawValue,
+                declared: draft.declared,
+                email: draft.trimmedEmail,
+                details: draft.trimmedDetails
+            )
+            return ReportID(rawValue: try await submit("submit_intimate_image_report", params))
+        } catch {
+            throw ModerationRepositoryError.classify(error, otherwise: .saveFailed)
+        }
+    }
+
     private func submit(_ function: String, _ params: some Encodable & Sendable) async throws -> UUID {
         try await client.rpc(function, params: params).execute().value
     }
@@ -102,6 +123,25 @@ struct SubmitProfileReportParams: Encodable, Sendable {
     enum CodingKeys: String, CodingKey {
         case handle = "p_handle"
         case category = "p_category"
+        case details = "p_details"
+    }
+}
+
+/// Encoded under `submit_intimate_image_report`'s argument names.
+struct SubmitIntimateImageReportParams: Encodable, Sendable {
+    let listID: UUID
+    let entryID: UUID
+    let subjectRole: String
+    let declared: Bool
+    let email: String
+    let details: String
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "p_list_id"
+        case entryID = "p_entry_id"
+        case subjectRole = "p_subject_role"
+        case declared = "p_declared"
+        case email = "p_email"
         case details = "p_details"
     }
 }

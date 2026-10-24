@@ -2,7 +2,8 @@ import SwiftUI
 
 /// What an operator did, as its owner sees it: on home for a Quarantine, and on each List it
 /// reaches. The Report's category and where to ask — never the Report's text, which could
-/// identify who sent it (CONTEXT.md, Quarantine).
+/// identify who sent it (CONTEXT.md, Quarantine). The contact address is also where an appeal goes
+/// (OSA s.21; the Terms' complaints and appeals section).
 struct ModerationBanner: View {
     let notice: ModerationNotice
 
@@ -14,7 +15,7 @@ struct ModerationBanner: View {
                 .curatrText(.body)
                 .fixedSize(horizontal: false, vertical: true)
             if let mail = URL(string: "mailto:\(ModerationNotice.contactEmail)") {
-                Link("Questions? \(ModerationNotice.contactEmail)", destination: mail)
+                Link("Questions or an appeal? \(ModerationNotice.contactEmail)", destination: mail)
                     .curatrText(.control)
                     .underline()
             }

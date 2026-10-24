@@ -5,6 +5,7 @@ import {
   handleShareLinkRequest,
   type ReportOutcome,
   type ShareLinkDeps,
+  type SubmittedIntimateImageReport,
   type SubmittedProfileReport,
   type SubmittedReport,
 } from "./handler.ts";
@@ -124,6 +125,7 @@ function fakeDeps(
   loadedProfiles: string[];
   reports: SubmittedReport[];
   profileReports: SubmittedProfileReport[];
+  intimateImageReports: SubmittedIntimateImageReport[];
   emails: [string, string][];
 } {
   const opened: string[] = [];
@@ -132,6 +134,7 @@ function fakeDeps(
   const loadedProfiles: string[] = [];
   const reports: SubmittedReport[] = [];
   const profileReports: SubmittedProfileReport[] = [];
+  const intimateImageReports: SubmittedIntimateImageReport[] = [];
   const emails: [string, string][] = [];
   return {
     openShareLink: async (token) => {
@@ -171,6 +174,19 @@ function fakeDeps(
       profileReports.push(report);
       return { kind: "recorded", reportId: REPORT_ID };
     },
+    // As `submit-web-report` answers an intimate image Report: never dropped, the dead link for an
+    // Entry its List doesn't hold, and invalid for an address the database won't take.
+    submitIntimateImageReport: async (report): Promise<ReportOutcome> => {
+      const list = lists[report.token];
+      if (list === undefined || !list.entries.some((e) => e.id === report.entryId)) {
+        return { kind: "dead_link" };
+      }
+      if (!report.email.includes("@")) {
+        return { kind: "invalid", message: "that is not an email address" };
+      }
+      intimateImageReports.push(report);
+      return { kind: "recorded", reportId: REPORT_ID };
+    },
     // As `add_report_email` answers.
     addReportEmail: async (reportId, email) => {
       if (!email.includes("@")) return "invalid";
@@ -190,6 +206,7 @@ function fakeDeps(
     loadedProfiles,
     reports,
     profileReports,
+    intimateImageReports,
     emails,
     ...overrides,
   };
@@ -1962,6 +1979,98 @@ Deno.test("a font this domain doesn't have is the uniform 404", async () => {
     ]
   ) {
     const response = await handleShareLinkRequest(request(path), fakeDeps());
+    assertEquals(response.status, 404, path);
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// Intimate image Reports (#197, #189; OSA s.20A)
+
+const INTIMATE_PATH = `/intimate-image/${TOKEN}/${ROUTE_66_ID}`;
+
+function intimateDeps() {
+  return fakeDeps({ [TOKEN]: sharedList({ entries: [entry({ id: ROUTE_66_ID })] }) });
+}
+
+const COMPLETE_INTIMATE_REPORT = {
+  subject_role: "subject",
+  email: " me@example.com ",
+  details: "",
+  declared: "on",
+};
+
+Deno.test("an Entry's Report form points to the intimate image Report; a List's and a Profile's don't", async () => {
+  const deps = intimateDeps();
+  const entryForm = await (await handleShareLinkRequest(request(`/report/${TOKEN}/${ROUTE_66_ID}`), deps)).text();
+  assertStringIncludes(entryForm, `href="${INTIMATE_PATH}"`);
+  const listForm = await (await handleShareLinkRequest(request(`/report/${TOKEN}`), deps)).text();
+  assert(!listForm.includes("/intimate-image/"));
+});
+
+Deno.test("the intimate image form asks who is shown, an address and the declarations, each labelled", async () => {
+  const html = await (await handleShareLinkRequest(request(INTIMATE_PATH), intimateDeps())).text();
+  assertStringIncludes(html, "<legend>Who is in the image?</legend>");
+  assertStringIncludes(html, 'name="subject_role" value="subject"');
+  assertStringIncludes(html, 'name="subject_role" value="acting_for_subject"');
+  assertStringIncludes(html, '<label class="label" for="email">');
+  assertStringIncludes(html, 'id="email" value="" autocomplete="email" aria-describedby="email-hint" required');
+  assertStringIncludes(html, 'name="declared"');
+  assertStringIncludes(html, "within 48 hours");
+});
+
+Deno.test("a complete intimate image Report is sent on with its declarations, and confirmed", async () => {
+  const deps = intimateDeps();
+  const response = await sendReport(deps, INTIMATE_PATH, COMPLETE_INTIMATE_REPORT);
+
+  assertEquals(response.status, 303);
+  assertEquals(response.headers.get("location"), `${INTIMATE_PATH}/received`);
+  assertEquals(deps.intimateImageReports, [{
+    token: TOKEN,
+    entryId: ROUTE_66_ID,
+    subjectRole: "subject",
+    declared: true,
+    email: "me@example.com",
+    details: "",
+    reporterIp: VISITOR_IP,
+  }]);
+  const received = await (await handleShareLinkRequest(request(`${INTIMATE_PATH}/received`), deps)).text();
+  assertStringIncludes(received, "We've received your report");
+});
+
+Deno.test("an intimate image Report missing anything it needs is sent back to fix, with why", async () => {
+  for (
+    const [fields, error] of [
+      [{ ...COMPLETE_INTIMATE_REPORT, subject_role: "" }, "Say who is in the image."],
+      [{ ...COMPLETE_INTIMATE_REPORT, email: "  " }, "Give an email address"],
+      [{ subject_role: "subject", email: "me@example.com", details: "" }, "Confirm the statement"],
+      [{ ...COMPLETE_INTIMATE_REPORT, email: "nope" }, "doesn&#39;t look like an email address"],
+    ] as const
+  ) {
+    const deps = intimateDeps();
+    const response = await sendReport(deps, INTIMATE_PATH, fields);
+    assertEquals(response.status, 400, JSON.stringify(fields));
+    const html = await response.text();
+    assertStringIncludes(html, 'role="alert"');
+    assertStringIncludes(html, error);
+    assertEquals(deps.intimateImageReports, []);
+  }
+});
+
+Deno.test("an intimate image Report from a form never fetched is never dropped in silence", async () => {
+  const deps = intimateDeps();
+  const response = await handleShareLinkRequest(
+    postForm(INTIMATE_PATH, { ...COMPLETE_INTIMATE_REPORT, form_token: "forged" }),
+    deps,
+  );
+  assertEquals(response.status, 400);
+  assertStringIncludes(await response.text(), "Please send it again.");
+  assertEquals(deps.intimateImageReports, []);
+});
+
+Deno.test("an intimate image Report about an Entry its link doesn't reach is the one 404", async () => {
+  const deps = intimateDeps();
+  for (const path of [`/intimate-image/${DEAD_TOKEN}/${ROUTE_66_ID}`, `/intimate-image/${TOKEN}/${CURRY_ID}`, `/intimate-image/${TOKEN}`, `${INTIMATE_PATH}/extra`]) {
+    const response = await handleShareLinkRequest(request(path), deps);
     assertEquals(response.status, 404, path);
   }
 });

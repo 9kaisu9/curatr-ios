@@ -14,6 +14,9 @@ struct Entry: Identifiable, Hashable, Sendable {
     /// Whether the List marks this Entry as one that matters (#192). The Entry's own, not a
     /// viewer's: everyone who can see the List sees the same Favorites, and every List has them.
     var isFavorite: Bool
+    /// Hidden from everyone but its List's owner after an intimate image Report (CONTEXT.md, Report):
+    /// only the owner ever sees an Entry with this set.
+    var isHeld = false
     /// Every value the Entry holds for a live Field, a Photo Field's Photos included.
     var fieldValues: [FieldDraft.ID: FieldValue]
 

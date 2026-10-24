@@ -43,6 +43,20 @@ export interface ShareLinkWebReport {
   reporterIp: string;
 }
 
+/** An intimate image Report (CONTEXT.md, Report; OSA s.20A): always on one Entry, through its
+ * Share Link, with the reporter's declarations and an address to reach them at. */
+export interface IntimateImageWebReport {
+  token: string;
+  entryId: string;
+  subjectRole: "subject" | "acting_for_subject";
+  /** The reporter confirming the s.20A declarations. */
+  declared: boolean;
+  email: string;
+  /** Optional here: the declarations already say what it is. */
+  details: string;
+  reporterIp: string;
+}
+
 export interface ProfileWebReport {
   handle: string;
   category: ReportCategory;
@@ -50,12 +64,14 @@ export interface ProfileWebReport {
   reporterIp: string;
 }
 
-/** What recording a web Report came to: its id; nothing, because a limit dropped it; or nothing,
- * because the Share Link, Entry or Handle reaches nothing ('CT010'). */
+/** What recording a web Report came to: its id; nothing, because a limit dropped it; nothing,
+ * because the Share Link, Entry or Handle reaches nothing ('CT010'); or nothing, because an input
+ * can't be accepted ('CT014') -- an intimate image Report's declarations or address, say. */
 export type ReportOutcome =
   | { kind: "recorded"; reportId: string }
   | { kind: "dropped" }
-  | { kind: "dead_link" };
+  | { kind: "dead_link" }
+  | { kind: "invalid"; message: string };
 
 export interface SubmitWebReportDeps {
   /** The secret the Worker sends as `x-worker-secret`. Empty refuses every request. */
@@ -64,6 +80,9 @@ export interface SubmitWebReportDeps {
   recordShareLinkReport(report: ShareLinkWebReport): Promise<ReportOutcome>;
   /** `submit_web_profile_report`. Throws only when recording itself failed. */
   recordProfileReport(report: ProfileWebReport): Promise<ReportOutcome>;
+  /** `submit_web_intimate_image_report`. Never "dropped". Throws only when recording itself
+   * failed. */
+  recordIntimateImageReport(report: IntimateImageWebReport): Promise<ReportOutcome>;
 }
 
 function jsonResponse(status: number, body: Record<string, unknown>): Response {
@@ -85,11 +104,48 @@ function secretMatches(presented: string | null, expected: string): boolean {
 
 type WebReport =
   | { kind: "share_link"; report: ShareLinkWebReport }
-  | { kind: "profile"; report: ProfileWebReport };
+  | { kind: "profile"; report: ProfileWebReport }
+  | { kind: "intimate_image"; report: IntimateImageWebReport };
+
+function parseIntimateImageReport(
+  body: Record<string, unknown>,
+): WebReport | string {
+  const { token, entry_id, subject_role, declared, email, details, reporter_ip } = body;
+  if (typeof token !== "string" || !TOKEN_PATTERN.test(token)) {
+    return "token must be a Share Link token";
+  }
+  if (typeof entry_id !== "string" || !UUID_PATTERN.test(entry_id)) {
+    return "entry_id must be a uuid";
+  }
+  if (subject_role !== "subject" && subject_role !== "acting_for_subject") {
+    return 'subject_role must be "subject" or "acting_for_subject"';
+  }
+  if (typeof declared !== "boolean") return "declared must be a boolean";
+  if (typeof email !== "string") return "email must be a string";
+  if (typeof details !== "string") return "details must be a string";
+  if (typeof reporter_ip !== "string" || !IP_PATTERN.test(reporter_ip)) {
+    return "reporter_ip must be an IP address";
+  }
+  return {
+    kind: "intimate_image",
+    report: {
+      token,
+      entryId: entry_id,
+      subjectRole: subject_role,
+      declared,
+      email,
+      details,
+      reporterIp: reporter_ip,
+    },
+  };
+}
 
 function parseWebReport(body: unknown): WebReport | string {
   if (typeof body !== "object" || body === null) {
     return "body must be an object";
+  }
+  if ((body as Record<string, unknown>).kind === "intimate_image") {
+    return parseIntimateImageReport(body as Record<string, unknown>);
   }
   const { kind, token, entry_id, handle, category, details, reporter_ip } =
     body as Record<string, unknown>;
@@ -130,14 +186,16 @@ function parseWebReport(body: unknown): WebReport | string {
     }
     return { kind, report: { handle, ...shared } };
   }
-  return 'kind must be "share_link" or "profile"';
+  return 'kind must be "share_link", "profile" or "intimate_image"';
 }
 
 /**
  * Handles one `POST /submit-web-report` from the Worker, carrying `x-worker-secret`, with
  * `{"kind": "share_link", "token", "entry_id", "category", "details", "reporter_ip"}` or
- * `{"kind": "profile", "handle", "category", "details", "reporter_ip"}`. Answers
- * `{"outcome": "recorded", "report_id"}`, `{"outcome": "dropped"}` or `{"outcome": "dead_link"}`.
+ * `{"kind": "profile", "handle", "category", "details", "reporter_ip"}`, or
+ * `{"kind": "intimate_image", "token", "entry_id", "subject_role", "declared", "email", "details",
+ * "reporter_ip"}`. Answers `{"outcome": "recorded", "report_id"}`, `{"outcome": "dropped"}`,
+ * `{"outcome": "dead_link"}` or `{"outcome": "invalid", "message"}`.
  */
 export async function handleSubmitWebReportRequest(
   req: Request,
@@ -166,17 +224,27 @@ export async function handleSubmitWebReportRequest(
 
   let outcome: ReportOutcome;
   try {
-    outcome = request.kind === "share_link"
-      ? await deps.recordShareLinkReport(request.report)
-      : await deps.recordProfileReport(request.report);
+    switch (request.kind) {
+      case "share_link":
+        outcome = await deps.recordShareLinkReport(request.report);
+        break;
+      case "profile":
+        outcome = await deps.recordProfileReport(request.report);
+        break;
+      case "intimate_image":
+        outcome = await deps.recordIntimateImageReport(request.report);
+        break;
+    }
   } catch (error) {
     console.error("failed to record a web Report", error);
     return jsonResponse(500, { error: "recording_failed" });
   }
-  return jsonResponse(
-    200,
-    outcome.kind === "recorded"
-      ? { outcome: "recorded", report_id: outcome.reportId }
-      : { outcome: outcome.kind },
-  );
+  switch (outcome.kind) {
+    case "recorded":
+      return jsonResponse(200, { outcome: "recorded", report_id: outcome.reportId });
+    case "invalid":
+      return jsonResponse(200, { outcome: "invalid", message: outcome.message });
+    default:
+      return jsonResponse(200, { outcome: outcome.kind });
+  }
 }
