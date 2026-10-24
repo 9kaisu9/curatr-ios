@@ -84,6 +84,14 @@ final class SupabaseModerationRepositoryIntegrationTests: XCTestCase {
         let other = SupabaseModerationRepository(accountSession: otherSession)
         let report = ReportDraft(category: .harassment, details: "The display name is a slur.")
 
+        do {
+            _ = try await other.submitReport(report, about: .profile(handle: "OliveOwner"))
+            XCTFail("expected a failure")
+        } catch {
+            XCTAssertEqual(error as? ModerationRepositoryError, .notFound, "a Profile that isn't public, as if nobody held it (#193)")
+        }
+
+        _ = try await createList(ListDetails(name: "Coffee", visibility: .public))
         let reportID = try await other.submitReport(report, about: .profile(handle: "OliveOwner"))
         try await other.addEmail("other@example.com", to: reportID)
 
@@ -124,7 +132,7 @@ final class SupabaseModerationRepositoryIntegrationTests: XCTestCase {
         XCTAssertEqual(notices.ownProfileNotice, ModerationNotice(kind: .profileHeld, category: .harassment))
 
         let profiles = SupabaseProfileRepository(accountSession: ownerSession)
-        let profile = try await profiles.loadOwnProfile()
+        let profile = try await profiles.loadOwnProfile().profile
         XCTAssertNil(profile.displayName)
         do {
             var edit = ProfileEdit(profile: profile)

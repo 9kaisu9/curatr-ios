@@ -1,9 +1,10 @@
 import Foundation
 import Supabase
 
-/// The real `ProfileRepository` against Postgres (#91). The Account's own Profile is a plain
-/// `profile` row, which RLS lets it read and — those three columns only — write; anyone else's is
-/// `load_profile`, which shapes what a Profile shows.
+/// The real `ProfileRepository` against Postgres (#91). The Account's own Profile is
+/// `load_own_profile`, and its `profile` row is what RLS lets it write — those three columns only;
+/// its Handle changes through `set_handle`. Anyone else's is `load_profile`, which shapes what a
+/// Profile shows, and only while it's public (#193).
 actor SupabaseProfileRepository: ProfileRepository {
     private let client: SupabaseClient
     private let accountID: UUID?
@@ -20,29 +21,52 @@ actor SupabaseProfileRepository: ProfileRepository {
         )
     }
 
-    func loadOwnProfile() async throws -> Profile {
+    /// Creates the Profile first if the Account's first sign-in couldn't.
+    func loadOwnProfile() async throws -> OwnProfile {
         do {
-            if let row = try await ownRow() { return row.profile }
-            // An Account whose first sign-in couldn't create its Profile gets it now.
-            try await client.rpc("ensure_profile").execute()
-            guard let row = try await ownRow() else { throw ProfileRepositoryError.loadFailed }
-            return row.profile
+            return try await loadOwn()
         } catch {
             throw ProfileRepositoryError.classify(error, otherwise: .loadFailed)
         }
     }
 
-    func saveOwnProfile(_ edit: ProfileEdit) async throws -> Profile {
+    func saveOwnProfile(_ edit: ProfileEdit) async throws -> OwnProfile {
         do {
-            let rows: [ProfileRow] = try await client
+            try await client
                 .from("profile")
                 .update(ProfileEditRow(edit: edit))
                 .eq("account_id", value: try signedInAccountID())
-                .select(ProfileRow.columns)
+                .execute()
+            return try await loadOwn()
+        } catch {
+            throw ProfileRepositoryError.classify(error, otherwise: .saveFailed)
+        }
+    }
+
+    func setHandle(_ handle: String) async throws -> OwnProfile {
+        do {
+            let loaded: LoadedOwnProfile = try await client
+                .rpc("set_handle", params: HandleParam(handle: handle))
                 .execute()
                 .value
-            guard let row = rows.first else { throw ProfileRepositoryError.saveFailed }
-            return row.profile
+            return try loaded.ownProfile()
+        } catch {
+            throw ProfileRepositoryError.classify(error, otherwise: .saveFailed)
+        }
+    }
+
+    func suggestedHandle() async throws -> String? {
+        do {
+            let suggested: String? = try await client.rpc("suggested_handle").execute().value
+            return suggested
+        } catch {
+            throw ProfileRepositoryError.classify(error, otherwise: .loadFailed)
+        }
+    }
+
+    func markHandlePrompted() async throws {
+        do {
+            try await client.rpc("mark_handle_prompted").execute()
         } catch {
             throw ProfileRepositoryError.classify(error, otherwise: .saveFailed)
         }
@@ -60,14 +84,9 @@ actor SupabaseProfileRepository: ProfileRepository {
         }
     }
 
-    private func ownRow() async throws -> ProfileRow? {
-        let rows: [ProfileRow] = try await client
-            .from("profile")
-            .select(ProfileRow.columns)
-            .eq("account_id", value: try signedInAccountID())
-            .execute()
-            .value
-        return rows.first
+    private func loadOwn() async throws -> OwnProfile {
+        let loaded: LoadedOwnProfile = try await client.rpc("load_own_profile").execute().value
+        return try loaded.ownProfile()
     }
 
     private func signedInAccountID() throws -> UUID {
@@ -114,7 +133,8 @@ private struct ProfileEditRow: Encodable, Sendable {
 
 // MARK: - Read rows
 
-/// A `profile` row, or `load_profile`'s answer minus its Lists: the same keys either way.
+/// A `profile` row, or `load_profile`'s or `load_own_profile`'s answer minus the rest: the same keys
+/// every way.
 struct ProfileRow: Decodable, Sendable {
     static let columns = "handle,display_name,bio,picture_photo_id"
 
@@ -132,6 +152,56 @@ struct ProfileRow: Decodable, Sendable {
 
     var profile: Profile {
         Profile(handle: handle, displayName: displayName, bio: bio, picture: picturePhotoID.map { PhotoID(rawValue: $0) })
+    }
+}
+
+/// What `load_own_profile` and `set_handle` return: the `profile` row's keys, plus what only the
+/// Account may know.
+struct LoadedOwnProfile: Decodable, Sendable {
+    let profile: ProfileRow
+    let signedInName: String?
+    let isPublic: Bool
+    let renamableFrom: String?
+    let handlePrompted: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case signedInName = "signed_in_name"
+        case isPublic = "is_public"
+        case renamableFrom = "renamable_from"
+        case handlePrompted = "handle_prompted"
+    }
+
+    init(from decoder: Decoder) throws {
+        profile = try ProfileRow(from: decoder)
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        signedInName = try container.decodeIfPresent(String.self, forKey: .signedInName)
+        isPublic = try container.decode(Bool.self, forKey: .isPublic)
+        renamableFrom = try container.decodeIfPresent(String.self, forKey: .renamableFrom)
+        handlePrompted = try container.decode(Bool.self, forKey: .handlePrompted)
+    }
+
+    func ownProfile() throws -> OwnProfile {
+        var renamable: Date?
+        if let renamableFrom {
+            guard let date = Self.postgresTimestamp(renamableFrom) else {
+                throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "bad renamable_from \(renamableFrom)"))
+            }
+            renamable = date
+        }
+        return OwnProfile(
+            profile: profile.profile,
+            signedInName: signedInName,
+            isPublic: isPublic,
+            renamableFrom: renamable,
+            handlePrompted: handlePrompted
+        )
+    }
+
+    private static func postgresTimestamp(_ text: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        if let date = formatter.date(from: text) { return date }
+        formatter.formatOptions.insert(.withFractionalSeconds)
+        return formatter.date(from: text)
     }
 }
 

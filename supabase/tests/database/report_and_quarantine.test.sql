@@ -27,6 +27,7 @@ set role authenticated;
 
 set request.jwt.claims to '{"sub":"93939393-9393-9393-9393-939393939301","role":"authenticated"}';
 select ensure_profile('Quarantine Candidate');
+select set_handle('quarantinecandidate');
 select create_list('93939393-9393-9393-9393-939393939310'::uuid, 'Public one', '', null, 'public', true, false, '[]'::jsonb);
 select create_list('93939393-9393-9393-9393-939393939311'::uuid, 'Private one', '', null, 'private', true, false, '[]'::jsonb);
 select save_entry('93939393-9393-9393-9393-939393939320'::uuid, '93939393-9393-9393-9393-939393939310'::uuid, 'Reported', null, '[]'::jsonb,
@@ -262,10 +263,10 @@ select throws_ok(
     'CT010', 'no such link',
     'an unclaimed grant-link on its Lists opens nothing'
 );
-select is(
-    load_profile('quarantinecandidate') -> 'lists',
-    '[]'::jsonb,
-    'its Profile still resolves, showing no Public Lists'
+select throws_ok(
+    $$ select load_profile('quarantinecandidate') $$,
+    'CT010', 'no such link',
+    'its Profile, with no Public List left, reads as any dead link does'
 );
 
 -- What the Quarantined Account can still do: read what it owns.

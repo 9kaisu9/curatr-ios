@@ -12,13 +12,13 @@ struct ProfileSummary: Hashable, Sendable {
     }
 }
 
-/// A Handle names one Account, for good — so it identifies one wherever a sheet opens its Profile.
+/// A Handle names one Account at a time — so it identifies one wherever a sheet opens its Profile.
 extension ProfileSummary: Identifiable {
     var id: String { handle }
 }
 
-/// An Account's Profile (CONTEXT.md): its Handle, which never changes, and what the Account edits
-/// itself — display name, bio, profile picture. nil is unset throughout: no name goes by the
+/// An Account's Profile (CONTEXT.md): its Handle, and what the Account edits itself — display
+/// name, bio, profile picture. nil is unset throughout: no name goes by the
 /// Handle, no picture shows the default icon.
 struct Profile: Equatable, Sendable {
     let handle: String

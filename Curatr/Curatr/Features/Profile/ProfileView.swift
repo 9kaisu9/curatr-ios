@@ -142,7 +142,7 @@ struct ProfileView: View {
             loaded = try await repository.loadProfile(handle: handle)
             loadErrorMessage = nil
             if isSignedIn, viewerHandle == nil {
-                viewerHandle = try? await repository.loadOwnProfile().handle
+                viewerHandle = try? await repository.loadOwnProfile().profile.handle
             }
         } catch {
             if let message = error.loadFailureMessage { loadErrorMessage = message }
