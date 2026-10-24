@@ -10,7 +10,9 @@ import SwiftUI
 /// the last page — no individual page ever talks to the repository.
 ///
 /// Opened from a Starter (#179), it starts with that Starter's Name, icon and Schema, every bit of it
-/// editable; nothing is saved until Create List, and the List keeps no link back to the Starter.
+/// editable; nothing is saved until Create List, and the List keeps no link back to the Starter. "Use
+/// a Starter" on the first page fills it in from one later, asking first if that would replace
+/// anything already filled in.
 struct CreateListFlowView: View {
     let repository: SchemaRepository
     var onSaved: (ListSummary) -> Void = { _ in }
@@ -30,6 +32,9 @@ struct CreateListFlowView: View {
     /// The first time a save leaves a List Public, the Handle prompt shows before the flow closes.
     @State private var handlePrompt: OwnProfile?
     @State private var saveErrorMessage: String?
+    @State private var isBrowsingStarters = false
+    /// A Starter picked over something already filled in, waiting on "Replace?".
+    @State private var starterToConfirm: Starter?
 
     private let pageCount = 3
 
@@ -53,7 +58,8 @@ struct CreateListFlowView: View {
                         icon: $icon,
                         description: $description,
                         draft: $draft,
-                        onNext: goNext
+                        onNext: goNext,
+                        onUseStarter: { isBrowsingStarters = true }
                     )
                     .tag(0)
                     FieldsPageView(draft: $draft, onBack: goBack, onNext: goNext)
@@ -83,9 +89,47 @@ struct CreateListFlowView: View {
             }
         }
         .curatrErrorDialog("Couldn't save", message: $saveErrorMessage)
+        .starterGallerySheet(isPresented: $isBrowsingStarters) { starter in
+            if hasAnythingFilledIn {
+                starterToConfirm = starter
+            } else {
+                fill(from: starter)
+            }
+        }
+        .curatrDialog(
+            "Replace with \(starterToConfirm?.name ?? "this Starter")?",
+            isPresented: Binding(get: { starterToConfirm != nil }, set: { if !$0 { starterToConfirm = nil } }),
+            message: "Its Name, icon and Fields take the place of what you've filled in.",
+            actions: replaceActions(for: starterToConfirm)
+        )
         .sheet(item: $handlePrompt, onDismiss: { dismiss() }) { own in
             HandleSheet(purpose: .firstPublic, own: own)
         }
+    }
+
+    /// Whether a Starter would overwrite something the user did — a description stays either way.
+    private var hasAnythingFilledIn: Bool {
+        !trimmedName.isEmpty || icon != nil || !draft.fields.isEmpty
+    }
+
+    /// The Starter is taken now, while the dialog is built: closing it clears `starterToConfirm`
+    /// before Replace's action runs.
+    private func replaceActions(for starter: Starter?) -> [CuratrDialogAction] {
+        [
+            CuratrDialogAction("Replace", role: .primary) {
+                if let starter { fill(from: starter) }
+            },
+            .cancel(),
+        ]
+    }
+
+    private func fill(from starter: Starter) {
+        if let photoID = icon?.photoID {
+            photoUploads.discard([photoID])
+        }
+        name = starter.name
+        icon = starter.icon
+        draft = starter.schema
     }
 
     private var canCreate: Bool {

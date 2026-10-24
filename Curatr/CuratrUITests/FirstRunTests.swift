@@ -50,7 +50,9 @@ final class FirstRunTests: XCTestCase {
         CuratrUITour.screenshot("first-run-empty-list")
 
         // Typing instead is plain Add Entry, recording nothing.
-        app.buttons["Type Instead"].tap()
+        let typeInstead = app.buttons["Type Instead"]
+        XCTAssertTrue(typeInstead.waitForExistence(timeout: 5))
+        typeInstead.tap()
         XCTAssertTrue(app.staticTexts["Add Entry"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Voice Entry"].exists, "typing opened Voice Entry")
         app.buttons["Close"].firstMatch.tap()
@@ -72,7 +74,9 @@ final class FirstRunTests: XCTestCase {
 
         // Throw that one away and leave Add Entry, back to the still-empty List.
         app.buttons["Close"].firstMatch.tap()
-        app.buttons["Discard"].tap()
+        let discard = app.dialogButton("Discard")
+        XCTAssertTrue(discard.waitForExistence(timeout: 5))
+        discard.tap()
         XCTAssertTrue(app.staticTexts["Add Entry"].waitForExistence(timeout: 5))
         app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Speak an Entry"].waitForExistence(timeout: 5))
