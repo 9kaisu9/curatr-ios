@@ -17,7 +17,7 @@ final class ModerationNoticesTests: XCTestCase {
 
         XCTAssertEqual(
             notices.notice(forOwnedList: heldListID),
-            ModerationNotice(kind: .listHeldPrivate, category: .sexualContent)
+            ModerationNotice.listHeldPrivate(.sexualContent)
         )
         XCTAssertNil(notices.notice(forOwnedList: otherListID))
         XCTAssertNil(notices.accountNotice)
@@ -25,7 +25,7 @@ final class ModerationNoticesTests: XCTestCase {
 
     func testQuarantineShowsOnHomeAndOnEveryOwnedList() {
         let notices = ModerationNotices(quarantine: .harassment, heldLists: [heldListID: .other])
-        let quarantine = ModerationNotice(kind: .quarantine, category: .harassment)
+        let quarantine = ModerationNotice.quarantine(.harassment)
 
         XCTAssertEqual(notices.accountNotice, quarantine)
         XCTAssertEqual(notices.notice(forOwnedList: otherListID), quarantine)
@@ -35,7 +35,7 @@ final class ModerationNoticesTests: XCTestCase {
     func testAHeldProfileShowsOnTheAccountsOwnProfileOnly() {
         let notices = ModerationNotices(quarantine: nil, heldLists: [:], profileHold: .harassment)
 
-        XCTAssertEqual(notices.ownProfileNotice, ModerationNotice(kind: .profileHeld, category: .harassment))
+        XCTAssertEqual(notices.ownProfileNotice, ModerationNotice.profileHeld(.harassment))
         XCTAssertNil(notices.accountNotice)
         XCTAssertNil(notices.notice(forOwnedList: heldListID))
     }
@@ -45,14 +45,34 @@ final class ModerationNoticesTests: XCTestCase {
 
         XCTAssertEqual(
             notices.ownProfileNotice,
-            ModerationNotice(kind: .quarantine, category: .illegal),
+            ModerationNotice.quarantine(.illegal),
             "Quarantine is the broader state, so it's the one shown"
         )
         XCTAssertNil(ModerationNotices.none.ownProfileNotice)
     }
 
+    func testARemovalShowsEverywhereInsteadOfTheQuarantineUnderneathIt() {
+        let removal = AccountRemoval(reason: .underMinimumAge, endsAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let notices = ModerationNotices(quarantine: .other, heldLists: [heldListID: .harassment], removal: removal)
+
+        XCTAssertEqual(notices.accountNotice, .removal(removal))
+        XCTAssertEqual(notices.notice(forOwnedList: heldListID), .removal(removal))
+        XCTAssertEqual(notices.ownProfileNotice, .removal(removal))
+    }
+
+    func testARemovalSaysWhyAndWhenItBecomesFinal() {
+        let endsAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let underAge = ModerationNotice.removal(AccountRemoval(reason: .underMinimumAge, endsAt: endsAt))
+        let proscribed = ModerationNotice.removal(AccountRemoval(reason: .proscribedOrganisation, endsAt: endsAt))
+
+        XCTAssertEqual(underAge.title, "Your Account has been removed")
+        XCTAssertTrue(underAge.message.contains("16 or older"))
+        XCTAssertTrue(underAge.message.contains(endsAt.formatted(date: .long, time: .omitted)))
+        XCTAssertTrue(proscribed.message.contains("proscribed organisation"))
+    }
+
     func testANoticeNamesTheCategoryButNeverAnythingElseAboutTheReport() {
-        let notice = ModerationNotice(kind: .listHeldPrivate, category: .violenceOrHate)
+        let notice = ModerationNotice.listHeldPrivate(.violenceOrHate)
 
         XCTAssertTrue(notice.message.contains("Violence or hate"))
         XCTAssertEqual(ModerationNotice.contactEmail, "support@getcuratr.app")

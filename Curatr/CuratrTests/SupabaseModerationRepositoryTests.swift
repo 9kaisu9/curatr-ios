@@ -69,6 +69,18 @@ final class SupabaseModerationRepositoryTests: XCTestCase {
         XCTAssertEqual(notices, ModerationNotices(quarantine: nil, heldLists: [:], profileHold: .other))
     }
 
+    func testNoticesReadARemovalAndWhenItEnds() throws {
+        let json = #"""
+        {"quarantine": {"category": "other"}, "held_lists": [], "profile_hold": null,
+         "removal": {"reason": "under_minimum_age", "ends_at": "2026-11-23T10:15:30.123456+00:00"}}
+        """#
+
+        let notices = try JSONDecoder().decode(LoadedModerationNotices.self, from: Data(json.utf8)).notices
+
+        XCTAssertEqual(notices.removal?.reason, .underMinimumAge)
+        XCTAssertEqual(notices.removal?.endsAt.timeIntervalSince1970 ?? 0, 1_795_428_930.123, accuracy: 0.001)
+    }
+
     func testNoNoticesReadAsNone() throws {
         let json = #"{"quarantine": null, "held_lists": []}"#
 

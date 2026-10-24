@@ -121,7 +121,7 @@ final class SupabaseModerationRepositoryIntegrationTests: XCTestCase {
             .execute()
 
         let notices = try await SupabaseModerationRepository(accountSession: ownerSession).loadNotices()
-        XCTAssertEqual(notices.ownProfileNotice, ModerationNotice(kind: .profileHeld, category: .harassment))
+        XCTAssertEqual(notices.ownProfileNotice, ModerationNotice.profileHeld(.harassment))
 
         let profiles = SupabaseProfileRepository(accountSession: ownerSession)
         let profile = try await profiles.loadOwnProfile()

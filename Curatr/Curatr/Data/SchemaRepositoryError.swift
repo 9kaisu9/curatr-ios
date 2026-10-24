@@ -23,6 +23,8 @@ enum SchemaRepositoryError: Error, Equatable, Sendable {
     case accountQuarantined
     /// The signed-in Account is in Account Deletion's grace period ('CT016'): its Lists are read-only.
     case accountBeingDeleted
+    /// The signed-in Account has been removed ('CT018'): inert, as in Quarantine, for good.
+    case accountRemoved
     /// An operator holds this List Private ('CT013'), so it can't be made Public for now.
     case listHeldPrivate
 
@@ -40,6 +42,7 @@ enum SchemaRepositoryError: Error, Equatable, Sendable {
             case "CT002": return .listNotFound
             case "CT012": return .accountQuarantined
             case "CT016": return .accountBeingDeleted
+            case "CT018": return .accountRemoved
             case "CT013": return .listHeldPrivate
             default: break
             }
@@ -63,6 +66,8 @@ extension SchemaRepositoryError: LocalizedError {
             return ModerationNotice.quarantinedWriteMessage
         case .accountBeingDeleted:
             return AccountDeletion.inertWriteMessage
+        case .accountRemoved:
+            return ModerationNotice.removedWriteMessage
         case .listHeldPrivate:
             return "After a Report, this List can't be made Public for now. Questions? \(ModerationNotice.contactEmail)"
         }
