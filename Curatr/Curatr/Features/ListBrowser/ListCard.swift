@@ -265,11 +265,12 @@ struct ListCardFace: View {
                 .curatrText(.rowTitle, color: foreground)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
-            if !details.description.isEmpty {
-                Text(details.description)
-                    .curatrText(.caption, color: foreground.opacity(0.75))
-                    .lineLimit(1)
-            }
+            // The line is held even with no description, so names line up across a row and a
+            // photo is the same size on every card.
+            Text(details.description.isEmpty ? " " : details.description)
+                .curatrText(.caption, color: foreground.opacity(0.75))
+                .lineLimit(1)
+                .accessibilityHidden(details.description.isEmpty)
             if let caption {
                 Group {
                     if let systemImage = caption.systemImage {
