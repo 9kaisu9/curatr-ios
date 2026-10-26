@@ -200,7 +200,7 @@ struct ListCardFace: View {
     var badge: Badge?
 
     /// Every card's height, so a row of them lines up whatever each one holds.
-    static let height: CGFloat = 188
+    static let height: CGFloat = 140
     /// The band of card colour around a photo, matting it like a print in a frame.
     private static let matWidth: CGFloat = 8
 
