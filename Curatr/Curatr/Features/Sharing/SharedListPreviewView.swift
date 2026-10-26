@@ -113,7 +113,12 @@ struct SharedListPreviewView: View {
 
     private func header(_ preview: SharedListPreview) -> some View {
         VStack(spacing: CuratrSpacing.small) {
-            ListIconView(icon: preview.details.icon, symbolSize: 32)
+            ListIconView(
+                icon: preview.details.icon,
+                cardColor: preview.details.cardColor,
+                fontColor: preview.details.fontColor,
+                symbolSize: 32
+            )
                 .frame(width: 80, height: 80)
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(Circle())

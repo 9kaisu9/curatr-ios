@@ -10,6 +10,9 @@ import Foundation
 struct Starter: Identifiable, Sendable {
     let name: String
     let icon: ListIcon
+    /// A coloured card with white text, as every Starter has.
+    let cardColor: ListColor
+    let fontColor = ListColor.white
     private let makeSchema: @Sendable () -> SchemaDraft
 
     var id: String { name }
@@ -17,14 +20,15 @@ struct Starter: Identifiable, Sendable {
     /// Built fresh on every read, so two Lists made from the same Starter never share a Field id.
     var schema: SchemaDraft { makeSchema() }
 
-    private init(name: String, icon: ListIcon, schema: @escaping @Sendable () -> SchemaDraft) {
+    private init(name: String, symbol: String, on cardColor: ListColor, schema: @escaping @Sendable () -> SchemaDraft) {
         self.name = name
-        self.icon = icon
+        self.icon = .symbol(name: symbol)
+        self.cardColor = cardColor
         self.makeSchema = schema
     }
 
     static let all: [Starter] = [
-        Starter(name: "Restaurants", icon: symbol("fork.knife", on: .orange)) {
+        Starter(name: "Restaurants", symbol: "fork.knife", on: .orange) {
             schema(placesEnabled: true, placesRequired: true, fields: [
                 .singleSelect("Cuisine", ["Italian", "Japanese", "Vietnamese", "Mexican", "Indian", "Other"]),
                 .price,
@@ -34,7 +38,7 @@ struct Starter: Identifiable, Sendable {
                 .boolean("Would go back"),
             ])
         },
-        Starter(name: "Daily Journal", icon: symbol("book", on: .blue)) {
+        Starter(name: "Daily Journal", symbol: "book", on: .blue) {
             schema(fields: [
                 .date("Date", required: true),
                 .singleSelect("Mood", ["Great", "Good", "Okay", "Low", "Rough"]),
@@ -45,7 +49,7 @@ struct Starter: Identifiable, Sendable {
                 .photo("Photos"),
             ])
         },
-        Starter(name: "Chocolate Bars", icon: symbol("square.grid.3x3.fill", on: .red)) {
+        Starter(name: "Chocolate Bars", symbol: "square.grid.3x3.fill", on: .red) {
             schema(fields: [
                 .text("Brand"),
                 .singleSelect("Type", ["Dark", "Milk", "White", "Ruby"]),
@@ -55,7 +59,7 @@ struct Starter: Identifiable, Sendable {
                 .boolean("Buy again"),
             ])
         },
-        Starter(name: "Public Toilets", icon: symbol("toilet", on: .teal)) {
+        Starter(name: "Public Toilets", symbol: "toilet", on: .teal) {
             schema(placesEnabled: true, placesRequired: true, fields: [
                 .text("Description"),
                 .boolean("Free"),
@@ -65,7 +69,7 @@ struct Starter: Identifiable, Sendable {
                 .photo("Photos"),
             ])
         },
-        Starter(name: "Concerts", icon: symbol("music.note", on: .purple)) {
+        Starter(name: "Concerts", symbol: "music.note", on: .purple) {
             schema(placesEnabled: true, fields: [
                 .date("Date", required: true),
                 .singleSelect("Genre", ["Rock", "Pop", "Electronic", "Hip-hop", "Jazz", "Classical", "Other"]),
@@ -76,7 +80,7 @@ struct Starter: Identifiable, Sendable {
                 .boolean("Would see again"),
             ])
         },
-        Starter(name: "Dogs I've Met", icon: symbol("pawprint", on: .yellow)) {
+        Starter(name: "Dogs I've Met", symbol: "pawprint", on: .yellow) {
             schema(placesEnabled: true, fields: [
                 .text("Breed"),
                 .singleSelect("Size", ["Tiny", "Small", "Medium", "Large", "Huge"]),
@@ -86,7 +90,7 @@ struct Starter: Identifiable, Sendable {
                 .text("Description"),
             ])
         },
-        Starter(name: "Hot Sauces", icon: symbol("flame", on: .red)) {
+        Starter(name: "Hot Sauces", symbol: "flame", on: .red) {
             schema(fields: [
                 .text("Brand"),
                 .number("Heat (1–10)", 1...10),
@@ -95,7 +99,7 @@ struct Starter: Identifiable, Sendable {
                 .boolean("Buy again"),
             ])
         },
-        Starter(name: "Swimming Spots", icon: symbol("figure.pool.swim", on: .blue)) {
+        Starter(name: "Swimming Spots", symbol: "figure.pool.swim", on: .blue) {
             schema(placesEnabled: true, placesRequired: true, fields: [
                 .singleSelect("Type", ["Lake", "Sea", "River", "Pool"]),
                 .number("Water temp (°C)", 0...35),
@@ -106,7 +110,7 @@ struct Starter: Identifiable, Sendable {
                 .photo("Photos"),
             ])
         },
-        Starter(name: "Hikes", icon: symbol("mountain.2", on: .green)) {
+        Starter(name: "Hikes", symbol: "mountain.2", on: .green) {
             schema(placesEnabled: true, fields: [
                 .number("Distance (km)", 0...100),
                 .singleSelect("Difficulty", ["Easy", "Moderate", "Hard"]),
@@ -117,7 +121,7 @@ struct Starter: Identifiable, Sendable {
                 .photo("Photos"),
             ])
         },
-        Starter(name: "Board Games", icon: symbol("dice", on: .purple)) {
+        Starter(name: "Board Games", symbol: "dice", on: .purple) {
             schema(fields: [
                 .singleSelect("Kind", ["Strategy", "Party", "Co-op", "Card", "Family"]),
                 .number("Players", 1...10),
@@ -127,7 +131,7 @@ struct Starter: Identifiable, Sendable {
                 .text("Description"),
             ])
         },
-        Starter(name: "Döner", icon: symbol("takeoutbag.and.cup.and.straw", on: .orange)) {
+        Starter(name: "Döner", symbol: "takeoutbag.and.cup.and.straw", on: .orange) {
             schema(placesEnabled: true, fields: [
                 .singleSelect("Filling", ["Chicken", "Veal", "Beef", "Veggie", "Halloumi"]),
                 .multiSelect("Sauce", ["Garlic", "Herb", "Spicy", "Yoghurt"]),
@@ -137,7 +141,7 @@ struct Starter: Identifiable, Sendable {
                 .boolean("Would go back"),
             ])
         },
-        Starter(name: "Sunsets", icon: symbol("sun.horizon", on: .pink)) {
+        Starter(name: "Sunsets", symbol: "sun.horizon", on: .pink) {
             schema(placesEnabled: true, fields: [
                 .date("Watched on"),
                 .singleSelect("Sky", ["Clear", "Some clouds", "Dramatic"]),
@@ -147,7 +151,7 @@ struct Starter: Identifiable, Sendable {
                 .photo("Photos"),
             ])
         },
-        Starter(name: "Ice Cream", icon: symbol("snowflake", on: .pink)) {
+        Starter(name: "Ice Cream", symbol: "snowflake", on: .pink) {
             schema(placesEnabled: true, fields: [
                 .multiSelect("Flavours", ["Vanilla", "Chocolate", "Pistachio", "Strawberry", "Stracciatella", "Sorbet"]),
                 .singleSelect("Cone or cup", ["Cone", "Cup"]),
@@ -157,7 +161,7 @@ struct Starter: Identifiable, Sendable {
                 .boolean("Would go back"),
             ])
         },
-        Starter(name: "Playgrounds", icon: symbol("figure.play", on: .green)) {
+        Starter(name: "Playgrounds", symbol: "figure.play", on: .green) {
             schema(placesEnabled: true, placesRequired: true, fields: [
                 .singleSelect("Ages", ["Toddlers", "Kids", "All ages"]),
                 .multiSelect("Has", ["Swings", "Slide", "Sandpit", "Water play", "Toilets", "Shade"]),
@@ -167,7 +171,7 @@ struct Starter: Identifiable, Sendable {
                 .photo("Photos"),
             ])
         },
-        Starter(name: "Street Art", icon: symbol("paintbrush", on: .yellow)) {
+        Starter(name: "Street Art", symbol: "paintbrush", on: .yellow) {
             schema(placesEnabled: true, placesRequired: true, fields: [
                 .text("Artist"),
                 .singleSelect("Style", ["Mural", "Graffiti", "Stencil", "Mosaic", "Sculpture"]),
@@ -177,7 +181,7 @@ struct Starter: Identifiable, Sendable {
                 .photo("Photos"),
             ])
         },
-        Starter(name: "Croissants", icon: symbol("birthday.cake", on: .orange)) {
+        Starter(name: "Croissants", symbol: "birthday.cake", on: .orange) {
             schema(placesEnabled: true, fields: [
                 .text("Bakery"),
                 .singleSelect("Kind", ["Plain", "Almond", "Chocolate", "Other"]),
@@ -187,7 +191,7 @@ struct Starter: Identifiable, Sendable {
                 .boolean("Would go back"),
             ])
         },
-        Starter(name: "Museums", icon: symbol("building.columns", on: .teal)) {
+        Starter(name: "Museums", symbol: "building.columns", on: .teal) {
             schema(placesEnabled: true, fields: [
                 .singleSelect("Kind", ["Art", "History", "Science", "Other"]),
                 .multiSelect("Good for", ["Kids", "Rainy days", "Dates", "Solo"]),
@@ -197,7 +201,7 @@ struct Starter: Identifiable, Sendable {
                 .photo("Photos"),
             ])
         },
-        Starter(name: "Running Routes", icon: symbol("figure.run", on: .blue)) {
+        Starter(name: "Running Routes", symbol: "figure.run", on: .blue) {
             schema(placesEnabled: true, fields: [
                 .number("Distance (km)", 0...50),
                 .singleSelect("Surface", ["Road", "Trail", "Track", "Mixed"]),
@@ -212,10 +216,6 @@ struct Starter: Identifiable, Sendable {
     /// Every price is a level, never money: a currency would only be right in one country, and a
     /// number would read as a second Rating.
     private static let priceLevels = ["Low", "Medium", "High"]
-
-    private static func symbol(_ name: String, on background: ListIconColor) -> ListIcon {
-        .symbol(name: name, iconColor: .white, backgroundColor: background)
-    }
 
     /// Rating is on in every Starter and never required.
     private static func schema(placesEnabled: Bool = false, placesRequired: Bool = false, fields: [FieldSpec]) -> SchemaDraft {

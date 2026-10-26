@@ -14,6 +14,9 @@ import UIKit
 /// flow holding this picker uploads it once the List saves (#105).
 struct IconPickerCompactView: View {
     @Binding var icon: ListIcon?
+    /// The List's colours, which a symbol shows in here and in the icon picker.
+    var cardColor: ListColor = .defaultCard
+    var fontColor: ListColor = .defaultFont
 
     @Environment(PhotoUploads.self) private var uploads
 
@@ -31,11 +34,8 @@ struct IconPickerCompactView: View {
             Button {
                 isChoiceDialogPresented = true
             } label: {
-                ListIconView(icon: icon)
-                    .clipShape(RoundedRectangle(cornerRadius: photoMat > 0 ? CuratrRadius.large - photoMat : 0))
-                    .padding(photoMat)
+                ListIconView(icon: icon, cardColor: cardColor, fontColor: fontColor)
                     .frame(width: 70, height: 50)
-                    .background(icon?.backgroundColor.color ?? CuratrColor.white)
                     .overlay(
                         RoundedRectangle(cornerRadius: CuratrRadius.large)
                             .stroke(CuratrColor.border, lineWidth: 1)
@@ -62,7 +62,6 @@ struct IconPickerCompactView: View {
         // One already stored isn't staged here, so this leaves it alone — the save that drops it
         // deletes its bytes on the backend instead.
         .onChange(of: icon) { oldValue, newValue in
-            // Recolouring a photo's card keeps the same photo, so that's no reason to drop it.
             if let photoID = oldValue?.photoID, photoID != newValue?.photoID {
                 uploads.discard([photoID])
             }
@@ -73,7 +72,7 @@ struct IconPickerCompactView: View {
                 guard let image else { return }
                 Task {
                     if let jpeg = await Task.detached(operation: { PhotoDownscale.jpeg(from: image) }).value {
-                        icon = .photo(uploads.stage(jpeg), backgroundColor: icon?.backgroundColor ?? .defaultBackgroundColor)
+                        icon = .photo(uploads.stage(jpeg))
                     } else {
                         photoLoadErrorMessage = "That photo couldn't be used. Please try again."
                     }
@@ -82,14 +81,9 @@ struct IconPickerCompactView: View {
             .ignoresSafeArea()
         }
         .curatrSheet(isPresented: $isSymbolPickerPresented) {
-            IconPickerModalView(selection: $icon)
+            IconPickerModalView(selection: $icon, cardColor: cardColor, fontColor: fontColor)
         }
         .curatrErrorDialog("Couldn't load photo", message: $photoLoadErrorMessage)
-    }
-
-    /// A photo shows on its card colour here too, as a thin mat, so a change of colour shows at once.
-    private var photoMat: CGFloat {
-        icon?.photoID != nil ? 4 : 0
     }
 
     private func loadPickedPhoto(_ item: PhotosPickerItem?) {
@@ -104,38 +98,7 @@ struct IconPickerCompactView: View {
                 photoLoadErrorMessage = "That photo couldn't be loaded. Please try a different one."
                 return
             }
-            icon = .photo(uploads.stage(jpeg), backgroundColor: icon?.backgroundColor ?? .defaultBackgroundColor)
-        }
-    }
-}
-
-/// Under the Name and Image row once the Image is a photo: the colour its card takes, matting the
-/// photo, and that card as it will look in the grid.
-struct PhotoCardColorSection: View {
-    @Binding var icon: ListIcon?
-    let name: String
-    let description: String
-
-    var body: some View {
-        if let photoID = icon?.photoID {
-            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-                ListIconColorRow(
-                    title: "Card Color",
-                    selection: Binding(
-                        get: { icon?.backgroundColor ?? .defaultBackgroundColor },
-                        set: { icon = .photo(photoID, backgroundColor: $0) }
-                    ),
-                    horizontalInset: 0
-                )
-                ListCardFace(details: ListDetails(
-                    name: name.isEmpty ? "List Name" : name,
-                    description: description,
-                    icon: icon
-                ))
-                // One grid column's width, so the preview is the size the card will really be.
-                .frame(width: 170)
-                .accessibilityHidden(true)
-            }
+            icon = .photo(uploads.stage(jpeg))
         }
     }
 }

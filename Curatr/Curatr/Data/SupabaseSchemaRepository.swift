@@ -45,7 +45,7 @@ actor SupabaseSchemaRepository: SchemaRepository {
             listID: listID.rawValue,
             name: list.name,
             description: list.description,
-            icon: list.icon.map(ListIconPayload.init(icon:)),
+            icon: ListIconPayload(details: list),
             visibility: list.visibility.postgresValue,
             ratingEnabled: schema.ratingEnabled,
             ratingRequired: schema.ratingRequired,
@@ -334,7 +334,7 @@ struct ListDetailsUpdate: Encodable, Sendable {
     init(details: ListDetails) {
         name = details.name
         description = details.description
-        icon = details.icon.map(ListIconPayload.init(icon:))
+        icon = ListIconPayload(details: details)
         visibility = details.visibility.postgresValue
     }
 
@@ -445,9 +445,9 @@ struct LoadedOption: Decodable, Sendable, Equatable {
     }
 }
 
-/// The `list` row behind `loadListDetails`. An icon that doesn't decode — an unknown kind, a color
-/// this build doesn't have — reads as no icon rather than failing the load: an icon is purely
-/// decorative (CONTEXT.md's List entry), so it is never worth blocking an edit over.
+/// The `list` row behind `loadListDetails`. An icon that doesn't decode — an unknown kind, a colour
+/// this build can't read — reads as no icon or the default colour rather than failing the load: an
+/// icon is purely decorative (CONTEXT.md's List entry), so it is never worth blocking an edit over.
 struct ListDetailsRow: Decodable, Sendable, Equatable {
     let name: String
     let description: String
@@ -459,7 +459,9 @@ struct ListDetailsRow: Decodable, Sendable, Equatable {
             name: name,
             description: description,
             visibility: Visibility(postgresValue: visibility) ?? .private,
-            icon: icon?.listIcon
+            icon: icon?.listIcon,
+            cardColor: icon?.cardColor ?? .defaultCard,
+            fontColor: icon?.fontColor ?? .defaultFont
         )
     }
 }
@@ -490,12 +492,16 @@ private struct UpdatedListIDRow: Decodable, Sendable {
 
 // MARK: - Icon
 
-/// `list.icon`'s jsonb shape. `ListIcon`'s two cases share little beyond a background colour, so
-/// this is one struct with a `kind` discriminator and everything else optional, rather than columns.
+/// `list.icon`'s jsonb shape: the List's image and its two colours, in one object so every RPC
+/// that already carries `icon` carries the colours too. `kind` is "symbol", "photo", or "none" for
+/// a List with colours but no image; a List with neither stores null. A colour is "#RRGGBB", or a
+/// preset's name as Lists saved before free colours hold it.
 struct ListIconPayload: Codable, Sendable, Equatable {
     let kind: String
     let name: String?
+    /// The font colour — named for the symbol it first coloured, which it still does.
     let iconColor: String?
+    /// The card colour.
     let backgroundColor: String?
     /// The photo icon's object in the `photo` Storage bucket — the bytes themselves live there, not
     /// in the row (#105).
@@ -509,39 +515,48 @@ struct ListIconPayload: Codable, Sendable, Equatable {
         case photoID = "photo_id"
     }
 
-    init(icon: ListIcon) {
-        switch icon {
-        case let .symbol(name, iconColor, backgroundColor):
+    /// `nil` for a List with no image and the default colours, which stores null as before.
+    init?(details: ListDetails) {
+        let hasDefaultColors = details.cardColor == .defaultCard && details.fontColor == .defaultFont
+        switch details.icon {
+        case let .symbol(name):
             kind = "symbol"
             self.name = name
-            self.iconColor = iconColor.rawValue
-            self.backgroundColor = backgroundColor.rawValue
             photoID = nil
-        case let .photo(photoID, backgroundColor):
+        case let .photo(photoID):
             kind = "photo"
             name = nil
-            iconColor = nil
-            self.backgroundColor = backgroundColor.rawValue
             self.photoID = photoID.objectName
+        case nil:
+            guard !hasDefaultColors else { return nil }
+            kind = "none"
+            name = nil
+            photoID = nil
         }
+        iconColor = details.fontColor.hex
+        backgroundColor = details.cardColor.hex
     }
 
     var listIcon: ListIcon? {
         switch kind {
         case "symbol":
-            guard let name,
-                  let iconColor = iconColor.flatMap(ListIconColor.init(rawValue:)),
-                  let backgroundColor = backgroundColor.flatMap(ListIconColor.init(rawValue:))
-            else { return nil }
-            return .symbol(name: name, iconColor: iconColor, backgroundColor: backgroundColor)
+            guard let name else { return nil }
+            return .symbol(name: name)
         case "photo":
             guard let uuid = photoID.flatMap(UUID.init(uuidString:)) else { return nil }
-            // Photo icons saved before they had a card colour read as the white card they had then.
-            let backgroundColor = backgroundColor.flatMap(ListIconColor.init(rawValue:)) ?? .defaultBackgroundColor
-            return .photo(PhotoID(rawValue: uuid), backgroundColor: backgroundColor)
+            return .photo(PhotoID(rawValue: uuid))
         default:
             return nil
         }
+    }
+
+    /// A colour this build can't read falls back to the default, as a missing one does: a photo
+    /// icon saved before it had colours reads as the white card it had then.
+    var cardColor: ListColor { Self.color(backgroundColor) ?? .defaultCard }
+    var fontColor: ListColor { Self.color(iconColor) ?? .defaultFont }
+
+    private static func color(_ stored: String?) -> ListColor? {
+        stored.flatMap { ListColor(hex: $0) ?? ListColor(presetName: $0) }
     }
 }
 

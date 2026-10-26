@@ -31,7 +31,12 @@ struct StarterGrid: View {
         ListGridLayout {
             ForEach(Starter.all) { starter in
                 Button { onPick(starter) } label: {
-                    ListCardFace(details: ListDetails(name: starter.name, icon: starter.icon))
+                    ListCardFace(details: ListDetails(
+                        name: starter.name,
+                        icon: starter.icon,
+                        cardColor: starter.cardColor,
+                        fontColor: starter.fontColor
+                    ))
                 }
                 .buttonStyle(.curatr)
                 .accessibilityLabel("\(starter.name), Starter")

@@ -718,8 +718,9 @@ function ownerLine(owner: ProfileSummary | null): string {
 `;
 }
 
-/** `ListIconColor`'s palette, as the app draws it: white and black, then eight hues 45° apart at
- * one fixed saturation (0.55) and brightness (0.8). */
+/** `ListColor`'s presets, as the app draws them: white and black, then eight hues 45° apart at
+ * one fixed saturation (0.55) and brightness (0.8). Lists saved before free colours store these
+ * names; newer ones store "#RRGGBB". */
 const ICON_COLOR_HUES: Record<string, number> = {
   red: 0,
   orange: 45,
@@ -732,6 +733,9 @@ const ICON_COLOR_HUES: Record<string, number> = {
 };
 
 function iconColorHex(name: unknown): string | null {
+  if (typeof name === "string" && /^#[0-9a-f]{6}$/i.test(name)) {
+    return name.toLowerCase();
+  }
   if (name === "white") return "#ffffff";
   if (name === "black") return "#000000";
   const hue = typeof name === "string" ? ICON_COLOR_HUES[name] : undefined;
@@ -746,38 +750,35 @@ function iconColorHex(name: unknown): string | null {
   return `#${channel(5)}${channel(3)}${channel(1)}`;
 }
 
-type CardIcon =
-  | { kind: "symbol"; foreground: string; background: string }
-  | { kind: "photo"; photoId: string }
-  | null;
+type CardIcon = {
+  /** The photo icon's object, if the image is a photo. */
+  photoId: string | null;
+  /** The card's colours -- `background_color` and `icon_color` -- when both read. */
+  colors: { foreground: string; background: string } | null;
+};
 
-/** What a List's icon gives its card. A symbol's glyph is an SF Symbol, which no web page can draw,
- * so on the web a symbol icon is its colours alone: its background the card's, its symbol colour
- * the text's -- as the app's `ListCard` colours itself. */
-function cardIcon(icon: unknown): CardIcon {
+/** What a List's icon gives its card: its colours, whatever its kind, and a photo to show. A
+ * symbol's glyph is an SF Symbol, which no web page can draw, so a symbol gives only its colours
+ * -- the card's background and its text's, as the app's `ListCard` colours itself. */
+function cardIcon(icon: unknown): CardIcon | null {
   if (typeof icon !== "object" || icon === null) return null;
   const { kind, icon_color, background_color, photo_id } = icon as Record<
     string,
     unknown
   >;
-  if (kind === "photo" && typeof photo_id === "string") {
-    return { kind: "photo", photoId: photo_id };
-  }
-  if (kind === "symbol") {
-    const foreground = iconColorHex(icon_color);
-    const background = iconColorHex(background_color);
-    if (foreground && background) {
-      return { kind: "symbol", foreground, background };
-    }
-  }
-  return null;
+  const foreground = iconColorHex(icon_color);
+  const background = iconColorHex(background_color);
+  return {
+    photoId: kind === "photo" && typeof photo_id === "string" ? photo_id : null,
+    colors: foreground && background ? { foreground, background } : null,
+  };
 }
 
 /** The Photos a Profile page shows, to sign: its picture, and its cards' photo icons. */
 export function profilePhotoIds(profile: Profile): string[] {
   const icons = profile.lists.flatMap((list) => {
-    const icon = cardIcon(list.details.icon);
-    return icon?.kind === "photo" ? [icon.photoId] : [];
+    const photoId = cardIcon(list.details.icon)?.photoId;
+    return photoId ? [photoId] : [];
   });
   return profile.picture_photo_id === null
     ? icons
@@ -800,10 +801,10 @@ function profilePicture(profile: Profile, photoUrls: PhotoUrls): string {
  * for a List the Account doesn't own, whose it is. It opens the List's Share Link page. */
 function profileCard(list: ProfileList, photoUrls: PhotoUrls): string {
   const icon = cardIcon(list.details.icon);
-  const style = icon?.kind === "symbol"
-    ? ` style="background:${icon.background};color:${icon.foreground}"`
+  const style = icon?.colors
+    ? ` style="background:${icon.colors.background};color:${icon.colors.foreground}"`
     : "";
-  const photoUrl = icon?.kind === "photo" ? photoUrls[icon.photoId] : undefined;
+  const photoUrl = icon?.photoId ? photoUrls[icon.photoId] : undefined;
   const iconHtml = photoUrl
     ? `<span class="card-icon"><img src="${
       escapeHtml(photoUrl)

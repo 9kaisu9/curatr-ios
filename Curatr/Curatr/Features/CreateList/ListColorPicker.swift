@@ -1,0 +1,119 @@
+import SwiftUI
+
+/// One of a List's two colours in Create and Edit List, under its Name: a swatch and its hex.
+/// Tapping it opens `ListColorSheet` from the bottom.
+struct ListColorField: View {
+    let title: String
+    @Binding var selection: ListColor
+
+    @State private var isPickerPresented = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            Text(title)
+                .curatrText(.label)
+            Button {
+                isPickerPresented = true
+            } label: {
+                HStack(spacing: CuratrSpacing.small) {
+                    ListColorSwatch(color: selection, diameter: 28)
+                    Text(selection.hex)
+                        .curatrText(.body)
+                    Spacer(minLength: 0)
+                }
+                .curatrFieldPill()
+            }
+            .buttonStyle(.curatr)
+            .accessibilityLabel("\(title), \(selection.accessibilityName)")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .curatrSheet(isPresented: $isPickerPresented, detents: [.medium]) {
+            ListColorSheet(title: title, selection: $selection)
+        }
+    }
+}
+
+/// Picks a List colour: a preset swatch, or any colour typed as a hex code. Either takes effect
+/// at once; there's nothing to confirm.
+struct ListColorSheet: View {
+    let title: String
+    @Binding var selection: ListColor
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var hexText: String
+
+    init(title: String, selection: Binding<ListColor>) {
+        self.title = title
+        self._selection = selection
+        self._hexText = State(initialValue: String(selection.wrappedValue.hex.dropFirst()))
+    }
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: CuratrSpacing.medium), count: 5)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.large) {
+            CuratrModalHeader(title: title, onClose: { dismiss() })
+            LazyVGrid(columns: columns, spacing: CuratrSpacing.medium) {
+                ForEach(ListColor.presets, id: \.name) { preset in
+                    Button {
+                        selection = preset.color
+                        hexText = String(preset.color.hex.dropFirst())
+                    } label: {
+                        ListColorSwatch(
+                            color: preset.color,
+                            diameter: 44,
+                            isSelected: selection == preset.color
+                        )
+                    }
+                    .buttonStyle(.curatr)
+                    .accessibilityLabel(preset.name.capitalized)
+                    .accessibilityAddTraits(selection == preset.color ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            hexField
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+            Spacer(minLength: 0)
+        }
+        .padding(.top, CuratrSpacing.medium)
+        .background(CuratrColor.background)
+    }
+
+    private var hexField: some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            Text("Hex")
+                .curatrText(.label)
+            HStack(spacing: CuratrSpacing.small) {
+                ListColorSwatch(color: selection, diameter: 28)
+                Text("#")
+                    .curatrText(.body, color: CuratrColor.gray)
+                TextField("FFFFFF", text: $hexText)
+                    .curatrText(.body)
+                    .tint(CuratrColor.black)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .onChange(of: hexText) { _, newValue in
+                        // Six hex digits and nothing else; the colour follows once they make one.
+                        let digits = String(newValue.uppercased().filter(\.isHexDigit).prefix(6))
+                        if digits != newValue { hexText = digits }
+                        if let color = ListColor(hex: digits) { selection = color }
+                    }
+            }
+            .curatrFieldPill()
+        }
+    }
+}
+
+/// A colour as a bordered circle; selected, its border thickens.
+struct ListColorSwatch: View {
+    let color: ListColor
+    var diameter: CGFloat
+    var isSelected = false
+
+    var body: some View {
+        Circle()
+            .fill(color.color)
+            .frame(width: diameter, height: diameter)
+            .overlay(Circle().stroke(CuratrColor.border, lineWidth: isSelected ? 3 : 1))
+    }
+}

@@ -39,7 +39,8 @@ final class SupabaseSchemaRepositoryIntegrationTests: XCTestCase {
             name: "Coffee",
             description: "Where to sit and work",
             visibility: .public,
-            icon: .symbol(name: "cup.and.saucer", iconColor: .orange, backgroundColor: .white)
+            icon: .symbol(name: "cup.and.saucer"),
+            fontColor: .orange
         )
 
         let listID = try await repository.create(list: details, schema: Self.newListSchema)
@@ -114,7 +115,7 @@ final class SupabaseSchemaRepositoryIntegrationTests: XCTestCase {
         // ADR-0008: one screen, two concepts. Each save path must not reach into the other's.
         let repository = ownerRepository
         let listID = try await repository.create(
-            list: ListDetails(name: "Coffee", description: "Original", icon: .symbol(name: "cup.and.saucer", iconColor: .orange, backgroundColor: .white)),
+            list: ListDetails(name: "Coffee", description: "Original", icon: .symbol(name: "cup.and.saucer"), fontColor: .orange),
             schema: Self.newListSchema
         )
         createdListIDs.append(listID.rawValue)
@@ -314,7 +315,8 @@ final class SupabaseSchemaRepositoryIntegrationTests: XCTestCase {
             name: "Coffee",
             description: "Where to sit and work",
             visibility: .public,
-            icon: .symbol(name: "cup.and.saucer", iconColor: .orange, backgroundColor: .white)
+            icon: .symbol(name: "cup.and.saucer"),
+            fontColor: .orange
         )
         let olderID = try await repository.create(list: olderDetails, schema: Self.newListSchema)
         createdListIDs.append(olderID.rawValue)

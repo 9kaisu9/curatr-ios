@@ -77,7 +77,7 @@ final class StarterTests: XCTestCase {
 
     func testEveryIconIsOneTheIconPickerOffers() {
         for starter in Starter.all {
-            guard case let .symbol(name, _, _) = starter.icon else {
+            guard case let .symbol(name) = starter.icon else {
                 return XCTFail("\(starter.name) needs a symbol icon")
             }
             XCTAssertTrue(IconPickerModalView.options.contains(name), "\(starter.name): \(name)")

@@ -23,6 +23,8 @@ struct CreateListFlowView: View {
 
     @State private var name = ""
     @State private var icon: ListIcon?
+    @State private var cardColor = ListColor.defaultCard
+    @State private var fontColor = ListColor.defaultFont
     @State private var description = ""
     @State private var draft = SchemaDraft()
     @State private var visibility: Visibility = .private
@@ -44,6 +46,8 @@ struct CreateListFlowView: View {
         if let starter {
             _name = State(initialValue: starter.name)
             _icon = State(initialValue: starter.icon)
+            _cardColor = State(initialValue: starter.cardColor)
+            _fontColor = State(initialValue: starter.fontColor)
             _draft = State(initialValue: starter.schema)
         }
     }
@@ -56,6 +60,8 @@ struct CreateListFlowView: View {
                     NameDetailsPageView(
                         name: $name,
                         icon: $icon,
+                        cardColor: $cardColor,
+                        fontColor: $fontColor,
                         description: $description,
                         draft: $draft,
                         onNext: goNext,
@@ -110,6 +116,7 @@ struct CreateListFlowView: View {
     /// Whether a Starter would overwrite something the user did — a description stays either way.
     private var hasAnythingFilledIn: Bool {
         !trimmedName.isEmpty || icon != nil || !draft.fields.isEmpty
+            || cardColor != .defaultCard || fontColor != .defaultFont
     }
 
     /// The Starter is taken now, while the dialog is built: closing it clears `starterToConfirm`
@@ -129,6 +136,8 @@ struct CreateListFlowView: View {
         }
         name = starter.name
         icon = starter.icon
+        cardColor = starter.cardColor
+        fontColor = starter.fontColor
         draft = starter.schema
     }
 
@@ -168,7 +177,14 @@ struct CreateListFlowView: View {
         Task {
             defer { isSaving = false }
             do {
-                let list = ListDetails(name: trimmedName, description: trimmedDescription, visibility: visibility, icon: icon)
+                let list = ListDetails(
+                    name: trimmedName,
+                    description: trimmedDescription,
+                    visibility: visibility,
+                    icon: icon,
+                    cardColor: cardColor,
+                    fontColor: fontColor
+                )
                 let listID = try await repository.create(list: list, schema: draft)
                 didSave = true
                 uploadIconPhoto()
