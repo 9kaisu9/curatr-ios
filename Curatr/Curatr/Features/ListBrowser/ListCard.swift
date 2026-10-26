@@ -59,7 +59,8 @@ struct WatchingSection: View {
     }
 }
 
-/// The two-column grid every set of List cards sits in — home, the List browser, a Profile.
+/// The two-column grid every set of List cards sits in — home, the List browser, a Profile. A row is
+/// as tall as its tallest card, and every card in it stretches to match.
 struct ListGridLayout<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -99,7 +100,7 @@ struct DeadListTile: View {
                 .padding(.top, CuratrSpacing.xs)
         }
         .padding(CuratrSpacing.cardPadding)
-        .frame(maxWidth: .infinity, minHeight: ListCardFace.height, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: ListCardFace.height, maxHeight: .infinity, alignment: .topLeading)
         .background(CuratrColor.primary)
         .overlay(
             RoundedRectangle(cornerRadius: CuratrRadius.large)
@@ -199,7 +200,7 @@ struct ListCardFace: View {
     var caption: Caption?
     var badge: Badge?
 
-    /// Every card's height, unless its text needs more.
+    /// Every card's height, unless its text — or a taller card beside it — needs more.
     static let height: CGFloat = 140
     /// The band of card colour around a photo, matting it like a print in a frame.
     private static let matWidth: CGFloat = 8
@@ -217,7 +218,7 @@ struct ListCardFace: View {
                 symbolLayout
             }
         }
-        .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: .infinity, alignment: .topLeading)
         .overlay(alignment: .topTrailing) {
             if let badge {
                 badgeImage(badge)
@@ -245,8 +246,8 @@ struct ListCardFace: View {
     }
 
     /// The photo across the top at a fixed height, inset by the mat; the labels sit at the bottom
-    /// as on any other card, in whatever height the photo leaves. The card is held to its height,
-    /// so it's the text that gives way.
+    /// as on any other card, in whatever height the photo leaves. The card asks for no more than
+    /// its height, so it's the text that gives way — though it still stretches to a taller row.
     private var mattedPhotoLayout: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             Color.clear
@@ -260,7 +261,7 @@ struct ListCardFace: View {
                 .padding(.bottom, CuratrSpacing.xs)
         }
         .padding(Self.matWidth)
-        .frame(height: Self.height)
+        .frame(minHeight: Self.height, idealHeight: Self.height, maxHeight: .infinity)
     }
 
     /// The labels at the largest size that fits, then — still too tall — the smallest with the
