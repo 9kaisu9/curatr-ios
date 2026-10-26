@@ -28,7 +28,7 @@ _Avoid:_ "template", "form", "structure"; "migration", "schema version" (changin
 
 A ready-made Name, icon and **Schema** offered to an **Account** that owns no **Lists**, filling in Create List so a first List needn't start from a blank page. Everything it fills in can be changed before saving, and nothing is saved until then.
 
-A Starter is never stored. A List made from one is an ordinary List with no link back to it, so changing a Starter never reaches a List already made from it. Once an Account owns a List, Create List starts blank.
+A Starter is never stored. A List made from one is an ordinary List with no link back to it, so changing a Starter never reaches a List already made from it. Once an Account owns a List, Create List starts blank, and a Starter is used only on request: from Create List itself, or by long-pressing New List.
 
 _Avoid:_ "template" (it promises an ongoing link a Schema doesn't have), "example".
 

@@ -9,6 +9,8 @@ struct NameDetailsPageView: View {
     @Binding var description: String
     @Binding var draft: SchemaDraft
     let onNext: () -> Void
+    /// Opens the Starters to fill this List in from (#179) — Create List only, so `nil` hides it.
+    var onUseStarter: (() -> Void)?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -18,6 +20,14 @@ struct NameDetailsPageView: View {
                         .curatrText(.modalTitle)
                     nameAndIconRow
                     PhotoCardColorSection(icon: $icon, name: name, description: description)
+                    if let onUseStarter {
+                        // Quiet on purpose: blank is the default, a Starter is there for whoever wants one.
+                        Button(action: onUseStarter) {
+                            Label("Need an idea? Use a Starter", systemImage: "sparkles")
+                                .curatrText(.control)
+                        }
+                        .buttonStyle(.curatr)
+                    }
                     descriptionField
                     RatingSectionView(draft: $draft)
                     PlacesSectionView(draft: $draft)
