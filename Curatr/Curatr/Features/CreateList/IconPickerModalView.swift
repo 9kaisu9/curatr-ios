@@ -75,37 +75,8 @@ struct IconPickerModalView: View {
     // MARK: Color
 
     private func colorRow(title: String, selection: Binding<ListIconColor>) -> some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-            Text(title)
-                .curatrText(.label)
-                .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: CuratrSpacing.small) {
-                    ForEach(ListIconColor.allCases) { color in
-                        colorSwatch(for: color, selection: selection)
-                    }
-                }
-                .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                // Centers the row when every swatch fits without scrolling — a plain HStack in
-                // a ScrollView hugs the leading edge instead, leaving a lopsided gap on the
-                // trailing side. Still scrolls normally once the row is wider than the screen.
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .padding(.bottom, CuratrSpacing.medium)
-    }
-
-    private func colorSwatch(for color: ListIconColor, selection: Binding<ListIconColor>) -> some View {
-        let isSelected = selection.wrappedValue == color
-        return Button {
-            selection.wrappedValue = color
-        } label: {
-            Circle()
-                .fill(color.color)
-                .frame(width: 32, height: 32)
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: isSelected ? 2 : 1))
-        }
-        .buttonStyle(.curatr)
+        ListIconColorRow(title: title, selection: selection)
+            .padding(.bottom, CuratrSpacing.medium)
     }
 
     private var searchField: some View {
@@ -189,5 +160,49 @@ struct IconPickerModalView: View {
     private var filteredOptions: [String] {
         guard !searchQuery.isEmpty else { return Self.options }
         return Self.options.filter { $0.localizedCaseInsensitiveContains(searchQuery) }
+    }
+}
+
+/// A titled row of `ListIconColor` swatches, scrolling sideways once it outgrows the screen. The
+/// icon sheet shows two (symbol, then background); a photo icon gets one, for its card.
+struct ListIconColorRow: View {
+    let title: String
+    @Binding var selection: ListIconColor
+    /// The space either side of the swatches, inside the scroll view so they scroll edge to edge.
+    var horizontalInset: CGFloat = CuratrSpacing.screenHorizontal
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+            Text(title)
+                .curatrText(.label)
+                .padding(.horizontal, horizontalInset)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: CuratrSpacing.small) {
+                    ForEach(ListIconColor.allCases) { color in
+                        swatch(for: color)
+                    }
+                }
+                .padding(.horizontal, horizontalInset)
+                // Centers the row when every swatch fits without scrolling — a plain HStack in
+                // a ScrollView hugs the leading edge instead, leaving a lopsided gap on the
+                // trailing side. Still scrolls normally once the row is wider than the screen.
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private func swatch(for color: ListIconColor) -> some View {
+        let isSelected = selection == color
+        return Button {
+            selection = color
+        } label: {
+            Circle()
+                .fill(color.color)
+                .frame(width: 32, height: 32)
+                .overlay(Circle().stroke(CuratrColor.border, lineWidth: isSelected ? 2 : 1))
+        }
+        .buttonStyle(.curatr)
+        .accessibilityLabel(color.rawValue.capitalized)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

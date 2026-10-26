@@ -99,7 +99,7 @@ struct DeadListTile: View {
                 .padding(.top, CuratrSpacing.xs)
         }
         .padding(CuratrSpacing.cardPadding)
-        .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: ListCardFace.height, alignment: .topLeading)
         .background(CuratrColor.primary)
         .overlay(
             RoundedRectangle(cornerRadius: CuratrRadius.large)
@@ -169,9 +169,10 @@ private extension ListCard {
 }
 
 /// What a List's card looks like wherever it appears — home, the List browser, a Profile —
-/// coloured by its own icon: a symbol icon's background becomes the card's, and its symbol colour
-/// the text's, so each List reads at a glance as itself. A photo icon, or none, keeps the plain
-/// white card with black text. What tapping it does is the caller's.
+/// coloured by its own icon, so each List reads at a glance as itself: a symbol icon's background
+/// becomes the card's, and its symbol colour the text's; a photo fills most of the card, matted in
+/// the colour its owner chose for it. No icon keeps the plain white card with black text. What
+/// tapping it does is the caller's.
 struct ListCardFace: View {
     /// A line under the name saying whose List it is, on a Profile.
     struct Caption {
@@ -198,19 +199,78 @@ struct ListCardFace: View {
     var caption: Caption?
     var badge: Badge?
 
+    /// Every card's height, so a row of them lines up whatever each one holds.
+    static let height: CGFloat = 188
+    /// The band of card colour around a photo, matting it like a print in a frame.
+    private static let matWidth: CGFloat = 8
+
     var body: some View {
+        Group {
+            if case .photo = details.icon {
+                mattedPhotoLayout
+            } else {
+                symbolLayout
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .topLeading)
+        .overlay(alignment: .topTrailing) {
+            if let badge {
+                badgeImage(badge)
+            }
+        }
+        .background(background)
+        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        .contentShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+    }
+
+    /// A symbol, or no icon at all — the name and description then take the card alone.
+    private var symbolLayout: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-            iconArea
+            if case let .symbol(name, _, _) = details.icon {
+                Image(systemName: name)
+                    .font(.system(size: 30))
+                    .foregroundStyle(foreground)
+                    .frame(height: 40)
+            }
             Spacer(minLength: CuratrSpacing.medium)
+            labels
+        }
+        .padding(CuratrSpacing.cardPadding)
+    }
+
+    /// The photo fills everything the labels leave, inset by the mat on every side. Held to the
+    /// card's height so the photo, not the card, gives way to a long name.
+    private var mattedPhotoLayout: some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            Color.clear
+                .overlay { ListIconView(icon: details.icon) }
+                .overlay(photoShape.stroke(CuratrColor.border, lineWidth: 1))
+                .clipShape(photoShape)
+            labels
+                .padding(.horizontal, CuratrSpacing.cardPadding - Self.matWidth)
+                .padding(.bottom, CuratrSpacing.cardPadding - Self.matWidth)
+        }
+        .padding(Self.matWidth)
+        .frame(height: Self.height)
+    }
+
+    private var photoShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: CuratrRadius.large - Self.matWidth)
+    }
+
+    private var labels: some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             Text(details.name)
                 .curatrText(.rowTitle, color: foreground)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
-            if !details.description.isEmpty {
-                Text(details.description)
-                    .curatrText(.caption, color: foreground.opacity(0.75))
-                    .lineLimit(1)
-            }
+            // The line is held even with no description, so names line up across a row and a
+            // photo is the same size on every card.
+            Text(details.description.isEmpty ? " " : details.description)
+                .curatrText(.caption, color: foreground.opacity(0.75))
+                .lineLimit(1)
+                .accessibilityHidden(details.description.isEmpty)
             if let caption {
                 Group {
                     if let systemImage = caption.systemImage {
@@ -223,47 +283,34 @@ struct ListCardFace: View {
                 .lineLimit(1)
             }
         }
-        .padding(CuratrSpacing.cardPadding)
-        .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
-        .overlay(alignment: .topTrailing) {
-            if let badge {
-                Image(systemName: badge.systemImage)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(foreground)
-                    .padding(CuratrSpacing.cardPadding)
-                    .accessibilityLabel(badge.accessibilityLabel)
+    }
+
+    /// Over a photo the badge sits on a disc of the card colour, so it reads against any picture.
+    private func badgeImage(_ badge: Badge) -> some View {
+        let isOverPhoto = details.icon?.photoID != nil
+        return Image(systemName: badge.systemImage)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(foreground)
+            .padding(isOverPhoto ? CuratrSpacing.small : 0)
+            .background {
+                if isOverPhoto {
+                    Circle().fill(background).overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                }
             }
-        }
-        .background(background)
-        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
-        .contentShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+            .padding(isOverPhoto ? Self.matWidth + CuratrSpacing.small : CuratrSpacing.cardPadding)
+            .accessibilityLabel(badge.accessibilityLabel)
     }
 
-    /// Nothing at all when there's no icon — the name and description take the card alone.
-    @ViewBuilder
-    private var iconArea: some View {
-        switch details.icon {
-        case let .symbol(name, _, _):
-            Image(systemName: name)
-                .font(.system(size: 30))
-                .foregroundStyle(foreground)
-                .frame(height: 40)
-        case .photo:
-            ListIconView(icon: details.icon)
-                .frame(width: 44, height: 44)
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(Circle())
-        case .none:
-            EmptyView()
-        }
-    }
-
+    /// A symbol's own colour; over a photo's mat, black — or white on a black card.
     private var foreground: Color {
-        if case let .symbol(_, iconColor, _) = details.icon { iconColor.color } else { CuratrColor.black }
+        switch details.icon {
+        case let .symbol(_, iconColor, _): iconColor.color
+        case .photo(_, .black): CuratrColor.white
+        case .photo, .none: CuratrColor.black
+        }
     }
 
     private var background: Color {
-        if case let .symbol(_, _, backgroundColor) = details.icon { backgroundColor.color } else { CuratrColor.white }
+        details.icon?.backgroundColor.color ?? CuratrColor.white
     }
 }

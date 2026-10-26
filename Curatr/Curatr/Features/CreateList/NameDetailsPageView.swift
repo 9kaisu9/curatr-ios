@@ -19,6 +19,7 @@ struct NameDetailsPageView: View {
                     Text("Basic Information")
                         .curatrText(.modalTitle)
                     nameAndIconRow
+                    PhotoCardColorSection(icon: $icon, name: name, description: description)
                     if let onUseStarter {
                         // Quiet on purpose: blank is the default, a Starter is there for whoever wants one.
                         Button(action: onUseStarter) {

@@ -490,8 +490,8 @@ private struct UpdatedListIDRow: Decodable, Sendable {
 
 // MARK: - Icon
 
-/// `list.icon`'s jsonb shape. `ListIcon`'s two cases share no fields at all, so this is one
-/// struct with a `kind` discriminator and everything else optional, rather than columns.
+/// `list.icon`'s jsonb shape. `ListIcon`'s two cases share little beyond a background colour, so
+/// this is one struct with a `kind` discriminator and everything else optional, rather than columns.
 struct ListIconPayload: Codable, Sendable, Equatable {
     let kind: String
     let name: String?
@@ -517,11 +517,11 @@ struct ListIconPayload: Codable, Sendable, Equatable {
             self.iconColor = iconColor.rawValue
             self.backgroundColor = backgroundColor.rawValue
             photoID = nil
-        case let .photo(photoID):
+        case let .photo(photoID, backgroundColor):
             kind = "photo"
             name = nil
             iconColor = nil
-            backgroundColor = nil
+            self.backgroundColor = backgroundColor.rawValue
             self.photoID = photoID.objectName
         }
     }
@@ -536,7 +536,9 @@ struct ListIconPayload: Codable, Sendable, Equatable {
             return .symbol(name: name, iconColor: iconColor, backgroundColor: backgroundColor)
         case "photo":
             guard let uuid = photoID.flatMap(UUID.init(uuidString:)) else { return nil }
-            return .photo(PhotoID(rawValue: uuid))
+            // Photo icons saved before they had a card colour read as the white card they had then.
+            let backgroundColor = backgroundColor.flatMap(ListIconColor.init(rawValue:)) ?? .defaultBackgroundColor
+            return .photo(PhotoID(rawValue: uuid), backgroundColor: backgroundColor)
         default:
             return nil
         }
