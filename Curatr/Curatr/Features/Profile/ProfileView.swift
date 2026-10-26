@@ -121,14 +121,16 @@ struct ProfileView: View {
             Text("No Public Lists yet")
                 .curatrText(.sectionTitle, color: CuratrColor.gray)
         } else {
+            let descriptions = lists.map(\.details.description)
             ListGridLayout {
-                ForEach(lists) { list in
+                ForEach(Array(lists.enumerated()), id: \.element.id) { index, list in
                     Button { openedList = list } label: {
                         ListCardFace(
                             details: list.details,
                             // Someone else's List, held through an edit grant: the card says whose,
                             // so the Profile never passes it off as its own.
-                            caption: list.owner.map { .init(text: "with @\($0.handle)") }
+                            caption: list.owner.map { .init(text: "with @\($0.handle)") },
+                            holdsDescriptionLine: ListCardFace.holdsDescriptionLine(at: index, among: descriptions)
                         )
                     }
                     .buttonStyle(.curatr)
