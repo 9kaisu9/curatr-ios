@@ -8,15 +8,13 @@ struct ListGrid: View {
     let onDelete: (ListSummary) -> Void
 
     var body: some View {
-        let descriptions = lists.map(\.details.description)
         ListGridLayout {
-            ForEach(Array(lists.enumerated()), id: \.element.id) { index, list in
+            ForEach(lists) { list in
                 ListCard(
                     list: list,
                     onEdit: { onEdit(list) },
                     onShare: { onShare(list) },
-                    onDelete: { onDelete(list) },
-                    holdsDescriptionLine: ListCardFace.holdsDescriptionLine(at: index, among: descriptions)
+                    onDelete: { onDelete(list) }
                 )
             }
         }
@@ -31,21 +29,11 @@ struct WatchedListGrid: View {
     let onLeave: (ListSummary) -> Void
 
     var body: some View {
-        let descriptions = watchedLists.map { watched in
-            if case let .available(list) = watched { list.details.description } else { "" }
-        }
         ListGridLayout {
-            ForEach(Array(watchedLists.enumerated()), id: \.element.id) { index, watched in
+            ForEach(watchedLists) { watched in
                 switch watched {
                 case let .available(list):
-                    ListCard(
-                        list: list,
-                        onEdit: {},
-                        onShare: {},
-                        onDelete: {},
-                        onLeave: { onLeave(list) },
-                        holdsDescriptionLine: ListCardFace.holdsDescriptionLine(at: index, among: descriptions)
-                    )
+                    ListCard(list: list, onEdit: {}, onShare: {}, onDelete: {}, onLeave: { onLeave(list) })
                 case let .unavailable(listID, name):
                     DeadListTile(name: name, onDismiss: { onDismiss(listID) })
                 }
@@ -132,7 +120,6 @@ struct ListCard: View {
     let onShare: () -> Void
     let onDelete: () -> Void
     var onLeave: () -> Void = {}
-    var holdsDescriptionLine = false
 
     @State private var isShowingActions = false
 
@@ -140,8 +127,7 @@ struct ListCard: View {
         NavigationLink(value: list) {
             ListCardFace(
                 details: list.details,
-                badge: badge,
-                holdsDescriptionLine: holdsDescriptionLine
+                badge: badge
             )
         }
         .buttonStyle(.curatr)
@@ -212,21 +198,14 @@ struct ListCardFace: View {
     let details: ListDetails
     var caption: Caption?
     var badge: Badge?
-    /// Keeps a blank description line under the name when this List has none — for a card whose
-    /// row partner has one, so the two names line up (`holdsDescriptionLine(at:among:)`).
-    var holdsDescriptionLine = false
 
-    /// Whether the card at `index` in a two-column grid should hold its description line open: only
-    /// when the other card in its row has a description. Two cards without one leave no gap.
-    static func holdsDescriptionLine(at index: Int, among descriptions: [String]) -> Bool {
-        let partner = index.isMultiple(of: 2) ? index + 1 : index - 1
-        return descriptions.indices.contains(partner) && !descriptions[partner].isEmpty
-    }
-
-    /// Every card's height, so a row of them lines up whatever each one holds.
+    /// Every card's height, unless its text needs more.
     static let height: CGFloat = 140
     /// The band of card colour around a photo, matting it like a print in a frame.
     private static let matWidth: CGFloat = 8
+    /// A photo's height, the same on every card whatever the text under it — what's left of a
+    /// card's height once a one-line name and a description sit below it.
+    private static let photoHeight: CGFloat = 68
 
     var body: some View {
         Group {
@@ -263,20 +242,21 @@ struct ListCardFace: View {
         .padding(CuratrSpacing.cardPadding)
     }
 
-    /// The photo fills everything the labels leave, inset by the mat on every side. Held to the
-    /// card's height so the photo, not the card, gives way to a long name.
+    /// The photo across the top at a fixed height, inset by the mat; the labels sit at the bottom
+    /// as on any other card.
     private var mattedPhotoLayout: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+        VStack(alignment: .leading, spacing: 0) {
             Color.clear
+                .frame(height: Self.photoHeight)
                 .overlay { ListIconView(icon: details.icon) }
                 .overlay(photoShape.stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(photoShape)
+            Spacer(minLength: CuratrSpacing.small)
             labels
                 .padding(.horizontal, CuratrSpacing.cardPadding - Self.matWidth)
                 .padding(.bottom, CuratrSpacing.cardPadding - Self.matWidth)
         }
         .padding(Self.matWidth)
-        .frame(height: Self.height)
     }
 
     private var photoShape: RoundedRectangle {
@@ -289,11 +269,10 @@ struct ListCardFace: View {
                 .curatrText(.rowTitle, color: foreground)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
-            if !details.description.isEmpty || holdsDescriptionLine {
-                Text(details.description.isEmpty ? " " : details.description)
+            if !details.description.isEmpty {
+                Text(details.description)
                     .curatrText(.caption, color: foreground.opacity(0.75))
                     .lineLimit(1)
-                    .accessibilityHidden(details.description.isEmpty)
             }
             if let caption {
                 Group {
