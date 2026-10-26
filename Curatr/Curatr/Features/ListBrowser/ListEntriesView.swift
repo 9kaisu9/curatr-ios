@@ -240,7 +240,12 @@ struct ListEntriesView<AddEntryContent: View>: View {
 
     private var header: some View {
         VStack(spacing: CuratrSpacing.small) {
-            ListIconView(icon: list.details.icon, symbolSize: 32)
+            ListIconView(
+                icon: list.details.icon,
+                cardColor: list.details.cardColor,
+                fontColor: list.details.fontColor,
+                symbolSize: 32
+            )
                 .frame(width: 80, height: 80)
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(Circle())

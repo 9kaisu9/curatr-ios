@@ -171,24 +171,74 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
 
     // MARK: - List identity
 
-    func testRoundTripsASymbolIcon() {
-        let icon = ListIcon.symbol(name: "fork.knife", iconColor: .red, backgroundColor: .white)
-
-        XCTAssertEqual(ListIconPayload(icon: icon).listIcon, icon)
+    private func roundTripped(_ details: ListDetails) throws -> ListDetails {
+        let data = try JSONEncoder().encode(ListIconPayload(details: details))
+        let json = String(data: data, encoding: .utf8)!
+        return try JSONDecoder().decode(ListDetailsRow.self, from: Data("""
+        {"name": "\(details.name)", "description": "", "visibility": "private", "icon": \(json)}
+        """.utf8)).listDetails
     }
 
-    func testRoundTripsAPhotoIcon() {
-        let icon = ListIcon.photo(PhotoID(), backgroundColor: .teal)
+    func testRoundTripsASymbolIconAndItsColours() throws {
+        let details = ListDetails(name: "Food", icon: .symbol(name: "fork.knife"), cardColor: .red, fontColor: .white)
 
-        XCTAssertEqual(ListIconPayload(icon: icon).listIcon, icon)
+        XCTAssertEqual(try roundTripped(details), details)
     }
 
-    func testReadsAPhotoIconSavedBeforeCardColoursAsAWhiteCard() throws {
+    func testRoundTripsAPhotoIconAndItsColours() throws {
+        let details = ListDetails(name: "Hikes", icon: .photo(PhotoID()), cardColor: .teal, fontColor: .black)
+
+        XCTAssertEqual(try roundTripped(details), details)
+    }
+
+    func testRoundTripsAnyHexColourNotJustThePresets() throws {
+        let details = ListDetails(
+            name: "Wine",
+            cardColor: ListColor(hex: "#3a1f5d")!,
+            fontColor: ListColor(hex: "F2E8CF")!
+        )
+
+        let read = try roundTripped(details)
+
+        XCTAssertEqual(read.cardColor.hex, "#3A1F5D")
+        XCTAssertEqual(read.fontColor.hex, "#F2E8CF")
+    }
+
+    func testAListWithColoursButNoImageStoresColoursAlone() throws {
+        let details = ListDetails(name: "Wine", cardColor: .purple)
+
+        let encoded = try JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(ListIconPayload(details: details))
+        ) as! [String: Any]
+
+        XCTAssertEqual(encoded["kind"] as? String, "none")
+        XCTAssertNil(try roundTripped(details).icon)
+        XCTAssertEqual(try roundTripped(details).cardColor, .purple)
+    }
+
+    func testAListWithNoImageAndTheDefaultColoursStoresNoIcon() {
+        XCTAssertNil(ListIconPayload(details: ListDetails(name: "Plain")))
+    }
+
+    func testReadsASymbolSavedWithPresetNamesAsItsColours() throws {
+        // Before free colours, a symbol's colours were preset names: the symbol's own colour is
+        // the List's font colour now, and its background the card's.
+        let payload = try JSONDecoder().decode(ListIconPayload.self, from: Data("""
+        {"kind": "symbol", "name": "fork.knife", "icon_color": "white", "background_color": "orange"}
+        """.utf8))
+
+        XCTAssertEqual(payload.listIcon, .symbol(name: "fork.knife"))
+        XCTAssertEqual(payload.fontColor, .white)
+        XCTAssertEqual(payload.cardColor, .orange)
+    }
+
+    func testReadsAPhotoIconSavedBeforeColoursAsAWhiteCardWithBlackText() throws {
         let payload = try JSONDecoder().decode(ListIconPayload.self, from: Data("""
         {"kind": "photo", "photo_id": "0f8fad5b-d9cb-469f-a165-70867728950e"}
         """.utf8))
 
-        XCTAssertEqual(payload.listIcon?.backgroundColor, .white)
+        XCTAssertEqual(payload.cardColor, .white)
+        XCTAssertEqual(payload.fontColor, .black)
     }
 
     func testWritesAPhotoIconAsAReferenceToItsObjectNotItsBytes() throws {
@@ -197,7 +247,7 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
         let photoID = PhotoID(rawValue: UUID(uuidString: "0F8FAD5B-D9CB-469F-A165-70867728950E")!)
 
         let encoded = try JSONSerialization.jsonObject(
-            with: JSONEncoder().encode(ListIconPayload(icon: .photo(photoID)))
+            with: JSONEncoder().encode(ListIconPayload(details: ListDetails(name: "Hikes", icon: .photo(photoID))))
         ) as! [String: Any]
 
         XCTAssertEqual(encoded["kind"] as? String, "photo")

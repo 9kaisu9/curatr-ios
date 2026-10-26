@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// Page 1 of the create-List flow: Name, an icon, description, and the List's Rating and Places
-/// configuration — everything that isn't a Field. Rating and Places live here rather than on the
+/// Page 1 of the create-List flow: Name, an icon, its card and font colours, description, and the
+/// List's Rating and Places configuration — everything that isn't a Field. Rating and Places live here rather than on the
 /// Fields page since neither is a Field (per CONTEXT.md and ADR-0010).
 struct NameDetailsPageView: View {
     @Binding var name: String
     @Binding var icon: ListIcon?
+    @Binding var cardColor: ListColor
+    @Binding var fontColor: ListColor
     @Binding var description: String
     @Binding var draft: SchemaDraft
     let onNext: () -> Void
@@ -19,7 +21,7 @@ struct NameDetailsPageView: View {
                     Text("Basic Information")
                         .curatrText(.modalTitle)
                     nameAndIconRow
-                    PhotoCardColorSection(icon: $icon, name: name, description: description)
+                    colorRow
                     if let onUseStarter {
                         // Quiet on purpose: blank is the default, a Starter is there for whoever wants one.
                         Button(action: onUseStarter) {
@@ -48,7 +50,14 @@ struct NameDetailsPageView: View {
                     .curatrText(.label)
                 CuratrTextField(placeholder: "e.g. Favorite Restaurants", text: $name)
             }
-            IconPickerCompactView(icon: $icon)
+            IconPickerCompactView(icon: $icon, cardColor: cardColor, fontColor: fontColor)
+        }
+    }
+
+    private var colorRow: some View {
+        HStack(alignment: .top, spacing: CuratrSpacing.medium) {
+            ListColorField(title: "Card Color", selection: $cardColor)
+            ListColorField(title: "Font Color", selection: $fontColor)
         }
     }
 

@@ -1260,6 +1260,41 @@ Deno.test("a List's card takes its colours from its symbol icon, as the app's ca
   );
 });
 
+Deno.test("a List's card takes any hex colours, with or without an image", async () => {
+  const deps = fakeDeps(undefined, {}, {
+    kaisu: profile({
+      lists: [
+        profileList({
+          details: {
+            name: "Wine",
+            description: null,
+            icon: {
+              kind: "none",
+              icon_color: "#F2E8CF",
+              background_color: "#3A1F5D",
+            },
+          },
+        }),
+        profileList({
+          details: {
+            name: "Hikes",
+            description: null,
+            icon: {
+              kind: "photo",
+              photo_id: crypto.randomUUID(),
+              icon_color: "#000000",
+              background_color: "#5CCC78",
+            },
+          },
+        }),
+      ],
+    }),
+  });
+  const html = await profileHtml(deps);
+  assertStringIncludes(html, `style="background:#3a1f5d;color:#f2e8cf"`);
+  assertStringIncludes(html, `style="background:#5ccc78;color:#000000"`);
+});
+
 Deno.test("a List with a photo icon shows it, signing only the Lists' icons", async () => {
   const iconId = crypto.randomUUID();
   const deps = fakeDeps(undefined, {}, {

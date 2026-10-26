@@ -169,11 +169,10 @@ private extension ListCard {
     }
 }
 
-/// What a List's card looks like wherever it appears — home, the List browser, a Profile —
-/// coloured by its own icon, so each List reads at a glance as itself: a symbol icon's background
-/// becomes the card's, and its symbol colour the text's; a photo fills most of the card, matted in
-/// the colour its owner chose for it. No icon keeps the plain white card with black text. What
-/// tapping it does is the caller's.
+/// What a List's card looks like wherever it appears — home, the List browser, a Profile — in the
+/// List's own card and font colours, so each List reads at a glance as itself: a symbol sits in
+/// the font colour at the top, and a photo fills most of the card, matted in the card colour.
+/// White with black text unless its owner picked otherwise. What tapping it does is the caller's.
 struct ListCardFace: View {
     /// A line under the name saying whose List it is, on a Profile.
     struct Caption {
@@ -233,7 +232,7 @@ struct ListCardFace: View {
     /// A symbol, or no icon at all — the name and description then take the card alone.
     private var symbolLayout: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-            if case let .symbol(name, _, _) = details.icon {
+            if case let .symbol(name) = details.icon {
                 Image(systemName: name)
                     .font(.system(size: 30))
                     .foregroundStyle(foreground)
@@ -320,16 +319,7 @@ struct ListCardFace: View {
             .accessibilityLabel(badge.accessibilityLabel)
     }
 
-    /// A symbol's own colour; over a photo's mat, black — or white on a black card.
-    private var foreground: Color {
-        switch details.icon {
-        case let .symbol(_, iconColor, _): iconColor.color
-        case .photo(_, .black): CuratrColor.white
-        case .photo, .none: CuratrColor.black
-        }
-    }
+    private var foreground: Color { details.fontColor.color }
 
-    private var background: Color {
-        details.icon?.backgroundColor.color ?? CuratrColor.white
-    }
+    private var background: Color { details.cardColor.color }
 }

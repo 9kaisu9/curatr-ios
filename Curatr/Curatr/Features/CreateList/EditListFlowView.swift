@@ -19,6 +19,8 @@ struct EditListFlowView: View {
 
     @State private var name = ""
     @State private var icon: ListIcon?
+    @State private var cardColor = ListColor.defaultCard
+    @State private var fontColor = ListColor.defaultFont
     @State private var description = ""
     @State private var draft = SchemaDraft()
     @State private var visibility: Visibility = .private
@@ -93,6 +95,8 @@ struct EditListFlowView: View {
                 NameDetailsPageView(
                     name: $name,
                     icon: $icon,
+                    cardColor: $cardColor,
+                    fontColor: $fontColor,
                     description: $description,
                     draft: $draft,
                     onNext: goNext
@@ -159,6 +163,8 @@ struct EditListFlowView: View {
             let schema = try await repository.load(listID: listID)
             name = details.name
             icon = details.icon
+            cardColor = details.cardColor
+            fontColor = details.fontColor
             description = details.description
             visibility = details.visibility
             storedVisibility = details.visibility
@@ -177,7 +183,14 @@ struct EditListFlowView: View {
         isSaving = true
         Task {
             defer { isSaving = false }
-            let details = ListDetails(name: trimmedName, description: trimmedDescription, visibility: visibility, icon: icon)
+            let details = ListDetails(
+                name: trimmedName,
+                description: trimmedDescription,
+                visibility: visibility,
+                icon: icon,
+                cardColor: cardColor,
+                fontColor: fontColor
+            )
             var firstError: Error?
             do {
                 try await repository.saveListDetails(details, for: listID)

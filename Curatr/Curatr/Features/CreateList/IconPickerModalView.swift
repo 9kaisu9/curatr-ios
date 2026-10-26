@@ -1,31 +1,17 @@
 import SwiftUI
 
 /// The full icon-picker sheet, mirroring the RN reference's `IconPicker` modal: a header with a
-/// close button, a search field, two color-swatch rows (icon, then background), and a grid of
-/// icon options. Curatr renders SF Symbols where the RN app renders Ionicons — the icon set is a
-/// curated equivalent, not a literal port, since the two platforms don't share a symbol library.
-/// Tapping a swatch previews that color on every symbol below without committing anything;
-/// tapping a symbol commits all three at once (the symbol plus whichever icon/background colors
-/// were last selected) and closes the sheet — color is configuration for the symbol you're about
-/// to pick, not a separate choice with its own commit.
+/// close button, a search field, and a grid of icon options. Curatr renders SF Symbols where the
+/// RN app renders Ionicons — the icon set is a curated equivalent, not a literal port, since the
+/// two platforms don't share a symbol library. Every symbol is drawn in the List's own colours,
+/// picked under its Name; tapping one picks it and closes the sheet.
 struct IconPickerModalView: View {
     @Binding var selection: ListIcon?
+    var cardColor: ListColor = .defaultCard
+    var fontColor: ListColor = .defaultFont
 
     @Environment(\.dismiss) private var dismiss
     @State private var searchQuery = ""
-    @State private var selectedIconColor: ListIconColor
-    @State private var selectedBackgroundColor: ListIconColor
-
-    init(selection: Binding<ListIcon?>) {
-        self._selection = selection
-        if case let .symbol(_, iconColor, backgroundColor) = selection.wrappedValue {
-            self._selectedIconColor = State(initialValue: iconColor)
-            self._selectedBackgroundColor = State(initialValue: backgroundColor)
-        } else {
-            self._selectedIconColor = State(initialValue: .defaultIconColor)
-            self._selectedBackgroundColor = State(initialValue: .defaultBackgroundColor)
-        }
-    }
 
     /// A curated set of SF Symbols covering the same categories as the RN reference's
     /// `ICON_OPTIONS` (food, travel, entertainment, sports, home, nature, work, and so on) —
@@ -54,8 +40,6 @@ struct IconPickerModalView: View {
         VStack(spacing: 0) {
             CuratrModalHeader(title: "Choose Icon", onClose: { dismiss() })
             searchField
-            colorRow(title: "Icon Color", selection: $selectedIconColor)
-            colorRow(title: "Background Color", selection: $selectedBackgroundColor)
             divider
             if filteredOptions.isEmpty {
                 emptyState
@@ -70,13 +54,6 @@ struct IconPickerModalView: View {
         Rectangle()
             .fill(CuratrColor.border)
             .frame(height: 1)
-    }
-
-    // MARK: Color
-
-    private func colorRow(title: String, selection: Binding<ListIconColor>) -> some View {
-        ListIconColorRow(title: title, selection: selection)
-            .padding(.bottom, CuratrSpacing.medium)
     }
 
     private var searchField: some View {
@@ -121,14 +98,14 @@ struct IconPickerModalView: View {
     private func iconButton(for icon: String) -> some View {
         let isSelected = selectedSymbolName == icon
         return Button {
-            selection = .symbol(name: icon, iconColor: selectedIconColor, backgroundColor: selectedBackgroundColor)
+            selection = .symbol(name: icon)
             dismiss()
         } label: {
             Image(systemName: icon)
                 .font(.system(size: 28))
-                .foregroundStyle(selectedIconColor.color)
+                .foregroundStyle(fontColor.color)
                 .frame(width: 70, height: 70)
-                .background(selectedBackgroundColor.color)
+                .background(cardColor.color)
                 .overlay(
                     RoundedRectangle(cornerRadius: CuratrRadius.large)
                         .stroke(isSelected ? CuratrColor.black : CuratrColor.border, lineWidth: isSelected ? 2 : 1)
@@ -141,7 +118,7 @@ struct IconPickerModalView: View {
     /// The currently-selected symbol's name, or `nil` if nothing's selected yet or the current
     /// selection is a photo instead of a symbol.
     private var selectedSymbolName: String? {
-        if case let .symbol(name, _, _) = selection { return name }
+        if case let .symbol(name) = selection { return name }
         return nil
     }
 
@@ -160,49 +137,5 @@ struct IconPickerModalView: View {
     private var filteredOptions: [String] {
         guard !searchQuery.isEmpty else { return Self.options }
         return Self.options.filter { $0.localizedCaseInsensitiveContains(searchQuery) }
-    }
-}
-
-/// A titled row of `ListIconColor` swatches, scrolling sideways once it outgrows the screen. The
-/// icon sheet shows two (symbol, then background); a photo icon gets one, for its card.
-struct ListIconColorRow: View {
-    let title: String
-    @Binding var selection: ListIconColor
-    /// The space either side of the swatches, inside the scroll view so they scroll edge to edge.
-    var horizontalInset: CGFloat = CuratrSpacing.screenHorizontal
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-            Text(title)
-                .curatrText(.label)
-                .padding(.horizontal, horizontalInset)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: CuratrSpacing.small) {
-                    ForEach(ListIconColor.allCases) { color in
-                        swatch(for: color)
-                    }
-                }
-                .padding(.horizontal, horizontalInset)
-                // Centers the row when every swatch fits without scrolling — a plain HStack in
-                // a ScrollView hugs the leading edge instead, leaving a lopsided gap on the
-                // trailing side. Still scrolls normally once the row is wider than the screen.
-                .frame(maxWidth: .infinity)
-            }
-        }
-    }
-
-    private func swatch(for color: ListIconColor) -> some View {
-        let isSelected = selection == color
-        return Button {
-            selection = color
-        } label: {
-            Circle()
-                .fill(color.color)
-                .frame(width: 32, height: 32)
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: isSelected ? 2 : 1))
-        }
-        .buttonStyle(.curatr)
-        .accessibilityLabel(color.rawValue.capitalized)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
