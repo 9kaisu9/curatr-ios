@@ -54,6 +54,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var mode: ListEntriesMode
     @State private var isSortingAndFiltering = false
     @State private var isReporting = false
+    /// The List's photo icon, while it's open full screen (`photoViewer`).
+    @State private var viewedIcon: PhotoID?
     /// Where the phone is, for a sort by distance. Only ever asked for once Distance is chosen.
     @State private var location = PhoneLocation()
     /// An operator's action on this List, for its owner's banner. Loaded beside the Entries, and
@@ -240,15 +242,15 @@ struct ListEntriesView<AddEntryContent: View>: View {
 
     private var header: some View {
         VStack(spacing: CuratrSpacing.small) {
-            ListIconView(
-                icon: list.details.icon,
-                cardColor: list.details.cardColor,
-                fontColor: list.details.fontColor,
-                symbolSize: 32
-            )
-                .frame(width: 80, height: 80)
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(Circle())
+            // Only a photo opens full screen; a symbol or the placeholder has nothing more to show.
+            if let photoID = list.details.icon?.photoID {
+                Button { viewedIcon = photoID } label: { icon }
+                    .buttonStyle(.curatr)
+                    .accessibilityLabel("Open List photo")
+                    .photoViewer([photoID], shown: $viewedIcon)
+            } else {
+                icon
+            }
             // A Watched List is someone else's: whose it is leads to their Profile.
             if let owner = list.owner {
                 NavigationLink(value: ProfileRoute(handle: owner.handle)) {
@@ -267,6 +269,18 @@ struct ListEntriesView<AddEntryContent: View>: View {
             }
         }
         .padding(.bottom, CuratrSpacing.medium)
+    }
+
+    private var icon: some View {
+        ListIconView(
+            icon: list.details.icon,
+            cardColor: list.details.cardColor,
+            fontColor: list.details.fontColor,
+            symbolSize: 32
+        )
+            .frame(width: 80, height: 80)
+            .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+            .clipShape(Circle())
     }
 
     private func noEntries(_ schema: SchemaDraft) -> some View {

@@ -45,6 +45,8 @@ struct EntryDetailView: View {
     @State private var isDeleting = false
     @State private var isConfirmingDelete = false
     @State private var isReporting = false
+    /// The Photo open full screen, if any (`photoViewer`).
+    @State private var viewedPhoto: PhotoID?
     /// The latest Favorite toggle's save, which the next one waits behind so taps land in order.
     @State private var favoriteSave: Task<Void, Never>?
     @State private var errorTitle = ""
@@ -127,6 +129,7 @@ struct EntryDetailView: View {
             ReportView(subject: .entry(entry.id, in: listID), subjectName: entry.name)
         }
         .curatrErrorDialog(errorTitle, message: $errorMessage)
+        .photoViewer(viewablePhotos, shown: $viewedPhoto)
     }
 
     @ViewBuilder
@@ -187,7 +190,15 @@ struct EntryDetailView: View {
     @ViewBuilder
     private var viewingContent: some View {
         HStack(alignment: .center, spacing: CuratrSpacing.medium) {
-            MainPhotoThumbnail(photoID: entry.mainPhoto, size: 88)
+            if let mainPhoto = entry.mainPhoto {
+                Button { viewedPhoto = mainPhoto } label: {
+                    MainPhotoThumbnail(photoID: mainPhoto, size: 88)
+                }
+                .buttonStyle(.curatr)
+                .accessibilityLabel("Open Main Photo")
+            } else {
+                MainPhotoThumbnail(photoID: nil, size: 88)
+            }
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text(entry.name)
                     .curatrText(.screenTitle)
@@ -208,7 +219,7 @@ struct EntryDetailView: View {
                 Text(field.displayName)
                     .curatrText(.label)
                 if let photoIDs = entry.fieldValues[field.id]?.photoIDs {
-                    PhotoFieldValueRow(photoIDs: photoIDs)
+                    PhotoFieldValueRow(photoIDs: photoIDs) { viewedPhoto = $0 }
                 } else {
                     Text(entry.fieldValues[field.id].flatMap { $0.displayText(in: field) } ?? "—")
                         .curatrText(.body)
@@ -227,6 +238,12 @@ struct EntryDetailView: View {
 
     private var shownPlace: Place? {
         entry.place(in: schema)
+    }
+
+    /// Every Photo the Entry shows, in the order it shows them, for paging through full screen
+    /// from whichever was tapped: the Main Photo, then each Photo Field's in the Schema's order.
+    private var viewablePhotos: [PhotoID] {
+        [entry.mainPhoto].compactMap { $0 } + schema.fields.flatMap { entry.fieldValues[$0.id]?.photoIDs ?? [] }
     }
 
     // MARK: Editing

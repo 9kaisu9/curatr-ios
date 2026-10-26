@@ -97,7 +97,7 @@ struct ProfileView: View {
 
     private func header(_ profile: Profile) -> some View {
         VStack(spacing: CuratrSpacing.small) {
-            ProfilePictureView(picture: profile.picture, size: 96)
+            ProfilePictureView(picture: profile.picture, size: 96, opensFullScreen: true)
             Text(profile.summary.name)
                 .curatrText(.screenTitle)
                 .multilineTextAlignment(.center)

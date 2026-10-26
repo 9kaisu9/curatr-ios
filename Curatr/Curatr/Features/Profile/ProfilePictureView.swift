@@ -1,12 +1,27 @@
 import SwiftUI
 
 /// An Account's profile picture in a circle of `size` — fetched as any Photo is, through
-/// `PhotoImage` — or, with none set or none to show yet, the default profile icon.
+/// `PhotoImage` — or, with none set or none to show yet, the default profile icon. Where
+/// `opensFullScreen`, a tap on a set picture opens it whole (`photoViewer`).
 struct ProfilePictureView: View {
     let picture: PhotoID?
     let size: CGFloat
+    var opensFullScreen = false
+
+    @State private var viewedPicture: PhotoID?
 
     var body: some View {
+        if opensFullScreen, let picture {
+            Button { viewedPicture = picture } label: { circle }
+                .buttonStyle(.curatr)
+                .accessibilityLabel("Open profile picture")
+                .photoViewer([picture], shown: $viewedPicture)
+        } else {
+            circle
+        }
+    }
+
+    private var circle: some View {
         Group {
             if let picture {
                 PhotoImage(photoID: picture) { defaultIcon }
