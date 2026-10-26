@@ -203,9 +203,11 @@ struct ListCardFace: View {
     static let height: CGFloat = 140
     /// The band of card colour around a photo, matting it like a print in a frame.
     private static let matWidth: CGFloat = 8
-    /// A photo's height, the same on every card whatever the text under it — what's left of a
-    /// card's height once a one-line name and a description sit below it.
-    private static let photoHeight: CGFloat = 68
+    /// A photo's height, the same on every card whatever the text under it. The text shrinks to
+    /// fit what's left (`fittedLabels`), so the photo never has to.
+    private static let photoHeight: CGFloat = 80
+    /// The sizes a photo card's text steps down through, largest first, until it fits.
+    private static let labelScales: [CGFloat] = [1, 0.875, 0.75]
 
     var body: some View {
         Group {
@@ -237,41 +239,54 @@ struct ListCardFace: View {
                     .frame(height: 40)
             }
             Spacer(minLength: CuratrSpacing.medium)
-            labels
+            labels()
         }
         .padding(CuratrSpacing.cardPadding)
     }
 
     /// The photo across the top at a fixed height, inset by the mat; the labels sit at the bottom
-    /// as on any other card.
+    /// as on any other card, in whatever height the photo leaves. The card is held to its height,
+    /// so it's the text that gives way.
     private var mattedPhotoLayout: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             Color.clear
                 .frame(height: Self.photoHeight)
                 .overlay { ListIconView(icon: details.icon) }
                 .overlay(photoShape.stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(photoShape)
-            Spacer(minLength: CuratrSpacing.small)
-            labels
+            fittedLabels
+                .frame(maxHeight: .infinity, alignment: .bottomLeading)
                 .padding(.horizontal, CuratrSpacing.cardPadding - Self.matWidth)
-                .padding(.bottom, CuratrSpacing.cardPadding - Self.matWidth)
+                .padding(.bottom, CuratrSpacing.xs)
         }
         .padding(Self.matWidth)
+        .frame(height: Self.height)
+    }
+
+    /// The labels at the largest size that fits, then — still too tall — the smallest with the
+    /// name on one line, truncated.
+    private var fittedLabels: some View {
+        ViewThatFits(in: .vertical) {
+            ForEach(Self.labelScales, id: \.self) { scale in
+                labels(scale: scale)
+            }
+            labels(scale: Self.labelScales.last ?? 1, nameLineLimit: 1)
+        }
     }
 
     private var photoShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: CuratrRadius.large - Self.matWidth)
     }
 
-    private var labels: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+    private func labels(scale: CGFloat = 1, nameLineLimit: Int = 2) -> some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.xs * scale) {
             Text(details.name)
-                .curatrText(.rowTitle, color: foreground)
-                .lineLimit(2)
+                .curatrText(.rowTitle, color: foreground, scale: scale)
+                .lineLimit(nameLineLimit)
                 .multilineTextAlignment(.leading)
             if !details.description.isEmpty {
                 Text(details.description)
-                    .curatrText(.caption, color: foreground.opacity(0.75))
+                    .curatrText(.caption, color: foreground.opacity(0.75), scale: scale)
                     .lineLimit(1)
             }
             if let caption {
@@ -282,7 +297,7 @@ struct ListCardFace: View {
                         Text(caption.text)
                     }
                 }
-                .curatrText(.caption, color: foreground.opacity(0.75))
+                .curatrText(.caption, color: foreground.opacity(0.75), scale: scale)
                 .lineLimit(1)
             }
         }
