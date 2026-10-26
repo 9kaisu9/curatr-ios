@@ -8,13 +8,15 @@ struct ListGrid: View {
     let onDelete: (ListSummary) -> Void
 
     var body: some View {
+        let descriptions = lists.map(\.details.description)
         ListGridLayout {
-            ForEach(lists) { list in
+            ForEach(Array(lists.enumerated()), id: \.element.id) { index, list in
                 ListCard(
                     list: list,
                     onEdit: { onEdit(list) },
                     onShare: { onShare(list) },
-                    onDelete: { onDelete(list) }
+                    onDelete: { onDelete(list) },
+                    holdsDescriptionLine: ListCardFace.holdsDescriptionLine(at: index, among: descriptions)
                 )
             }
         }
@@ -29,11 +31,21 @@ struct WatchedListGrid: View {
     let onLeave: (ListSummary) -> Void
 
     var body: some View {
+        let descriptions = watchedLists.map { watched in
+            if case let .available(list) = watched { list.details.description } else { "" }
+        }
         ListGridLayout {
-            ForEach(watchedLists) { watched in
+            ForEach(Array(watchedLists.enumerated()), id: \.element.id) { index, watched in
                 switch watched {
                 case let .available(list):
-                    ListCard(list: list, onEdit: {}, onShare: {}, onDelete: {}, onLeave: { onLeave(list) })
+                    ListCard(
+                        list: list,
+                        onEdit: {},
+                        onShare: {},
+                        onDelete: {},
+                        onLeave: { onLeave(list) },
+                        holdsDescriptionLine: ListCardFace.holdsDescriptionLine(at: index, among: descriptions)
+                    )
                 case let .unavailable(listID, name):
                     DeadListTile(name: name, onDismiss: { onDismiss(listID) })
                 }
@@ -120,6 +132,7 @@ struct ListCard: View {
     let onShare: () -> Void
     let onDelete: () -> Void
     var onLeave: () -> Void = {}
+    var holdsDescriptionLine = false
 
     @State private var isShowingActions = false
 
@@ -127,7 +140,8 @@ struct ListCard: View {
         NavigationLink(value: list) {
             ListCardFace(
                 details: list.details,
-                badge: badge
+                badge: badge,
+                holdsDescriptionLine: holdsDescriptionLine
             )
         }
         .buttonStyle(.curatr)
@@ -198,6 +212,16 @@ struct ListCardFace: View {
     let details: ListDetails
     var caption: Caption?
     var badge: Badge?
+    /// Keeps a blank description line under the name when this List has none — for a card whose
+    /// row partner has one, so the two names line up (`holdsDescriptionLine(at:among:)`).
+    var holdsDescriptionLine = false
+
+    /// Whether the card at `index` in a two-column grid should hold its description line open: only
+    /// when the other card in its row has a description. Two cards without one leave no gap.
+    static func holdsDescriptionLine(at index: Int, among descriptions: [String]) -> Bool {
+        let partner = index.isMultiple(of: 2) ? index + 1 : index - 1
+        return descriptions.indices.contains(partner) && !descriptions[partner].isEmpty
+    }
 
     /// Every card's height, so a row of them lines up whatever each one holds.
     static let height: CGFloat = 140
@@ -265,12 +289,12 @@ struct ListCardFace: View {
                 .curatrText(.rowTitle, color: foreground)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
-            // The line is held even with no description, so names line up across a row and a
-            // photo is the same size on every card.
-            Text(details.description.isEmpty ? " " : details.description)
-                .curatrText(.caption, color: foreground.opacity(0.75))
-                .lineLimit(1)
-                .accessibilityHidden(details.description.isEmpty)
+            if !details.description.isEmpty || holdsDescriptionLine {
+                Text(details.description.isEmpty ? " " : details.description)
+                    .curatrText(.caption, color: foreground.opacity(0.75))
+                    .lineLimit(1)
+                    .accessibilityHidden(details.description.isEmpty)
+            }
             if let caption {
                 Group {
                     if let systemImage = caption.systemImage {
