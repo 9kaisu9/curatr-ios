@@ -73,23 +73,28 @@ enum CuratrTextStyle: CaseIterable {
 
     var tracking: CGFloat { self == .label ? 0.8 : 0 }
 
-    var font: Font {
-        .custom(bold ? "Muli-Bold" : "Muli-Regular", size: size, relativeTo: relativeTo)
+    var font: Font { font(scale: 1) }
+
+    /// The role's type at a fraction of its size, for text that has to step down to fit a fixed
+    /// space (a photo List card's name and description).
+    func font(scale: CGFloat) -> Font {
+        .custom(bold ? "Muli-Bold" : "Muli-Regular", size: size * scale, relativeTo: relativeTo)
     }
 }
 
 extension View {
     /// Sets this text in one of Curatr's type roles. `color` overrides the role's default for a
-    /// context that needs its own (white on black, red for destructive).
-    func curatrText(_ style: CuratrTextStyle, color: Color? = nil) -> some View {
-        curatrFont(style)
+    /// context that needs its own (white on black, red for destructive). `scale` shrinks it, only
+    /// where a fixed space leaves no other way to fit.
+    func curatrText(_ style: CuratrTextStyle, color: Color? = nil, scale: CGFloat = 1) -> some View {
+        curatrFont(style, scale: scale)
             .foregroundStyle(color ?? style.color)
     }
 
     /// A role's type without its color, for a label whose color belongs to its control — a
     /// toolbar button's tint, which dims itself when the button is disabled.
-    func curatrFont(_ style: CuratrTextStyle) -> some View {
-        font(style.font)
+    func curatrFont(_ style: CuratrTextStyle, scale: CGFloat = 1) -> some View {
+        font(style.font(scale: scale))
             .tracking(style.tracking)
             .textCase(style.uppercased ? .uppercase : nil)
     }
