@@ -12,8 +12,8 @@ values
     ('00000000-0000-0000-0000-000000000000', '99999999-9999-9999-9999-999999999901', 'authenticated', 'authenticated', 'owner@test.local'),
     ('00000000-0000-0000-0000-000000000000', '99999999-9999-9999-9999-999999999902', 'authenticated', 'authenticated', 'other@test.local');
 
-insert into list (id, account_id)
-values ('99999999-9999-9999-9999-999999999910', '99999999-9999-9999-9999-999999999901');
+insert into list (name, id, account_id)
+values ('List', '99999999-9999-9999-9999-999999999910', '99999999-9999-9999-9999-999999999901');
 
 insert into field (id, list_id, type)
 values

@@ -12,9 +12,9 @@ select plan(22);
 insert into auth.users (instance_id, id, aud, role, email)
 values ('00000000-0000-0000-0000-000000000000', '77777777-7777-7777-7777-777777777701', 'authenticated', 'authenticated', 'owner@purge.test');
 
-insert into list (id, account_id, icon)
+insert into list (name, id, account_id, icon)
 values (
-    '77777777-7777-7777-7777-777777777710', '77777777-7777-7777-7777-777777777701',
+    'List', '77777777-7777-7777-7777-777777777710', '77777777-7777-7777-7777-777777777701',
     '{"kind":"photo","photo_id":"77777777-7777-7777-7777-7777777777b0"}'
 );
 -- One Entry per Photo, each Photo its Entry's Main Photo. a0..a7 are removed below, one per
@@ -128,9 +128,9 @@ select is(
 
 insert into photo (id, entry_id, deleted_at)
 values ('77777777-7777-7777-7777-7777777777c0', '77777777-7777-7777-7777-777777777739', now());
-insert into list (id, account_id, icon)
+insert into list (name, id, account_id, icon)
 values (
-    '77777777-7777-7777-7777-777777777711', '77777777-7777-7777-7777-777777777701',
+    'List', '77777777-7777-7777-7777-777777777711', '77777777-7777-7777-7777-777777777701',
     '{"kind":"photo","photo_id":"77777777-7777-7777-7777-7777777777b1"}'
 );
 insert into storage.objects (bucket_id, name)

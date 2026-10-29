@@ -16,11 +16,11 @@ values
     ('00000000-0000-0000-0000-000000000000', '6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6b03', 'authenticated', 'authenticated', 'stranger@grantphotos.test');
 
 -- Two Private Lists, so a link can be shown to reach only its own. The first has a photo icon.
-insert into list (id, account_id, visibility, icon)
+insert into list (name, id, account_id, visibility, icon)
 values
-    ('6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6b10', '6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6b01', 'private',
+    ('List', '6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6b10', '6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6b01', 'private',
         '{"kind":"photo","photo_id":"6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6bc0"}'::jsonb),
-    ('6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6b11', '6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6b01', 'private', null);
+    ('List', '6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6b11', '6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6b01', 'private', null);
 insert into field (id, list_id, type, name)
 values ('6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6b20', '6b6b6b6b-6b6b-6b6b-6b6b-6b6b6b6b6b10', 'photo', 'Menu');
 insert into entry (id, list_id, name)

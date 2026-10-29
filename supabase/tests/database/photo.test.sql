@@ -13,10 +13,10 @@ values
     ('00000000-0000-0000-0000-000000000000', '99999999-9999-9999-9999-999999999901', 'authenticated', 'authenticated', 'owner@photo.test'),
     ('00000000-0000-0000-0000-000000000000', '99999999-9999-9999-9999-999999999902', 'authenticated', 'authenticated', 'other@photo.test');
 
-insert into list (id, account_id)
+insert into list (name, id, account_id)
 values
-    ('99999999-9999-9999-9999-999999999910', '99999999-9999-9999-9999-999999999901'),
-    ('99999999-9999-9999-9999-999999999911', '99999999-9999-9999-9999-999999999902');
+    ('List', '99999999-9999-9999-9999-999999999910', '99999999-9999-9999-9999-999999999901'),
+    ('List', '99999999-9999-9999-9999-999999999911', '99999999-9999-9999-9999-999999999902');
 
 -- Snaps (photo) and Notes (text) on the owner's List, Theirs (photo) on the other Account's.
 insert into field (id, list_id, type, position)
@@ -338,8 +338,8 @@ select is(
     'a List deleted outright purges every live Photo it held, and no already-removed one twice'
 );
 
-insert into list (id, account_id)
-values ('99999999-9999-9999-9999-999999999912', '99999999-9999-9999-9999-999999999901');
+insert into list (name, id, account_id)
+values ('List', '99999999-9999-9999-9999-999999999912', '99999999-9999-9999-9999-999999999901');
 insert into entry (id, list_id, name)
 values ('99999999-9999-9999-9999-999999999932', '99999999-9999-9999-9999-999999999912', 'Unpurgeable');
 insert into photo (id, entry_id)

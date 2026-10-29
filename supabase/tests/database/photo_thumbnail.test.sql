@@ -13,8 +13,8 @@ values
     ('00000000-0000-0000-0000-000000000000', '66666666-6666-6666-6666-666666666601', 'authenticated', 'authenticated', 'owner@thumb.test'),
     ('00000000-0000-0000-0000-000000000000', '66666666-6666-6666-6666-666666666602', 'authenticated', 'authenticated', 'other@thumb.test');
 
-insert into list (id, account_id)
-values ('66666666-6666-6666-6666-666666666610', '66666666-6666-6666-6666-666666666601');
+insert into list (name, id, account_id)
+values ('List', '66666666-6666-6666-6666-666666666610', '66666666-6666-6666-6666-666666666601');
 
 insert into entry (id, list_id, name)
 values

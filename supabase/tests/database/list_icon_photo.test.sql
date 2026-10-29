@@ -14,8 +14,8 @@ values
     ('00000000-0000-0000-0000-000000000000', '88888888-8888-8888-8888-888888888802', 'authenticated', 'authenticated', 'other@icon.test');
 
 -- The other Account's List, and an Entry Photo on it, for the guards below to collide with.
-insert into list (id, account_id)
-values ('88888888-8888-8888-8888-888888888811', '88888888-8888-8888-8888-888888888802');
+insert into list (name, id, account_id)
+values ('List', '88888888-8888-8888-8888-888888888811', '88888888-8888-8888-8888-888888888802');
 insert into entry (id, list_id, name)
 values ('88888888-8888-8888-8888-888888888830', '88888888-8888-8888-8888-888888888811', 'Theirs');
 insert into photo (id, entry_id)
@@ -227,9 +227,9 @@ select is(
 
 -- The inline icons the migration moved aside, awaiting `upload-migrated-list-icons`
 
-insert into list (id, account_id, icon)
+insert into list (name, id, account_id, icon)
 values (
-    '88888888-8888-8888-8888-888888888812', '88888888-8888-8888-8888-888888888801',
+    'List', '88888888-8888-8888-8888-888888888812', '88888888-8888-8888-8888-888888888801',
     '{"kind":"photo","photo_id":"88888888-8888-8888-8888-8888888888b0"}'::jsonb
 );
 insert into list_icon_pending_upload (photo_id, list_id, jpeg_base64)
@@ -259,9 +259,9 @@ select throws_ok(
 reset role;
 
 -- Without the Vault secrets, an icon removal refuses rather than leaving bytes behind.
-insert into list (id, account_id, icon)
+insert into list (name, id, account_id, icon)
 values (
-    '88888888-8888-8888-8888-888888888813', '88888888-8888-8888-8888-888888888801',
+    'List', '88888888-8888-8888-8888-888888888813', '88888888-8888-8888-8888-888888888801',
     '{"kind":"photo","photo_id":"88888888-8888-8888-8888-8888888888c0"}'::jsonb
 );
 delete from vault.secrets where name = 'service_role_key';

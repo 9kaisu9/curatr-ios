@@ -15,4 +15,15 @@ struct ListDetails: Hashable, Sendable {
     var cardColor: ListColor = .defaultCard
     /// The colour of its text on the card, and of a symbol icon.
     var fontColor: ListColor = .defaultFont
+
+    /// The most a Name may hold, counted as the backend counts it (`char_length`): in Unicode
+    /// scalars rather than the characters a person sees, so an emoji with a skin tone counts as two.
+    static let nameLimit = 40
+
+    /// `name` cut back to `nameLimit`, a whole character at a time so nothing is left half-cut.
+    static func capped(name: String) -> String {
+        var name = name
+        while name.unicodeScalars.count > nameLimit { name.removeLast() }
+        return name
+    }
 }

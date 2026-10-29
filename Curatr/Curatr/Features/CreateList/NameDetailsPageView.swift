@@ -50,6 +50,8 @@ struct NameDetailsPageView: View {
                 Text("List Name")
                     .curatrText(.label)
                 CuratrTextField(placeholder: "e.g. Favorite Restaurants", text: $name)
+                    // Typing stops at the limit, and a paste past it is cut back to it.
+                    .onChange(of: name) { name = ListDetails.capped(name: name) }
             }
             IconPickerCompactView(icon: $icon, cardColor: cardColor, fontColor: fontColor)
         }

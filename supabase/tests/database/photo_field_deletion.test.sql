@@ -10,8 +10,8 @@ select plan(12);
 insert into auth.users (instance_id, id, aud, role, email)
 values ('00000000-0000-0000-0000-000000000000', '10310310-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'owner@photo-field.test');
 
-insert into list (id, account_id)
-values ('10310310-0000-0000-0000-000000000010', '10310310-0000-0000-0000-000000000001');
+insert into list (name, id, account_id)
+values ('List', '10310310-0000-0000-0000-000000000010', '10310310-0000-0000-0000-000000000001');
 
 -- f0: Menu (Photo), deleted below. f1: Dishes (Photo), kept. f2: Notes (Text), deleted first.
 insert into field (id, list_id, type, name, position)
