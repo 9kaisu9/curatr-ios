@@ -57,7 +57,7 @@ struct VoiceEntryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            CuratrModalHeader(title: "Voice Entry", onClose: close, closeButtonBackground: CuratrColor.primary)
+            CuratrModalHeader(title: "Voice Entry", onClose: close)
             ScrollView {
                 VStack(alignment: .leading, spacing: CuratrSpacing.large) {
                     checklist

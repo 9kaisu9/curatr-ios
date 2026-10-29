@@ -14,11 +14,10 @@ enum FavoriteMark {
 }
 
 /// The mark as a control: a bordered circle holding a black heart — filled while the Entry is a
-/// Favorite, an outline while it isn't — with the house press feedback. `background` is white on
-/// a form, and the nav bar's grey on the Entry screen. Reads to VoiceOver as a "Favorite" switch, with its on/off state.
+/// Favorite, an outline while it isn't — with the house press feedback. White, like every other
+/// icon button (ADR-0013): the heart, not the circle, says whether it's on. Reads to VoiceOver as a "Favorite" switch, with its on/off state.
 struct FavoriteToggle: View {
     @Binding var isFavorite: Bool
-    var background: Color = CuratrColor.white
 
     @Environment(\.isEnabled) private var isEnabled
 
@@ -26,11 +25,7 @@ struct FavoriteToggle: View {
         Button {
             isFavorite.toggle()
         } label: {
-            CuratrIconCircle(
-                systemImage: isFavorite ? FavoriteMark.glyph : FavoriteMark.offGlyph,
-                background: background,
-                foreground: FavoriteMark.color
-            )
+            CuratrIconCircle(systemImage: isFavorite ? FavoriteMark.glyph : FavoriteMark.offGlyph)
             .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(.curatr)

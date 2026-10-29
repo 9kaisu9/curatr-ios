@@ -112,9 +112,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     CuratrIconButton(
                         systemImage: "line.3.horizontal.decrease",
                         accessibilityLabel: "Sort and Filter",
-                        // Filled in, as the symbol's `.fill` was, while the Entries shown are
-                        // narrowed or reordered from the List's own order.
-                        background: isQueryActive ? CuratrColor.primaryActive : CuratrColor.lightGray
+                        // On while the Entries shown are narrowed or reordered from the List's
+                        // own order.
+                        isOn: isQueryActive
                     ) { isSortingAndFiltering = true }
                     .accessibilityValue(isQueryActive ? "On" : "")
                 }
@@ -124,7 +124,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     ])
                 }
                 if list.access.canEditEntries {
-                    CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry") { presentAddEntry(.typing) }
+                    CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry", filled: true) { presentAddEntry(.typing) }
                         .disabled(loaded == nil)
                 }
             }

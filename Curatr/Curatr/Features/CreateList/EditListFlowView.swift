@@ -47,7 +47,7 @@ struct EditListFlowView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            CuratrModalHeader(title: "Edit List", onClose: { dismiss() }, closeButtonBackground: CuratrColor.primary)
+            CuratrModalHeader(title: "Edit List", onClose: { dismiss() })
             if isLoaded {
                 loadedBody
             } else {

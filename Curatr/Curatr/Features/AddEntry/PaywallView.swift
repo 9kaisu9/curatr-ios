@@ -26,7 +26,7 @@ struct PaywallView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            CuratrModalHeader(title: "Voice Entry", onClose: { dismiss() }, closeButtonBackground: CuratrColor.primary)
+            CuratrModalHeader(title: "Voice Entry", onClose: { dismiss() })
             ScrollView {
                 VStack(spacing: CuratrSpacing.section) {
                     VStack(spacing: CuratrSpacing.small) {

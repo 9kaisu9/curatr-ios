@@ -54,7 +54,7 @@ struct CreateListFlowView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            CuratrModalHeader(title: "Create List", onClose: { dismiss() }, closeButtonBackground: CuratrColor.primary)
+            CuratrModalHeader(title: "Create List", onClose: { dismiss() })
             ZStack(alignment: .bottom) {
                 TabView(selection: $currentPage) {
                     NameDetailsPageView(

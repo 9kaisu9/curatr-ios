@@ -159,10 +159,10 @@ struct EntryDetailView: View {
                 .disabled(isSaving || !draft.validate(against: schema).isEmpty)
         } else {
             if canEdit {
-                FavoriteToggle(isFavorite: Binding(get: { entry.isFavorite }, set: setFavorite), background: CuratrColor.lightGray)
+                FavoriteToggle(isFavorite: Binding(get: { entry.isFavorite }, set: setFavorite))
                     .disabled(isDeleting)
             } else if entry.isFavorite {
-                CuratrIconCircle(systemImage: FavoriteMark.glyph, foreground: FavoriteMark.color)
+                CuratrIconCircle(systemImage: FavoriteMark.glyph)
                     .accessibilityLabel("Favorite")
                     .accessibilityIdentifier("FavoriteBadge")
             }

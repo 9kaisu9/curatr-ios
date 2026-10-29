@@ -115,7 +115,7 @@ struct NewListButton: View {
     @State private var isBrowsingStarters = false
 
     var body: some View {
-        CuratrIconButton(systemImage: "plus", accessibilityLabel: "New List", background: CuratrColor.primary) {
+        CuratrIconButton(systemImage: "plus", accessibilityLabel: "New List", filled: true) {
             newList = .scratch
         }
         // Off while the Starters are up, so the finger lifting after the long-press doesn't open a
