@@ -35,6 +35,9 @@ struct EntryDetailView: View {
     var canReport = true
     /// Called after a save or delete lands, so the Entry list behind this screen can refetch.
     var onChanged: () -> Void = {}
+    /// Goes back to the List behind this screen shown as a map, on this Entry — offered beside
+    /// Apple Maps and Google Maps wherever its Place is. nil where there's no List map to go back to.
+    var showOnListMap: ((Entry) -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(PhotoUploads.self) private var photoUploads
@@ -57,7 +60,8 @@ struct EntryDetailView: View {
         listID: ListID,
         canEdit: Bool = true,
         canReport: Bool = true,
-        onChanged: @escaping () -> Void = {}
+        onChanged: @escaping () -> Void = {},
+        showOnListMap: ((Entry) -> Void)? = nil
     ) {
         self.schema = schema
         self.entryRepository = entryRepository
@@ -65,6 +69,7 @@ struct EntryDetailView: View {
         self.canEdit = canEdit && entryRepository != nil
         self.canReport = canReport
         self.onChanged = onChanged
+        self.showOnListMap = showOnListMap
         _entry = State(initialValue: entry)
     }
 
@@ -197,7 +202,7 @@ struct EntryDetailView: View {
                         RatingBadge(rating: entry.rating)
                     }
                     if let place = shownPlace {
-                        PlaceAddressPill(place: place)
+                        PlaceAddressPill(place: place, showOnListMap: showOnListMapAction)
                     }
                 }
             }
@@ -220,13 +225,18 @@ struct EntryDetailView: View {
             .padding(.top, CuratrSpacing.small)
         }
         if let place = shownPlace {
-            PlaceMap(place: place)
+            PlaceMap(place: place, showOnListMap: showOnListMapAction)
                 .padding(.top, CuratrSpacing.small)
         }
     }
 
     private var shownPlace: Place? {
         entry.place(in: schema)
+    }
+
+    /// Hands back the Entry as this screen has it — an edit included — not as the List opened it.
+    private var showOnListMapAction: (() -> Void)? {
+        showOnListMap.map { show in { show(entry) } }
     }
 
     // MARK: Editing
