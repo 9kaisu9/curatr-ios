@@ -23,6 +23,9 @@ import SwiftUI
 struct CuratrNavBar<Leading: View, Trailing: View>: View {
     let title: String
     var isFloating = false
+    /// PROTOTYPE (list hero): a floating bar that has had its content scroll away beneath it takes
+    /// its title, ground and bottom line back.
+    var isRevealed = false
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
 
@@ -43,8 +46,8 @@ struct CuratrNavBar<Leading: View, Trailing: View>: View {
                     .padding(.leading, leadingWidth + CuratrSpacing.small)
                     .padding(.trailing, trailingWidth + CuratrSpacing.small)
             }
-            .opacity(isFloating ? 0 : 1)
-            .accessibilityHidden(isFloating)
+            .opacity(isFloating && !isRevealed ? 0 : 1)
+            .accessibilityHidden(isFloating && !isRevealed)
             HStack(spacing: CuratrSpacing.small) {
                 HStack(spacing: CuratrSpacing.small) { leading }
                     .onGeometryChange(for: CGFloat.self, of: \.size.width) { leadingWidth = $0 }
@@ -57,7 +60,13 @@ struct CuratrNavBar<Leading: View, Trailing: View>: View {
         .padding(.horizontal, CuratrSpacing.screenHorizontal)
         .padding(.top, CuratrSpacing.small)
         .padding(.bottom, CuratrSpacing.medium)
-        .background((isFloating ? Color.clear : CuratrColor.background).ignoresSafeArea(edges: .top))
+        .background((isFloating && !isRevealed ? Color.clear : CuratrColor.background).ignoresSafeArea(edges: .top))
+        .overlay(alignment: .bottom) {
+            if isFloating {
+                Rectangle().fill(CuratrColor.border).frame(height: 1).opacity(isRevealed ? 1 : 0)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: isRevealed)
     }
 
     private var titleText: some View {
@@ -92,10 +101,11 @@ extension View {
     func curatrNavBar<Leading: View, Trailing: View>(
         _ title: String,
         isFloating: Bool = false,
+        isRevealed: Bool = false,
         @ViewBuilder leading: () -> Leading,
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
-        let bar = CuratrNavBar(title: title, isFloating: isFloating, leading: leading, trailing: trailing)
+        let bar = CuratrNavBar(title: title, isFloating: isFloating, isRevealed: isRevealed, leading: leading, trailing: trailing)
         return Group {
             if isFloating {
                 // An inset rather than a row above: a scroll view starts its content below the bar

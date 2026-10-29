@@ -67,6 +67,13 @@ struct ListEntriesView<AddEntryContent: View>: View {
     /// left nil if it can't be: the List is worth showing without it.
     @State private var moderationNotice: ModerationNotice?
     @Environment(\.moderationRepository) private var moderationRepository
+    // PROTOTYPE (list hero): which header, where the floating bar ends, and whether the List's Name
+    // has scrolled up under it.
+    @AppStorage(ListHeroVariant.storageKey) private var heroVariant: ListHeroVariant = .today
+    @State private var barBottom: CGFloat = 0
+    @State private var nameScrolledAway = false
+    @AppStorage(ListHeroVariant.samplePhotoKey) private var usesSamplePhoto = true
+    @AppStorage(ListHeroVariant.fillerKey) private var showsFiller = true
 
     init(
         list: ListSummary,
@@ -100,7 +107,13 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .onChange(of: sortsByDistance, initial: true) { followPhone() }
             .onAppear(perform: followPhone)
             .onDisappear { location.stopFollowing() }
-            .curatrNavBar(list.details.name) {
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY + $0.safeAreaInsets.top } action: { barBottom = $0 }
+            .curatrNavBar(
+                list.details.name,
+                isFloating: floatsBar,
+                isRevealed: nameScrolledAway,
+                leading: { CuratrBackButton() }
+            ) {
                 if let loaded, loaded.schema.placesEnabled {
                     CuratrIconButton(
                         systemImage: showsMap ? "list.bullet" : "map",
@@ -202,10 +215,15 @@ struct ListEntriesView<AddEntryContent: View>: View {
             // Floating at the foot of the screen, within thumb's reach, over the Entries or the
             // map; an inset, so the last Entry scrolls clear of it and the keyboard lifts it.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                CuratrSearchField(prompt: EntryQuery.searchPrompt(for: loaded.schema), text: $query.search)
-                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                    .padding(.top, CuratrSpacing.small)
-                    .padding(.bottom, CuratrSpacing.small)
+                VStack(spacing: CuratrSpacing.small) {
+                    #if DEBUG
+                    ListHeroPrototypeSwitcher(variant: $heroVariant)
+                    #endif
+                    CuratrSearchField(prompt: EntryQuery.searchPrompt(for: loaded.schema), text: $query.search)
+                        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                }
+                .padding(.top, CuratrSpacing.small)
+                .padding(.bottom, CuratrSpacing.small)
             }
         } else if let loadErrorMessage {
             VStack(spacing: CuratrSpacing.medium) {
@@ -225,14 +243,27 @@ struct ListEntriesView<AddEntryContent: View>: View {
     /// The List shown as a list: its header, then every Entry the query lets through, in its order.
     @ViewBuilder
     private func entryList(_ loaded: Loaded) -> some View {
-        if sortsByDistance, location.coordinate == nil {
+        if !floatsBar, sortsByDistance, location.coordinate == nil {
             DistanceSortNotice(location: location)
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.top, CuratrSpacing.small)
         }
         ScrollView {
+          VStack(spacing: 0) {
+            if heroVariant.floatsBar {
+                heroHeader
+                if sortsByDistance, location.coordinate == nil {
+                    DistanceSortNotice(location: location)
+                        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                        .padding(.bottom, CuratrSpacing.medium)
+                }
+            }
             VStack(spacing: CuratrSpacing.medium) {
-                header
+                if heroVariant == .today {
+                    header
+                } else if !heroVariant.floatsBar {
+                    heroHeader
+                }
                 let shown = query.apply(to: loaded.entries, schema: loaded.schema, phoneAt: location.coordinate)
                 if loaded.entries.isEmpty {
                     noEntries(loaded.schema)
@@ -246,11 +277,17 @@ struct ListEntriesView<AddEntryContent: View>: View {
                         .buttonStyle(.curatr)
                     }
                 }
+                if showsFiller { ListHeroFillerRows() }
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.vertical, CuratrSpacing.large)
+            .padding(.top, heroVariant.floatsBar ? 0 : CuratrSpacing.large)
+            .padding(.bottom, CuratrSpacing.large)
+          }
         }
-        .curatrScrollEdgeLine()
+        // PROTOTYPE: under a floating bar the hero runs up beneath the status bar, and the bar
+        // draws its own line once the Name has gone.
+        .ignoresSafeArea(edges: heroVariant.floatsBar ? .top : [])
+        .curatrScrollEdgeLine(isEnabled: !heroVariant.floatsBar)
         .refreshable { await load() }
         .scrollDismissesKeyboard(.interactively)
     }
@@ -286,7 +323,38 @@ struct ListEntriesView<AddEntryContent: View>: View {
         .padding(.bottom, CuratrSpacing.medium)
     }
 
+    /// PROTOTYPE: the chosen variant's header, opening the List's photo full screen on a tap.
+    private var heroHeader: some View {
+        ListHeroHeader(
+            variant: heroVariant,
+            details: list.details,
+            owner: list.owner,
+            moderationNotice: moderationNotice,
+            barBottom: barBottom,
+            nameScrolledAway: $nameScrolledAway,
+            onOpenPhoto: list.details.icon?.photoID.map { photoID in { viewedIcon = photoID } }
+        )
+        .photoViewer(list.details.icon?.photoID.map { [$0] } ?? [], shown: $viewedIcon)
+    }
+
+    /// PROTOTYPE: the bar floats only over a hero variant's list — never over the map.
+    private var floatsBar: Bool {
+        heroVariant.floatsBar && loaded != nil && !showsMap
+    }
+
+    @ViewBuilder
     private var icon: some View {
+        if usesSamplePhoto {
+            ListHeroSamplePhoto()
+                .frame(width: 80, height: 80)
+                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                .clipShape(Circle())
+        } else {
+            todayIcon
+        }
+    }
+
+    private var todayIcon: some View {
         ListIconView(
             icon: list.details.icon,
             cardColor: list.details.cardColor,
