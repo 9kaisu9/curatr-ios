@@ -44,9 +44,11 @@ struct ListEntriesView<AddEntryContent: View>: View {
     /// nil until the first load lands, so "still loading" and "no Entries" never look alike.
     @State private var loaded: Loaded?
     @State private var loadErrorMessage: String?
-    @State private var isAddingEntry = false
-    /// How the Add Entry being opened starts: typing, or speaking from "Speak an Entry".
-    @State private var addEntryStart = AddEntryStart.typing
+    /// The Add Entry being opened, and how it starts: typing, or speaking from "Speak an Entry".
+    /// One value, so the sheet and how it starts always arrive together — kept apart, the sheet
+    /// could be built from a body that hadn't seen the new start yet, and "Speak an Entry" opened
+    /// the form for typing.
+    @State private var addingEntry: AddEntryStart?
     @State private var voiceEntryAllowance: VoiceEntryAllowance?
     @State private var openedEntry: Entry?
     @State private var query: EntryQuery
@@ -122,9 +124,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 }
             }
             .task { await load() }
-            .curatrSheet(isPresented: $isAddingEntry, onDismiss: reload) {
+            .curatrSheet(item: $addingEntry, onDismiss: reload) { start in
                 if let loaded {
-                    addEntry(loaded.schema, addEntryStart)
+                    addEntry(loaded.schema, start)
                 }
             }
             .curatrSheet(isPresented: $isReporting) {
@@ -292,8 +294,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     }
 
     private func presentAddEntry(_ start: AddEntryStart) {
-        addEntryStart = start
-        isAddingEntry = true
+        addingEntry = start
     }
 
     private var noMatches: some View {

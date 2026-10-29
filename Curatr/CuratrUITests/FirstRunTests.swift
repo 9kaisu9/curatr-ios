@@ -63,27 +63,22 @@ final class FirstRunTests: XCTestCase {
         XCTAssertTrue(consent.waitForExistence(timeout: 5), "Speak didn't ask for consent first")
         CuratrUITour.screenshot("first-run-speak-consent")
 
-        // Saying yes goes straight on to recording, with no second tap on the record button.
+        // Saying yes goes straight on to Voice Entry, waiting for a tap on the record button.
         app.buttons["Allow Voice Entry"].tap()
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allowMicrophone = springboard.buttons["Allow"]
-        if allowMicrophone.waitForExistence(timeout: 5) { allowMicrophone.tap() }
-        XCTAssertTrue(app.buttons["Stop recording"].waitForExistence(timeout: 10), "Speak didn't start recording")
-        XCTAssertFalse(app.buttons["Start recording"].exists)
-        CuratrUITour.screenshot("first-run-speak-recording")
+        XCTAssertTrue(app.buttons["Start recording"].waitForExistence(timeout: 10), "Speak didn't open Voice Entry")
+        XCTAssertFalse(app.buttons["Stop recording"].exists, "Speak started recording without a tap")
+        CuratrUITour.screenshot("first-run-speak-voice-entry")
 
-        // Throw that one away and leave Add Entry, back to the still-empty List.
+        // Leave Voice Entry and Add Entry, back to the still-empty List.
         app.buttons["Close"].firstMatch.tap()
-        let discard = app.dialogButton("Discard")
-        XCTAssertTrue(discard.waitForExistence(timeout: 5))
-        discard.tap()
         XCTAssertTrue(app.staticTexts["Add Entry"].waitForExistence(timeout: 5))
         app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Speak an Entry"].waitForExistence(timeout: 5))
 
-        // Consent given now, Speak goes straight to recording: no sheet in between, no tap.
+        // Consent given now, Speak goes straight to Voice Entry: no sheet in between.
         app.buttons["Speak an Entry"].tap()
-        XCTAssertTrue(app.buttons["Stop recording"].waitForExistence(timeout: 10), "a second Speak didn't start recording")
+        XCTAssertTrue(app.buttons["Start recording"].waitForExistence(timeout: 10), "a second Speak didn't open Voice Entry")
+        XCTAssertFalse(app.buttons["Stop recording"].exists, "a second Speak started recording without a tap")
     }
 
     func testTheStartersAndTheEmptyListAtTheLargestText() {
