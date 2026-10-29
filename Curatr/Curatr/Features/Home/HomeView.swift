@@ -149,6 +149,7 @@ struct HomeView<EntriesDestination: View>: View {
                         .padding(.horizontal, CuratrSpacing.screenHorizontal)
                         .padding(.vertical, CuratrSpacing.large)
                 }
+                .curatrScrollEdgeLine()
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.section) {
@@ -181,6 +182,7 @@ struct HomeView<EntriesDestination: View>: View {
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.vertical, CuratrSpacing.large)
                 }
+                .curatrScrollEdgeLine()
                 .refreshable { await load() }
             }
         } else if let loadErrorMessage {

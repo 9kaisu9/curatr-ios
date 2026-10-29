@@ -105,6 +105,7 @@ struct EntryDetailView: View {
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
             .padding(.vertical, CuratrSpacing.large)
         }
+        .curatrScrollEdgeLine(isEnabled: draft != nil)
         // Up past the top of the screen, not cut off at the status bar.
         .scrollClipDisabled(draft == nil)
         .background(CuratrColor.background)

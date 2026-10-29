@@ -73,6 +73,7 @@ struct VoiceEntryView: View {
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.vertical, CuratrSpacing.section)
             }
+            .curatrScrollEdgeLine()
             controls
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)

@@ -234,6 +234,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
             .padding(.vertical, CuratrSpacing.large)
         }
+        .curatrScrollEdgeLine()
         .refreshable { await load() }
         .scrollDismissesKeyboard(.interactively)
     }

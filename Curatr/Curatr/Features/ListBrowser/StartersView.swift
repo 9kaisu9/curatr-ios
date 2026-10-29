@@ -82,6 +82,7 @@ private struct StarterGallerySheet: ViewModifier {
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.vertical, CuratrSpacing.large)
                 }
+                .curatrScrollEdgeLine()
             }
             .background(CuratrColor.background)
         }

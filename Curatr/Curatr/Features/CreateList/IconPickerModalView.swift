@@ -93,6 +93,7 @@ struct IconPickerModalView: View {
             }
             .padding(CuratrSpacing.screenHorizontal)
         }
+        .curatrScrollEdgeLine()
     }
 
     private func iconButton(for icon: String) -> some View {

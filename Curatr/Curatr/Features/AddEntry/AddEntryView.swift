@@ -121,6 +121,7 @@ struct AddEntryView: View {
                     .padding(.top, CuratrSpacing.section)
                     .padding(.bottom, CuratrSpacing.floatingControlsClearance)
                 }
+                .curatrScrollEdgeLine()
                 .background(CuratrColor.background)
                 CreateListPageActions(
                     primaryTitle: isSaving ? "Saving…" : "Save",

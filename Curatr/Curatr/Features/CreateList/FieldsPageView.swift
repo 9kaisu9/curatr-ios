@@ -27,6 +27,7 @@ struct FieldsPageView: View {
                 .padding(.top, CuratrSpacing.section)
                 .padding(.bottom, CuratrSpacing.floatingControlsClearance)
             }
+            .curatrScrollEdgeLine()
             .background(CuratrColor.background)
             CreateListPageActions(onBack: onBack, primaryTitle: "Next", primaryAction: onNext)
         }
