@@ -11,9 +11,6 @@ struct VoiceEntryView: View {
     let fallbackTranscriber: Transcriber
     let extractor: EntryExtractor
     let loadAllowance: () async -> VoiceEntryAllowance?
-    /// Record as soon as this appears — arriving from an empty List's "Speak an Entry" (#179),
-    /// where the tap that asked to speak has already been made.
-    let startsRecording: Bool
     let onContinue: (EntryDraft) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -44,7 +41,6 @@ struct VoiceEntryView: View {
         fallbackTranscriber: Transcriber,
         extractor: EntryExtractor,
         loadAllowance: @escaping () async -> VoiceEntryAllowance?,
-        startsRecording: Bool = false,
         onContinue: @escaping (EntryDraft) -> Void
     ) {
         self.schema = schema
@@ -52,7 +48,6 @@ struct VoiceEntryView: View {
         self.fallbackTranscriber = fallbackTranscriber
         self.extractor = extractor
         self.loadAllowance = loadAllowance
-        self.startsRecording = startsRecording
         self.onContinue = onContinue
         self.prompt = VoiceEntryPrompt(schema: schema)
         _entry = State(initialValue: entry)
@@ -84,12 +79,6 @@ struct VoiceEntryView: View {
         }
         .background(CuratrColor.background)
         .interactiveDismissDisabled(blocksDismissal)
-        .task {
-            // `.microphoneDenied` stays put: its own explanation and Settings button are the answer.
-            if startsRecording, recorder.state == .ready, !hasResult {
-                record()
-            }
-        }
         .sensoryFeedback(trigger: recorder.state) { old, new in
             if new == .recording { return .start }
             if old == .recording { return .stop }
