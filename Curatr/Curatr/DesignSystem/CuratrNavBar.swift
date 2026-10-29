@@ -8,7 +8,8 @@ import SwiftUI
 ///
 /// Applied with `.curatrNavBar(_:trailing:)`, which also hides the system bar. The title is
 /// centred on the screen whatever sits either side of it, when it fits; a longer one moves over to
-/// use the room by the narrower side, and only then truncates.
+/// use the room by the narrower side, then shrinks to as little as 70% of its size, and only then
+/// truncates.
 ///
 /// `isFloating` is for a screen that already shows its title large in its content — an Entry's
 /// Name: the bar leaves the title out and draws no ground of its own, so only its buttons float
@@ -35,8 +36,10 @@ struct CuratrNavBar<Leading: View, Trailing: View>: View {
                 // rather than in whatever room the two sides leave it…
                 titleText
                     .padding(.horizontal, max(leadingWidth, trailingWidth) + CuratrSpacing.small)
-                // …unless that would cut it short: then it takes all the room between them.
+                // …unless that would cut it short: then it takes all the room between them, and
+                // shrinks to fit that before it truncates.
                 titleText
+                    .minimumScaleFactor(0.7)
                     .padding(.leading, leadingWidth + CuratrSpacing.small)
                     .padding(.trailing, trailingWidth + CuratrSpacing.small)
             }
