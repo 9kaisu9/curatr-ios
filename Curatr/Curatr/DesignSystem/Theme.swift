@@ -113,12 +113,10 @@ struct CuratrPillButton: View {
 /// A full-screen sheet's standard header: a centered title with a circular "×" close button on
 /// the right, balanced by an invisible 40×40 spacer on the left, with no divider below until
 /// content scrolls under it (`curatrScrollEdgeLine`) — Curatr's one modal-header shape, shared by every full-screen sheet rather than each one
-/// reinventing it. `closeButtonBackground` defaults to the neutral tone most sheets use;
-/// the create/edit-List wizard passes its own pill-button tone to match the rest of that flow.
+/// reinventing it.
 struct CuratrModalHeader: View {
     let title: String
     let onClose: () -> Void
-    var closeButtonBackground: Color = CuratrColor.lightGray
 
     var body: some View {
         HStack {
@@ -135,7 +133,7 @@ struct CuratrModalHeader: View {
     }
 
     private var closeButton: some View {
-        CuratrIconButton(systemImage: "xmark", accessibilityLabel: "Close", background: closeButtonBackground, action: onClose)
+        CuratrIconButton(systemImage: "xmark", accessibilityLabel: "Close", action: onClose)
     }
 }
 

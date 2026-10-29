@@ -124,7 +124,7 @@ extension View {
                     .background(CuratrColor.background)
                     .curatrNavBar("Padella, Borough Market") {
                         CuratrIconButton(systemImage: "line.3.horizontal.decrease", accessibilityLabel: "Sort and Filter") {}
-                        CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry") {}
+                        CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry", filled: true) {}
                     }
             }
     }

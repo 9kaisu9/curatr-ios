@@ -24,9 +24,10 @@ struct PhotoTile: View {
                 Button(action: onRemove) {
                     Image(systemName: "xmark")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(CuratrColor.white)
+                        .foregroundStyle(CuratrColor.black)
                         .frame(width: 22, height: 22)
-                        .background(Circle().fill(CuratrColor.black))
+                        .background(Circle().fill(CuratrColor.white))
+                        .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
                 }
                 .buttonStyle(.curatr)
                 .offset(x: 6, y: -6)

@@ -89,7 +89,7 @@ struct AddEntryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            CuratrModalHeader(title: "Add Entry", onClose: { dismiss() }, closeButtonBackground: CuratrColor.primary)
+            CuratrModalHeader(title: "Add Entry", onClose: { dismiss() })
             ZStack(alignment: .bottom) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.large) {

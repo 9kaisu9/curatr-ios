@@ -170,7 +170,7 @@ struct EntrySortFilterSheet: View {
                 .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
-                .background(CuratrColor.primaryActive)
+                .background(CuratrColor.white)
                 .curatrPillShape()
             }
             .buttonStyle(.curatr)
@@ -202,7 +202,7 @@ struct EntrySortFilterSheet: View {
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(CuratrColor.black)
                 .frame(width: 32, height: 32)
-                .background(CuratrColor.lightGray)
+                .background(CuratrColor.white)
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(Circle())
         }

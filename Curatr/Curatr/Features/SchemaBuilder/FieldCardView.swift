@@ -406,7 +406,7 @@ struct FieldCardView: View {
             .foregroundStyle(CuratrColor.black)
             .padding(.horizontal, CuratrSpacing.medium)
             .padding(.vertical, CuratrSpacing.xs)
-            .background(CuratrColor.primary)
+            .background(CuratrColor.white)
             .curatrPillShape()
             .opacity(option.retired ? 0.5 : 1)
         }
