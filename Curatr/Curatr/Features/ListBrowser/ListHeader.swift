@@ -91,15 +91,16 @@ struct ListHeader: View {
         fill()
             .frame(height: height)
             .frame(maxWidth: .infinity)
+            // Up: a little over half the page's speed, sliding under its own bottom edge.
             .visualEffect { content, proxy in
-                // Up: a little over half the page's speed. Down, past the top: grown from its
-                // foot, so no gap opens above it.
-                let minY = proxy.frame(in: .scrollView).minY
-                return content
-                    .offset(y: max(0, -minY) * 0.45)
-                    .scaleEffect((height + max(0, minY)) / height, anchor: .bottom)
+                content.offset(y: max(0, -proxy.frame(in: .scrollView).minY) * 0.45)
             }
             .clipped()
+            // Down, past the top: grown from its foot to fill the gap pulling opens above it.
+            // After the clip, which would otherwise cut the grown part off at the old top edge.
+            .visualEffect { content, proxy in
+                content.scaleEffect((height + max(0, proxy.frame(in: .scrollView).minY)) / height, anchor: .bottom)
+            }
             .overlay(alignment: .bottom) {
                 Rectangle().fill(CuratrColor.border).frame(height: 1)
             }
