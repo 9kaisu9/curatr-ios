@@ -11,8 +11,8 @@ values
     ('00000000-0000-0000-0000-000000000000', '88888888-8888-8888-8888-888888888801', 'authenticated', 'authenticated', 'owner@test.local'),
     ('00000000-0000-0000-0000-000000000000', '88888888-8888-8888-8888-888888888802', 'authenticated', 'authenticated', 'other@test.local');
 
-insert into list (id, account_id)
-values ('88888888-8888-8888-8888-888888888810', '88888888-8888-8888-8888-888888888801');
+insert into list (name, id, account_id)
+values ('List', '88888888-8888-8888-8888-888888888810', '88888888-8888-8888-8888-888888888801');
 
 -- Notes (text), Tags (multi_select, two Options, the second at position 0), Gone (deleted Field).
 insert into field (id, list_id, type, position, deleted_at)
@@ -149,8 +149,8 @@ select throws_ok(
 
 -- A draft laid out before a Field was deleted, or naming a Field from another List, writes
 -- nothing for that Field and doesn't fail the save.
-insert into list (id, account_id)
-values ('88888888-8888-8888-8888-888888888811', '88888888-8888-8888-8888-888888888801');
+insert into list (name, id, account_id)
+values ('List', '88888888-8888-8888-8888-888888888811', '88888888-8888-8888-8888-888888888801');
 insert into field (id, list_id, type)
 values ('88888888-8888-8888-8888-888888888823', '88888888-8888-8888-8888-888888888811', 'text');
 

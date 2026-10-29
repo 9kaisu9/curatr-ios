@@ -12,10 +12,10 @@ insert into auth.users (instance_id, id, aud, role, email)
 values ('00000000-0000-0000-0000-000000000000', '5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a01', 'authenticated', 'authenticated', 'owner@signing.test');
 
 -- Two Public Lists, so a token can be shown to reach only its own.
-insert into list (id, account_id, visibility)
+insert into list (name, id, account_id, visibility)
 values
-    ('5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a10', '5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a01', 'public'),
-    ('5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a11', '5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a01', 'public');
+    ('List', '5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a10', '5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a01', 'public'),
+    ('List', '5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a11', '5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a01', 'public');
 insert into field (id, list_id, type, name)
 values ('5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a20', '5a5a5a5a-5a5a-5a5a-5a5a-5a5a5a5a5a10', 'photo', 'Menu');
 insert into entry (id, list_id, name)

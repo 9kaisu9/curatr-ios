@@ -46,7 +46,7 @@ Deno.test({
     const [accountId, listId] = Array.from({ length: 2 }, () => crypto.randomUUID());
     await sql`insert into auth.users (instance_id, id, aud, role, email)
       values ('00000000-0000-0000-0000-000000000000', ${accountId}, 'authenticated', 'authenticated', ${`${accountId}@account-deletion.test`})`;
-    await sql`insert into list (id, account_id) values (${listId}, ${accountId})`;
+    await sql`insert into list (name, id, account_id) values ('List', ${listId}, ${accountId})`;
     await sql`insert into account_deletion (account_id, requested_at)
       values (${accountId}, now() - interval '30 days 1 minute')`;
 

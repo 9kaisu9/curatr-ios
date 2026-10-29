@@ -71,7 +71,7 @@ Deno.test({
     );
     await sql`insert into auth.users (instance_id, id, aud, role, email)
       values ('00000000-0000-0000-0000-000000000000', ${accountId}, 'authenticated', 'authenticated', ${`${accountId}@purge.test`})`;
-    await sql`insert into list (id, account_id) values (${listId}, ${accountId})`;
+    await sql`insert into list (name, id, account_id) values ('List', ${listId}, ${accountId})`;
     await sql`insert into entry (id, list_id, name) values (${entryId}, ${listId}, 'Padella')`;
     await sql`insert into photo (id, entry_id) values (${photoId}, ${entryId})`;
     await sql`select cron.alter_job(jobid, active := false) from cron.job where jobname = 'sweep-photo-purges'`;

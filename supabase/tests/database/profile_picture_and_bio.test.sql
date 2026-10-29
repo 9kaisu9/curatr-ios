@@ -23,8 +23,8 @@ update profile set handle = 'piapicture' where account_id = '91919191-9191-9191-
 select set_config('curatr.replacing_handle', 'off', true);
 
 -- 02's List with a photo icon, and an Entry Photo on it, for the claim guards to collide with.
-insert into list (id, account_id, icon)
-values ('91919191-9191-9191-9191-919191919210', '91919191-9191-9191-9191-919191919202',
+insert into list (name, id, account_id, icon)
+values ('List', '91919191-9191-9191-9191-919191919210', '91919191-9191-9191-9191-919191919202',
     '{"kind":"photo","photo_id":"91919191-9191-9191-9191-9191919192a0"}');
 insert into entry (id, list_id, name)
 values ('91919191-9191-9191-9191-919191919220', '91919191-9191-9191-9191-919191919210', 'Theirs');
