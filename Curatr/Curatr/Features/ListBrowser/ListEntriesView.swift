@@ -108,6 +108,12 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .onAppear(perform: followPhone)
             .onDisappear { location.stopFollowing() }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barBottom = $0 }
+            // PROTOTYPE: the clock and battery in whichever of black or white reads over what's
+            // behind them — the hero until the bar takes its ground back, then the ground.
+            .onChange(of: floatsBar && !nameScrolledAway && heroLook.wantsWhiteStatusBar, initial: true) { _, white in
+                PrototypeStatusBar.set(white: white)
+            }
+            .onDisappear { PrototypeStatusBar.set(white: false) }
             .curatrNavBar(
                 list.details.name,
                 isFloating: floatsBar,

@@ -43,12 +43,13 @@ enum ListHeroVariant: String, CaseIterable {
 
 /// What the switcher stands in for the List's icon.
 enum ListHeroLook: String, CaseIterable {
-    case photo, symbol, whiteSymbol, none
+    case photo, symbol, darkSymbol, whiteSymbol, none
 
     var label: String {
         switch self {
         case .photo: "photo"
         case .symbol: "symbol"
+        case .darkSymbol: "dark"
         case .whiteSymbol: "white"
         case .none: "none"
         }
@@ -57,13 +58,54 @@ enum ListHeroLook: String, CaseIterable {
     var icon: ListIcon? {
         switch self {
         case .photo: nil
-        case .symbol, .whiteSymbol: .symbol(name: "cup.and.saucer")
+        case .symbol, .darkSymbol, .whiteSymbol: .symbol(name: "cup.and.saucer")
         case .none: nil
         }
     }
 
-    var cardColor: ListColor { self == .symbol ? .teal : .defaultCard }
-    var fontColor: ListColor { .defaultFont }
+    var cardColor: ListColor {
+        switch self {
+        case .symbol: .teal
+        case .darkSymbol: ListColor(hex: "#2F3E46")!
+        default: .defaultCard
+        }
+    }
+    var fontColor: ListColor { self == .darkSymbol ? .white : .defaultFont }
+
+    /// Whether the status bar's clock and battery go white: over a dark top to the photo, or a
+    /// dark card colour. Black over anything light — a white card, a bright sky, the ground.
+    var wantsWhiteStatusBar: Bool {
+        switch self {
+        case .photo: Self.samplePhotoTopLuminance < 0.6
+        case .symbol, .darkSymbol, .whiteSymbol: cardColor.luminance < 0.6
+        case .none: false
+        }
+    }
+
+    /// How bright the strip of the sample photo that sits under the status bar is, 0–1. A real
+    /// photo would be measured the same way once it has loaded.
+    static let samplePhotoTopLuminance: Double = {
+        guard let image = UIImage(named: "PrototypeListHeroSample"), let cg = image.cgImage else { return 1 }
+        let ci = CIImage(cgImage: cg)
+        let strip = CGRect(x: 0, y: ci.extent.height * 0.82, width: ci.extent.width, height: ci.extent.height * 0.18)
+        guard let filter = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: ci, kCIInputExtentKey: CIVector(cgRect: strip)]),
+              let output = filter.outputImage else { return 1 }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        CIContext().render(output, toBitmap: &pixel, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB())
+        return luminance(Double(pixel[0]) / 255, Double(pixel[1]) / 255, Double(pixel[2]) / 255)
+    }()
+
+    static func luminance(_ r: Double, _ g: Double, _ b: Double) -> Double {
+        0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+}
+
+extension ListColor {
+    var luminance: Double {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return ListHeroLook.luminance(r, g, b)
+    }
 }
 
 /// The look's picture, filling whatever frame it's given: the sample photo cropped to fill, or the
@@ -117,9 +159,12 @@ struct ListHeroHeader: View {
         VStack(alignment: .leading, spacing: 0) {
             switch look {
             case .photo:
-                fullBleed(height: 340) { ListHeroLookFill(look: look) }
+                fullBleed(height: 340) {
+                    ListHeroLookFill(look: look)
+                        .overlay(alignment: .top) { statusBarScrim }
+                }
                 titleBlock(top: CuratrSpacing.large)
-            case .symbol, .whiteSymbol:
+            case .symbol, .darkSymbol, .whiteSymbol:
                 if variant == .band {
                     // The symbol centred in what shows below the bar, not in the whole band.
                     fullBleed(height: barBottom + 160) {
@@ -157,6 +202,18 @@ struct ListHeroHeader: View {
                 .stretchesOnPull(height: height)
         }
         .overlay(alignment: .bottom) { Rectangle().fill(CuratrColor.border).frame(height: 1) }
+    }
+
+    /// A faint fade behind the status bar, towards whichever of black or white its text isn't, so
+    /// a photo that's mixed up there can't swallow the clock.
+    private var statusBarScrim: some View {
+        LinearGradient(
+            colors: [(look.wantsWhiteStatusBar ? Color.black.opacity(0.35) : Color.white.opacity(0.5)), .clear],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .frame(height: barBottom)
+        .allowsHitTesting(false)
     }
 
     private var tile: some View {
@@ -226,6 +283,45 @@ private extension View {
 
     func tracksScrollingAway(under barBottom: CGFloat, into flag: Binding<Bool>) -> some View {
         onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY < barBottom } action: { flag.wrappedValue = $0 }
+    }
+}
+
+/// Sets the clock and battery black or white. SwiftUI only offers that through the system nav
+/// bar, which Curatr hides, so this wraps the window's root view controller in one that answers
+/// for the status bar itself.
+enum PrototypeStatusBar {
+    private final class Container: UIViewController {
+        var style: UIStatusBarStyle = .darkContent {
+            didSet { setNeedsStatusBarAppearanceUpdate() }
+        }
+        override var preferredStatusBarStyle: UIStatusBarStyle { style }
+        override var childForStatusBarStyle: UIViewController? { nil }
+    }
+
+    /// Wraps the root once, at launch — swapping it later, under a screen, makes SwiftUI see that
+    /// screen disappear and appear again.
+    @MainActor
+    static func install() {
+        set(white: false)
+    }
+
+    @MainActor
+    static func set(white: Bool) {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        guard let window = windows.first(where: \.isKeyWindow) ?? windows.first, let root = window.rootViewController else { return }
+        let container: Container
+        if let existing = root as? Container {
+            container = existing
+        } else {
+            container = Container()
+            window.rootViewController = container
+            container.addChild(root)
+            root.view.frame = container.view.bounds
+            root.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            container.view.addSubview(root.view)
+            root.didMove(toParent: container)
+        }
+        container.style = white ? .lightContent : .darkContent
     }
 }
 
