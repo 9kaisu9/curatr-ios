@@ -16,12 +16,17 @@ import SwiftUI
 ///
 /// Once it's been panned or zoomed, a "Search this area" pill narrows the List to what's in view
 /// (#158), and a List narrowed that way reopens framing the area it was narrowed to.
+///
+/// Asked to focus on one Entry — "This List's Map" on its screen — it centres on that Entry's Place at
+/// street level with its card open. One the query hides has no pin, so no card: just its spot.
 struct ListEntriesMap: View {
     let map: EntryMap
     let showsRating: Bool
     let onOpen: (Entry) -> Void
     let onShowList: () -> Void
     let onSearchArea: (MapArea) -> Void
+    /// The Entry to centre on, cleared once it has been.
+    @Binding var focus: EntryMap.Focus?
 
     @State private var position: MapCameraPosition
     @State private var visibleRegion: MKCoordinateRegion?
@@ -35,6 +40,7 @@ struct ListEntriesMap: View {
     init(
         map: EntryMap,
         area: MapArea?,
+        focus: Binding<EntryMap.Focus?> = .constant(nil),
         showsRating: Bool,
         onOpen: @escaping (Entry) -> Void,
         onShowList: @escaping () -> Void,
@@ -45,6 +51,7 @@ struct ListEntriesMap: View {
         self.onOpen = onOpen
         self.onShowList = onShowList
         self.onSearchArea = onSearchArea
+        _focus = focus
         let showsPhone = LocationAccess(CLLocationManager().authorizationStatus) == .allowed
         self.showsPhone = showsPhone
         _position = State(initialValue: area.map { .region($0.region) } ?? Self.framing(map, showsPhone: showsPhone))
@@ -115,6 +122,18 @@ struct ListEntriesMap: View {
         .onChange(of: map.pins.map(\.id)) {
             if selectedPin == nil { selectedID = nil }
         }
+        // Initial too: coming from the list, this map is new by the time it's asked.
+        .onChange(of: focus, initial: true) { applyFocus() }
+    }
+
+    /// Centred on the Place the Entry's screen had, so an edit there that this map's pins haven't
+    /// reloaded yet still lands in the right spot.
+    private func applyFocus() {
+        guard let focus else { return }
+        position = .region(focus.region)
+        selectedID = focus.entryID
+        canSearchArea = false
+        self.focus = nil
     }
 
     @ViewBuilder

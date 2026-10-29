@@ -20,7 +20,8 @@ import SwiftUI
 /// A List that uses Places can be shown as a map instead (#157), by the List / Map button in the nav
 /// bar: the same Entries, searched and filtered alike, as pins at their Places (`ListEntriesMap`).
 /// Which of the two a List was last left showing is remembered with its query. "Search this area" on
-/// the map adds an area filter (#158) that narrows the list just the same.
+/// the map adds an area filter (#158) that narrows the list just the same. An Entry's own map offers
+/// "This List's Map", which comes back here as a map, on that Entry with its card open.
 ///
 /// A List reached by Watching it shows the same Entries, search, sort, filter and map as the owner's
 /// own (#22, #157); only a view Permission takes Add Entry and editing away (`ListAccess.canEditEntries`).
@@ -49,6 +50,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var addEntryStart = AddEntryStart.typing
     @State private var voiceEntryAllowance: VoiceEntryAllowance?
     @State private var openedEntry: Entry?
+    /// The Entry the map is to centre on next, from "This List's Map" on its screen.
+    @State private var mapFocus: EntryMap.Focus?
     @State private var query: EntryQuery
     /// Shown as a map only while the List uses Places; remembered either way.
     @State private var mode: ListEntriesMode
@@ -146,7 +149,12 @@ struct ListEntriesView<AddEntryContent: View>: View {
                         entryRepository: entryRepository,
                         listID: list.id,
                         canEdit: list.access.canEditEntries,
-                        onChanged: reload
+                        onChanged: reload,
+                        showOnListMap: { entry in
+                            mapFocus = EntryMap.Focus(entry: entry, schema: loaded.schema)
+                            mode = .map
+                            openedEntry = nil
+                        }
                     )
                 }
             }
@@ -178,6 +186,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     ListEntriesMap(
                         map: EntryMap(entries: query.apply(to: loaded.entries, schema: loaded.schema), schema: loaded.schema),
                         area: query.area,
+                        focus: $mapFocus,
                         showsRating: loaded.schema.ratingEnabled,
                         onOpen: { openedEntry = $0 },
                         onShowList: { mode = .list },

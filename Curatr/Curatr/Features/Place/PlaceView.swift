@@ -2,7 +2,7 @@ import MapKit
 import SwiftUI
 
 /// An Entry's Place on the Entry screen comes in two parts, each offering to open the Place in Apple
-/// Maps or Google Maps (`OpenInMapsChoice`):
+/// Maps or Google Maps, or — from a List that can show it — on that List's own map (`OpenInMapsChoice`):
 /// `PlaceAddressPill`, a one-line pill beside the Rating in the header, and `PlaceMap`, a small map
 /// below every Field.
 
@@ -10,6 +10,8 @@ import SwiftUI
 /// that sits beside the `RatingBadge`.
 struct PlaceAddressPill: View {
     let place: Place
+    /// Shows the Entry on its List's map, when the screen behind can.
+    var showOnListMap: (() -> Void)?
 
     @State private var isChoosingMaps = false
 
@@ -26,7 +28,7 @@ struct PlaceAddressPill: View {
         }
         .buttonStyle(.curatr)
         .accessibilityHint("Opens in Maps")
-        .openInMapsChoice(place, isPresented: $isChoosingMaps)
+        .openInMapsChoice(place, showOnListMap: showOnListMap, isPresented: $isChoosingMaps)
     }
 }
 
@@ -34,6 +36,8 @@ struct PlaceAddressPill: View {
 /// way in to Apple Maps.
 struct PlaceMap: View {
     let place: Place
+    /// Shows the Entry on its List's map, when the screen behind can.
+    var showOnListMap: (() -> Void)?
 
     @State private var isChoosingMaps = false
 
@@ -54,7 +58,7 @@ struct PlaceMap: View {
         .buttonStyle(.curatr)
         .accessibilityLabel("Map of \(place.title)")
         .accessibilityHint("Opens in Maps")
-        .openInMapsChoice(place, isPresented: $isChoosingMaps)
+        .openInMapsChoice(place, showOnListMap: showOnListMap, isPresented: $isChoosingMaps)
     }
 
     private var region: MKCoordinateRegion {
@@ -87,9 +91,11 @@ extension Place {
     }
 }
 
-/// Asks which maps app to open the Place in — Apple Maps or Google Maps — or to stay put.
+/// Asks which map to open the Place in — the List's own, when there is one to go back to, Apple
+/// Maps or Google Maps — or to stay put.
 private struct OpenInMapsChoice: ViewModifier {
     let place: Place
+    let showOnListMap: (() -> Void)?
     @Binding var isPresented: Bool
 
     @Environment(\.openURL) private var openURL
@@ -98,17 +104,24 @@ private struct OpenInMapsChoice: ViewModifier {
         content.curatrActionSheet(
             "Open \(place.title) in",
             isPresented: $isPresented,
-            actions: [
-                CuratrDialogAction("Apple Maps", action: place.openInMaps),
-                CuratrDialogAction("Google Maps") { openURL(place.googleMapsURL) },
-                .cancel(),
-            ]
+            actions: actions
         )
+    }
+
+    private var actions: [CuratrDialogAction] {
+        var actions: [CuratrDialogAction] = []
+        if let showOnListMap {
+            actions.append(CuratrDialogAction("This List's Map", action: showOnListMap))
+        }
+        actions.append(CuratrDialogAction("Apple Maps", action: place.openInMaps))
+        actions.append(CuratrDialogAction("Google Maps") { openURL(place.googleMapsURL) })
+        actions.append(.cancel())
+        return actions
     }
 }
 
 private extension View {
-    func openInMapsChoice(_ place: Place, isPresented: Binding<Bool>) -> some View {
-        modifier(OpenInMapsChoice(place: place, isPresented: isPresented))
+    func openInMapsChoice(_ place: Place, showOnListMap: (() -> Void)?, isPresented: Binding<Bool>) -> some View {
+        modifier(OpenInMapsChoice(place: place, showOnListMap: showOnListMap, isPresented: isPresented))
     }
 }
