@@ -5,49 +5,85 @@ import SwiftUI
 // Question: how should a List's screen give its main image more weight — where do the List's Name
 // and description go, and how does the screen behave as the Entries scroll under the nav bar?
 //
-// Four headers for `ListEntriesView`, switched from a DEBUG-only bar at the foot of the screen
-// (remembered across launches, so a variant survives a relaunch):
+// Round 1 (a63209f) tried Today / Full-bleed / Poster / Card. Verdict: Full-bleed, with Poster's
+// parallax. Round 2 asks what that screen does for a List with no photo — only a symbol, or no
+// icon at all. With a photo, both round-2 variants are the same:
 //
-//   Today       — as shipped: 80pt circle, Name in the nav bar, description centred under it.
-//   Full-bleed  — the image runs edge to edge and up under the status bar; the nav bar's buttons
-//                 float over it. Name large and left-aligned beneath the image, description under
-//                 that. Pulling down stretches the image. Once the Name scrolls under the bar, the
-//                 bar takes its ground, title and line back.
-//   Poster      — a tall portrait image, Name and owner set in white on a dark fade at its foot,
-//                 description below on the ground. The image scrolls slower than the page
-//                 (parallax) and stretches on pull. The bar reveals its title the same way.
-//   Card        — the nav bar stays as it is, Name and all; the image is a big bordered card in the
-//                 page's margins, description left-aligned beneath it. Scrolls like today.
+//   Today          — as shipped, for comparison.
+//   A · Band       — no photo: a shorter full-width band of the List's card colour, its symbol large
+//                    in the middle; the bar floats over it as over a photo.
+//   A · Tile       — no photo: no band. A big bordered tile of the symbol above the Name, all
+//                    left-aligned like A; the bar floats on the plain ground.
+//
+// Either way, a List with no icon at all leads with its Name. The bar's buttons float until the
+// Name scrolls under them, then the bar takes its ground, title and line back. The photo scrolls
+// at a little over half the page's speed (parallax) and stretches on pull.
+//
+// The switcher's "img" stands a look in for every List's own icon — the fakes have none — and
+// "rows" pads the list out with filler to scroll through.
 
 enum ListHeroVariant: String, CaseIterable {
-    case today, fullBleed, poster, card
+    case today, band, tile
 
     var label: String {
         switch self {
         case .today: "Today"
-        case .fullBleed: "A · Full-bleed"
-        case .poster: "B · Poster"
-        case .card: "C · Card"
+        case .band: "A · Band"
+        case .tile: "A · Tile"
         }
     }
 
-    /// Whether the nav bar floats over the image, its title coming back once the Name scrolls away.
-    var floatsBar: Bool { self == .fullBleed || self == .poster }
+    /// Whether the nav bar floats, its title coming back once the Name scrolls away.
+    var floatsBar: Bool { self != .today }
 
-    static let storageKey = "prototype.listHeroVariant"
-    /// The fakes have no photos and few Entries, so the switcher can stand a sample photo in for
-    /// every List's icon and pad the list out with filler rows to scroll through.
-    static let samplePhotoKey = "prototype.listHeroSamplePhoto"
+    static let storageKey = "prototype.listHeroVariant.2"
+    static let lookKey = "prototype.listHeroLook"
     static let fillerKey = "prototype.listHeroFiller"
 }
 
-/// The sample photo, cropped to fill, standing in for the List's own.
-struct ListHeroSamplePhoto: View {
+/// What the switcher stands in for the List's icon.
+enum ListHeroLook: String, CaseIterable {
+    case photo, symbol, whiteSymbol, none
+
+    var label: String {
+        switch self {
+        case .photo: "photo"
+        case .symbol: "symbol"
+        case .whiteSymbol: "white"
+        case .none: "none"
+        }
+    }
+
+    var icon: ListIcon? {
+        switch self {
+        case .photo: nil
+        case .symbol, .whiteSymbol: .symbol(name: "cup.and.saucer")
+        case .none: nil
+        }
+    }
+
+    var cardColor: ListColor { self == .symbol ? .teal : .defaultCard }
+    var fontColor: ListColor { .defaultFont }
+}
+
+/// The look's picture, filling whatever frame it's given: the sample photo cropped to fill, or the
+/// symbol on its card colour.
+struct ListHeroLookFill: View {
+    let look: ListHeroLook
+    var symbolSize: CGFloat = 32
+
     var body: some View {
-        Image("PrototypeListHeroSample")
-            .resizable()
-            .scaledToFill()
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        if look == .photo {
+            Color.clear
+                .overlay {
+                    Image("PrototypeListHeroSample")
+                        .resizable()
+                        .scaledToFill()
+                }
+                .clipped()
+        } else {
+            ListIconView(icon: look.icon, cardColor: look.cardColor, fontColor: look.fontColor, symbolSize: symbolSize)
+        }
     }
 }
 
@@ -64,9 +100,9 @@ struct ListHeroFillerRows: View {
     }
 }
 
-/// The hero header for a variant other than Today: image, Name (where the variant puts it), owner,
-/// description and moderation banner. `nameScrolledAway` turns true once the Name has gone under
-/// the nav bar, whose bottom edge is `barBottom` in global space.
+/// The header for A: photo, band or tile, then the Name, owner, description and moderation banner.
+/// `nameScrolledAway` turns true once the Name has gone under the nav bar, whose bottom edge is
+/// `barBottom` in global space.
 struct ListHeroHeader: View {
     let variant: ListHeroVariant
     let details: ListDetails
@@ -75,134 +111,88 @@ struct ListHeroHeader: View {
     let barBottom: CGFloat
     @Binding var nameScrolledAway: Bool
     let onOpenPhoto: (() -> Void)?
-    @AppStorage(ListHeroVariant.samplePhotoKey) private var usesSamplePhoto = true
+    @AppStorage(ListHeroVariant.lookKey) private var look: ListHeroLook = .photo
 
     var body: some View {
-        switch variant {
-        case .today: EmptyView()
-        case .fullBleed: fullBleed
-        case .poster: poster
-        case .card: card
-        }
-    }
-
-    // MARK: A · Full-bleed
-
-    private var fullBleed: some View {
         VStack(alignment: .leading, spacing: 0) {
-            photoButton {
-                image(symbolSize: 72)
-                    .frame(height: 340)
-                    .frame(maxWidth: .infinity)
-                    .clipped()
-                    .stretchesOnPull(height: 340)
-            }
-            .overlay(alignment: .bottom) { Rectangle().fill(CuratrColor.border).frame(height: 1) }
-            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-                Text(details.name)
-                    .font(.custom("Muli-Bold", size: 30, relativeTo: .largeTitle))
-                    .foregroundStyle(CuratrColor.black)
-                    .multilineTextAlignment(.leading)
-                    .tracksScrollingAway(under: barBottom, into: $nameScrolledAway)
-                ownerLink(color: CuratrColor.black)
-                description(alignment: .leading)
-                banner
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.top, CuratrSpacing.large)
-            .padding(.bottom, CuratrSpacing.large)
-        }
-    }
-
-    // MARK: B · Poster
-
-    private var poster: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            photoButton {
-                image(symbolSize: 96)
-                    .frame(height: 460)
-                    .frame(maxWidth: .infinity)
-                    .parallax()
-                    .clipped()
-                    .stretchesOnPull(height: 460)
-                    .overlay {
-                        LinearGradient(
-                            colors: [.black.opacity(0), .black.opacity(0.65)],
-                            startPoint: .center,
-                            endPoint: .bottom
-                        )
-                        .allowsHitTesting(false)
+            switch look {
+            case .photo:
+                fullBleed(height: 340) { ListHeroLookFill(look: look) }
+                titleBlock(top: CuratrSpacing.large)
+            case .symbol, .whiteSymbol:
+                if variant == .band {
+                    // The symbol centred in what shows below the bar, not in the whole band.
+                    fullBleed(height: barBottom + 160) {
+                        Rectangle()
+                            .fill(look.cardColor.color)
+                            .overlay {
+                                ListIconView(icon: look.icon, cardColor: look.cardColor, fontColor: look.fontColor, symbolSize: 72)
+                                    .padding(.top, barBottom)
+                            }
                     }
-            }
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-                    Text(details.name)
-                        .font(.custom("Muli-Bold", size: 32, relativeTo: .largeTitle))
-                        .foregroundStyle(CuratrColor.white)
-                        .multilineTextAlignment(.leading)
-                        .shadow(color: .black.opacity(0.3), radius: 6, y: 2)
-                        .tracksScrollingAway(under: barBottom, into: $nameScrolledAway)
-                    ownerLink(color: CuratrColor.white)
+                    titleBlock(top: CuratrSpacing.large)
+                } else {
+                    tile
+                        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                        .padding(.top, barBottom + CuratrSpacing.small)
+                    titleBlock(top: CuratrSpacing.large)
                 }
-                .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                .padding(.bottom, CuratrSpacing.large)
+            case .none:
+                titleBlock(top: barBottom + CuratrSpacing.small)
             }
-            .overlay(alignment: .bottom) { Rectangle().fill(CuratrColor.border).frame(height: 1) }
-            if !details.description.isEmpty || moderationNotice != nil {
-                VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-                    description(alignment: .leading)
-                    banner
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                .padding(.top, CuratrSpacing.large)
-            }
-            Spacer().frame(height: CuratrSpacing.large)
         }
-    }
-
-    // MARK: C · Card
-
-    private var card: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            photoButton {
-                image(symbolSize: 64)
-                    .aspectRatio(4 / 3, contentMode: .fit)
-                    .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
-                    .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-            }
-            .padding(.bottom, CuratrSpacing.small)
-            ownerLink(color: CuratrColor.black)
-            description(alignment: .leading)
-            banner
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.bottom, CuratrSpacing.medium)
     }
 
     // MARK: Pieces
 
-    /// The List's icon at hero size. A symbol List shows its symbol on its card colour; one with no
-    /// icon at all shows the card colour bare, not the "+" placeholder, which reads as an action.
-    /// Laid over a clear frame, so a photo cropped to fill takes the size it's given rather than
-    /// widening the page to its own.
-    private func image(symbolSize: CGFloat) -> some View {
-        Color.clear
-            .overlay { imageContent(symbolSize: symbolSize) }
-            .clipped()
+    /// Edge to edge and up under the status bar, scrolling slower than the page and stretching
+    /// when it's pulled down.
+    private func fullBleed<Fill: View>(height: CGFloat, @ViewBuilder fill: () -> Fill) -> some View {
+        photoButton {
+            fill()
+                .frame(height: height)
+                .frame(maxWidth: .infinity)
+                .parallax()
+                .clipped()
+                .stretchesOnPull(height: height)
+        }
+        .overlay(alignment: .bottom) { Rectangle().fill(CuratrColor.border).frame(height: 1) }
     }
 
-    @ViewBuilder
-    private func imageContent(symbolSize: CGFloat) -> some View {
-        if usesSamplePhoto {
-            ListHeroSamplePhoto()
-        } else if details.icon == nil {
-            Rectangle().fill(details.cardColor.color)
-        } else {
-            ListIconView(icon: details.icon, cardColor: details.cardColor, fontColor: details.fontColor, symbolSize: symbolSize)
+    private var tile: some View {
+        ListHeroLookFill(look: look, symbolSize: 52)
+            .frame(width: 112, height: 112)
+            .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+            .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
+    }
+
+    private func titleBlock(top: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            Text(details.name)
+                .font(.custom("Muli-Bold", size: 30, relativeTo: .largeTitle))
+                .foregroundStyle(CuratrColor.black)
+                .multilineTextAlignment(.leading)
+                .tracksScrollingAway(under: barBottom, into: $nameScrolledAway)
+            if let owner {
+                NavigationLink(value: ProfileRoute(handle: owner.handle)) {
+                    OwnerLinkLabel(owner: owner)
+                }
+                .buttonStyle(.curatr)
+            }
+            if !details.description.isEmpty {
+                Text(details.description)
+                    .curatrText(.body, color: CuratrColor.gray)
+                    .multilineTextAlignment(.leading)
+            }
+            if let moderationNotice {
+                ModerationBanner(notice: moderationNotice)
+                    .padding(.top, CuratrSpacing.small)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, CuratrSpacing.screenHorizontal)
+        .padding(.top, top)
+        .padding(.bottom, CuratrSpacing.large)
     }
 
     @ViewBuilder
@@ -215,39 +205,6 @@ struct ListHeroHeader: View {
             label()
         }
     }
-
-    @ViewBuilder
-    private func ownerLink(color: Color) -> some View {
-        if let owner {
-            NavigationLink(value: ProfileRoute(handle: owner.handle)) {
-                HStack(spacing: CuratrSpacing.xs) {
-                    Text("by \(owner.name)")
-                        .curatrText(.control, color: color)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(color.opacity(0.7))
-                }
-            }
-            .buttonStyle(.curatr)
-        }
-    }
-
-    @ViewBuilder
-    private func description(alignment: TextAlignment) -> some View {
-        if !details.description.isEmpty {
-            Text(details.description)
-                .curatrText(.body, color: CuratrColor.gray)
-                .multilineTextAlignment(alignment)
-        }
-    }
-
-    @ViewBuilder
-    private var banner: some View {
-        if let moderationNotice {
-            ModerationBanner(notice: moderationNotice)
-                .padding(.top, CuratrSpacing.small)
-        }
-    }
 }
 
 private extension View {
@@ -255,8 +212,7 @@ private extension View {
     func stretchesOnPull(height: CGFloat) -> some View {
         visualEffect { content, proxy in
             let pull = max(0, proxy.frame(in: .scrollView).minY)
-            return content
-                .scaleEffect((height + pull) / height, anchor: .bottom)
+            return content.scaleEffect((height + pull) / height, anchor: .bottom)
         }
     }
 
@@ -274,22 +230,22 @@ private extension View {
 }
 
 #if DEBUG
-/// The floating switcher: ‹ variant › — high-contrast and plainly not part of the design.
+/// The floating switcher: ‹ variant › img rows — high-contrast and plainly not part of the design.
 struct ListHeroPrototypeSwitcher: View {
     @Binding var variant: ListHeroVariant
-    @AppStorage(ListHeroVariant.samplePhotoKey) private var usesSamplePhoto = true
+    @AppStorage(ListHeroVariant.lookKey) private var look: ListHeroLook = .photo
     @AppStorage(ListHeroVariant.fillerKey) private var showsFiller = true
 
     var body: some View {
         HStack(spacing: CuratrSpacing.xs) {
-            Button { step(-1) } label: { Image(systemName: "chevron.left").frame(width: 32, height: 32) }
+            Button { variant = step(variant, by: -1) } label: { Image(systemName: "chevron.left").frame(width: 32, height: 32) }
             Text(variant.label)
                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                .frame(minWidth: 116)
-            Button { step(1) } label: { Image(systemName: "chevron.right").frame(width: 32, height: 32) }
+                .frame(minWidth: 84)
+            Button { variant = step(variant, by: 1) } label: { Image(systemName: "chevron.right").frame(width: 32, height: 32) }
             Divider().frame(height: 20).overlay(.yellow.opacity(0.4))
-            toggle("photo", isOn: $usesSamplePhoto)
-            toggle("rows", isOn: $showsFiller)
+            chip("img:\(look.label)", isOn: true) { look = step(look, by: 1) }
+            chip("rows", isOn: showsFiller) { showsFiller.toggle() }
         }
         .foregroundStyle(.yellow)
         .padding(.horizontal, CuratrSpacing.small)
@@ -299,21 +255,21 @@ struct ListHeroPrototypeSwitcher: View {
         .accessibilityIdentifier("listHeroPrototypeSwitcher")
     }
 
-    private func toggle(_ title: String, isOn: Binding<Bool>) -> some View {
-        Button { isOn.wrappedValue.toggle() } label: {
+    private func chip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Text(title)
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .padding(.horizontal, 6)
                 .padding(.vertical, 4)
-                .foregroundStyle(isOn.wrappedValue ? .black : .yellow)
-                .background(Capsule().fill(isOn.wrappedValue ? .yellow : .clear))
+                .foregroundStyle(isOn ? .black : .yellow)
+                .background(Capsule().fill(isOn ? .yellow : .clear))
         }
     }
 
-    private func step(_ by: Int) {
-        let all = ListHeroVariant.allCases
-        let index = all.firstIndex(of: variant)!
-        variant = all[(index + by + all.count) % all.count]
+    private func step<T: CaseIterable & Equatable>(_ value: T, by: Int) -> T where T.AllCases == [T] {
+        let all = T.allCases
+        let index = all.firstIndex(of: value)!
+        return all[(index + by + all.count) % all.count]
     }
 }
 #endif

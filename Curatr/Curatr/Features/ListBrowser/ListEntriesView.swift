@@ -72,7 +72,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @AppStorage(ListHeroVariant.storageKey) private var heroVariant: ListHeroVariant = .today
     @State private var barBottom: CGFloat = 0
     @State private var nameScrolledAway = false
-    @AppStorage(ListHeroVariant.samplePhotoKey) private var usesSamplePhoto = true
+    @AppStorage(ListHeroVariant.lookKey) private var heroLook: ListHeroLook = .photo
     @AppStorage(ListHeroVariant.fillerKey) private var showsFiller = true
 
     init(
@@ -107,7 +107,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .onChange(of: sortsByDistance, initial: true) { followPhone() }
             .onAppear(perform: followPhone)
             .onDisappear { location.stopFollowing() }
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY + $0.safeAreaInsets.top } action: { barBottom = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barBottom = $0 }
             .curatrNavBar(
                 list.details.name,
                 isFloating: floatsBar,
@@ -344,8 +344,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
 
     @ViewBuilder
     private var icon: some View {
-        if usesSamplePhoto {
-            ListHeroSamplePhoto()
+        if true {
+            ListHeroLookFill(look: heroLook)
                 .frame(width: 80, height: 80)
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(Circle())
