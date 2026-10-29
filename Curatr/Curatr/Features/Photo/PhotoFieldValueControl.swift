@@ -40,15 +40,20 @@ struct PhotoFieldValueControl: View {
     }
 }
 
-/// A Photo Field's Photos, read-only, on the Entry screen.
+/// A Photo Field's Photos, read-only, on the Entry screen. A tap opens one full screen (`onOpen`).
 struct PhotoFieldValueRow: View {
     let photoIDs: [PhotoID]
+    let onOpen: (PhotoID) -> Void
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: CuratrSpacing.medium) {
                 ForEach(photoIDs, id: \.self) { photoID in
-                    PhotoTile(photoID: photoID, width: 96, height: 96)
+                    Button { onOpen(photoID) } label: {
+                        PhotoTile(photoID: photoID, width: 96, height: 96)
+                    }
+                    .buttonStyle(.curatr)
+                    .accessibilityLabel("Open photo")
                 }
             }
         }

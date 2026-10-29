@@ -123,7 +123,7 @@ struct OwnProfileView: View {
 
     private func pictureSection(_ edit: Binding<ProfileEdit>) -> some View {
         VStack(spacing: CuratrSpacing.medium) {
-            ProfilePictureView(picture: edit.wrappedValue.picture, size: 96)
+            ProfilePictureView(picture: edit.wrappedValue.picture, size: 96, opensFullScreen: true)
             HStack(spacing: CuratrSpacing.small) {
                 CuratrPillButton(title: edit.wrappedValue.picture == nil ? "Add Photo" : "Change Photo", filled: false) {
                     isPickingPicture = true
