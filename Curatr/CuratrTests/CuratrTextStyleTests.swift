@@ -3,7 +3,8 @@ import XCTest
 @testable import Curatr
 
 final class CuratrTextStyleTests: XCTestCase {
-    func testTitlesStepDownFromScreenToModalToSection() {
+    func testTitlesStepDownFromHeroToScreenToModalToSection() {
+        XCTAssertGreaterThan(CuratrTextStyle.heroTitle.size, CuratrTextStyle.screenTitle.size)
         XCTAssertGreaterThan(CuratrTextStyle.screenTitle.size, CuratrTextStyle.modalTitle.size)
         XCTAssertGreaterThan(CuratrTextStyle.modalTitle.size, CuratrTextStyle.sectionTitle.size)
         XCTAssertGreaterThan(CuratrTextStyle.sectionTitle.size, CuratrTextStyle.body.size)

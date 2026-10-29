@@ -13,6 +13,9 @@ struct PhotoImage<Placeholder: View>: View {
     let photoID: PhotoID
     /// Whether whoever's looking can remove the Photo from here, as the editing screens can.
     var isRemovable = false
+    /// Told the picture each time one shows — what a List's screen measures to pick the status
+    /// bar's colour over it.
+    var onShow: ((UIImage) -> Void)?
     @ViewBuilder let placeholder: () -> Placeholder
 
     @Environment(PhotoUploads.self) private var uploads
@@ -32,8 +35,10 @@ struct PhotoImage<Placeholder: View>: View {
     private var image: some View {
         if let jpeg = uploads.localJPEG(for: photoID), let uiImage = UIImage(data: jpeg) {
             Image(uiImage: uiImage).resizable().scaledToFill()
+                .onAppear { onShow?(uiImage) }
         } else if let remote = lookup?.image ?? photoImageCache.cachedImage(for: photoID) {
             Image(uiImage: remote).resizable().scaledToFill()
+                .onAppear { onShow?(remote) }
         } else {
             placeholder()
         }
