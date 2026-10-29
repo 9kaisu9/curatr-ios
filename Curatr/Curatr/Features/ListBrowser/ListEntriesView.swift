@@ -9,7 +9,7 @@ import SwiftUI
 /// List on this device — so the List reopens exactly as it was left. A sort by distance (#156)
 /// follows the phone while this screen is shown, re-sorting once it has moved about 100 m; until
 /// there's a fix, or when location access is refused, the remaining sort factors order the List and
-/// a notice under the search field says why.
+/// a notice under the nav bar says why. The search field floats at the foot of the screen.
 ///
 /// Fetch-on-open, no live sync (#6, #37): the Schema and the Entries load together whenever this
 /// screen appears — including on returning from an Entry — and again after Add Entry closes or an
@@ -20,7 +20,8 @@ import SwiftUI
 /// A List that uses Places can be shown as a map instead (#157), by the List / Map button in the nav
 /// bar: the same Entries, searched and filtered alike, as pins at their Places (`ListEntriesMap`).
 /// Which of the two a List was last left showing is remembered with its query. "Search this area" on
-/// the map adds an area filter (#158) that narrows the list just the same.
+/// the map adds an area filter (#158) that narrows the list just the same. An Entry's own map offers
+/// "This List's Map", which comes back here as a map, on that Entry with its card open.
 ///
 /// A List reached by Watching it shows the same Entries, search, sort, filter and map as the owner's
 /// own (#22, #157); only a view Permission takes Add Entry and editing away (`ListAccess.canEditEntries`).
@@ -44,11 +45,15 @@ struct ListEntriesView<AddEntryContent: View>: View {
     /// nil until the first load lands, so "still loading" and "no Entries" never look alike.
     @State private var loaded: Loaded?
     @State private var loadErrorMessage: String?
-    @State private var isAddingEntry = false
-    /// How the Add Entry being opened starts: typing, or speaking from "Speak an Entry".
-    @State private var addEntryStart = AddEntryStart.typing
+    /// The Add Entry being opened, and how it starts: typing, or speaking from "Speak an Entry".
+    /// One value, so the sheet and how it starts always arrive together — kept apart, the sheet
+    /// could be built from a body that hadn't seen the new start yet, and "Speak an Entry" opened
+    /// the form for typing.
+    @State private var addingEntry: AddEntryStart?
     @State private var voiceEntryAllowance: VoiceEntryAllowance?
     @State private var openedEntry: Entry?
+    /// The Entry the map is to centre on next, from "This List's Map" on its screen.
+    @State private var mapFocus: EntryMap.Focus?
     @State private var query: EntryQuery
     /// Shown as a map only while the List uses Places; remembered either way.
     @State private var mode: ListEntriesMode
@@ -124,9 +129,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 }
             }
             .task { await load() }
-            .curatrSheet(isPresented: $isAddingEntry, onDismiss: reload) {
+            .curatrSheet(item: $addingEntry, onDismiss: reload) { start in
                 if let loaded {
-                    addEntry(loaded.schema, addEntryStart)
+                    addEntry(loaded.schema, start)
                 }
             }
             .curatrSheet(isPresented: $isReporting) {
@@ -148,7 +153,12 @@ struct ListEntriesView<AddEntryContent: View>: View {
                         entryRepository: entryRepository,
                         listID: list.id,
                         canEdit: list.access.canEditEntries,
-                        onChanged: reload
+                        onChanged: reload,
+                        showOnListMap: { entry in
+                            mapFocus = EntryMap.Focus(entry: entry, schema: loaded.schema)
+                            mode = .map
+                            openedEntry = nil
+                        }
                     )
                 }
             }
@@ -172,14 +182,11 @@ struct ListEntriesView<AddEntryContent: View>: View {
     private var content: some View {
         if let loaded {
             VStack(spacing: 0) {
-                // Fixed under the nav bar, outside what scrolls, as the system's search bar was.
-                CuratrSearchField(prompt: EntryQuery.searchPrompt(for: loaded.schema), text: $query.search)
-                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                    .padding(.top, CuratrSpacing.medium)
                 if showsMap {
                     ListEntriesMap(
                         map: EntryMap(entries: query.apply(to: loaded.entries, schema: loaded.schema), schema: loaded.schema),
                         area: query.area,
+                        focus: $mapFocus,
                         showsRating: loaded.schema.ratingEnabled,
                         onOpen: { openedEntry = $0 },
                         onShowList: { mode = .list },
@@ -188,10 +195,17 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     .overlay(alignment: .top) {
                         Rectangle().fill(CuratrColor.border).frame(height: 1)
                     }
-                    .padding(.top, CuratrSpacing.medium)
                 } else {
                     entryList(loaded)
                 }
+            }
+            // Floating at the foot of the screen, within thumb's reach, over the Entries or the
+            // map; an inset, so the last Entry scrolls clear of it and the keyboard lifts it.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                CuratrSearchField(prompt: EntryQuery.searchPrompt(for: loaded.schema), text: $query.search)
+                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                    .padding(.top, CuratrSpacing.small)
+                    .padding(.bottom, CuratrSpacing.small)
             }
         } else if let loadErrorMessage {
             VStack(spacing: CuratrSpacing.medium) {
@@ -236,6 +250,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
             .padding(.vertical, CuratrSpacing.large)
         }
+        .curatrScrollEdgeLine()
         .refreshable { await load() }
         .scrollDismissesKeyboard(.interactively)
     }
@@ -306,8 +321,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     }
 
     private func presentAddEntry(_ start: AddEntryStart) {
-        addEntryStart = start
-        isAddingEntry = true
+        addingEntry = start
     }
 
     private var noMatches: some View {

@@ -2,7 +2,8 @@ import SwiftUI
 
 /// A pushed screen's header, drawn by Curatr in place of the system navigation bar (ADR-0012): a
 /// bordered circle back button on the left, the screen's title centred, its own actions on the
-/// right, on the screen's own ground with no divider below — the same shape as `CuratrModalHeader`,
+/// right, on the screen's own ground with no divider below until content scrolls under it
+/// (`curatrScrollEdgeLine`, on the screen's scroll view) — the same shape as `CuratrModalHeader`,
 /// so a pushed screen and a sheet read as one family.
 ///
 /// Applied with `.curatrNavBar(_:trailing:)`, which also hides the system bar. The title is

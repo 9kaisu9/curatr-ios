@@ -12,6 +12,26 @@ struct EntryMap: Equatable {
         var id: EntryID { entry.id }
     }
 
+    /// One Entry to centre the map on at street level, as "This List's Map" on its screen asks —
+    /// at its Place as that screen has it, which may be newer than this map's own pins.
+    struct Focus: Equatable {
+        let entryID: EntryID
+        let region: MKCoordinateRegion
+
+        /// `nil` when the Entry has no Place `schema` shows.
+        init?(entry: Entry, schema: SchemaDraft) {
+            guard let place = entry.place(in: schema) else { return nil }
+            entryID = entry.id
+            region = EntryMap.streetLevel(around: place.coordinate)
+        }
+
+        static func == (lhs: Focus, rhs: Focus) -> Bool {
+            lhs.entryID == rhs.entryID
+                && lhs.region.center.latitude == rhs.region.center.latitude
+                && lhs.region.center.longitude == rhs.region.center.longitude
+        }
+    }
+
     let pins: [Pin]
     let unplacedCount: Int
 
@@ -58,7 +78,7 @@ struct EntryMap: Equatable {
             maxLongitude = max(maxLongitude, place.longitude)
         }
         let center = CLLocationCoordinate2D(latitude: (minLatitude + maxLatitude) / 2, longitude: (minLongitude + maxLongitude) / 2)
-        let streetLevel = MKCoordinateRegion(center: center, latitudinalMeters: Self.streetLevelMeters, longitudinalMeters: Self.streetLevelMeters)
+        let streetLevel = Self.streetLevel(around: center)
         // A quarter again around the pins, so none sits on the edge under a control.
         let latitudeDelta = (maxLatitude - minLatitude) * 1.5
         let longitudeDelta = (maxLongitude - minLongitude) * 1.5
@@ -72,6 +92,10 @@ struct EntryMap: Equatable {
                 longitudeDelta: min(max(longitudeDelta, streetLevel.span.longitudeDelta), 360)
             )
         )
+    }
+
+    static func streetLevel(around center: CLLocationCoordinate2D) -> MKCoordinateRegion {
+        MKCoordinateRegion(center: center, latitudinalMeters: streetLevelMeters, longitudinalMeters: streetLevelMeters)
     }
 
     /// Whether pins show their label — the Entry's Rating — or collapse to dots because too many

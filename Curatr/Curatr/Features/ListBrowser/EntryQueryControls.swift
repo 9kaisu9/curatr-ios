@@ -61,6 +61,7 @@ struct EntrySortFilterSheet: View {
                     sectionHeader("Filter")
                 }
             }
+            .curatrScrollEdgeLine()
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             actionBar

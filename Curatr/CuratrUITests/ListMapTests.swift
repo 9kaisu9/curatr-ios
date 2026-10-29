@@ -36,6 +36,42 @@ final class ListMapTests: XCTestCase {
         XCTAssertTrue(app.navBarTitle("Monmouth Coffee").waitForExistence(timeout: 5), "the card didn't open its Entry")
     }
 
+    func testAnEntrysMapShowsItOnTheListsMap() {
+        app.openList("Coffee Spots")
+        app.buttons.containing(.staticText, identifier: "Monmouth Coffee").firstMatch.tap()
+        XCTAssertTrue(app.navBarTitle("Monmouth Coffee").waitForExistence(timeout: 5))
+
+        let entryMap = app.buttons["Map of Monmouth Coffee"]
+        XCTAssertTrue(entryMap.waitForExistence(timeout: 5))
+        entryMap.tap()
+        XCTAssertTrue(app.dialogButton("This List's Map").waitForExistence(timeout: 5), "the Entry's map doesn't offer the List's")
+        CuratrUITour.screenshot("open-in-maps-sheet-list-map")
+        app.dialogButton("This List's Map").tap()
+
+        XCTAssertTrue(app.buttons["Show as List"].waitForExistence(timeout: 5), "didn't go back to the List as a map")
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Monmouth Coffee'")).matching(NSPredicate(format: "label CONTAINS '9.0'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "the map didn't open on the Entry's card")
+        CuratrUITour.screenshot("list-map-focused-entry")
+    }
+
+    /// Opened from the map, the map stays alive under the Entry and is focused while out of sight.
+    func testAnEntryOpenedFromTheMapGoesBackToItsCard() {
+        app.openList("Coffee Spots")
+        app.buttons["Show as Map"].tap()
+        let pin = app.buttons["Monmouth Coffee"].firstMatch
+        XCTAssertTrue(pin.waitForExistence(timeout: 5))
+        pin.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Monmouth Coffee'")).matching(NSPredicate(format: "label CONTAINS '9.0'")).firstMatch.tap()
+        XCTAssertTrue(app.navBarTitle("Monmouth Coffee").waitForExistence(timeout: 5))
+        let entryMap = app.buttons["Map of Monmouth Coffee"]
+        XCTAssertTrue(entryMap.waitForExistence(timeout: 5))
+        entryMap.tap()
+        app.dialogButton("This List's Map").tap()
+
+        let monmouthCard = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Monmouth Coffee'")).matching(NSPredicate(format: "label CONTAINS '9.0'")).firstMatch
+        XCTAssertTrue(monmouthCard.waitForExistence(timeout: 5), "the map didn't come back on the Entry's card")
+    }
+
     func testTheMapShowsOnlyWhatTheSearchLetsThrough() {
         app.openList("Coffee Spots")
         app.buttons["Show as Map"].tap()

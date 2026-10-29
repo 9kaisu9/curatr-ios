@@ -78,6 +78,7 @@ struct RecentEntriesView: View {
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.vertical, CuratrSpacing.large)
                 }
+                .curatrScrollEdgeLine()
                 .refreshable { await load() }
             }
         } else if let loadErrorMessage {

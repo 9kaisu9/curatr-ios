@@ -76,6 +76,22 @@ final class EntryMapTests: XCTestCase {
         XCTAssertEqual(region.span.latitudeDelta * 111_000, EntryMap.streetLevelMeters, accuracy: 20)
     }
 
+    func testFocusingOnOneEntryCentresItsPlaceAtStreetLevel() throws {
+        let padella = entry("Padella", place: spot(51.5054, -0.0907))
+
+        let focus = try XCTUnwrap(EntryMap.Focus(entry: padella, schema: places))
+
+        XCTAssertEqual(focus.entryID, padella.id)
+        XCTAssertEqual(focus.region.center.latitude, 51.5054, accuracy: 0.000_001)
+        XCTAssertEqual(focus.region.center.longitude, -0.0907, accuracy: 0.000_001)
+        XCTAssertEqual(focus.region.span.latitudeDelta * 111_000, EntryMap.streetLevelMeters, accuracy: 20)
+    }
+
+    func testAnEntryWithoutAPlaceTheListShowsHasNothingToFocusOn() {
+        XCTAssertNil(EntryMap.Focus(entry: entry("No Place"), schema: places))
+        XCTAssertNil(EntryMap.Focus(entry: entry("A", place: spot(51.5, -0.1)), schema: SchemaDraft(placesEnabled: false)))
+    }
+
     func testPinsShowNamesUntilTheMapIsCrowded() {
         XCTAssertTrue(EntryMap.showsLabels(visiblePinCount: 1))
         XCTAssertTrue(EntryMap.showsLabels(visiblePinCount: EntryMap.crowdedPinCount))

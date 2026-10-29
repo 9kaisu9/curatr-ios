@@ -61,7 +61,6 @@ struct HomeView<EntriesDestination: View>: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
-                header
                 if let accountNotice {
                     ModerationBanner(notice: accountNotice)
                         .padding(.horizontal, CuratrSpacing.screenHorizontal)
@@ -69,6 +68,9 @@ struct HomeView<EntriesDestination: View>: View {
                 }
                 content
             }
+            // An inset rather than a row above: the header's buttons float over home, which
+            // scrolls on up beneath them to the top of the screen, as an Entry does.
+            .safeAreaInset(edge: .top, spacing: 0) { header }
             .background(CuratrColor.background)
             .toolbar(.hidden, for: .navigationBar)
             .task(id: refreshID) { await load() }
@@ -149,6 +151,8 @@ struct HomeView<EntriesDestination: View>: View {
                         .padding(.horizontal, CuratrSpacing.screenHorizontal)
                         .padding(.vertical, CuratrSpacing.large)
                 }
+                // Up past the top of the screen, beneath the floating header, not cut off at the status bar.
+                .scrollClipDisabled()
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.section) {
@@ -181,6 +185,8 @@ struct HomeView<EntriesDestination: View>: View {
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.vertical, CuratrSpacing.large)
                 }
+                // Up past the top of the screen, beneath the floating header, not cut off at the status bar.
+                .scrollClipDisabled()
                 .refreshable { await load() }
             }
         } else if let loadErrorMessage {
