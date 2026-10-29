@@ -149,6 +149,7 @@ struct PlacePickerView: View {
                     }
                 }
             }
+            .curatrScrollEdgeLine()
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
         case .refused:
@@ -189,6 +190,7 @@ struct PlacePickerView: View {
             .disabled(resolving != nil)
             .listRowBackground(CuratrColor.background)
         }
+        .curatrScrollEdgeLine()
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
     }

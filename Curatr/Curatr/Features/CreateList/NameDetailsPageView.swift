@@ -38,6 +38,7 @@ struct NameDetailsPageView: View {
                 .padding(.top, CuratrSpacing.section)
                 .padding(.bottom, CuratrSpacing.floatingControlsClearance)
             }
+            .curatrScrollEdgeLine()
             .background(CuratrColor.background)
             CreateListPageActions(onBack: nil, primaryTitle: "Next", primaryAction: onNext)
         }

@@ -41,6 +41,7 @@ struct ReportView: View {
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.vertical, CuratrSpacing.large)
             }
+            .curatrScrollEdgeLine()
         }
         .background(CuratrColor.background)
         .curatrErrorDialog("Couldn't send that", message: $errorMessage)

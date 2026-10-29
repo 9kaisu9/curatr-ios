@@ -52,6 +52,7 @@ struct PaywallView: View {
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.vertical, CuratrSpacing.section)
             }
+            .curatrScrollEdgeLine()
         }
         .background(CuratrColor.background)
         .task { await loadOffers() }

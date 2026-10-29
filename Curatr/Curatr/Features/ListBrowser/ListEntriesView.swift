@@ -9,7 +9,7 @@ import SwiftUI
 /// List on this device — so the List reopens exactly as it was left. A sort by distance (#156)
 /// follows the phone while this screen is shown, re-sorting once it has moved about 100 m; until
 /// there's a fix, or when location access is refused, the remaining sort factors order the List and
-/// a notice under the search field says why.
+/// a notice under the nav bar says why. The search field floats at the foot of the screen.
 ///
 /// Fetch-on-open, no live sync (#6, #37): the Schema and the Entries load together whenever this
 /// screen appears — including on returning from an Entry — and again after Add Entry closes or an
@@ -180,10 +180,6 @@ struct ListEntriesView<AddEntryContent: View>: View {
     private var content: some View {
         if let loaded {
             VStack(spacing: 0) {
-                // Fixed under the nav bar, outside what scrolls, as the system's search bar was.
-                CuratrSearchField(prompt: EntryQuery.searchPrompt(for: loaded.schema), text: $query.search)
-                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                    .padding(.top, CuratrSpacing.medium)
                 if showsMap {
                     ListEntriesMap(
                         map: EntryMap(entries: query.apply(to: loaded.entries, schema: loaded.schema), schema: loaded.schema),
@@ -197,10 +193,17 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     .overlay(alignment: .top) {
                         Rectangle().fill(CuratrColor.border).frame(height: 1)
                     }
-                    .padding(.top, CuratrSpacing.medium)
                 } else {
                     entryList(loaded)
                 }
+            }
+            // Floating at the foot of the screen, within thumb's reach, over the Entries or the
+            // map; an inset, so the last Entry scrolls clear of it and the keyboard lifts it.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                CuratrSearchField(prompt: EntryQuery.searchPrompt(for: loaded.schema), text: $query.search)
+                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                    .padding(.top, CuratrSpacing.small)
+                    .padding(.bottom, CuratrSpacing.small)
             }
         } else if let loadErrorMessage {
             VStack(spacing: CuratrSpacing.medium) {
@@ -245,6 +248,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
             .padding(.vertical, CuratrSpacing.large)
         }
+        .curatrScrollEdgeLine()
         .refreshable { await load() }
         .scrollDismissesKeyboard(.interactively)
     }

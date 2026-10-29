@@ -91,6 +91,7 @@ struct SharedListPreviewView: View {
                     .padding(.top, CuratrSpacing.large)
                     .padding(.bottom, CuratrSpacing.floatingControlsClearance)
                 }
+                .curatrScrollEdgeLine()
                 action(preview)
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.bottom, CuratrSpacing.large)

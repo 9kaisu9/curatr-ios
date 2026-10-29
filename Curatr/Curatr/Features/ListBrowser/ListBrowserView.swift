@@ -70,6 +70,7 @@ struct ListBrowserView: View {
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.vertical, CuratrSpacing.large)
             }
+            .curatrScrollEdgeLine()
             .refreshable { await load() }
         } else if let loadErrorMessage {
             ListsLoadErrorView(message: loadErrorMessage, onRetry: reload)

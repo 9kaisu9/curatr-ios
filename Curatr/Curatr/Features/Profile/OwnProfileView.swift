@@ -103,6 +103,7 @@ struct OwnProfileView: View {
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.vertical, CuratrSpacing.large)
             }
+            .curatrScrollEdgeLine()
         } else if let loadErrorMessage {
             VStack(spacing: CuratrSpacing.medium) {
                 Text("Couldn't load your Profile")
