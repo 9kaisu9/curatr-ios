@@ -8,7 +8,8 @@ import SwiftUI
 ///
 /// | Role           | Muli         | Used for                                                      |
 /// |----------------|--------------|---------------------------------------------------------------|
-/// | `screenTitle`  | 22 bold      | a screen's own name: a List, an Entry, a Profile               |
+/// | `heroTitle`    | 30 bold      | a screen's name set large under its picture: a List            |
+/// | `screenTitle`  | 22 bold      | a screen's own name: an Entry, a Profile                       |
 /// | `modalTitle`   | 20 bold      | a full-screen sheet's header                                  |
 /// | `sectionTitle` | 18 bold      | a heading over a group of controls or cards                   |
 /// | `rowTitle`     | 16 bold      | the name of the thing a row or card stands for                 |
@@ -19,6 +20,7 @@ import SwiftUI
 /// | `label`        | 12 bold grey, UPPERCASE, tracked | an eyebrow over a value or an input: a Field's name, a form's |
 /// | `caption`      | 12 grey      | counts, timestamps, fine print                                 |
 enum CuratrTextStyle: CaseIterable {
+    case heroTitle
     case screenTitle
     case modalTitle
     case sectionTitle
@@ -32,6 +34,7 @@ enum CuratrTextStyle: CaseIterable {
 
     var size: CGFloat {
         switch self {
+        case .heroTitle: 30
         case .screenTitle: 22
         case .modalTitle: 20
         case .sectionTitle: 18
@@ -43,7 +46,7 @@ enum CuratrTextStyle: CaseIterable {
 
     var bold: Bool {
         switch self {
-        case .screenTitle, .modalTitle, .sectionTitle, .rowTitle, .button, .control, .label: true
+        case .heroTitle, .screenTitle, .modalTitle, .sectionTitle, .rowTitle, .button, .control, .label: true
         case .body, .secondary, .caption: false
         }
     }
@@ -60,6 +63,7 @@ enum CuratrTextStyle: CaseIterable {
     /// The system text style whose Dynamic Type scaling this role follows.
     var relativeTo: Font.TextStyle {
         switch self {
+        case .heroTitle: .largeTitle
         case .screenTitle: .title2
         case .modalTitle: .title3
         case .sectionTitle: .headline

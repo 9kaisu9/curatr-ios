@@ -4,12 +4,17 @@ import SwiftUI
 /// deleted, newest first — each with its Main Photo, Name and Rating — and Add Entry. Tapping an
 /// Entry pushes its own screen, where it is viewed, edited and deleted.
 ///
+/// Shown as a list, it opens on the List itself (`ListHeader`): its photo or card-colour band edge
+/// to edge and up under the status bar, with the nav bar's buttons floating over it, and its Name
+/// large beneath. The bar takes its title back once the Name has scrolled up under it. Shown as a
+/// map, the bar is the ordinary one, title and all.
+///
 /// The Entries can be searched by Name (and Place name, #138), filtered and sorted (#22), all over
 /// what's already been fetched, through an `EntryQuery` that `EntryQueryStore` remembers for this
 /// List on this device — so the List reopens exactly as it was left. A sort by distance (#156)
 /// follows the phone while this screen is shown, re-sorting once it has moved about 100 m; until
 /// there's a fix, or when location access is refused, the remaining sort factors order the List and
-/// a notice under the nav bar says why. The search field floats at the foot of the screen.
+/// a notice above the Entries says why. The search field floats at the foot of the screen.
 ///
 /// Fetch-on-open, no live sync (#6, #37): the Schema and the Entries load together whenever this
 /// screen appears — including on returning from an Entry — and again after Add Entry closes or an
@@ -66,6 +71,12 @@ struct ListEntriesView<AddEntryContent: View>: View {
     /// An operator's action on this List, for its owner's banner. Loaded beside the Entries, and
     /// left nil if it can't be: the List is worth showing without it.
     @State private var moderationNotice: ModerationNotice?
+    /// Where the floating nav bar ends, and how tall the status bar above it is: what `ListHeader`
+    /// lays its picture out against.
+    @State private var barBottom: CGFloat = 0
+    @State private var statusBarHeight: CGFloat = 0
+    /// Whether the List's Name has scrolled up under the nav bar, which then shows it instead.
+    @State private var isNameUnderBar = false
     @Environment(\.moderationRepository) private var moderationRepository
 
     init(
@@ -100,7 +111,13 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .onChange(of: sortsByDistance, initial: true) { followPhone() }
             .onAppear(perform: followPhone)
             .onDisappear { location.stopFollowing() }
-            .curatrNavBar(list.details.name) {
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barBottom = $0 }
+            .curatrNavBar(
+                list.details.name,
+                isFloating: floatsBar,
+                isRevealed: isNameUnderBar,
+                leading: { CuratrBackButton() }
+            ) {
                 if let loaded, loaded.schema.placesEnabled {
                     CuratrIconButton(
                         systemImage: showsMap ? "list.bullet" : "map",
@@ -128,6 +145,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
                         .disabled(loaded == nil)
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { statusBarHeight = $0 }
             .task { await load() }
             .curatrSheet(item: $addingEntry, onDismiss: reload) { start in
                 if let loaded {
@@ -223,16 +241,23 @@ struct ListEntriesView<AddEntryContent: View>: View {
     }
 
     /// The List shown as a list: its header, then every Entry the query lets through, in its order.
-    @ViewBuilder
     private func entryList(_ loaded: Loaded) -> some View {
-        if sortsByDistance, location.coordinate == nil {
-            DistanceSortNotice(location: location)
-                .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                .padding(.top, CuratrSpacing.small)
-        }
         ScrollView {
             VStack(spacing: CuratrSpacing.medium) {
-                header
+                ListHeader(
+                    details: list.details,
+                    owner: list.owner,
+                    moderationNotice: moderationNotice,
+                    barBottom: barBottom,
+                    statusBarHeight: statusBarHeight,
+                    isNameUnderBar: $isNameUnderBar,
+                    onOpenPhoto: { viewedIcon = $0 }
+                )
+                // Out of the Entries' margins, so the picture runs edge to edge.
+                .padding(.horizontal, -CuratrSpacing.screenHorizontal)
+                if sortsByDistance, location.coordinate == nil {
+                    DistanceSortNotice(location: location)
+                }
                 let shown = query.apply(to: loaded.entries, schema: loaded.schema, phoneAt: location.coordinate)
                 if loaded.entries.isEmpty {
                     noEntries(loaded.schema)
@@ -248,54 +273,14 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 }
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.vertical, CuratrSpacing.large)
+            .padding(.bottom, CuratrSpacing.large)
         }
-        .curatrScrollEdgeLine()
+        // Up under the floating bar and the status bar, which draw over the picture; the bar
+        // draws its own line once revealed.
+        .ignoresSafeArea(edges: .top)
+        .photoViewer(list.details.icon?.photoID.map { [$0] } ?? [], shown: $viewedIcon)
         .refreshable { await load() }
         .scrollDismissesKeyboard(.interactively)
-    }
-
-    private var header: some View {
-        VStack(spacing: CuratrSpacing.small) {
-            // Only a photo opens full screen; a symbol or the placeholder has nothing more to show.
-            if let photoID = list.details.icon?.photoID {
-                Button { viewedIcon = photoID } label: { icon }
-                    .buttonStyle(.curatr)
-                    .accessibilityLabel("Open List photo")
-                    .photoViewer([photoID], shown: $viewedIcon)
-            } else {
-                icon
-            }
-            // A Watched List is someone else's: whose it is leads to their Profile.
-            if let owner = list.owner {
-                NavigationLink(value: ProfileRoute(handle: owner.handle)) {
-                    OwnerLinkLabel(owner: owner)
-                }
-                .buttonStyle(.curatr)
-            }
-            if !list.details.description.isEmpty {
-                Text(list.details.description)
-                    .curatrText(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            if let moderationNotice {
-                ModerationBanner(notice: moderationNotice)
-                    .padding(.top, CuratrSpacing.small)
-            }
-        }
-        .padding(.bottom, CuratrSpacing.medium)
-    }
-
-    private var icon: some View {
-        ListIconView(
-            icon: list.details.icon,
-            cardColor: list.details.cardColor,
-            fontColor: list.details.fontColor,
-            symbolSize: 32
-        )
-            .frame(width: 80, height: 80)
-            .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(Circle())
     }
 
     private func noEntries(_ schema: SchemaDraft) -> some View {
@@ -341,6 +326,11 @@ struct ListEntriesView<AddEntryContent: View>: View {
     private func isNarrowedOrSorted(under schema: SchemaDraft) -> Bool {
         let availableKeys = EntrySortKey.available(in: schema)
         return query.sorts.contains { availableKeys.contains($0.key) } || query.filters.contains { $0.applies(to: schema) }
+    }
+
+    /// Whether the nav bar floats over the List's header: shown as a list, once it has loaded.
+    private var floatsBar: Bool {
+        loaded != nil && !showsMap
     }
 
     /// Whether the List is shown as a map — which it can only be while it uses Places.

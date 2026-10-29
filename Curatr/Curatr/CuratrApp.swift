@@ -79,6 +79,8 @@ struct CuratrApp: App {
             // became white text on a still-white field and vanished. Pinning the scheme keeps
             // what's drawn and what's inherited in agreement until a dark palette actually exists.
             .preferredColorScheme(.light)
+            // So a screen can set the status bar's colour over its own picture (a List's photo).
+            .onAppear { StatusBarHost.install() }
             .progressViewStyle(.curatr)
         }
     }
