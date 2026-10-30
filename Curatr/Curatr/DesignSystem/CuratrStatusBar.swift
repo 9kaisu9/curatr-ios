@@ -85,14 +85,27 @@ extension ListColor {
 
 extension View {
     /// Draws the status bar's clock and battery in `color` while this screen is shown, back to
-    /// black once it goes.
+    /// whatever the screen beneath it asked for, or black, once it goes.
     ///
     /// SwiftUI only sets the status bar through the system navigation bar, which Curatr hides
     /// (ADR-0012), so this goes through `StatusBarHost` instead.
     func curatrStatusBar(_ color: StatusBarColor) -> some View {
-        onAppear { StatusBarHost.show(color) }
-            .onChange(of: color) { StatusBarHost.show(color) }
-            .onDisappear { StatusBarHost.show(.black) }
+        modifier(StatusBarClaim(color: color))
+    }
+}
+
+/// One screen's say over the status bar's colour, from when it appears until it goes. The latest
+/// to appear wins: a pushed screen can appear before the one it covers has gone, and that one
+/// going mustn't take the colour from it.
+private struct StatusBarClaim: ViewModifier {
+    let color: StatusBarColor
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { StatusBarHost.claim(id, color) }
+            .onChange(of: color) { StatusBarHost.claim(id, color) }
+            .onDisappear { StatusBarHost.release(id) }
     }
 }
 
@@ -127,9 +140,29 @@ final class StatusBarHost: UIViewController {
         root.didMove(toParent: host)
     }
 
+    /// Every screen's claim on the colour, the latest to appear last.
+    @MainActor private static var claims: [(id: UUID, color: StatusBarColor)] = []
+
+    /// Sets a screen's colour: as it appears, it goes on top; changed later, it keeps its place.
     @MainActor
-    static func show(_ color: StatusBarColor) {
-        (keyWindow?.rootViewController as? StatusBarHost)?.color = color
+    static func claim(_ id: UUID, _ color: StatusBarColor) {
+        if let index = claims.firstIndex(where: { $0.id == id }) {
+            claims[index].color = color
+        } else {
+            claims.append((id, color))
+        }
+        show()
+    }
+
+    @MainActor
+    static func release(_ id: UUID) {
+        claims.removeAll { $0.id == id }
+        show()
+    }
+
+    @MainActor
+    private static func show() {
+        (keyWindow?.rootViewController as? StatusBarHost)?.color = claims.last?.color ?? .black
     }
 
     @MainActor
