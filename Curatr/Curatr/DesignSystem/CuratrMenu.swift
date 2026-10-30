@@ -69,6 +69,37 @@ extension View {
     func curatrMenu(isPresented: Binding<Bool>, items: [CuratrMenuItem]) -> some View {
         modifier(CuratrMenuModifier(isPresented: isPresented, items: items))
     }
+
+    /// Opens a `CuratrMenu` of `items` on a long-press, beside the tap this view keeps for itself —
+    /// a List card, an Entry row. VoiceOver reaches the same items from the actions rotor. With no
+    /// items, a long-press does nothing.
+    func curatrLongPressMenu(items: [CuratrMenuItem]) -> some View {
+        modifier(CuratrLongPressMenu(items: items))
+    }
+}
+
+private struct CuratrLongPressMenu: ViewModifier {
+    let items: [CuratrMenuItem]
+
+    @State private var isPresented = false
+
+    func body(content: Content) -> some View {
+        content
+            // Off while the menu is up, so the finger lifting after a long-press doesn't tap too.
+            .disabled(isPresented)
+            // Beside the view's own tap rather than instead of it, which a plain long-press would take.
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+                guard !items.isEmpty else { return }
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                isPresented = true
+            })
+            .curatrMenu(isPresented: $isPresented, items: items)
+            .accessibilityActions {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    Button(item.title, action: item.action)
+                }
+            }
+    }
 }
 
 private struct CuratrMenuModifier: ViewModifier {

@@ -4,7 +4,7 @@ extension View {
     /// Asks before giving up `list` while it's set — Leave List for one reached through a grant,
     /// Stop Watching for one reached through its Share Link — gives it up on confirm, and calls
     /// `onLeft` once it's gone. Cancel changes nothing. Shared by home and the List browser, where a
-    /// Watched List's card offers it.
+    /// Watched List's card offers it, and the List's own screen, whose "⋯" does.
     func leaveListConfirmation(
         _ list: Binding<ListSummary?>,
         repository: SharingRepository,

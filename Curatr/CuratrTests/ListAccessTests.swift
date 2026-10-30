@@ -18,4 +18,13 @@ final class ListAccessTests: XCTestCase {
         XCTAssertFalse(ListAccess.watching(.view, invited: true).canEditEntries)
         XCTAssertFalse(ListAccess.watching(.view, invited: false).canEditEntries)
     }
+
+    func testAnOwnerCanEditShareAndDeleteTheirList() {
+        XCTAssertEqual(ListAccess.owner.listActions, [.edit, .share, .delete])
+    }
+
+    func testAWatcherCanOnlyGiveTheListUp() {
+        XCTAssertEqual(ListAccess.watching(.edit, invited: true).listActions, [.depart(.leave)])
+        XCTAssertEqual(ListAccess.watching(.view, invited: false).listActions, [.depart(.stopWatching)])
+    }
 }
