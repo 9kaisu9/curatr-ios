@@ -137,6 +137,15 @@ struct EntryDetailView: View {
         // While viewing, up under the floating bar and the status bar, which draw over the photo;
         // the bar draws its own line once revealed.
         .ignoresSafeArea(edges: draft == nil ? .top : [])
+        // PROTOTYPE: flips the header between its looks.
+        .overlay(alignment: .bottom) {
+            #if DEBUG
+            if draft == nil {
+                EntryHeroPrototypeSwitcher()
+                    .padding(.bottom, CuratrSpacing.small)
+            }
+            #endif
+        }
         .background(CuratrColor.background)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barBottom = $0 }
         .curatrNavBar(

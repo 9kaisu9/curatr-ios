@@ -10,31 +10,26 @@ import SwiftUI
 /// faint fade behind the clock and battery, towards the other colour, keeps a top that's light in
 /// one corner and dark in another readable either way.
 struct HeroPhoto: View {
-    let photoID: PhotoID
+    /// PROTOTYPE: nil shows the sample photo.
+    let photoID: PhotoID?
     /// Where the nav bar's bottom edge is, in global space: how far down the fade runs.
     let barBottom: CGFloat
     /// How tall the status bar is: the strip of the photo measured for its colour.
     let statusBarHeight: CGFloat
     let accessibilityLabel: String
+    /// PROTOTYPE: how tall it is.
+    var height: CGFloat = 340
     @Binding var overPhoto: StatusBarColor?
     let onOpen: () -> Void
 
     @State private var shownPhoto: UIImage?
     @State private var photoSize: CGSize = .zero
 
-    static let height: CGFloat = 340
-
     var body: some View {
         Button(action: onOpen) {
-            Color.clear
-                .overlay {
-                    PhotoImage(photoID: photoID, onShow: { shownPhoto = $0; measure() }) {
-                        Rectangle().fill(CuratrColor.lightGray)
-                    }
-                }
-                .clipped()
+            PrototypeEntryPhotoFill(photoID: photoID) { shownPhoto = $0; measure() }
                 .overlay(alignment: .top) { statusBarFade }
-                .heroPicture(height: Self.height)
+                .heroPicture(height: height)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel)
