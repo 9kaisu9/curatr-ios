@@ -36,10 +36,12 @@ import SwiftUI
 /// many Voice Entries are free, with typing one step behind. Speak opens Add Entry already recording.
 ///
 /// Someone else's List can be reported from here (#93). One of the Account's own carries a banner
-/// when an operator has acted on it — held it Private, or Quarantined the Account — and its "⋯"
-/// offers what its card's long-press does (#233): Edit List, after which the List's Name, photo
-/// and colours are fetched again with its Entries; Share List; and Delete List, which — from here,
-/// or from inside Edit List — goes back to wherever the List was opened from.
+/// when an operator has acted on it — held it Private, or Quarantined the Account.
+///
+/// The "⋯" offers what the List's card long-press does (#233). For the owner: Edit List, after
+/// which the List's Name, photo and colours are fetched again with its Entries; Share List; and
+/// Delete List, which — from here, or from inside Edit List — goes back to wherever the List was
+/// opened from. For a Watcher, under Report List: Leave List or Stop Watching, which goes back too.
 ///
 /// Long-pressing an Entry offers Edit Entry, which opens its screen straight into editing, and
 /// Delete Entry (`entryRowMenu`), to anyone who can change the List's Entries.
@@ -74,6 +76,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var didDeleteList = false
     @State private var isSharingList = false
     @State private var deletingList: ListSummary?
+    @State private var leavingList: ListSummary?
     /// The Entry the map is to centre on next, from "This List's Map" on its screen.
     @State private var mapFocus: EntryMap.Focus?
     @State private var query: EntryQuery
@@ -178,6 +181,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 SharingView(list: list, repository: sharingRepository)
             }
             .deleteListConfirmation($deletingList, repository: repository) { dismiss() }
+            .leaveListConfirmation($leavingList, repository: sharingRepository) { dismiss() }
             .deleteEntryConfirmation($deletingEntry, repository: entryRepository, onDeleted: reload)
             .curatrSheet(isPresented: $isSortingAndFiltering) {
                 if let loaded {
@@ -229,18 +233,17 @@ struct ListEntriesView<AddEntryContent: View>: View {
         }
     }
 
-    /// The owner's Edit, Share and Delete, as on the List's card; Report for anyone else's.
+    /// What the List's card offers — the owner's Edit, Share and Delete, or a Watcher's Leave List
+    /// or Stop Watching — with Report List first on anyone else's.
     private var moreMenuItems: [CuratrMenuItem] {
-        guard list.access.isOwner else {
-            return [CuratrMenuItem("Report List", systemImage: "flag") { isReporting = true }]
-        }
-        return list.access.listActions.map { action in
+        let report = list.access.isOwner ? [] : [CuratrMenuItem("Report List", systemImage: "flag") { isReporting = true }]
+        return report + list.access.listActions.map { action in
             CuratrMenuItem(action) {
                 switch action {
                 case .edit: isEditingList = true
                 case .share: isSharingList = true
                 case .delete: deletingList = list
-                case .depart: break
+                case .depart: leavingList = list
                 }
             }
         }
