@@ -270,12 +270,13 @@ private struct SignedInRootView: View {
             entryRepository: entryRepository,
             sharingRepository: sharingRepository,
             refreshID: listsRefreshID
-        ) { list in
+        ) { list, focusedEntry in
             ListEntriesView(
                 list: list,
                 repository: schemaRepository,
                 entryRepository: entryRepository,
-                loadVoiceEntryAllowance: { try? await allowanceStore.allowance() }
+                loadVoiceEntryAllowance: { try? await allowanceStore.allowance() },
+                focusingOn: focusedEntry
             ) { schema, start in
                 AddEntryView(
                     listID: list.id,

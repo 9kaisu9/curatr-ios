@@ -28,7 +28,8 @@ struct HomeView<EntriesDestination: View>: View {
     /// Bumped by whoever learns the Account's Lists changed out from under this screen — a Watch
     /// landing from a link — to refetch without a reappearance.
     var refreshID = 0
-    @ViewBuilder let entriesDestination: (ListSummary) -> EntriesDestination
+    /// A List's Entries, opened as remembered — or, given an Entry, as a map on that Entry.
+    @ViewBuilder let entriesDestination: (ListSummary, Entry?) -> EntriesDestination
 
     /// How many Lists home shows before "Lists ›" takes over: two rows of the grid. Newest first
     /// for now — "most recently used" needs activity this app doesn't record yet (#84's Entries).
@@ -89,13 +90,24 @@ struct HomeView<EntriesDestination: View>: View {
                     handle: route.handle, sharingRepository: sharingRepository, isSignedIn: true, onWatched: reload
                 )
             }
-            .navigationDestination(for: RecentEntry.self) { recent in
+            .navigationDestination(for: OpenedRecentEntry.self) { opened in
                 RecentEntryDestination(
-                    recent: recent, schemaRepository: repository, entryRepository: entryRepository, onChanged: reload
+                    recent: opened.recent,
+                    schemaRepository: repository,
+                    entryRepository: entryRepository,
+                    onChanged: reload,
+                    showOnListMap: { entry in
+                        // In the Entry's place, so Back goes to wherever the Entry was opened from.
+                        path.removeLast()
+                        path.append(ListMapRoute(list: opened.list, entry: entry))
+                    }
                 )
             }
             .navigationDestination(for: ListSummary.self) { list in
-                entriesDestination(list)
+                entriesDestination(list, nil)
+            }
+            .navigationDestination(for: ListMapRoute.self) { route in
+                entriesDestination(route.list, route.entry)
             }
         }
         .createListSheet($newList, repository: repository, onDismiss: reload)
