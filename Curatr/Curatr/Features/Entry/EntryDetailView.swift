@@ -10,8 +10,9 @@ import SwiftUI
 /// bounds apply only to a value being changed: a stored value outside them shows, and saves, as it
 /// is (ADR-0002).
 ///
-/// While viewing, the nav bar's buttons float over the Entry (`isFloating`), which scrolls up
-/// beneath them: the Name shows large at the top, so the bar needs no title. They are the Favorite
+/// While viewing, the Entry opens on its Main Photo, edge to edge, and its Name large beneath it
+/// (`EntryHeader`). The nav bar's buttons float over it (`isFloating`), and the bar takes its title
+/// back once the Name has scrolled up under it. They are the Favorite
 /// toggle (#192) and a "⋯" menu of the rest: Edit, Report, and Delete. The toggle sets or clears
 /// the mark with one tap. That isn't an edit: it changes only the mark, shows at once, and undoes
 /// itself if the save fails. Edit mode has no Favorite of its own: the mark is set only from here,
@@ -54,6 +55,12 @@ struct EntryDetailView: View {
     @State private var favoriteSave: Task<Void, Never>?
     @State private var errorTitle = ""
     @State private var errorMessage: String?
+    /// Where the floating nav bar ends, and how tall the status bar above it is: what
+    /// `EntryHeader` lays its photo out against.
+    @State private var barBottom: CGFloat = 0
+    @State private var statusBarHeight: CGFloat = 0
+    /// Whether the Entry's Name has scrolled up under the nav bar, which then shows it instead.
+    @State private var isNameUnderBar = false
 
     init(
         entry: Entry,
@@ -100,6 +107,19 @@ struct EntryDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: CuratrSpacing.large) {
+                if draft == nil {
+                    EntryHeader(
+                        entry: entry,
+                        schema: schema,
+                        barBottom: barBottom,
+                        statusBarHeight: statusBarHeight,
+                        isNameUnderBar: $isNameUnderBar,
+                        showOnListMap: showOnListMapAction,
+                        onOpenPhoto: { viewedPhoto = $0 }
+                    )
+                    // Out of the Fields' margins, so the photo runs edge to edge.
+                    .padding(.horizontal, -CuratrSpacing.screenHorizontal)
+                }
                 if entry.isHeld {
                     heldBanner
                 }
@@ -110,18 +130,23 @@ struct EntryDetailView: View {
                 }
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.vertical, CuratrSpacing.large)
+            .padding(.top, draft == nil ? 0 : CuratrSpacing.large)
+            .padding(.bottom, CuratrSpacing.large)
         }
         .curatrScrollEdgeLine(isEnabled: draft != nil)
-        // Up past the top of the screen, not cut off at the status bar.
-        .scrollClipDisabled(draft == nil)
+        // While viewing, up under the floating bar and the status bar, which draw over the photo;
+        // the bar draws its own line once revealed.
+        .ignoresSafeArea(edges: draft == nil ? .top : [])
         .background(CuratrColor.background)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barBottom = $0 }
         .curatrNavBar(
             draft == nil ? entry.name : "Edit Entry",
             isFloating: draft == nil,
+            isRevealed: isNameUnderBar,
             leading: { navBarLeading },
             trailing: { navBarTrailing }
         )
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { statusBarHeight = $0 }
         // Mid-edit, leaving is Cancel's job: this keeps an edge-swipe from popping the screen and
         // dropping the edit, as it did under the system bar.
         .navigationBarBackButtonHidden(draft != nil)
@@ -195,31 +220,6 @@ struct EntryDetailView: View {
 
     @ViewBuilder
     private var viewingContent: some View {
-        HStack(alignment: .center, spacing: CuratrSpacing.medium) {
-            if let mainPhoto = entry.mainPhoto {
-                Button { viewedPhoto = mainPhoto } label: {
-                    MainPhotoThumbnail(photoID: mainPhoto, size: 88)
-                }
-                .buttonStyle(.curatr)
-                .accessibilityLabel("Open Main Photo")
-            } else {
-                MainPhotoThumbnail(photoID: nil, size: 88)
-            }
-            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-                Text(entry.name)
-                    .curatrText(.screenTitle)
-                    .accessibilityAddTraits(.isHeader)
-                HStack(spacing: CuratrSpacing.small) {
-                    if schema.ratingEnabled {
-                        RatingBadge(rating: entry.rating)
-                    }
-                    if let place = shownPlace {
-                        PlaceAddressPill(place: place, showOnListMap: showOnListMapAction)
-                    }
-                }
-            }
-            Spacer(minLength: 0)
-        }
         ForEach(schema.fields) { field in
             VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
                 Text(field.displayName)

@@ -5,7 +5,7 @@ import SwiftUI
 /// any banner an operator's action has put on it.
 ///
 /// The picture is the List's icon at full width:
-/// - **a photo**, 340pt tall. A tap opens it whole.
+/// - **a photo** (`HeroPhoto`), 340pt tall. A tap opens it whole.
 /// - **a symbol**: a band of the List's card colour, the symbol large in its font colour, centred
 ///   in what shows below the nav bar.
 /// - **no icon**: nothing, and the Name leads, just below the nav bar.
@@ -17,8 +17,7 @@ import SwiftUI
 ///
 /// The status bar's clock and battery take whichever of black or white reads best over what's
 /// behind them: the photo's top strip, measured once it shows, or the card colour; black once the
-/// bar's ground is back, or with no picture. Over a photo a faint fade behind them, towards the
-/// other colour, keeps a top that's light in one corner and dark in another readable either way.
+/// bar's ground is back, or with no picture.
 struct ListHeader: View {
     let details: ListDetails
     let owner: ProfileSummary?
@@ -33,10 +32,7 @@ struct ListHeader: View {
 
     /// What reads best over the photo's top strip, once the photo has shown and been measured.
     @State private var overPhoto: StatusBarColor?
-    @State private var shownPhoto: UIImage?
-    @State private var photoSize: CGSize = .zero
 
-    static let photoHeight: CGFloat = 340
     /// How much of a symbol's band shows below the nav bar.
     static let bandHeightBelowBar: CGFloat = 160
 
@@ -53,67 +49,27 @@ struct ListHeader: View {
             titleBlock
         }
         .curatrStatusBar(statusBarColor)
-        .onChange(of: statusBarHeight) { measurePhoto() }
     }
 
     private func photo(_ photoID: PhotoID) -> some View {
-        Button { onOpenPhoto(photoID) } label: {
-            picture(height: Self.photoHeight) {
-                Color.clear
-                    .overlay {
-                        PhotoImage(photoID: photoID, onShow: { shownPhoto = $0; measurePhoto() }) {
-                            Rectangle().fill(CuratrColor.lightGray)
-                        }
-                    }
-                    .clipped()
-                    .overlay(alignment: .top) { statusBarFade }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Open List photo")
-        .onGeometryChange(for: CGSize.self, of: \.size) { photoSize = $0; measurePhoto() }
+        HeroPhoto(
+            photoID: photoID,
+            barBottom: barBottom,
+            statusBarHeight: statusBarHeight,
+            accessibilityLabel: "Open List photo",
+            overPhoto: $overPhoto
+        ) { onOpenPhoto(photoID) }
     }
 
     private var band: some View {
-        picture(height: barBottom + Self.bandHeightBelowBar) {
-            Rectangle()
-                .fill(details.cardColor.color)
-                .overlay {
-                    ListIconView(icon: details.icon, cardColor: details.cardColor, fontColor: details.fontColor, symbolSize: 72)
-                        .padding(.top, barBottom)
-                }
-        }
-        .accessibilityHidden(true)
-    }
-
-    /// Full width, scrolling slower than the page and stretching on pull, with a line beneath.
-    private func picture<Fill: View>(height: CGFloat, @ViewBuilder fill: () -> Fill) -> some View {
-        fill()
-            .frame(height: height)
-            .frame(maxWidth: .infinity)
-            // Up: a little over half the page's speed, sliding under its own bottom edge.
-            .visualEffect { content, proxy in
-                content.offset(y: max(0, -proxy.frame(in: .scrollView).minY) * 0.45)
+        Rectangle()
+            .fill(details.cardColor.color)
+            .overlay {
+                ListIconView(icon: details.icon, cardColor: details.cardColor, fontColor: details.fontColor, symbolSize: 72)
+                    .padding(.top, barBottom)
             }
-            .clipped()
-            // Down, past the top: grown from its foot to fill the gap pulling opens above it.
-            // After the clip, which would otherwise cut the grown part off at the old top edge.
-            .visualEffect { content, proxy in
-                content.scaleEffect((height + max(0, proxy.frame(in: .scrollView).minY)) / height, anchor: .bottom)
-            }
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(CuratrColor.border).frame(height: 1)
-            }
-    }
-
-    private var statusBarFade: some View {
-        LinearGradient(
-            colors: [overPhoto == .white ? CuratrColor.black.opacity(0.35) : CuratrColor.white.opacity(0.5), .clear],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .frame(height: barBottom)
-        .allowsHitTesting(false)
+            .heroPicture(height: barBottom + Self.bandHeightBelowBar)
+            .accessibilityHidden(true)
     }
 
     private var titleBlock: some View {
@@ -153,12 +109,5 @@ struct ListHeader: View {
         case .symbol: return .over(luminance: details.cardColor.luminance)
         case nil: return .black
         }
-    }
-
-    private func measurePhoto() {
-        guard let shownPhoto,
-              let luminance = StatusBarColor.luminance(ofTop: statusBarHeight, of: shownPhoto, filling: photoSize)
-        else { return }
-        overPhoto = .over(luminance: luminance)
     }
 }
