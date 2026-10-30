@@ -36,17 +36,25 @@ import SwiftUI
 /// many Voice Entries are free, with typing one step behind. Speak opens Add Entry already recording.
 ///
 /// Someone else's List can be reported from here (#93). One of the Account's own carries a banner
-/// when an operator has acted on it — held it Private, or Quarantined the Account.
+/// when an operator has acted on it — held it Private, or Quarantined the Account — and its "⋯"
+/// offers what its card's long-press does (#233): Edit List, after which the List's Name, photo
+/// and colours are fetched again with its Entries; Share List; and Delete List, which — from here,
+/// or from inside Edit List — goes back to wherever the List was opened from.
+///
+/// Long-pressing an Entry offers Edit Entry, which opens its screen straight into editing, and
+/// Delete Entry (`entryRowMenu`), to anyone who can change the List's Entries.
 struct ListEntriesView<AddEntryContent: View>: View {
-    let list: ListSummary
     let repository: SchemaRepository
     let entryRepository: EntryRepository
+    let sharingRepository: SharingRepository
     let queryStore: EntryQueryStore
     /// Add Entry for this Schema, opened on the form or already speaking.
     @ViewBuilder let addEntry: (SchemaDraft, AddEntryStart) -> AddEntryContent
     /// The Account's Voice Entry allowance, for an empty List's free-Voice-Entries line.
     let loadVoiceEntryAllowance: () async -> VoiceEntryAllowance?
 
+    /// The List as opened, then as fetched again after Edit List.
+    @State private var list: ListSummary
     /// nil until the first load lands, so "still loading" and "no Entries" never look alike.
     @State private var loaded: Loaded?
     @State private var loadErrorMessage: String?
@@ -57,6 +65,15 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var addingEntry: AddEntryStart?
     @State private var voiceEntryAllowance: VoiceEntryAllowance?
     @State private var openedEntry: Entry?
+    /// The Entry being edited, from its row's long-press.
+    @State private var editingEntry: Entry?
+    @State private var deletingEntry: Entry?
+    @State private var isEditingList = false
+    /// Set by Edit List's own Delete List, so its closing goes back rather than reloading a List
+    /// that's gone.
+    @State private var didDeleteList = false
+    @State private var isSharingList = false
+    @State private var deletingList: ListSummary?
     /// The Entry the map is to centre on next, from "This List's Map" on its screen.
     @State private var mapFocus: EntryMap.Focus?
     @State private var query: EntryQuery
@@ -78,18 +95,21 @@ struct ListEntriesView<AddEntryContent: View>: View {
     /// Whether the List's Name has scrolled up under the nav bar, which then shows it instead.
     @State private var isNameUnderBar = false
     @Environment(\.moderationRepository) private var moderationRepository
+    @Environment(\.dismiss) private var dismiss
 
     init(
         list: ListSummary,
         repository: SchemaRepository,
         entryRepository: EntryRepository,
+        sharingRepository: SharingRepository,
         queryStore: EntryQueryStore = EntryQueryStore(),
         loadVoiceEntryAllowance: @escaping () async -> VoiceEntryAllowance? = { nil },
         @ViewBuilder addEntry: @escaping (SchemaDraft, AddEntryStart) -> AddEntryContent
     ) {
-        self.list = list
+        _list = State(initialValue: list)
         self.repository = repository
         self.entryRepository = entryRepository
+        self.sharingRepository = sharingRepository
         self.queryStore = queryStore
         self.addEntry = addEntry
         self.loadVoiceEntryAllowance = loadVoiceEntryAllowance
@@ -135,11 +155,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     ) { isSortingAndFiltering = true }
                     .accessibilityValue(isQueryActive ? "On" : "")
                 }
-                if !list.access.isOwner {
-                    CuratrMoreMenu(items: [
-                        CuratrMenuItem("Report List", systemImage: "flag") { isReporting = true },
-                    ])
-                }
+                CuratrMoreMenu(items: moreMenuItems)
                 if list.access.canEditEntries {
                     CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry", filled: true) { presentAddEntry(.typing) }
                         .disabled(loaded == nil)
@@ -155,6 +171,14 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .curatrSheet(isPresented: $isReporting) {
                 ReportView(subject: .list(list.id), subjectName: list.details.name)
             }
+            .curatrSheet(isPresented: $isEditingList, onDismiss: editListClosed) {
+                EditListFlowView(listID: list.id, repository: repository, onDeleted: { didDeleteList = true })
+            }
+            .curatrSheet(isPresented: $isSharingList) {
+                SharingView(list: list, repository: sharingRepository)
+            }
+            .deleteListConfirmation($deletingList, repository: repository) { dismiss() }
+            .deleteEntryConfirmation($deletingEntry, repository: entryRepository, onDeleted: reload)
             .curatrSheet(isPresented: $isSortingAndFiltering) {
                 if let loaded {
                     EntrySortFilterSheet(query: query, schema: loaded.schema, entries: loaded.entries, location: location) { sorts, filters in
@@ -164,21 +188,10 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 }
             }
             .navigationDestination(item: $openedEntry) { entry in
-                if let loaded {
-                    EntryDetailView(
-                        entry: entry,
-                        schema: loaded.schema,
-                        entryRepository: entryRepository,
-                        listID: list.id,
-                        canEdit: list.access.canEditEntries,
-                        onChanged: reload,
-                        showOnListMap: { entry in
-                            mapFocus = EntryMap.Focus(entry: entry, schema: loaded.schema)
-                            mode = .map
-                            openedEntry = nil
-                        }
-                    )
-                }
+                entryScreen(entry)
+            }
+            .navigationDestination(item: $editingEntry) { entry in
+                entryScreen(entry, startsEditing: true)
             }
             .curatrDialog(
                 "Couldn't load this List",
@@ -194,6 +207,43 @@ struct ListEntriesView<AddEntryContent: View>: View {
             // Outside every sheet and destination here, so Add Entry and Edit Entry's Place picker
             // can say a Place on this List is seen by everyone who sees the List (#197).
             .environment(\.isOnPublicList, list.details.visibility == .public)
+    }
+
+    @ViewBuilder
+    private func entryScreen(_ entry: Entry, startsEditing: Bool = false) -> some View {
+        if let loaded {
+            EntryDetailView(
+                entry: entry,
+                schema: loaded.schema,
+                entryRepository: entryRepository,
+                listID: list.id,
+                canEdit: list.access.canEditEntries,
+                onChanged: reload,
+                showOnListMap: { entry in
+                    mapFocus = EntryMap.Focus(entry: entry, schema: loaded.schema)
+                    mode = .map
+                    openedEntry = nil
+                },
+                startsEditing: startsEditing
+            )
+        }
+    }
+
+    /// The owner's Edit, Share and Delete, as on the List's card; Report for anyone else's.
+    private var moreMenuItems: [CuratrMenuItem] {
+        guard list.access.isOwner else {
+            return [CuratrMenuItem("Report List", systemImage: "flag") { isReporting = true }]
+        }
+        return list.access.listActions.map { action in
+            CuratrMenuItem(action) {
+                switch action {
+                case .edit: isEditingList = true
+                case .share: isSharingList = true
+                case .delete: deletingList = list
+                case .depart: break
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -269,6 +319,11 @@ struct ListEntriesView<AddEntryContent: View>: View {
                             EntryRow(entry: entry, showsRating: loaded.schema.ratingEnabled)
                         }
                         .buttonStyle(.curatr)
+                        .entryRowMenu(
+                            canEdit: list.access.canEditEntries,
+                            onEdit: { editingEntry = entry },
+                            onDelete: { deletingEntry = entry }
+                        )
                     }
                 }
             }
@@ -357,6 +412,21 @@ struct ListEntriesView<AddEntryContent: View>: View {
         Task { await load() }
     }
 
+    /// Back to where the List was opened from if Edit List deleted it; otherwise its Name, photo
+    /// and colours fetched again, with its Entries.
+    private func editListClosed() {
+        guard !didDeleteList else {
+            dismiss()
+            return
+        }
+        Task {
+            if let details = try? await repository.loadListDetails(listID: list.id) {
+                list.details = details
+            }
+            await load()
+        }
+    }
+
     private func load() async {
         do {
             async let schema = repository.load(listID: list.id)
@@ -429,5 +499,59 @@ struct EntryRow: View {
             EntryRowMarks(isFavorite: entry.isFavorite, showsRating: showsRating, rating: entry.rating)
         }
         .contentShape(Rectangle())
+    }
+}
+
+extension View {
+    /// An Entry row's long-press: Edit Entry and Delete Entry, wherever the row is — a List's own
+    /// screen, home's Recent Entries, the Recent Entries screen. Nothing for someone who can't
+    /// change the Entry's List.
+    func entryRowMenu(canEdit: Bool, onEdit: @escaping () -> Void, onDelete: @escaping () -> Void) -> some View {
+        curatrLongPressMenu(items: canEdit ? [
+            CuratrMenuItem("Edit Entry", systemImage: "pencil", action: onEdit),
+            CuratrMenuItem("Delete Entry", systemImage: "trash", role: .destructive, action: onDelete),
+        ] : [])
+    }
+
+    /// Confirms deleting `entry` from a row's menu, then deletes it and calls `onDeleted` — or says
+    /// why it couldn't.
+    func deleteEntryConfirmation(
+        _ entry: Binding<Entry?>,
+        repository: EntryRepository,
+        onDeleted: @escaping () -> Void
+    ) -> some View {
+        modifier(DeleteEntryConfirmation(entry: entry, repository: repository, onDeleted: onDeleted))
+    }
+}
+
+private struct DeleteEntryConfirmation: ViewModifier {
+    @Binding var entry: Entry?
+    let repository: EntryRepository
+    let onDeleted: () -> Void
+
+    @State private var errorMessage: String?
+
+    func body(content: Content) -> some View {
+        content
+            .curatrActionSheet(
+                presenting: $entry,
+                title: { "Delete \u{201C}\($0.name)\u{201D}?" },
+                message: { _ in "It will be removed from its List." },
+                actions: { entry in
+                    [CuratrDialogAction("Delete Entry", role: .destructive) { delete(entry) }]
+                }
+            )
+            .curatrErrorDialog("Couldn't delete", message: $errorMessage)
+    }
+
+    private func delete(_ entry: Entry) {
+        Task {
+            do {
+                try await repository.delete(entryID: entry.id)
+                onDeleted()
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
     }
 }

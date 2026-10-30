@@ -275,6 +275,7 @@ private struct SignedInRootView: View {
                 list: list,
                 repository: schemaRepository,
                 entryRepository: entryRepository,
+                sharingRepository: sharingRepository,
                 loadVoiceEntryAllowance: { try? await allowanceStore.allowance() }
             ) { schema, start in
                 AddEntryView(

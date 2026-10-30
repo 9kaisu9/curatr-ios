@@ -23,6 +23,9 @@ import SwiftUI
 /// anyway; this keeps them from being offered. No `entryRepository` at all — a link's preview,
 /// before anything is claimed or Watched — means the same.
 ///
+/// Opened by Edit Entry from a row's long-press (`startsEditing`), the screen is the edit alone:
+/// Save or Cancel goes back to the row, rather than on to viewing the Entry.
+///
 /// Anyone who can see the Entry can report it, the List's own owner included: an Entry carries no
 /// authorship, and one an edit grant-holder added is exactly what an owner may need to tell Curatr
 /// about rather than just delete (#24). A link's preview is the exception (`canReport` false): the
@@ -39,6 +42,9 @@ struct EntryDetailView: View {
     /// Goes back to the List behind this screen shown as a map, on this Entry — offered beside
     /// Apple Maps and Google Maps wherever its Place is. nil where there's no List map to go back to.
     var showOnListMap: ((Entry) -> Void)?
+    /// Opened straight into editing, from a row's Edit Entry: ending the edit goes back. Ignored
+    /// where the Entry can't be edited, which then opens for viewing as usual.
+    private let startsEditing: Bool
 
     @Environment(\.dismiss) private var dismiss
     @Environment(PhotoUploads.self) private var photoUploads
@@ -70,7 +76,8 @@ struct EntryDetailView: View {
         canEdit: Bool = true,
         canReport: Bool = true,
         onChanged: @escaping () -> Void = {},
-        showOnListMap: ((Entry) -> Void)? = nil
+        showOnListMap: ((Entry) -> Void)? = nil,
+        startsEditing: Bool = false
     ) {
         self.schema = schema
         self.entryRepository = entryRepository
@@ -80,6 +87,8 @@ struct EntryDetailView: View {
         self.onChanged = onChanged
         self.showOnListMap = showOnListMap
         _entry = State(initialValue: entry)
+        self.startsEditing = startsEditing && self.canEdit
+        _draft = State(initialValue: self.startsEditing ? EntryDraft(entry: entry, schema: schema) : nil)
     }
 
     /// Only the owner ever sees a held Entry, so only the owner ever sees this: what happened, and
@@ -169,7 +178,7 @@ struct EntryDetailView: View {
             CuratrPillButton(title: "Cancel", filled: false, compact: true) {
                 // Photos taken during this edit, never saved with it.
                 photoUploads.discard(draft.photoIDs.filter { !entry.photoIDs.contains($0) })
-                self.draft = nil
+                endEditing()
             }
             .disabled(isSaving)
         } else {
@@ -331,7 +340,7 @@ struct EntryDetailView: View {
             do {
                 try await entryRepository.update(entry: draft)
                 entry = entry.updated(with: draft)
-                self.draft = nil
+                endEditing()
                 // As on Add Entry: the edit is saved, and the Photos it added upload after it.
                 let photoIDs = draft.photoIDs
                 Task { await photoUploads.upload(photoIDs) }
@@ -340,6 +349,14 @@ struct EntryDetailView: View {
                 errorTitle = "Couldn't save"
                 errorMessage = error.localizedDescription
             }
+        }
+    }
+
+    private func endEditing() {
+        if startsEditing {
+            dismiss()
+        } else {
+            draft = nil
         }
     }
 

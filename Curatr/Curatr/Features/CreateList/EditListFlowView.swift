@@ -12,6 +12,8 @@ struct EditListFlowView: View {
     let listID: ListID
     let repository: SchemaRepository
     var onSaved: () -> Void = {}
+    /// Called once Delete List, from inside the flow, has deleted the List — before the flow closes.
+    var onDeleted: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
     @Environment(PhotoUploads.self) private var photoUploads
@@ -80,7 +82,10 @@ struct EditListFlowView: View {
             actions: [CuratrDialogAction("Regenerate", role: .destructive, action: regenerateShareLink)]
         )
         .curatrErrorDialog("Couldn't regenerate", message: $regenerateErrorMessage)
-        .deleteListConfirmation($deletingList, repository: repository) { dismiss() }
+        .deleteListConfirmation($deletingList, repository: repository) {
+            onDeleted()
+            dismiss()
+        }
         .curatrDialog(
             "Share Link regenerated",
             isPresented: $didRegenerate,

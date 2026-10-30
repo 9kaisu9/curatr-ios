@@ -33,6 +33,20 @@ enum ListAccess: Hashable, Sendable {
         case .watching(_, invited: false): .stopWatching
         }
     }
+
+    /// What can be done to the List as a whole, from its card or its own screen: the owner's Edit,
+    /// Share and Delete — all three theirs alone — or a Watcher's giving it up.
+    var listActions: [ListAction] {
+        if let departure { [.depart(departure)] } else { [.edit, .share, .delete] }
+    }
+}
+
+/// One thing done to a List as a whole (`ListAccess.listActions`).
+enum ListAction: Hashable, Sendable {
+    case edit
+    case share
+    case delete
+    case depart(ListDeparture)
 }
 
 /// Giving up a Watched List. Leaving one reached through a grant gives the grant up too, so coming
