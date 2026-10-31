@@ -68,13 +68,15 @@ struct CuratrIconCircle: View {
 // Entry's record button, View My Profile) — and, where that orange is the Rating's own amber, the
 // Rating pills darkened to keep them apart. Every orange carries black text: white on them is <2:1.
 enum AddColorLook: String, CaseIterable {
-    case today, plusLight, allLight, allAmber, allAmberDarkRating, allAmberDeepRating
+    case today, plusLight, allLight, allAmber, allAmberDarkRating, allAmberDeepRating, plusDark, allDark
 
     static let lightOrange = Color(hex: 0xFAD09B)
     static let amber = Color(hex: 0xF7B15B)
     static let darkRating = Color(hex: 0xD9822B)
     /// Round 4: the darkest orange that carries white text at ≥4.5:1 (#D9822B gives 2.9:1).
     static let deepRating = Color(hex: 0xAD5F17)
+    /// Round 5, the other way round: a dark orange carrying a white + (3.7:1), the Rating lighter.
+    static let darkPlus = Color(hex: 0xC46F1E)
 
     var label: String {
         switch self {
@@ -84,6 +86,8 @@ enum AddColorLook: String, CaseIterable {
         case .allAmber: "All · amber #F7B15B"
         case .allAmberDarkRating: "All · amber, Rating #D9822B white"
         case .allAmberDeepRating: "All · amber, Rating #AD5F17 white"
+        case .plusDark: "+ only #C46F1E white, Rating #FAD09B"
+        case .allDark: "All #C46F1E white, Rating #FAD09B"
         }
     }
 
@@ -93,23 +97,25 @@ enum AddColorLook: String, CaseIterable {
         case .today: .black
         case .plusLight, .allLight: Self.lightOrange
         case .allAmber, .allAmberDarkRating, .allAmberDeepRating: Self.amber
+        case .plusDark, .allDark: Self.darkPlus
         }
     }
 
     /// Every other main action: filled pills, a dialog's primary, the record button.
-    var mainFill: Color { self == .plusLight ? .black : plusFill }
+    var mainFill: Color { self == .plusLight || self == .plusDark ? .black : plusFill }
 
-    var plusGlyph: Color { self == .today ? .white : .black }
-    var mainText: Color { mainFill == .black ? .white : .black }
+    var plusGlyph: Color { [.today, .plusDark, .allDark].contains(self) ? .white : .black }
+    var mainText: Color { mainFill == .black || mainFill == Self.darkPlus ? .white : .black }
 
     var ratingFill: Color {
         switch self {
         case .allAmberDarkRating: Self.darkRating
         case .allAmberDeepRating: Self.deepRating
+        case .plusDark, .allDark: Self.lightOrange
         default: CuratrColor.rating
         }
     }
-    var ratingText: Color { ratingFill == CuratrColor.rating ? CuratrColor.black : CuratrColor.white }
+    var ratingText: Color { [Self.darkRating, Self.deepRating].contains(ratingFill) ? CuratrColor.white : CuratrColor.black }
 
     static var current: AddColorLook {
         UserDefaults.standard.string(forKey: storageKey).flatMap(AddColorLook.init(rawValue:)) ?? .today
