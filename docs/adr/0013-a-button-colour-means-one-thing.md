@@ -3,11 +3,11 @@
 Every tappable control in Curatr takes its colour from what it does, not from the screen it's on:
 
 - **Black, white text:** the one main action on a screen. A filled `CuratrPillButton` (Save,
-  Continue, Apply), a filled `CuratrIconButton` (the + that adds a List on home, or an Entry on a
-  List), Voice Entry's record button, a dialog's primary action.
+  Continue, Apply), Voice Entry's record button, a dialog's primary action.
 - **White, black border, black text or icon:** every other button. Outline pills (Cancel, Back,
-  Clear All), and every other icon button: back, ×, sort and filter, map, location, the ⋯ menu,
-  the small × that removes a sort, a filter or a photo, and the chips that remove an Option.
+  Clear All), and every icon button: the + that adds a List on home or an Entry on a List, back,
+  ×, sort and filter, map, location, the ⋯ menu, the small × that removes a sort, a filter or a
+  photo, and the chips that remove an Option.
 - **The darker beige (`primaryActive`):** on, or selected. A chosen chip or toggle, a checked
   checkbox, the sort-and-filter button while a sort or filter is in force. A button sitting at rest
   is never beige.
@@ -21,8 +21,8 @@ stays red, the one exception.
 Two pairs of buttons stay both white on purpose, as equal choices: Allow Voice Entry / Not Now,
 since a consent screen mustn't nudge towards yes, and Can View / Can Edit.
 
-`CuratrIconButton` offers only `filled` and `isOn`, not a free `background`, so a new screen can't
-reintroduce its own tone.
+`CuratrIconButton` offers only `isOn`, not a free `background`, so a new screen can't reintroduce
+its own tone.
 
 ## Why
 
@@ -36,7 +36,13 @@ Paywall sheets had a beige ×. The sort direction pill was always beige, though 
 
 - **Grey for every icon button.** Rejected: grey doesn't appear on any pill, so circles and pills
   would still follow different rules, and grey also reads as disabled.
-- **White + buttons.** Rejected: adding a List or an Entry is the main job of those screens, so it
-  takes the main-action black, as a filled pill would.
 - **White icon buttons, black main actions, beige for "on" (chosen).** One rule for pills and
   circles alike, matching the RN app's two button variants.
+- **White + buttons (chosen in #231).** #226 first gave the two + buttons the main-action black,
+  since adding a List or an Entry is the main job of those screens. Kai found the black + too
+  intrusive, so the + is now an ordinary white icon button: its symbol and its place at the end of
+  the bar mark the screen's main job without a fill. A prototype (`kaisu/231-add-colour-prototype`)
+  first tried giving the + its own colour (dark accents, beiges, oranges with and without
+  recolouring the Rating, greys, a saturated orange). Each one either clashed with a colour that
+  already means something (beige is "on", amber is a Rating, grey reads as disabled, red is
+  destructive) or felt as intrusive as black.
