@@ -173,7 +173,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 }
                 CuratrMoreMenu(items: moreMenuItems)
                 if list.access.canEditEntries {
-                    CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry", filled: true) { presentAddEntry(.typing) }
+                    CuratrIconButton(systemImage: "plus", accessibilityLabel: "Add Entry") { presentAddEntry(.typing) }
                         .disabled(loaded == nil)
                 }
             }
