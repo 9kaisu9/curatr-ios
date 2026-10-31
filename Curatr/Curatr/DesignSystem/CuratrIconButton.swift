@@ -49,7 +49,7 @@ struct CuratrIconCircle: View {
             .foregroundStyle(filled ? look.plusGlyph : CuratrColor.black)
             .frame(width: Self.diameter, height: Self.diameter)
             .background(background)
-            .overlay(Circle().stroke(filled && look != .today && !showsBorder ? .clear : CuratrColor.border, lineWidth: 1))
+            .overlay(Circle().stroke(filled && look != .today && look != .plain && !showsBorder ? .clear : CuratrColor.border, lineWidth: 1))
             .clipShape(Circle())
             .contentShape(Circle())
     }
@@ -68,7 +68,7 @@ struct CuratrIconCircle: View {
 // Entry's record button, View My Profile) — and, where that orange is the Rating's own amber, the
 // Rating pills darkened to keep them apart. Every orange carries black text: white on them is <2:1.
 enum AddColorLook: String, CaseIterable {
-    case today, plusLight, allLight, allAmber, allAmberDarkRating, allAmberDeepRating, plusDark, allDark, greyWhite, greyBlack, satWhite, satBlack
+    case today, plusLight, allLight, allAmber, allAmberDarkRating, allAmberDeepRating, plusDark, allDark, greyWhite, greyBlack, satWhite, satBlack, plain
 
     static let lightOrange = Color(hex: 0xFAD09B)
     static let amber = Color(hex: 0xF7B15B)
@@ -100,6 +100,7 @@ enum AddColorLook: String, CaseIterable {
         case .greyBlack: "+ grey #D9D9D9, black +"
         case .satWhite: "+ #D16200, white +"
         case .satBlack: "+ #D16200, black +"
+        case .plain: "+ plain: white, black +"
         }
     }
 
@@ -113,13 +114,15 @@ enum AddColorLook: String, CaseIterable {
         case .greyWhite: Self.darkGrey
         case .greyBlack: Self.lightGrey
         case .satWhite, .satBlack: Self.saturated
+        // Round 8: the + like every other icon button — ADR-0013's rejected "white +".
+        case .plain: .white
         }
     }
 
     /// Every other main action: filled pills, a dialog's primary, the record button.
     var mainFill: Color {
         switch self {
-        case .plusLight, .plusDark, .greyWhite, .greyBlack, .satWhite, .satBlack: .black
+        case .plusLight, .plusDark, .greyWhite, .greyBlack, .satWhite, .satBlack, .plain: .black
         default: plusFill
         }
     }
