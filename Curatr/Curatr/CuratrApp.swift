@@ -81,6 +81,10 @@ struct CuratrApp: App {
             .preferredColorScheme(.light)
             // So a screen can set the status bar's colour over its own picture (a List's photo).
             .onAppear { StatusBarHost.install() }
+            #if DEBUG
+            // PROTOTYPE (#231): the Add-colour switcher, floating over every screen.
+            .overlay(alignment: .bottom) { AddColorPrototypeSwitcher().padding(.bottom, CuratrSpacing.small) }
+            #endif
             .progressViewStyle(.curatr)
         }
     }
