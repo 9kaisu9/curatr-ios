@@ -333,6 +333,8 @@ private struct CuratrDialogPill: View {
     let action: CuratrDialogAction
     let destructiveStyle: DestructiveStyle
     let onTap: () -> Void
+    // PROTOTYPE (#231)
+    @AppStorage(AddColorLook.storageKey) private var look: AddColorLook = .today
 
     var body: some View {
         Button(action: onTap) {
@@ -357,7 +359,7 @@ private struct CuratrDialogPill: View {
 
     private var foreground: Color {
         switch action.role {
-        case .primary: CuratrColor.white
+        case .primary: look.mainText
         case .destructive: isFilledDestructive ? CuratrColor.white : CuratrColor.error
         case .normal, .cancel: CuratrColor.black
         }
@@ -365,7 +367,7 @@ private struct CuratrDialogPill: View {
 
     private var background: Color {
         switch action.role {
-        case .primary: CuratrColor.black
+        case .primary: look.mainFill
         case .destructive: isFilledDestructive ? CuratrColor.error : CuratrColor.white
         case .normal, .cancel: CuratrColor.white
         }

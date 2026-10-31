@@ -204,6 +204,8 @@ struct ListEntriesMap: View {
 ///
 /// The selected pin grows a little and takes a heavier border.
 private struct EntryPin: View {
+    // PROTOTYPE (#231)
+    @AppStorage(AddColorLook.storageKey) private var look: AddColorLook = .today
     let name: String
     /// nil when the Entry has none, or the List doesn't use Ratings.
     let rating: Double?
@@ -251,18 +253,18 @@ private struct EntryPin: View {
             .padding(.horizontal, CuratrSpacing.small + 2)
             .padding(.vertical, CuratrSpacing.xs)
             .padding(.bottom, RatingPinShape.noseHeight)
-            .background(RatingPinShape().fill(CuratrColor.rating))
+            .background(RatingPinShape().fill(look.ratingFill))
             .overlay(RatingPinShape().stroke(CuratrColor.border, lineWidth: borderWidth))
         } else if isFavorite {
             FavoriteBadge(size: 10)
                 .accessibilityHidden(true)
                 .frame(width: 20, height: 20)
-                .background(CuratrColor.rating)
+                .background(look.ratingFill)
                 .clipShape(Circle())
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: borderWidth))
         } else {
             Circle()
-                .fill(CuratrColor.rating)
+                .fill(look.ratingFill)
                 .frame(width: 14, height: 14)
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: borderWidth))
         }

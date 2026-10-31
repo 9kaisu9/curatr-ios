@@ -39,88 +39,92 @@ struct CuratrIconCircle: View {
 
     static let diameter: CGFloat = 40
 
-    // PROTOTYPE (#231): the filled + takes the switcher's candidate colour.
-    @AppStorage(AddColorCandidate.storageKey) private var candidate: AddColorCandidate = .today
-    @AppStorage(AddColorCandidate.borderKey) private var showsBorder = false
+    // PROTOTYPE (#231): the filled + takes the switcher's look.
+    @AppStorage(AddColorLook.storageKey) private var look: AddColorLook = .today
+    @AppStorage(AddColorLook.borderKey) private var showsBorder = false
 
     var body: some View {
         Image(systemName: systemImage)
             .rotationEffect(iconRotation)
-            .foregroundStyle(filled ? candidate.glyph : CuratrColor.black)
+            .foregroundStyle(filled ? look.plusGlyph : CuratrColor.black)
             .frame(width: Self.diameter, height: Self.diameter)
             .background(background)
-            .overlay(Circle().stroke(filled && candidate != .today && !showsBorder ? .clear : CuratrColor.border, lineWidth: 1))
+            .overlay(Circle().stroke(filled && look != .today && !showsBorder ? .clear : CuratrColor.border, lineWidth: 1))
             .clipShape(Circle())
             .contentShape(Circle())
     }
 
     private var background: Color {
-        if filled { return candidate.color }
+        if filled { return look.plusFill }
         return isOn ? CuratrColor.primaryActive : CuratrColor.white
     }
 }
 
 // PROTOTYPE — throwaway, lives only on kaisu/231-add-colour-prototype. Never merge.
 //
-// Question (#231): which colour should the Add buttons (New List on home, Add Entry on a List)
-// take instead of black? Every candidate is ≥3:1 against the ground and both beiges, and carries a
-// white + at ≥3:1 (checked in triage). The switcher's own black pill doubles as the dark-mode check.
-enum AddColorCandidate: String, CaseIterable {
-    case today, onBeige, sand, camel, tan, latte, teal, forest, ink, indigo, plum
+// Question (#231): what should stand out instead of black? Round 1 tried dark accents on the +
+// alone (teal…plum, white +); round 2 beiges with a black + (a50f68d). Round 3 widens the scope:
+// an orange on the + alone, or on every main action (filled pills, the dialog's primary, Voice
+// Entry's record button, View My Profile) — and, where that orange is the Rating's own amber, the
+// Rating pills darkened to keep them apart. Every orange carries black text: white on them is <2:1.
+enum AddColorLook: String, CaseIterable {
+    case today, plusLight, allLight, allAmber, allAmberDarkRating
 
-    var hex: UInt32 {
-        switch self {
-        case .today: 0x000000
-        case .onBeige: 0xDCD0B9
-        case .sand: 0xD8C29A
-        case .camel: 0xC9A66E
-        case .tan: 0xB0936A
-        case .latte: 0x9C7F5C
-        case .teal: 0x2E7D78
-        case .forest: 0x3F7A4E
-        case .ink: 0x3557A6
-        case .indigo: 0x5146B0
-        case .plum: 0x7B3F6E
-        }
-    }
-
-    var color: Color { Color(hex: hex) }
-
-    /// Round 2: a beige can't carry a white + (under 3:1), so the beiges take a black one.
-    var isBeige: Bool { [.onBeige, .sand, .camel, .tan, .latte].contains(self) }
-    var glyph: Color { isBeige ? .black : .white }
+    static let lightOrange = Color(hex: 0xFAD09B)
+    static let amber = Color(hex: 0xF7B15B)
+    static let darkRating = Color(hex: 0xD9822B)
 
     var label: String {
         switch self {
         case .today: "Black (today)"
-        case .onBeige: "On-beige (ref) #DCD0B9"
-        default: "\(rawValue.capitalized) #\(String(format: "%06X", hex))"
+        case .plusLight: "+ only · light #FAD09B"
+        case .allLight: "All · light #FAD09B"
+        case .allAmber: "All · amber #F7B15B"
+        case .allAmberDarkRating: "All · amber, Rating #D9822B"
         }
     }
 
-    static let storageKey = "prototype.addColor"
+    /// The + buttons.
+    var plusFill: Color {
+        switch self {
+        case .today: .black
+        case .plusLight, .allLight: Self.lightOrange
+        case .allAmber, .allAmberDarkRating: Self.amber
+        }
+    }
+
+    /// Every other main action: filled pills, a dialog's primary, the record button.
+    var mainFill: Color { self == .plusLight ? .black : plusFill }
+
+    var plusGlyph: Color { self == .today ? .white : .black }
+    var mainText: Color { mainFill == .black ? .white : .black }
+
+    var ratingFill: Color { self == .allAmberDarkRating ? Self.darkRating : CuratrColor.rating }
+
+    static var current: AddColorLook {
+        UserDefaults.standard.string(forKey: storageKey).flatMap(AddColorLook.init(rawValue:)) ?? .today
+    }
+
+    static let storageKey = "prototype.addColorLook"
     static let borderKey = "prototype.addBorder"
 }
 
 #if DEBUG
-/// The floating switcher: ‹ candidate › ring — high-contrast and plainly not part of the design.
+/// The floating switcher: ‹ look › ring — high-contrast and plainly not part of the design.
 struct AddColorPrototypeSwitcher: View {
-    @AppStorage(AddColorCandidate.storageKey) private var candidate: AddColorCandidate = .today
-    @AppStorage(AddColorCandidate.borderKey) private var showsBorder = false
+    @AppStorage(AddColorLook.storageKey) private var look: AddColorLook = .today
+    @AppStorage(AddColorLook.borderKey) private var showsBorder = false
 
     var body: some View {
         HStack(spacing: CuratrSpacing.xs) {
-            Button { candidate = step(-1) } label: { Image(systemName: "chevron.left").frame(width: 32, height: 32) }
-            Text(candidate.label)
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                .frame(minWidth: 150)
-            Button { candidate = step(1) } label: { Image(systemName: "chevron.right").frame(width: 32, height: 32) }
+            Button { look = step(-1) } label: { Image(systemName: "chevron.left").frame(width: 32, height: 32) }
+            Text(look.label)
+                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .frame(width: 170)
+            Button { look = step(1) } label: { Image(systemName: "chevron.right").frame(width: 32, height: 32) }
             Divider().frame(height: 20).overlay(.yellow.opacity(0.4))
-            // The candidate on black: a glance at how it holds up on a dark ground.
-            Image(systemName: "plus")
-                .foregroundStyle(candidate.glyph)
-                .frame(width: 28, height: 28)
-                .background(Circle().fill(candidate.color))
             Button { showsBorder.toggle() } label: {
                 Text("ring")
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
@@ -138,9 +142,9 @@ struct AddColorPrototypeSwitcher: View {
         .accessibilityIdentifier("addColorPrototypeSwitcher")
     }
 
-    private func step(_ by: Int) -> AddColorCandidate {
-        let all = AddColorCandidate.allCases
-        return all[(all.firstIndex(of: candidate)! + by + all.count) % all.count]
+    private func step(_ by: Int) -> AddColorLook {
+        let all = AddColorLook.allCases
+        return all[(all.firstIndex(of: look)! + by + all.count) % all.count]
     }
 }
 #endif

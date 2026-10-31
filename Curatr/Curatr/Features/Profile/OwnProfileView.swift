@@ -24,6 +24,8 @@ struct OwnProfileView: View {
     var onSaved: (Profile) -> Void = { _ in }
 
     @Environment(\.profileRepository) private var repository
+    // PROTOTYPE (#231)
+    @AppStorage(AddColorLook.storageKey) private var look: AddColorLook = .today
     @Environment(PhotoUploads.self) private var photoUploads
     @Environment(\.moderationRepository) private var moderationRepository
     @State private var moderationNotice: ModerationNotice?
@@ -215,10 +217,10 @@ struct OwnProfileView: View {
                     .buttonStyle(.curatr)
                     NavigationLink(value: ProfileRoute(handle: handle)) {
                         Text("View My Profile")
-                            .curatrText(.button, color: CuratrColor.white)
+                            .curatrText(.button, color: look.mainText)
                             .padding(.horizontal, CuratrSpacing.large)
                             .frame(minHeight: 44)
-                            .background(CuratrColor.black)
+                            .background(look.mainFill)
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.curatr)

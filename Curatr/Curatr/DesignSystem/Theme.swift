@@ -92,17 +92,20 @@ struct CuratrPillButton: View {
     let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
+    // PROTOTYPE (#231)
+    @AppStorage(AddColorLook.storageKey) private var look: AddColorLook = .today
+    @AppStorage(AddColorLook.borderKey) private var showsBorder = false
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .curatrText(.button, color: filled ? CuratrColor.white : CuratrColor.black)
+                .curatrText(.button, color: filled ? look.mainText : CuratrColor.black)
                 .lineLimit(1)
                 .padding(.horizontal, compact ? CuratrSpacing.medium : CuratrSpacing.large)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
                 .frame(minHeight: compact ? CuratrIconCircle.diameter : 44)
-                .background(filled ? CuratrColor.black : CuratrColor.white)
-                .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
+                .background(filled ? look.mainFill : CuratrColor.white)
+                .overlay(Capsule().stroke(filled && look.mainFill != .black && !showsBorder ? .clear : CuratrColor.border, lineWidth: 1))
                 .clipShape(Capsule())
                 .opacity(compact && !isEnabled ? 0.4 : 1)
         }

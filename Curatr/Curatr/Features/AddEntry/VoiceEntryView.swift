@@ -391,14 +391,16 @@ private struct RoundRecordButton: View {
     let systemName: String
     let accessibilityLabel: String
     let action: () -> Void
+    // PROTOTYPE (#231)
+    @AppStorage(AddColorLook.storageKey) private var look: AddColorLook = .today
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(CuratrColor.white)
+                .foregroundStyle(look.mainText)
                 .frame(width: 80, height: 80)
-                .background(Circle().fill(CuratrColor.black))
+                .background(Circle().fill(look.mainFill))
         }
         .buttonStyle(.curatr)
         .accessibilityLabel(accessibilityLabel)
