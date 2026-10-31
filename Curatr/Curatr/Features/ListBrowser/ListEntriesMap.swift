@@ -241,7 +241,7 @@ private struct EntryPin: View {
                 }
                 if let rating {
                     Text(rating.formatted(.number.precision(.fractionLength(1))))
-                        .curatrText(.control)
+                        .curatrText(.control, color: look.ratingText)
                 } else if !isFavorite {
                     Text("–")
                         .curatrText(.control)

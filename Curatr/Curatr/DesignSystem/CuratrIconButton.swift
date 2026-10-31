@@ -68,11 +68,13 @@ struct CuratrIconCircle: View {
 // Entry's record button, View My Profile) — and, where that orange is the Rating's own amber, the
 // Rating pills darkened to keep them apart. Every orange carries black text: white on them is <2:1.
 enum AddColorLook: String, CaseIterable {
-    case today, plusLight, allLight, allAmber, allAmberDarkRating
+    case today, plusLight, allLight, allAmber, allAmberDarkRating, allAmberDeepRating
 
     static let lightOrange = Color(hex: 0xFAD09B)
     static let amber = Color(hex: 0xF7B15B)
     static let darkRating = Color(hex: 0xD9822B)
+    /// Round 4: the darkest orange that carries white text at ≥4.5:1 (#D9822B gives 2.9:1).
+    static let deepRating = Color(hex: 0xAD5F17)
 
     var label: String {
         switch self {
@@ -80,7 +82,8 @@ enum AddColorLook: String, CaseIterable {
         case .plusLight: "+ only · light #FAD09B"
         case .allLight: "All · light #FAD09B"
         case .allAmber: "All · amber #F7B15B"
-        case .allAmberDarkRating: "All · amber, Rating #D9822B"
+        case .allAmberDarkRating: "All · amber, Rating #D9822B white"
+        case .allAmberDeepRating: "All · amber, Rating #AD5F17 white"
         }
     }
 
@@ -89,7 +92,7 @@ enum AddColorLook: String, CaseIterable {
         switch self {
         case .today: .black
         case .plusLight, .allLight: Self.lightOrange
-        case .allAmber, .allAmberDarkRating: Self.amber
+        case .allAmber, .allAmberDarkRating, .allAmberDeepRating: Self.amber
         }
     }
 
@@ -99,7 +102,14 @@ enum AddColorLook: String, CaseIterable {
     var plusGlyph: Color { self == .today ? .white : .black }
     var mainText: Color { mainFill == .black ? .white : .black }
 
-    var ratingFill: Color { self == .allAmberDarkRating ? Self.darkRating : CuratrColor.rating }
+    var ratingFill: Color {
+        switch self {
+        case .allAmberDarkRating: Self.darkRating
+        case .allAmberDeepRating: Self.deepRating
+        default: CuratrColor.rating
+        }
+    }
+    var ratingText: Color { ratingFill == CuratrColor.rating ? CuratrColor.black : CuratrColor.white }
 
     static var current: AddColorLook {
         UserDefaults.standard.string(forKey: storageKey).flatMap(AddColorLook.init(rawValue:)) ?? .today

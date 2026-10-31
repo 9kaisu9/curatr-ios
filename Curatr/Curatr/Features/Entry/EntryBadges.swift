@@ -36,7 +36,7 @@ struct RatingBadge: View {
 
     var body: some View {
         Text(rating.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "Unrated")
-            .curatrText(.control, color: rating == nil ? CuratrColor.gray : CuratrColor.black)
+            .curatrText(.control, color: rating == nil ? CuratrColor.gray : look.ratingText)
             .padding(.horizontal, CuratrSpacing.medium)
             .frame(minHeight: 32)
             .background(rating == nil ? CuratrColor.white : look.ratingFill)
