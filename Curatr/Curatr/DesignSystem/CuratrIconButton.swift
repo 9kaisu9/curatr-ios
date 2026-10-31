@@ -68,7 +68,7 @@ struct CuratrIconCircle: View {
 // Entry's record button, View My Profile) — and, where that orange is the Rating's own amber, the
 // Rating pills darkened to keep them apart. Every orange carries black text: white on them is <2:1.
 enum AddColorLook: String, CaseIterable {
-    case today, plusLight, allLight, allAmber, allAmberDarkRating, allAmberDeepRating, plusDark, allDark, greyWhite, greyBlack
+    case today, plusLight, allLight, allAmber, allAmberDarkRating, allAmberDeepRating, plusDark, allDark, greyWhite, greyBlack, satWhite, satBlack
 
     static let lightOrange = Color(hex: 0xFAD09B)
     static let amber = Color(hex: 0xF7B15B)
@@ -82,6 +82,9 @@ enum AddColorLook: String, CaseIterable {
     /// Rating today's amber.
     static let darkGrey = Color(hex: 0x666666)
     static let lightGrey = Color(hex: 0xD9D9D9)
+    /// Round 7: a fully saturated dark orange (HSV 28°, 100%, 82%) on the + alone, white + (3.9:1)
+    /// or black + (5.5:1); 3.5:1 off the ground, 2.1:1 off the Rating's amber, which stays as is.
+    static let saturated = Color(hex: 0xD16200)
 
     var label: String {
         switch self {
@@ -95,6 +98,8 @@ enum AddColorLook: String, CaseIterable {
         case .allDark: "All #C46F1E white, Rating #FAD09B"
         case .greyWhite: "+ grey #666666, white +"
         case .greyBlack: "+ grey #D9D9D9, black +"
+        case .satWhite: "+ #D16200, white +"
+        case .satBlack: "+ #D16200, black +"
         }
     }
 
@@ -107,18 +112,19 @@ enum AddColorLook: String, CaseIterable {
         case .plusDark, .allDark: Self.darkPlus
         case .greyWhite: Self.darkGrey
         case .greyBlack: Self.lightGrey
+        case .satWhite, .satBlack: Self.saturated
         }
     }
 
     /// Every other main action: filled pills, a dialog's primary, the record button.
     var mainFill: Color {
         switch self {
-        case .plusLight, .plusDark, .greyWhite, .greyBlack: .black
+        case .plusLight, .plusDark, .greyWhite, .greyBlack, .satWhite, .satBlack: .black
         default: plusFill
         }
     }
 
-    var plusGlyph: Color { [.today, .plusDark, .allDark, .greyWhite].contains(self) ? .white : .black }
+    var plusGlyph: Color { [.today, .plusDark, .allDark, .greyWhite, .satWhite].contains(self) ? .white : .black }
     var mainText: Color { [.black, Self.darkPlus].contains(mainFill) ? .white : .black }
 
     var ratingFill: Color {

@@ -38,7 +38,12 @@ struct CuratrApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let accountSession = authSessionStore.accountSession {
+                // PROTOTYPE (#231): local Supabase is down, so the fakes run as the seeded owner
+                // without signing in.
+                if let accountSession = authSessionStore.accountSession ?? AccountSession(
+                    accountID: AccountID(rawValue: SeededEntryFixtures.ownerAccountID),
+                    accessToken: { "prototype" }
+                ) as AccountSession? {
                     SignedInRootView(
                         accountSession: accountSession,
                         openedLink: $openedLink,
