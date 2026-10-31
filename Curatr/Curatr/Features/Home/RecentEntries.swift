@@ -17,16 +17,8 @@ struct OpenedRecentEntry: Hashable {
     let list: ListSummary
 }
 
-/// What "This List's Map" from a Recent Entry pushes in place of the Entry's screen (#228): its List,
-/// shown as a map, on that Entry.
-struct ListMapRoute: Hashable {
-    let list: ListSummary
-    let entry: Entry
-}
-
 /// One of home's Recent Entries: its Main Photo, Name, which List it is in, and its Rating when it
-/// has one. Tapping it opens
-/// the Entry, through the `OpenedRecentEntry` destination `HomeView` registers.
+/// has one. Tapping it opens the Entry, through the `OpenedRecentEntry` destination `HomeView` registers.
 struct RecentEntryRow: View {
     let recent: RecentEntry
     let list: ListSummary

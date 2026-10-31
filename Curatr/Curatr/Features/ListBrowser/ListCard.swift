@@ -111,10 +111,11 @@ struct DeadListTile: View {
 }
 
 /// One List in a two-column grid (home and the List browser alike). Tapping the card opens its
-/// Entries; long-pressing one the Account owns offers Edit List, Share List and Delete List, in a
-/// `CuratrMenu` by the card. A Watched List says so, and offers none of them — all three are the
-/// owner's alone — only giving it up: Leave List, or Stop Watching (`ListAccess.departure`).
-/// VoiceOver reaches the same actions from the card's actions rotor.
+/// Entries; long-pressing it opens a `CuratrMenu` by the card. The menu leads with Add Entry
+/// wherever the Account can add to the List, which opens the List with Add Entry over it
+/// (`addEntryToList`). One the Account owns then offers Edit List, Share List and Delete List. A
+/// Watched List says so, and offers none of those three — they're the owner's alone — only giving
+/// it up: Leave List, or Stop Watching (`ListAccess.departure`). VoiceOver reaches the same actions from the card's actions rotor.
 struct ListCard: View {
     let list: ListSummary
     let onEdit: () -> Void
@@ -123,6 +124,7 @@ struct ListCard: View {
     var onLeave: () -> Void = {}
 
     @State private var isShowingActions = false
+    @Environment(\.addEntryToList) private var addEntryToList
 
     var body: some View {
         NavigationLink(value: list) {
@@ -149,6 +151,15 @@ struct ListCard: View {
     }
 
     private var actions: [CuratrMenuItem] {
+        addEntryAction + accessActions
+    }
+
+    private var addEntryAction: [CuratrMenuItem] {
+        guard list.access.canEditEntries, let addEntryToList else { return [] }
+        return [CuratrMenuItem("Add Entry", systemImage: "plus") { addEntryToList(list) }]
+    }
+
+    private var accessActions: [CuratrMenuItem] {
         if list.access.isOwner {
             [
                 CuratrMenuItem("Edit List", systemImage: "pencil", action: onEdit),

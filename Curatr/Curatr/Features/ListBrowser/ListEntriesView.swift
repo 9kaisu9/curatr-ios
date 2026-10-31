@@ -27,7 +27,10 @@ import SwiftUI
 /// Which of the two a List was last left showing is remembered with its query. "Search this area" on
 /// the map adds an area filter (#158) that narrows the list just the same. An Entry's own map offers
 /// "This List's Map", which comes back here as a map, on that Entry with its card open — or, from an
-/// Entry opened through Recent Entries (#228), opens this List that way (`focusingOn`).
+/// Entry opened through Recent Entries (#228), opens this List that way (`ListOpening.onMap`).
+///
+/// Add Entry on a List card's long-press opens this List with Add Entry already over it
+/// (`ListOpening.addingEntry`), so saving lands on the List with the new Entry in it.
 ///
 /// A List reached by Watching it shows the same Entries, search, sort, filter and map as the owner's
 /// own (#22, #157); only a view Permission takes Add Entry and editing away (`ListAccess.canEditEntries`).
@@ -60,8 +63,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var openedEntry: Entry?
     /// The Entry the map is to centre on next, from "This List's Map" on its screen.
     @State private var mapFocus: EntryMap.Focus?
-    /// The Entry this List was opened to show on its map, until the Schema it's focused under loads.
-    @State private var pendingFocus: Entry?
+    /// How this List was asked to open, until the first load lands and it can be acted on.
+    @State private var pendingOpening: ListOpening
     @State private var query: EntryQuery
     /// Shown as a map only while the List uses Places; remembered either way.
     @State private var mode: ListEntriesMode
@@ -88,7 +91,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
         entryRepository: EntryRepository,
         queryStore: EntryQueryStore = EntryQueryStore(),
         loadVoiceEntryAllowance: @escaping () async -> VoiceEntryAllowance? = { nil },
-        focusingOn focusedEntry: Entry? = nil,
+        opening: ListOpening = .asLeft,
         @ViewBuilder addEntry: @escaping (SchemaDraft, AddEntryStart) -> AddEntryContent
     ) {
         self.list = list
@@ -98,8 +101,12 @@ struct ListEntriesView<AddEntryContent: View>: View {
         self.addEntry = addEntry
         self.loadVoiceEntryAllowance = loadVoiceEntryAllowance
         _query = State(initialValue: queryStore.query(for: list.id))
-        _mode = State(initialValue: focusedEntry == nil ? queryStore.mode(for: list.id) : .map)
-        _pendingFocus = State(initialValue: focusedEntry)
+        if case .onMap = opening {
+            _mode = State(initialValue: .map)
+        } else {
+            _mode = State(initialValue: queryStore.mode(for: list.id))
+        }
+        _pendingOpening = State(initialValue: opening)
     }
 
     private struct Loaded {
@@ -112,7 +119,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(CuratrColor.background)
             .onChange(of: query) { queryStore.save(query, for: list.id) }
-            // Initial too, so a List opened straight onto its map (`focusingOn`) is remembered as one.
+            // Initial too, so a List opened straight onto its map (`ListOpening.onMap`) is remembered as one.
             .onChange(of: mode, initial: true) { queryStore.save(mode, for: list.id) }
             .onChange(of: sortsByDistance, initial: true) { followPhone() }
             .onAppear(perform: followPhone)
@@ -368,10 +375,13 @@ struct ListEntriesView<AddEntryContent: View>: View {
             async let schema = repository.load(listID: list.id)
             async let entries = entryRepository.load(listID: list.id)
             let fresh = try await Loaded(schema: schema, entries: entries)
-            if let pendingFocus {
-                mapFocus = EntryMap.Focus(entry: pendingFocus, schema: fresh.schema)
-                self.pendingFocus = nil
+            switch pendingOpening {
+            case .asLeft: break
+            case let .onMap(entry): mapFocus = EntryMap.Focus(entry: entry, schema: fresh.schema)
+            // Checked again here, not only on the card: a Permission can change before the List opens.
+            case .addingEntry: if list.access.canEditEntries { presentAddEntry(.typing) }
             }
+            pendingOpening = .asLeft
             loaded = fresh
             loadErrorMessage = nil
         } catch {
@@ -385,6 +395,21 @@ struct ListEntriesView<AddEntryContent: View>: View {
             moderationNotice = notices.notice(forOwnedList: list.id)
         }
     }
+}
+
+/// How a List's Entries open: as the List was last left, as a map on one Entry ("This List's Map"
+/// from a Recent Entry, #228), or with Add Entry over them (a List card's long-press).
+enum ListOpening: Hashable {
+    case asLeft
+    case onMap(Entry)
+    case addingEntry
+}
+
+/// What's pushed to open a List some way other than as it was left — which a plain `ListSummary`
+/// push does.
+struct ListRoute: Hashable {
+    let list: ListSummary
+    let opening: ListOpening
 }
 
 /// Why a List sorted by distance isn't in distance order yet: the phone's location is still being found,

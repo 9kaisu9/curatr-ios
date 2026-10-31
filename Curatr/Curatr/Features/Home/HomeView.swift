@@ -28,8 +28,7 @@ struct HomeView<EntriesDestination: View>: View {
     /// Bumped by whoever learns the Account's Lists changed out from under this screen — a Watch
     /// landing from a link — to refetch without a reappearance.
     var refreshID = 0
-    /// A List's Entries, opened as remembered — or, given an Entry, as a map on that Entry.
-    @ViewBuilder let entriesDestination: (ListSummary, Entry?) -> EntriesDestination
+    @ViewBuilder let entriesDestination: (ListSummary, ListOpening) -> EntriesDestination
 
     /// How many Lists home shows before "Lists ›" takes over: two rows of the grid. Newest first
     /// for now — "most recently used" needs activity this app doesn't record yet (#84's Entries).
@@ -99,15 +98,15 @@ struct HomeView<EntriesDestination: View>: View {
                     showOnListMap: { entry in
                         // In the Entry's place, so Back goes to wherever the Entry was opened from.
                         path.removeLast()
-                        path.append(ListMapRoute(list: opened.list, entry: entry))
+                        path.append(ListRoute(list: opened.list, opening: .onMap(entry)))
                     }
                 )
             }
             .navigationDestination(for: ListSummary.self) { list in
-                entriesDestination(list, nil)
+                entriesDestination(list, .asLeft)
             }
-            .navigationDestination(for: ListMapRoute.self) { route in
-                entriesDestination(route.list, route.entry)
+            .navigationDestination(for: ListRoute.self) { route in
+                entriesDestination(route.list, route.opening)
             }
         }
         .createListSheet($newList, repository: repository, onDismiss: reload)
@@ -132,6 +131,7 @@ struct HomeView<EntriesDestination: View>: View {
         )
         // Outermost, so both the stack's screens and the sheets above reach it.
         .environment(\.openList) { path.append($0) }
+        .environment(\.addEntryToList) { path.append(ListRoute(list: $0, opening: .addingEntry)) }
     }
 
     /// No title: home is where the app opens, so naming it tells no one anything. Signing out is
