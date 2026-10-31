@@ -46,7 +46,7 @@ struct CuratrIconCircle: View {
     var body: some View {
         Image(systemName: systemImage)
             .rotationEffect(iconRotation)
-            .foregroundStyle(filled ? CuratrColor.white : CuratrColor.black)
+            .foregroundStyle(filled ? candidate.glyph : CuratrColor.black)
             .frame(width: Self.diameter, height: Self.diameter)
             .background(background)
             .overlay(Circle().stroke(filled && candidate != .today && !showsBorder ? .clear : CuratrColor.border, lineWidth: 1))
@@ -66,11 +66,16 @@ struct CuratrIconCircle: View {
 // take instead of black? Every candidate is ≥3:1 against the ground and both beiges, and carries a
 // white + at ≥3:1 (checked in triage). The switcher's own black pill doubles as the dark-mode check.
 enum AddColorCandidate: String, CaseIterable {
-    case today, teal, forest, ink, indigo, plum
+    case today, onBeige, sand, camel, tan, latte, teal, forest, ink, indigo, plum
 
     var hex: UInt32 {
         switch self {
         case .today: 0x000000
+        case .onBeige: 0xDCD0B9
+        case .sand: 0xD8C29A
+        case .camel: 0xC9A66E
+        case .tan: 0xB0936A
+        case .latte: 0x9C7F5C
         case .teal: 0x2E7D78
         case .forest: 0x3F7A4E
         case .ink: 0x3557A6
@@ -81,9 +86,14 @@ enum AddColorCandidate: String, CaseIterable {
 
     var color: Color { Color(hex: hex) }
 
+    /// Round 2: a beige can't carry a white + (under 3:1), so the beiges take a black one.
+    var isBeige: Bool { [.onBeige, .sand, .camel, .tan, .latte].contains(self) }
+    var glyph: Color { isBeige ? .black : .white }
+
     var label: String {
         switch self {
         case .today: "Black (today)"
+        case .onBeige: "On-beige (ref) #DCD0B9"
         default: "\(rawValue.capitalized) #\(String(format: "%06X", hex))"
         }
     }
@@ -108,7 +118,7 @@ struct AddColorPrototypeSwitcher: View {
             Divider().frame(height: 20).overlay(.yellow.opacity(0.4))
             // The candidate on black: a glance at how it holds up on a dark ground.
             Image(systemName: "plus")
-                .foregroundStyle(.white)
+                .foregroundStyle(candidate.glyph)
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(candidate.color))
             Button { showsBorder.toggle() } label: {
