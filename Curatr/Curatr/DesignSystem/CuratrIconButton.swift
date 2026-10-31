@@ -77,11 +77,11 @@ enum AddColorLook: String, CaseIterable {
     static let deepRating = Color(hex: 0xAD5F17)
     /// Round 5, the other way round: a dark orange carrying a white + (3.7:1), the Rating lighter.
     static let darkPlus = Color(hex: 0xC46F1E)
-    /// Round 6: round 5's + and Rating, with the other main actions grey instead of black. The dark
-    /// grey is the app's own secondary-text grey (white text 5.7:1); the light one carries black
-    /// text at 11:1 but sits only 1.7:1 off the ground.
+    /// Round 6: the + grey — the app's secondary-text grey with a white + (5.7:1), or its divider
+    /// grey (Add Entry's colour before #226) with a black one (14:1). Main actions stay black, the
+    /// Rating today's amber.
     static let darkGrey = Color(hex: 0x666666)
-    static let lightGrey = Color(hex: 0xBDBDBD)
+    static let lightGrey = Color(hex: 0xD9D9D9)
 
     var label: String {
         switch self {
@@ -93,8 +93,8 @@ enum AddColorLook: String, CaseIterable {
         case .allAmberDeepRating: "All · amber, Rating #AD5F17 white"
         case .plusDark: "+ only #C46F1E white, Rating #FAD09B"
         case .allDark: "All #C46F1E white, Rating #FAD09B"
-        case .greyWhite: "+ #C46F1E, main grey #666666 white"
-        case .greyBlack: "+ #C46F1E, main grey #BDBDBD black"
+        case .greyWhite: "+ grey #666666, white +"
+        case .greyBlack: "+ grey #D9D9D9, black +"
         }
     }
 
@@ -104,28 +104,28 @@ enum AddColorLook: String, CaseIterable {
         case .today: .black
         case .plusLight, .allLight: Self.lightOrange
         case .allAmber, .allAmberDarkRating, .allAmberDeepRating: Self.amber
-        case .plusDark, .allDark, .greyWhite, .greyBlack: Self.darkPlus
+        case .plusDark, .allDark: Self.darkPlus
+        case .greyWhite: Self.darkGrey
+        case .greyBlack: Self.lightGrey
         }
     }
 
     /// Every other main action: filled pills, a dialog's primary, the record button.
     var mainFill: Color {
         switch self {
-        case .plusLight, .plusDark: .black
-        case .greyWhite: Self.darkGrey
-        case .greyBlack: Self.lightGrey
+        case .plusLight, .plusDark, .greyWhite, .greyBlack: .black
         default: plusFill
         }
     }
 
-    var plusGlyph: Color { [.today, .plusDark, .allDark, .greyWhite, .greyBlack].contains(self) ? .white : .black }
-    var mainText: Color { [.black, Self.darkPlus, Self.darkGrey].contains(mainFill) ? .white : .black }
+    var plusGlyph: Color { [.today, .plusDark, .allDark, .greyWhite].contains(self) ? .white : .black }
+    var mainText: Color { [.black, Self.darkPlus].contains(mainFill) ? .white : .black }
 
     var ratingFill: Color {
         switch self {
         case .allAmberDarkRating: Self.darkRating
         case .allAmberDeepRating: Self.deepRating
-        case .plusDark, .allDark, .greyWhite, .greyBlack: Self.lightOrange
+        case .plusDark, .allDark: Self.lightOrange
         default: CuratrColor.rating
         }
     }
