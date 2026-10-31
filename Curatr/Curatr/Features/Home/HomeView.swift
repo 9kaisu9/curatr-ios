@@ -49,6 +49,9 @@ struct HomeView<EntriesDestination: View>: View {
     @State private var sharingList: ListSummary?
     @State private var deletingList: ListSummary?
     @State private var leavingList: ListSummary?
+    /// A recent Entry being edited, or deleted, from its row's long-press.
+    @State private var editingRecent: RecentEntry?
+    @State private var deletingEntry: Entry?
     /// The Account's own Profile, for the profile button's picture. nil until it loads, or if it
     /// can't — the button shows the default icon then, and the rest of home is unaffected.
     @State private var ownProfile: Profile?
@@ -108,6 +111,16 @@ struct HomeView<EntriesDestination: View>: View {
             .navigationDestination(for: ListRoute.self) { route in
                 entriesDestination(route.list, route.opening)
             }
+            .navigationDestination(item: $editingRecent) { recent in
+                RecentEntryDestination(
+                    recent: recent,
+                    schemaRepository: repository,
+                    entryRepository: entryRepository,
+                    onChanged: reload,
+                    startsEditing: true
+                )
+            }
+            .deleteEntryConfirmation($deletingEntry, repository: entryRepository, onDeleted: reload)
         }
         .createListSheet($newList, repository: repository, onDismiss: reload)
         .curatrSheet(item: $editingList, onDismiss: reload) { list in
@@ -174,7 +187,12 @@ struct HomeView<EntriesDestination: View>: View {
                                 SectionHeaderLink(title: "Recent Entries", route: .recentEntries)
                                 VStack(spacing: CuratrSpacing.medium) {
                                     ForEach(recentRows, id: \.recent.id) { row in
-                                        RecentEntryRow(recent: row.recent, list: row.list)
+                                        RecentEntryRow(
+                                            recent: row.recent,
+                                            list: row.list,
+                                            onEdit: { editingRecent = row.recent },
+                                            onDelete: { deletingEntry = row.recent.entry }
+                                        )
                                     }
                                 }
                             }

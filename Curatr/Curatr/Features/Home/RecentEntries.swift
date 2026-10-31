@@ -18,10 +18,14 @@ struct OpenedRecentEntry: Hashable {
 }
 
 /// One of home's Recent Entries: its Main Photo, Name, which List it is in, and its Rating when it
-/// has one. Tapping it opens the Entry, through the `OpenedRecentEntry` destination `HomeView` registers.
+/// has one. Tapping it opens the Entry, through the `OpenedRecentEntry` destination `HomeView`
+/// registers; long-pressing it offers Edit Entry and Delete Entry (`entryRowMenu`) when the Account
+/// can change that List's Entries.
 struct RecentEntryRow: View {
     let recent: RecentEntry
     let list: ListSummary
+    let onEdit: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
         NavigationLink(value: OpenedRecentEntry(recent: recent, list: list)) {
@@ -45,6 +49,7 @@ struct RecentEntryRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.curatr)
+        .entryRowMenu(canEdit: list.access.canEditEntries, onEdit: onEdit, onDelete: onDelete)
     }
 }
 
@@ -59,6 +64,9 @@ struct RecentEntriesView: View {
     /// nil until the first load lands, so "still loading" and "nothing recent" never look alike.
     @State private var rows: [(recent: RecentEntry, list: ListSummary)]?
     @State private var loadErrorMessage: String?
+    /// The Entry being edited, or deleted, from its row's long-press.
+    @State private var editingRecent: RecentEntry?
+    @State private var deletingEntry: Entry?
 
     var body: some View {
         content
@@ -66,6 +74,20 @@ struct RecentEntriesView: View {
             .background(CuratrColor.background)
             .curatrNavBar("Recent Entries")
             .task { await load() }
+            .navigationDestination(item: $editingRecent) { recent in
+                RecentEntryDestination(
+                    recent: recent,
+                    schemaRepository: schemaRepository,
+                    entryRepository: entryRepository,
+                    onChanged: reload,
+                    startsEditing: true
+                )
+            }
+            .deleteEntryConfirmation($deletingEntry, repository: entryRepository, onDeleted: reload)
+    }
+
+    private func reload() {
+        Task { await load() }
     }
 
     @ViewBuilder
@@ -78,7 +100,12 @@ struct RecentEntriesView: View {
                 ScrollView {
                     VStack(spacing: CuratrSpacing.medium) {
                         ForEach(rows, id: \.recent.id) { row in
-                            RecentEntryRow(recent: row.recent, list: row.list)
+                            RecentEntryRow(
+                                recent: row.recent,
+                                list: row.list,
+                                onEdit: { editingRecent = row.recent },
+                                onDelete: { deletingEntry = row.recent.entry }
+                            )
                         }
                     }
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
@@ -107,12 +134,14 @@ struct RecentEntriesView: View {
 }
 
 /// Opens a recent Entry from home, which — unlike the Entry list — has no Schema in hand: loads its
-/// List's Schema first, fresh on open (#37), then shows the Entry's own screen against it.
+/// List's Schema first, fresh on open (#37), then shows the Entry's own screen against it — or,
+/// from a row's Edit Entry, straight into editing it.
 struct RecentEntryDestination: View {
     let recent: RecentEntry
     let schemaRepository: SchemaRepository
     let entryRepository: EntryRepository
     var onChanged: () -> Void = {}
+    var startsEditing = false
     /// Leaves this screen for the Entry's List shown as a map, on the Entry — "This List's Map".
     var showOnListMap: (Entry) -> Void = { _ in }
 
@@ -128,7 +157,8 @@ struct RecentEntryDestination: View {
                     entryRepository: entryRepository,
                     listID: recent.listID,
                     onChanged: onChanged,
-                    showOnListMap: schema.placesEnabled ? showOnListMap : nil
+                    showOnListMap: schema.placesEnabled ? showOnListMap : nil,
+                    startsEditing: startsEditing
                 )
             } else {
                 Group {
@@ -141,7 +171,7 @@ struct RecentEntryDestination: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(CuratrColor.background)
                 // Entry detail's bar, drawn while its Schema loads, so the system's never shows first.
-                .curatrNavBar(recent.entry.name)
+                .curatrNavBar(startsEditing ? "Edit Entry" : recent.entry.name)
             }
         }
         .task { await load() }
