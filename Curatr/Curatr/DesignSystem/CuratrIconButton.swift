@@ -68,7 +68,7 @@ struct CuratrIconCircle: View {
 // Entry's record button, View My Profile) — and, where that orange is the Rating's own amber, the
 // Rating pills darkened to keep them apart. Every orange carries black text: white on them is <2:1.
 enum AddColorLook: String, CaseIterable {
-    case today, plusLight, allLight, allAmber, allAmberDarkRating, allAmberDeepRating, plusDark, allDark
+    case today, plusLight, allLight, allAmber, allAmberDarkRating, allAmberDeepRating, plusDark, allDark, greyWhite, greyBlack
 
     static let lightOrange = Color(hex: 0xFAD09B)
     static let amber = Color(hex: 0xF7B15B)
@@ -77,6 +77,11 @@ enum AddColorLook: String, CaseIterable {
     static let deepRating = Color(hex: 0xAD5F17)
     /// Round 5, the other way round: a dark orange carrying a white + (3.7:1), the Rating lighter.
     static let darkPlus = Color(hex: 0xC46F1E)
+    /// Round 6: round 5's + and Rating, with the other main actions grey instead of black. The dark
+    /// grey is the app's own secondary-text grey (white text 5.7:1); the light one carries black
+    /// text at 11:1 but sits only 1.7:1 off the ground.
+    static let darkGrey = Color(hex: 0x666666)
+    static let lightGrey = Color(hex: 0xBDBDBD)
 
     var label: String {
         switch self {
@@ -88,6 +93,8 @@ enum AddColorLook: String, CaseIterable {
         case .allAmberDeepRating: "All · amber, Rating #AD5F17 white"
         case .plusDark: "+ only #C46F1E white, Rating #FAD09B"
         case .allDark: "All #C46F1E white, Rating #FAD09B"
+        case .greyWhite: "+ #C46F1E, main grey #666666 white"
+        case .greyBlack: "+ #C46F1E, main grey #BDBDBD black"
         }
     }
 
@@ -97,21 +104,28 @@ enum AddColorLook: String, CaseIterable {
         case .today: .black
         case .plusLight, .allLight: Self.lightOrange
         case .allAmber, .allAmberDarkRating, .allAmberDeepRating: Self.amber
-        case .plusDark, .allDark: Self.darkPlus
+        case .plusDark, .allDark, .greyWhite, .greyBlack: Self.darkPlus
         }
     }
 
     /// Every other main action: filled pills, a dialog's primary, the record button.
-    var mainFill: Color { self == .plusLight || self == .plusDark ? .black : plusFill }
+    var mainFill: Color {
+        switch self {
+        case .plusLight, .plusDark: .black
+        case .greyWhite: Self.darkGrey
+        case .greyBlack: Self.lightGrey
+        default: plusFill
+        }
+    }
 
-    var plusGlyph: Color { [.today, .plusDark, .allDark].contains(self) ? .white : .black }
-    var mainText: Color { mainFill == .black || mainFill == Self.darkPlus ? .white : .black }
+    var plusGlyph: Color { [.today, .plusDark, .allDark, .greyWhite, .greyBlack].contains(self) ? .white : .black }
+    var mainText: Color { [.black, Self.darkPlus, Self.darkGrey].contains(mainFill) ? .white : .black }
 
     var ratingFill: Color {
         switch self {
         case .allAmberDarkRating: Self.darkRating
         case .allAmberDeepRating: Self.deepRating
-        case .plusDark, .allDark: Self.lightOrange
+        case .plusDark, .allDark, .greyWhite, .greyBlack: Self.lightOrange
         default: CuratrColor.rating
         }
     }
