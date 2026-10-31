@@ -54,6 +54,23 @@ final class CuratrMenuTests: XCTestCase {
         XCTAssertTrue(app.navBarTitle("Books I've Read").waitForExistence(timeout: 5), "a tap no longer opens the List")
     }
 
+    /// Add Entry straight from a card's long-press: the List opens with Add Entry over it, and
+    /// closing Add Entry leaves the List showing.
+    func testListCardLongPressAddsAnEntry() {
+        app.buttons["Lists"].firstMatch.tap()
+        XCTAssertTrue(app.navBarTitle("Lists").waitForExistence(timeout: 5))
+
+        app.listCard("Books I've Read").press(forDuration: 1)
+        let addEntry = app.buttons["Add Entry"]
+        XCTAssertTrue(addEntry.waitForExistence(timeout: 5), "the card's menu doesn't offer Add Entry")
+        addEntry.tap()
+
+        XCTAssertTrue(app.staticTexts["Add Entry"].waitForExistence(timeout: 5), "Add Entry didn't open")
+        CuratrUITour.screenshot("list-card-add-entry")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.navBarTitle("Books I've Read").waitForExistence(timeout: 5), "Add Entry wasn't over its List")
+    }
+
     func testSortAndFilterMenus() {
         app.openList("Books I've Read")
         app.buttons["Sort and Filter"].tap()

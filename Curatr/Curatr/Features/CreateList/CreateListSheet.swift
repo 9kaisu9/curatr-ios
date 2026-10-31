@@ -14,6 +14,9 @@ extension EnvironmentValues {
     /// Pushes a List's Entries onto home's `NavigationStack` — how a List just created is opened
     /// from wherever it was created (#179).
     @Entry var openList: @MainActor (ListSummary) -> Void = { _ in }
+    /// Opens a List with Add Entry already over it — a List card's long-press. nil where there's no
+    /// stack to open it on, and the card offers no Add Entry.
+    @Entry var addEntryToList: (@MainActor (ListSummary) -> Void)? = nil
 }
 
 extension View {

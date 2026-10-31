@@ -10,10 +10,17 @@ func pairRecentEntries(_ recent: [RecentEntry], with lists: [ListSummary]) -> [(
     }
 }
 
+/// What a Recent Entry's row pushes: the Entry, and the List it is in — which "This List's Map" on
+/// the Entry's screen opens.
+struct OpenedRecentEntry: Hashable {
+    let recent: RecentEntry
+    let list: ListSummary
+}
+
 /// One of home's Recent Entries: its Main Photo, Name, which List it is in, and its Rating when it
-/// has one. Tapping it opens
-/// the Entry, through the `RecentEntry` destination `HomeView` registers; long-pressing it offers
-/// Edit Entry and Delete Entry (`entryRowMenu`) when the Account can change that List's Entries.
+/// has one. Tapping it opens the Entry, through the `OpenedRecentEntry` destination `HomeView`
+/// registers; long-pressing it offers Edit Entry and Delete Entry (`entryRowMenu`) when the Account
+/// can change that List's Entries.
 struct RecentEntryRow: View {
     let recent: RecentEntry
     let list: ListSummary
@@ -21,7 +28,7 @@ struct RecentEntryRow: View {
     let onDelete: () -> Void
 
     var body: some View {
-        NavigationLink(value: recent) {
+        NavigationLink(value: OpenedRecentEntry(recent: recent, list: list)) {
             HStack(spacing: CuratrSpacing.medium) {
                 MainPhotoThumbnail(photoID: recent.entry.mainPhoto)
                 VStack(alignment: .leading, spacing: 2) {
@@ -135,6 +142,8 @@ struct RecentEntryDestination: View {
     let entryRepository: EntryRepository
     var onChanged: () -> Void = {}
     var startsEditing = false
+    /// Leaves this screen for the Entry's List shown as a map, on the Entry — "This List's Map".
+    var showOnListMap: (Entry) -> Void = { _ in }
 
     @State private var schema: SchemaDraft?
     @State private var loadErrorMessage: String?
@@ -148,6 +157,7 @@ struct RecentEntryDestination: View {
                     entryRepository: entryRepository,
                     listID: recent.listID,
                     onChanged: onChanged,
+                    showOnListMap: schema.placesEnabled ? showOnListMap : nil,
                     startsEditing: startsEditing
                 )
             } else {

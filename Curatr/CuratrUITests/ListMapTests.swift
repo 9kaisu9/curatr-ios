@@ -54,6 +54,30 @@ final class ListMapTests: XCTestCase {
         CuratrUITour.screenshot("list-map-focused-entry")
     }
 
+    /// Opened through Recent Entries (#228), the Entry's screen gives way to its List as a map, and
+    /// Back goes to Recent Entries rather than to the Entry left behind.
+    func testAnEntryFromRecentEntriesShowsItOnTheListsMap() {
+        app.buttons["Recent Entries"].firstMatch.tap()
+        XCTAssertTrue(app.navBarTitle("Recent Entries").waitForExistence(timeout: 5))
+        app.buttons.containing(.staticText, identifier: "Monmouth Coffee").firstMatch.tap()
+        XCTAssertTrue(app.navBarTitle("Monmouth Coffee").waitForExistence(timeout: 5))
+
+        let entryMap = app.buttons["Map of Monmouth Coffee"]
+        XCTAssertTrue(entryMap.waitForExistence(timeout: 5))
+        entryMap.tap()
+        XCTAssertTrue(app.dialogButton("This List's Map").waitForExistence(timeout: 5), "the Entry's map doesn't offer the List's")
+        app.dialogButton("This List's Map").tap()
+
+        XCTAssertTrue(app.navBarTitle("Coffee Spots").waitForExistence(timeout: 5), "didn't open the Entry's List")
+        XCTAssertTrue(app.buttons["Show as List"].exists, "the List didn't open as a map")
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Monmouth Coffee'")).matching(NSPredicate(format: "label CONTAINS '9.0'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "the map didn't open on the Entry's card")
+        CuratrUITour.screenshot("list-map-from-recent-entry")
+
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.navBarTitle("Recent Entries").waitForExistence(timeout: 5), "Back didn't go to Recent Entries")
+    }
+
     /// Opened from the map, the map stays alive under the Entry and is focused while out of sight.
     func testAnEntryOpenedFromTheMapGoesBackToItsCard() {
         app.openList("Coffee Spots")

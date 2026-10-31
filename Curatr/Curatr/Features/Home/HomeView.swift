@@ -28,7 +28,7 @@ struct HomeView<EntriesDestination: View>: View {
     /// Bumped by whoever learns the Account's Lists changed out from under this screen — a Watch
     /// landing from a link — to refetch without a reappearance.
     var refreshID = 0
-    @ViewBuilder let entriesDestination: (ListSummary) -> EntriesDestination
+    @ViewBuilder let entriesDestination: (ListSummary, ListOpening) -> EntriesDestination
 
     /// How many Lists home shows before "Lists ›" takes over: two rows of the grid. Newest first
     /// for now — "most recently used" needs activity this app doesn't record yet (#84's Entries).
@@ -92,13 +92,24 @@ struct HomeView<EntriesDestination: View>: View {
                     handle: route.handle, sharingRepository: sharingRepository, isSignedIn: true, onWatched: reload
                 )
             }
-            .navigationDestination(for: RecentEntry.self) { recent in
+            .navigationDestination(for: OpenedRecentEntry.self) { opened in
                 RecentEntryDestination(
-                    recent: recent, schemaRepository: repository, entryRepository: entryRepository, onChanged: reload
+                    recent: opened.recent,
+                    schemaRepository: repository,
+                    entryRepository: entryRepository,
+                    onChanged: reload,
+                    showOnListMap: { entry in
+                        // In the Entry's place, so Back goes to wherever the Entry was opened from.
+                        path.removeLast()
+                        path.append(ListRoute(list: opened.list, opening: .onMap(entry)))
+                    }
                 )
             }
             .navigationDestination(for: ListSummary.self) { list in
-                entriesDestination(list)
+                entriesDestination(list, .asLeft)
+            }
+            .navigationDestination(for: ListRoute.self) { route in
+                entriesDestination(route.list, route.opening)
             }
             .navigationDestination(item: $editingRecent) { recent in
                 RecentEntryDestination(
@@ -133,6 +144,7 @@ struct HomeView<EntriesDestination: View>: View {
         )
         // Outermost, so both the stack's screens and the sheets above reach it.
         .environment(\.openList) { path.append($0) }
+        .environment(\.addEntryToList) { path.append(ListRoute(list: $0, opening: .addingEntry)) }
     }
 
     /// No title: home is where the app opens, so naming it tells no one anything. Signing out is
