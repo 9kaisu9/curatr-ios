@@ -265,9 +265,9 @@ struct AddEntryView: View {
         Button { askForVoiceEntry() } label: {
             Image(systemName: "mic.fill")
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(CuratrColor.black)
+                .foregroundStyle(CuratrColor.text)
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(CuratrColor.white))
+                .background(Circle().fill(CuratrColor.surface))
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
         }
         .buttonStyle(.curatr)

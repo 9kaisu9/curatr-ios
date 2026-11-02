@@ -196,7 +196,7 @@ private struct CuratrMenuOverlay: View {
             ScrollView { rows }
                 .frame(maxHeight: maxHeight)
         }
-        .background(CuratrColor.white)
+        .background(CuratrColor.surface)
         .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         .accessibilityElement(children: .contain)
@@ -207,7 +207,7 @@ private struct CuratrMenuOverlay: View {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 if index > 0 {
                     Rectangle()
-                        .fill(CuratrColor.lightGray)
+                        .fill(CuratrColor.faint)
                         .frame(height: 1)
                 }
                 CuratrMenuRow(item: item) { onClose(item) }
@@ -265,7 +265,7 @@ private struct CuratrMenuRow: View {
     }
 
     private var color: Color {
-        item.role == .destructive ? CuratrColor.error : CuratrColor.black
+        item.role == .destructive ? CuratrColor.error : CuratrColor.text
     }
 }
 
@@ -281,7 +281,7 @@ private struct CuratrMenuRow: View {
                     .curatrText(.button)
                     .padding(.horizontal, CuratrSpacing.large)
                     .frame(minHeight: 44)
-                    .background(CuratrColor.white)
+                    .background(CuratrColor.surface)
                     .curatrPillShape()
             }
             Spacer()

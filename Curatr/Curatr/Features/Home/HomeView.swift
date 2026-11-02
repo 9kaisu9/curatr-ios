@@ -281,9 +281,9 @@ private struct SectionHeaderLink: View {
                     .curatrText(.screenTitle)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(CuratrColor.gray)
+                    .foregroundStyle(CuratrColor.secondaryText)
             }
-            .foregroundStyle(CuratrColor.black)
+            .foregroundStyle(CuratrColor.text)
         }
         .buttonStyle(.curatr)
     }

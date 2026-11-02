@@ -23,7 +23,7 @@ final class CuratrTextStyleTests: XCTestCase {
         XCTAssertTrue(name.bold)
         XCTAssertTrue(name.uppercased)
         XCTAssertGreaterThan(name.tracking, 0)
-        XCTAssertEqual(name.color, CuratrColor.gray)
+        XCTAssertEqual(name.color, CuratrColor.secondaryText)
     }
 
     func testOnlyALabelIsUppercased() {

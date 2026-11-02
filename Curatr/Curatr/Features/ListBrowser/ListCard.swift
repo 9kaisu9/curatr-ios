@@ -86,11 +86,11 @@ struct DeadListTile: View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             Image(systemName: "eye.slash")
                 .font(.system(size: 26))
-                .foregroundStyle(CuratrColor.gray)
+                .foregroundStyle(CuratrColor.secondaryText)
                 .frame(height: 40)
             Spacer(minLength: CuratrSpacing.medium)
             Text(name)
-                .curatrText(.rowTitle, color: CuratrColor.gray)
+                .curatrText(.rowTitle, color: CuratrColor.secondaryText)
                 .lineLimit(2)
             Text("No longer available")
                 .curatrText(.caption)
@@ -101,10 +101,10 @@ struct DeadListTile: View {
         }
         .padding(CuratrSpacing.cardPadding)
         .frame(maxWidth: .infinity, minHeight: ListCardFace.height, maxHeight: .infinity, alignment: .topLeading)
-        .background(CuratrColor.primary)
+        .background(CuratrColor.tintedSurface)
         .overlay(
             RoundedRectangle(cornerRadius: CuratrRadius.large)
-                .stroke(CuratrColor.gray, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                .stroke(CuratrColor.secondaryText, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
         )
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
     }

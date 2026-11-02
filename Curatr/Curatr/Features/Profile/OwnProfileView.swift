@@ -165,13 +165,13 @@ struct OwnProfileView: View {
                 Spacer()
                 let remaining = edit.wrappedValue.bioCharactersRemaining
                 Text("\(remaining)")
-                    .curatrText(.caption, color: remaining < 0 ? CuratrColor.error : CuratrColor.gray)
+                    .curatrText(.caption, color: remaining < 0 ? CuratrColor.error : CuratrColor.secondaryText)
                     .accessibilityLabel("\(remaining) characters left")
             }
             CuratrCard {
                 TextField("A line or two about you", text: edit.bio, axis: .vertical)
                     .curatrText(.body)
-                    .tint(CuratrColor.black)
+                    .tint(CuratrColor.text)
                     .lineLimit(3...6)
             }
         }
@@ -208,17 +208,17 @@ struct OwnProfileView: View {
                             .curatrText(.button)
                             .padding(.horizontal, CuratrSpacing.large)
                             .frame(minHeight: 44)
-                            .background(CuratrColor.white)
+                            .background(CuratrColor.surface)
                             .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.curatr)
                     NavigationLink(value: ProfileRoute(handle: handle)) {
                         Text("View My Profile")
-                            .curatrText(.button, color: CuratrColor.white)
+                            .curatrText(.button, color: CuratrColor.onMainAction)
                             .padding(.horizontal, CuratrSpacing.large)
                             .frame(minHeight: 44)
-                            .background(CuratrColor.black)
+                            .background(CuratrColor.mainAction)
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.curatr)
@@ -303,7 +303,7 @@ struct OwnProfileView: View {
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: CuratrSpacing.small)
                 Image(systemName: "arrow.up.right")
-                    .foregroundStyle(CuratrColor.gray)
+                    .foregroundStyle(CuratrColor.secondaryText)
                     .accessibilityHidden(true)
             }
             .contentShape(Rectangle())

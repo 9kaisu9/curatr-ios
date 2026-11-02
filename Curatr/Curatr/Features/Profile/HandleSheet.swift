@@ -46,10 +46,10 @@ struct HandleSheet: View {
                 VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                     HStack(spacing: CuratrSpacing.xs) {
                         Text("@")
-                            .curatrText(.body, color: CuratrColor.gray)
+                            .curatrText(.body, color: CuratrColor.secondaryText)
                         TextField(own.profile.handle, text: $text)
                             .curatrText(.body)
-                            .tint(CuratrColor.black)
+                            .tint(CuratrColor.text)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .submitLabel(.done)

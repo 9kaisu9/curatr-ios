@@ -21,7 +21,7 @@ struct PlaceValueControl: View {
                     } label: {
                         HStack(spacing: CuratrSpacing.small) {
                             Image(systemName: "mappin.and.ellipse")
-                                .foregroundStyle(CuratrColor.black)
+                                .foregroundStyle(CuratrColor.text)
                             Text(place.title)
                                 .curatrText(.body)
                                 .lineLimit(1)
@@ -36,7 +36,7 @@ struct PlaceValueControl: View {
                             self.place = nil
                         } label: {
                             Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(CuratrColor.gray)
+                                .foregroundStyle(CuratrColor.secondaryText)
                         }
                         .buttonStyle(.curatr)
                         .accessibilityLabel("Remove Place")
@@ -44,7 +44,7 @@ struct PlaceValueControl: View {
                 }
                 .padding(.horizontal, 12)
                 .frame(minHeight: 50)
-                .background(CuratrColor.white)
+                .background(CuratrColor.surface)
                 .curatrPillShape()
             } else {
                 Button {
@@ -55,7 +55,7 @@ struct PlaceValueControl: View {
                         .padding(.horizontal, CuratrSpacing.large)
                         // The Rating box's height, so the two sit level when they share a row.
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(CuratrColor.white)
+                        .background(CuratrColor.surface)
                         .curatrPillShape()
                 }
                 .buttonStyle(.curatr)

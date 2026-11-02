@@ -154,7 +154,7 @@ struct EntrySortFilterSheet: View {
     private func sortRow(_ sort: EntrySort) -> some View {
         HStack(spacing: CuratrSpacing.medium) {
             Image(systemName: "line.3.horizontal")
-                .foregroundStyle(CuratrColor.gray)
+                .foregroundStyle(CuratrColor.secondaryText)
                 .accessibilityHidden(true)
             Text(sort.key.label(in: schema))
                 .curatrText(.rowTitle)
@@ -170,7 +170,7 @@ struct EntrySortFilterSheet: View {
                 .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
-                .background(CuratrColor.white)
+                .background(CuratrColor.surface)
                 .curatrPillShape()
             }
             .buttonStyle(.curatr)
@@ -181,7 +181,7 @@ struct EntrySortFilterSheet: View {
         }
         .padding(.horizontal, CuratrSpacing.cardPadding)
         .padding(.vertical, CuratrSpacing.small)
-        .background(CuratrColor.white)
+        .background(CuratrColor.surface)
         .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
     }
@@ -192,7 +192,7 @@ struct EntrySortFilterSheet: View {
             .curatrText(.button)
             .padding(.horizontal, CuratrSpacing.large)
             .frame(minHeight: 44)
-            .background(CuratrColor.white)
+            .background(CuratrColor.surface)
             .curatrPillShape()
     }
 
@@ -200,9 +200,9 @@ struct EntrySortFilterSheet: View {
         Button(action: action) {
             Image(systemName: "xmark")
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(CuratrColor.black)
+                .foregroundStyle(CuratrColor.text)
                 .frame(width: 32, height: 32)
-                .background(CuratrColor.white)
+                .background(CuratrColor.surface)
                 .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(Circle())
         }
@@ -466,7 +466,7 @@ struct EntrySortFilterSheet: View {
                 .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
-                .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)
+                .background(isSelected ? CuratrColor.selected : CuratrColor.surface)
                 .curatrPillShape()
         }
         .buttonStyle(.curatr)

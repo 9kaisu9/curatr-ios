@@ -77,7 +77,7 @@ struct SharedListPreviewView: View {
                         header(preview)
                         if preview.entries.isEmpty {
                             Text("No Entries yet")
-                                .curatrText(.sectionTitle, color: CuratrColor.gray)
+                                .curatrText(.sectionTitle, color: CuratrColor.secondaryText)
                                 .padding(.top, CuratrSpacing.large)
                         }
                         ForEach(preview.entries) { entry in

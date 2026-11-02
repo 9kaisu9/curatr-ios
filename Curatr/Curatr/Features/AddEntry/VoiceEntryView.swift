@@ -143,7 +143,7 @@ struct VoiceEntryView: View {
         return HStack(alignment: .firstTextBaseline, spacing: CuratrSpacing.small) {
             if showsTicks {
                 Image(systemName: value == nil ? "circle" : "checkmark.circle.fill")
-                    .foregroundStyle(value == nil ? CuratrColor.gray : CuratrColor.black)
+                    .foregroundStyle(value == nil ? CuratrColor.secondaryText : CuratrColor.text)
                     .contentTransition(.symbolEffect(.replace))
             }
             VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
@@ -174,7 +174,7 @@ struct VoiceEntryView: View {
                 Text("What I heard")
                     .curatrText(.control)
             }
-            .tint(CuratrColor.black)
+            .tint(CuratrColor.text)
         }
     }
 
@@ -396,9 +396,9 @@ private struct RoundRecordButton: View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(CuratrColor.white)
+                .foregroundStyle(CuratrColor.onMainAction)
                 .frame(width: 80, height: 80)
-                .background(Circle().fill(CuratrColor.black))
+                .background(Circle().fill(CuratrColor.mainAction))
         }
         .buttonStyle(.curatr)
         .accessibilityLabel(accessibilityLabel)
@@ -417,7 +417,7 @@ private struct VoiceLevelBars: View {
             HStack(alignment: .center, spacing: spacing) {
                 ForEach(levels.indices, id: \.self) { index in
                     Capsule()
-                        .fill(CuratrColor.black)
+                        .fill(CuratrColor.text)
                         .frame(width: barWidth, height: max(4, geometry.size.height * levels[index]))
                 }
             }

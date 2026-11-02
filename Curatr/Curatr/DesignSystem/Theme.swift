@@ -4,17 +4,75 @@ import SwiftUI
 // which itself mirrors the shipped app's constants/styleGuide.ts. Curatr's one visual language —
 // every screen builds on these tokens rather than inventing its own.
 
+/// One look for Curatr: a colour for each job a colour does (ADR-0013). Adding a look means adding
+/// a value here, not touching a screen. A List's own colours aren't part of it: they're its owner's
+/// (`ListColor`).
+struct CuratrTheme {
+    /// Behind everything on a screen.
+    let background: Color
+    /// A card, a field, or a button at rest, sitting on the background.
+    let surface: Color
+    /// A surface that's set apart without being a button: a moderation notice, the current page's dot.
+    let tintedSurface: Color
+    /// Text and icons, and the cursor and links that go with them.
+    let text: Color
+    /// Explanations, placeholders and other supporting text and icons.
+    let secondaryText: Color
+    /// The quietest marks: dividers, the sheet grabber, an empty picture's placeholder.
+    let faint: Color
+    let border: Color
+    /// The one main action on a screen.
+    let mainAction: Color
+    let onMainAction: Color
+    /// A control that's on, or chosen.
+    let selected: Color
+    let error: Color
+    /// Text on a filled destructive action, whose fill is `error`.
+    let onError: Color
+    let rating: Color
+    let onRating: Color
+    /// The dim behind a dialog, which darkens whatever the look.
+    let scrim: Color
+
+    static let light = CuratrTheme(
+        background: Color(hex: 0xF5F3ED),
+        surface: .white,
+        tintedSurface: Color(hex: 0xEFE9DE),
+        text: .black,
+        secondaryText: Color(hex: 0x666666),
+        faint: Color(hex: 0xD9D9D9),
+        border: .black,
+        mainAction: .black,
+        onMainAction: .white,
+        selected: Color(hex: 0xDCD0B9),
+        error: Color(hex: 0xDC2626),
+        onError: .white,
+        rating: Color(hex: 0xF7B15B),
+        onRating: .black,
+        scrim: .black
+    )
+}
+
+/// The current look's colours, which is what every screen draws with. A colour over a photo, or on
+/// the photo viewer's black, stays a literal `Color`: no look controls what's behind it.
 enum CuratrColor {
-    static let background = Color(hex: 0xF5F3ED)
-    static let primary = Color(hex: 0xEFE9DE)
-    static let primaryActive = Color(hex: 0xDCD0B9)
-    static let white = Color.white
-    static let black = Color.black
-    static let gray = Color(hex: 0x666666)
-    static let lightGray = Color(hex: 0xD9D9D9)
-    static let border = Color.black
-    static let error = Color(hex: 0xDC2626)
-    static let rating = Color(hex: 0xF7B15B)
+    private static let theme = CuratrTheme.light
+
+    static var background: Color { theme.background }
+    static var surface: Color { theme.surface }
+    static var tintedSurface: Color { theme.tintedSurface }
+    static var text: Color { theme.text }
+    static var secondaryText: Color { theme.secondaryText }
+    static var faint: Color { theme.faint }
+    static var border: Color { theme.border }
+    static var mainAction: Color { theme.mainAction }
+    static var onMainAction: Color { theme.onMainAction }
+    static var selected: Color { theme.selected }
+    static var error: Color { theme.error }
+    static var onError: Color { theme.onError }
+    static var rating: Color { theme.rating }
+    static var onRating: Color { theme.onRating }
+    static var scrim: Color { theme.scrim }
 }
 
 enum CuratrRadius {
@@ -57,7 +115,7 @@ struct CuratrCard<Content: View>: View {
     var body: some View {
         content
             .padding(CuratrSpacing.cardPadding)
-            .background(CuratrColor.white)
+            .background(CuratrColor.surface)
             .overlay(
                 RoundedRectangle(cornerRadius: CuratrRadius.large)
                     .stroke(borderColor, lineWidth: 1)
@@ -96,12 +154,12 @@ struct CuratrPillButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .curatrText(.button, color: filled ? CuratrColor.white : CuratrColor.black)
+                .curatrText(.button, color: filled ? CuratrColor.onMainAction : CuratrColor.text)
                 .lineLimit(1)
                 .padding(.horizontal, compact ? CuratrSpacing.medium : CuratrSpacing.large)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
                 .frame(minHeight: compact ? CuratrIconCircle.diameter : 44)
-                .background(filled ? CuratrColor.black : CuratrColor.white)
+                .background(filled ? CuratrColor.mainAction : CuratrColor.surface)
                 .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(Capsule())
                 .opacity(compact && !isEnabled ? 0.4 : 1)
@@ -148,7 +206,7 @@ struct CuratrTextField: View {
             // own background, so leaving the text it sits on to an ambient default is what let the
             // two disagree.
             .curatrText(.body)
-            .tint(CuratrColor.black)
+            .tint(CuratrColor.text)
             .curatrFieldPill()
     }
 }
@@ -159,7 +217,7 @@ extension View {
     func curatrFieldPill() -> some View {
         padding(.horizontal, CuratrSpacing.medium)
             .frame(minHeight: 50)
-            .background(CuratrColor.white)
+            .background(CuratrColor.surface)
             .curatrPillShape()
     }
 }

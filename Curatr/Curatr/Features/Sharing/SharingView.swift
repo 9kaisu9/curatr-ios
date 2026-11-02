@@ -88,7 +88,7 @@ struct SharingView: View {
                     }
                     .buttonStyle(.curatr)
                     Button("New Invite") { self.invite = nil }
-                        .curatrText(.control, color: CuratrColor.gray)
+                        .curatrText(.control, color: CuratrColor.secondaryText)
                         .buttonStyle(.curatr)
                 } else {
                     HStack(spacing: CuratrSpacing.small) {

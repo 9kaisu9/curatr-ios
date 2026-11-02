@@ -93,7 +93,7 @@ struct CuratrSheetGrabber: View {
 
     var body: some View {
         Capsule()
-            .fill(CuratrColor.lightGray)
+            .fill(CuratrColor.faint)
             .frame(width: 36, height: 5)
             .padding(.top, CuratrSpacing.small)
             .accessibilityHidden(true)

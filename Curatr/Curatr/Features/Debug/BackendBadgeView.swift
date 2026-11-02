@@ -17,7 +17,7 @@ struct BackendBadgeView: View {
     var body: some View {
         Text(label)
             .font(.system(size: 11, weight: .bold, design: .monospaced))
-            .foregroundStyle(CuratrColor.white)
+            .foregroundStyle(Color.white)
             .padding(.horizontal, CuratrSpacing.small)
             .padding(.vertical, CuratrSpacing.xs)
             .background(Capsule().fill(background))
@@ -46,7 +46,7 @@ struct BackendBadgeView: View {
     /// warning, and the live build is the unremarkable case.
     private var background: Color {
         #if REAL_BACKEND
-        CuratrColor.gray
+        CuratrColor.secondaryText
         #else
         CuratrColor.error
         #endif

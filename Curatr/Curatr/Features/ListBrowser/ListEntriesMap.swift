@@ -174,7 +174,7 @@ struct ListEntriesMap: View {
                         .curatrText(.control)
                         .padding(.horizontal, CuratrSpacing.medium)
                         .frame(minHeight: 36)
-                        .background(CuratrColor.white)
+                        .background(CuratrColor.surface)
                         .curatrPillShape()
                 }
                 .buttonStyle(.curatr)
@@ -310,7 +310,7 @@ private struct EntryMapCard: View {
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
-                        .foregroundStyle(CuratrColor.gray)
+                        .foregroundStyle(CuratrColor.secondaryText)
                         .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
@@ -320,7 +320,7 @@ private struct EntryMapCard: View {
             CuratrIconButton(systemImage: "xmark", accessibilityLabel: "Close", action: onClose)
         }
         .padding(CuratrSpacing.cardPadding)
-        .background(CuratrColor.white)
+        .background(CuratrColor.surface)
         .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
     }

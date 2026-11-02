@@ -85,19 +85,19 @@ struct VisibilityPageView: View {
             VStack(spacing: CuratrSpacing.small) {
                 Image(systemName: icon)
                     .font(.system(size: 28))
-                    .foregroundStyle(isSelected ? CuratrColor.black : CuratrColor.gray)
+                    .foregroundStyle(isSelected ? CuratrColor.text : CuratrColor.secondaryText)
                 Text(title)
-                    .curatrText(.rowTitle, color: isSelected ? CuratrColor.black : CuratrColor.gray)
+                    .curatrText(.rowTitle, color: isSelected ? CuratrColor.text : CuratrColor.secondaryText)
                 Text(description)
                     .curatrText(.secondary)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
             .padding(CuratrSpacing.cardPadding)
-            .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)
+            .background(isSelected ? CuratrColor.selected : CuratrColor.surface)
             .overlay(
                 RoundedRectangle(cornerRadius: CuratrRadius.large)
-                    .stroke(isSelected ? CuratrColor.black : CuratrColor.border, lineWidth: 1)
+                    .stroke(isSelected ? CuratrColor.text : CuratrColor.border, lineWidth: 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         }

@@ -50,7 +50,7 @@ struct PhotoImage<Placeholder: View>: View {
         case .uploading:
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(CuratrColor.white.opacity(0.5))
+                .background(CuratrColor.surface.opacity(0.5))
         case .retry:
             Button {
                 Task { await uploads.retry(photoID) }
@@ -90,6 +90,6 @@ private struct UploadProblemBadge: View {
         }
         .foregroundStyle(CuratrColor.error)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CuratrColor.white.opacity(0.8))
+        .background(CuratrColor.surface.opacity(0.8))
     }
 }

@@ -1,24 +1,27 @@
 # A button's colour means one thing
 
-Every tappable control in Curatr takes its colour from what it does, not from the screen it's on:
+Every tappable control in Curatr takes its colour from what it does, not from the screen it's on.
+Each of these is a role that a look (`CuratrTheme`) fills in, so the rule holds on any look; the
+colours in brackets are the light look's:
 
-- **Black, white text:** the one main action on a screen. A filled `CuratrPillButton` (Save,
-  Continue, Apply), Voice Entry's record button, a dialog's primary action.
-- **White, black border, black text or icon:** every other button. Outline pills (Cancel, Back,
-  Clear All), and every icon button: the + that adds a List on home or an Entry on a List, back,
-  ×, sort and filter, map, location, the ⋯ menu, the small × that removes a sort, a filter or a
-  photo, and the chips that remove an Option.
-- **The darker beige (`primaryActive`):** on, or selected. A chosen chip or toggle, a checked
+- **Main action (`mainAction`, with `onMainAction` on it; black, white text):** the one main action
+  on a screen stands out. A filled `CuratrPillButton` (Save, Continue, Apply), Voice Entry's record
+  button, a dialog's primary action.
+- **At rest (`surface`, `border` and `text`; white, black border, black text or icon):** every
+  other button. Outline pills (Cancel, Back, Clear All), and every icon button: the + that adds a
+  List on home or an Entry on a List, back, ×, sort and filter, map, location, the ⋯ menu, the small
+  × that removes a sort, a filter or a photo, and the chips that remove an Option.
+- **Selected (`selected`; the darker beige):** on, or chosen. A chosen chip or toggle, a checked
   checkbox, the sort-and-filter button while a sort or filter is in force. A button sitting at rest
-  is never beige.
+  is never selected's colour.
 - **Disabled:** the same button at 40% opacity.
 
-The light beige (`primary`) and the greys aren't button colours. The light beige is for surfaces
-(a moderation notice, a List that's no longer available, the current page's dot); the greys are
-for secondary text, placeholders, dividers and the sheet grabber. A destructive dialog action
-stays red, the one exception.
+`tintedSurface` (the light beige), `secondaryText` and `faint` (the greys) aren't button colours.
+`tintedSurface` is for surfaces (a moderation notice, a List that's no longer available, the
+current page's dot); the other two are for secondary text, placeholders, dividers and the sheet
+grabber. A destructive dialog action stays `error` (red), the one exception.
 
-Two pairs of buttons stay both white on purpose, as equal choices: Allow Voice Entry / Not Now,
+Two pairs of buttons both stay at rest on purpose, as equal choices: Allow Voice Entry / Not Now,
 since a consent screen mustn't nudge towards yes, and Can View / Can Edit.
 
 `CuratrIconButton` offers only `isOn`, not a free `background`, so a new screen can't reintroduce

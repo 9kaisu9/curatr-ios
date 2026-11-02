@@ -23,7 +23,7 @@ struct PlaceAddressPill: View {
                 .truncationMode(.tail)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .frame(minHeight: 32)
-                .background(CuratrColor.white)
+                .background(CuratrColor.surface)
                 .curatrPillShape()
         }
         .buttonStyle(.curatr)

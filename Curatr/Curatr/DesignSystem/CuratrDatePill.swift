@@ -27,7 +27,7 @@ struct CuratrDatePill: View {
                         DatePicker(title, selection: $date, displayedComponents: .date)
                             .datePickerStyle(.graphical)
                             .labelsHidden()
-                            .tint(CuratrColor.black)
+                            .tint(CuratrColor.text)
                         CuratrPillButton(title: "Done", fillWidth: true) { isPicking = false }
                     }
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)

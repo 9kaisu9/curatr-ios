@@ -16,10 +16,10 @@ struct MainPhotoThumbnail: View {
 
     private var empty: some View {
         ZStack {
-            CuratrColor.white
+            CuratrColor.surface
             Image(systemName: "photo")
                 .font(.system(size: size * 0.35))
-                .foregroundStyle(CuratrColor.lightGray)
+                .foregroundStyle(CuratrColor.faint)
         }
         .frame(width: size, height: size)
         .overlay(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding).stroke(CuratrColor.border, lineWidth: 1))
@@ -34,10 +34,10 @@ struct RatingBadge: View {
 
     var body: some View {
         Text(rating.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "Unrated")
-            .curatrText(.control, color: rating == nil ? CuratrColor.gray : CuratrColor.black)
+            .curatrText(.control, color: rating == nil ? CuratrColor.secondaryText : CuratrColor.onRating)
             .padding(.horizontal, CuratrSpacing.medium)
             .frame(minHeight: 32)
-            .background(rating == nil ? CuratrColor.white : CuratrColor.rating)
+            .background(rating == nil ? CuratrColor.surface : CuratrColor.rating)
             .curatrPillShape()
     }
 }

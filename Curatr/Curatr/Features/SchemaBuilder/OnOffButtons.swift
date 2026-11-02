@@ -19,10 +19,10 @@ struct OnOffButtons: View {
                 .curatrText(.control)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, CuratrSpacing.medium)
-                .background(isSelected ? CuratrColor.primaryActive : CuratrColor.white)
+                .background(isSelected ? CuratrColor.selected : CuratrColor.surface)
                 .overlay(
                     RoundedRectangle(cornerRadius: CuratrRadius.large)
-                        .stroke(isSelected ? CuratrColor.black : CuratrColor.border, lineWidth: 1)
+                        .stroke(isSelected ? CuratrColor.text : CuratrColor.border, lineWidth: 1)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         }

@@ -9,8 +9,8 @@ enum FavoriteMark {
     static let glyph = "heart.fill"
     /// The same, outlined: the toggle while it's off.
     static let offGlyph = "heart"
-    /// The glyph's colour: black, like the rest of Curatr's chrome.
-    static let color = CuratrColor.black
+    /// The glyph's colour: the text's, like the rest of Curatr's chrome.
+    static var color: Color { CuratrColor.text }
 }
 
 /// The mark as a control: a bordered circle holding a black heart — filled while the Entry is a

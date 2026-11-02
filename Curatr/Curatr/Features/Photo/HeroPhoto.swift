@@ -29,7 +29,7 @@ struct HeroPhoto: View {
             Color.clear
                 .overlay {
                     PhotoImage(photoID: photoID, onShow: { shownPhoto = $0; measure() }) {
-                        Rectangle().fill(CuratrColor.lightGray)
+                        Rectangle().fill(CuratrColor.faint)
                     }
                 }
                 .clipped()
@@ -44,7 +44,7 @@ struct HeroPhoto: View {
 
     private var statusBarFade: some View {
         LinearGradient(
-            colors: [overPhoto == .white ? CuratrColor.black.opacity(0.35) : CuratrColor.white.opacity(0.5), .clear],
+            colors: [overPhoto == .white ? Color.black.opacity(0.35) : Color.white.opacity(0.5), .clear],
             startPoint: .top,
             endPoint: .bottom
         )
