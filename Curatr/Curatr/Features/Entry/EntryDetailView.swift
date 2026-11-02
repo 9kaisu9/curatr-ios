@@ -146,6 +146,15 @@ struct EntryDetailView: View {
         // While viewing, up under the floating bar and the status bar, which draw over the photo;
         // the bar draws its own line once revealed.
         .ignoresSafeArea(edges: draft == nil ? .top : [])
+        // PROTOTYPE: flips the Fields between their looks.
+        .overlay(alignment: .bottom) {
+            #if DEBUG
+            if draft == nil {
+                FieldHeadingsPrototypeSwitcher()
+                    .padding(.bottom, CuratrSpacing.small)
+            }
+            #endif
+        }
         .background(CuratrColor.background)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barBottom = $0 }
         .curatrNavBar(
@@ -229,22 +238,8 @@ struct EntryDetailView: View {
 
     @ViewBuilder
     private var viewingContent: some View {
-        ForEach(schema.fields) { field in
-            VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-                Text(field.displayName)
-                    .curatrText(.label)
-                if let photoIDs = entry.fieldValues[field.id]?.photoIDs {
-                    PhotoFieldValueRow(photoIDs: photoIDs) { viewedPhoto = $0 }
-                } else {
-                    Text(entry.fieldValues[field.id].flatMap { $0.displayText(in: field) } ?? "—")
-                        .curatrText(.body)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // An eyebrow name sits tight on its own value, so the room goes between Fields:
-            // each name/value pair reads as one unit rather than a run of alternating lines.
-            .padding(.top, CuratrSpacing.small)
-        }
+        // PROTOTYPE: the variants live in EntryFieldHeadingsPrototype.swift.
+        PrototypeEntryFields(schema: schema, entry: entry) { viewedPhoto = $0 }
         if let place = shownPlace {
             PlaceMap(place: place, showOnListMap: showOnListMapAction)
                 .padding(.top, CuratrSpacing.small)
