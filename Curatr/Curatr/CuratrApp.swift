@@ -3,7 +3,6 @@ import SwiftUI
 @main
 struct CuratrApp: App {
     @State private var authSessionStore = AuthSessionStore(client: SupabaseConfig.client)
-    @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
     /// A grant-link or Share Link the app was just opened with, shown over whichever root is up.
     @State private var openedLink: OpenedLink?
     /// A link someone chose to Watch while signed out, Watched as soon as sign-in lands.
@@ -74,9 +73,7 @@ struct CuratrApp: App {
                     openedProfile = link
                 }
             }
-            // What the system draws (date pickers, the keyboard) and `CuratrColor` both follow this,
-            // so they always agree.
-            .preferredColorScheme(appearance.colorScheme)
+            .modifier(AppearanceModifier())
             // So a screen can set the status bar's colour over its own picture (a List's photo).
             .onAppear { StatusBarHost.install() }
             .progressViewStyle(.curatr)

@@ -8,7 +8,7 @@ A user-created collection of **Entries**, governed by a **Schema**. The unit a u
 
 A List may carry a description: free-form plain text, optional, with no length limit — unlike a **Field** name or an **Entry**'s **Name**, nothing reads it structurally, so nothing constrains its shape. A List's Visibility (see Sharing) is chosen as part of creating it, defaulting to Private — like everything under Sharing, it stays changeable afterward too.
 
-A List may also carry an icon: either a symbol from a fixed set, or a photo taken or picked from the owner's library instead — one or the other, never both. Either way it is purely decorative — identifying the List at a glance in a list browser — and carries no other meaning; unset renders as a plain placeholder. A List also has two colours of its own, a card colour and a font colour, each any colour its owner picks (from a few presets or as a hex code), white and black until then: its card takes the card colour, and its text and a symbol icon the font colour. A photo icon is held exactly as a **Photo** is — reduced, never the original, visible only to someone who can see the List, and gone completely within minutes of being replaced or removed — but it is not a Photo: it belongs to the List, not to an Entry.
+A List may also carry an icon: either a symbol from a fixed set, or a photo taken or picked from the owner's library instead — one or the other, never both. Either way it is purely decorative — identifying the List at a glance in a list browser — and carries no other meaning; unset renders as a plain placeholder. A List also has two colours of its own, a card colour and a font colour, each any colour its owner picks (from a few presets or as a hex code), white and black until then: its card takes the card colour, and its text and a symbol icon the font colour. While a List is on that default pair it has no colours of its own to keep, so it follows the **Appearance** instead; a white and black chosen on purpose can't be told apart from it, and follows too. A photo icon is held exactly as a **Photo** is — reduced, never the original, visible only to someone who can see the List, and gone completely within minutes of being replaced or removed — but it is not a Photo: it belongs to the List, not to an Entry.
 
 Only its owner may delete a List, and deleting one is outright — unlike an **Entry** or a **Field**, nothing is kept for recovery. Its Entries and **Photos** go with it, as does every grant and its **Share Link**; anyone Watching it, or holding a grant on it, is left a dead tile (see Watch). This is the same deletion **Account Deletion** applies to every List an Account owns (ADR-0009).
 
@@ -198,6 +198,12 @@ Reached on the web at its Handle's address (`/@handle`), and in the app by tappi
 An Account's *own* Profile, opened from the profile button at the top right of the app's home (showing its picture, or the default icon), is not that page but the place to edit it: picture, display name, bio and Handle, and whether it's public. While it is, it offers a link to share and a view of the Profile as others see it.
 
 _Avoid:_ "public account" — every Account has a Profile, but it's public only while the Account owns a Public List. "Avatar" — it's the **profile picture**.
+
+## Appearance
+
+Whether the app draws light, dark, or as the phone does: Light, Dark or Follow System, Follow System until chosen otherwise. Chosen on an Account's own **Profile**, and free to every Account. It belongs to the device, not the Account, so it isn't synced and survives signing out. The Share Link pages stay light whatever it is.
+
+_Avoid:_ "theme" for this choice — a theme is the set of colours a look is drawn in, and dark is one.
 
 ## Account
 

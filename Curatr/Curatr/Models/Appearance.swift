@@ -29,3 +29,14 @@ enum Appearance: String, CaseIterable, Identifiable {
         }
     }
 }
+
+/// Holds the app to the chosen Appearance, following a change at once. What the system draws (date
+/// pickers, the keyboard) and `CuratrColor` both follow it, so they always agree. A modifier rather
+/// than `@AppStorage` on the `App`, which doesn't redraw when the choice changes.
+struct AppearanceModifier: ViewModifier {
+    @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
+
+    func body(content: Content) -> some View {
+        content.preferredColorScheme(appearance.colorScheme)
+    }
+}
