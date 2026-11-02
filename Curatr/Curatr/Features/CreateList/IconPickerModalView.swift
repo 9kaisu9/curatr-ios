@@ -104,9 +104,9 @@ struct IconPickerModalView: View {
         } label: {
             Image(systemName: icon)
                 .font(.system(size: 28))
-                .foregroundStyle(fontColor.color)
+                .foregroundStyle(ListColorPair(card: cardColor, font: fontColor).drawnFont)
                 .frame(width: 70, height: 70)
-                .background(cardColor.color)
+                .background(ListColorPair(card: cardColor, font: fontColor).drawnCard)
                 .overlay(
                     RoundedRectangle(cornerRadius: CuratrRadius.large)
                         .stroke(isSelected ? CuratrColor.text : CuratrColor.border, lineWidth: isSelected ? 2 : 1)

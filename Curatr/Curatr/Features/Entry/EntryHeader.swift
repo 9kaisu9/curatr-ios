@@ -38,7 +38,7 @@ struct EntryHeader: View {
             }
             titleBlock
         }
-        .curatrStatusBar(isNameUnderBar || entry.mainPhoto == nil ? .black : overPhoto ?? .black)
+        .curatrStatusBar(isNameUnderBar || entry.mainPhoto == nil ? .ground : overPhoto ?? .ground)
     }
 
     private var titleBlock: some View {

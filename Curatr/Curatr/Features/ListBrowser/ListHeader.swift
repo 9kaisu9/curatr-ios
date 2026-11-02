@@ -63,7 +63,7 @@ struct ListHeader: View {
 
     private var band: some View {
         Rectangle()
-            .fill(details.cardColor.color)
+            .fill(ListColorPair(card: details.cardColor, font: details.fontColor).drawnCard)
             .overlay {
                 ListIconView(icon: details.icon, cardColor: details.cardColor, fontColor: details.fontColor, symbolSize: 72)
                     .padding(.top, barBottom)
@@ -103,11 +103,11 @@ struct ListHeader: View {
     }
 
     private var statusBarColor: StatusBarColor {
-        if isNameUnderBar { return .black }
+        if isNameUnderBar { return .ground }
         switch details.icon {
-        case .photo: return overPhoto ?? .black
-        case .symbol: return .over(luminance: details.cardColor.luminance)
-        case nil: return .black
+        case .photo: return overPhoto ?? .ground
+        case .symbol: return ListColorPair(card: details.cardColor, font: details.fontColor).statusBar
+        case nil: return .ground
         }
     }
 }

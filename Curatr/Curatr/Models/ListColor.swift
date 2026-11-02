@@ -63,3 +63,19 @@ struct ListColor: Hashable, Sendable {
         Preset(name: "pink", color: .pink),
     ]
 }
+
+/// A List's two colours, as they draw. A List on the default pair, white and black, follows the
+/// theme, on any theme and for anyone looking at it; any other pair is its owner's and stays as
+/// chosen. A deliberate white and black can't be told from an untouched pair, so it follows too.
+struct ListColorPair: Hashable, Sendable {
+    let card: ListColor
+    let font: ListColor
+
+    var isDefault: Bool { card == .defaultCard && font == .defaultFont }
+
+    var drawnCard: Color { isDefault ? CuratrColor.surface : card.color }
+    var drawnFont: Color { isDefault ? CuratrColor.text : font.color }
+
+    /// The status bar's colour over the card, running up behind it.
+    var statusBar: StatusBarColor { isDefault ? .ground : .over(luminance: card.luminance) }
+}

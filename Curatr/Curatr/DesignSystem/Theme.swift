@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Design tokens ported from prototypes/schema-builder's Theme.swift (final commit 0b2a1fc),
 // which itself mirrors the shipped app's constants/styleGuide.ts. Curatr's one visual language —
@@ -51,29 +52,55 @@ struct CuratrTheme {
         onRating: .black,
         scrim: .black
     )
+
+    /// Charcoal (#240). The main action is the light fill here, and the amber and what's on it stay
+    /// as they are.
+    static let dark = CuratrTheme(
+        background: Color(hex: 0x141414),
+        surface: Color(hex: 0x1F1F1F),
+        tintedSurface: Color(hex: 0x262626),
+        text: Color(hex: 0xF2F2F2),
+        secondaryText: Color(hex: 0xA3A3A3),
+        faint: Color(hex: 0x3D3D3D),
+        border: Color(hex: 0x6B6B6B),
+        mainAction: Color(hex: 0xF2F2F2),
+        onMainAction: Color(hex: 0x141414),
+        selected: Color(hex: 0x4D4D4D),
+        error: Color(hex: 0xF87171),
+        onError: Color(hex: 0x141414),
+        rating: Color(hex: 0xF7B15B),
+        onRating: .black,
+        scrim: .black
+    )
 }
 
-/// The current look's colours, which is what every screen draws with. The fade over a hero photo,
-/// the photo viewer's black and what's on it, and the debug badge stay literal `Color`s: they look
-/// the same whatever the look.
+/// The colours every screen draws with. Each takes its value from the theme for the appearance it's
+/// drawn in, so a screen follows a change of Appearance without knowing about it. The fade over a
+/// hero photo, the photo viewer's black and what's on it, and the debug badge stay literal `Color`s:
+/// they look the same whatever the look.
 enum CuratrColor {
-    private static let theme = CuratrTheme.light
+    static let background = role(\.background)
+    static let surface = role(\.surface)
+    static let tintedSurface = role(\.tintedSurface)
+    static let text = role(\.text)
+    static let secondaryText = role(\.secondaryText)
+    static let faint = role(\.faint)
+    static let border = role(\.border)
+    static let mainAction = role(\.mainAction)
+    static let onMainAction = role(\.onMainAction)
+    static let selected = role(\.selected)
+    static let error = role(\.error)
+    static let onError = role(\.onError)
+    static let rating = role(\.rating)
+    static let onRating = role(\.onRating)
+    static let scrim = role(\.scrim)
 
-    static var background: Color { theme.background }
-    static var surface: Color { theme.surface }
-    static var tintedSurface: Color { theme.tintedSurface }
-    static var text: Color { theme.text }
-    static var secondaryText: Color { theme.secondaryText }
-    static var faint: Color { theme.faint }
-    static var border: Color { theme.border }
-    static var mainAction: Color { theme.mainAction }
-    static var onMainAction: Color { theme.onMainAction }
-    static var selected: Color { theme.selected }
-    static var error: Color { theme.error }
-    static var onError: Color { theme.onError }
-    static var rating: Color { theme.rating }
-    static var onRating: Color { theme.onRating }
-    static var scrim: Color { theme.scrim }
+    private static func role(_ color: KeyPath<CuratrTheme, Color> & Sendable) -> Color {
+        Color(uiColor: UIColor { traits in
+            let theme = traits.userInterfaceStyle == .dark ? CuratrTheme.dark : CuratrTheme.light
+            return UIColor(theme[keyPath: color])
+        })
+    }
 }
 
 enum CuratrRadius {

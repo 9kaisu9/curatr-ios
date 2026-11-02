@@ -7,8 +7,14 @@ import XCTest
 /// `supabase start` stack (`DebugTestAccount`), so that has to be running.
 ///
 /// Screenshots are attached to the test result, and also written as PNGs to `SCREENSHOT_DIR` when
-/// it's set — pass it as `TEST_RUNNER_SCREENSHOT_DIR=<dir> xcodebuild test …`.
+/// it's set — pass it as `TEST_RUNNER_SCREENSHOT_DIR=<dir> xcodebuild test …`. Add
+/// `TEST_RUNNER_APPEARANCE=dark` to run the whole tour in dark.
 enum CuratrUITour {
+    /// The Appearance every launch is held to for this run, if any.
+    static var appearance: String? {
+        ProcessInfo.processInfo.environment["APPEARANCE"].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
     /// `largestText` launches at the largest accessibility text size, for what Dynamic Type does
     /// to a screen.
     ///
@@ -25,6 +31,9 @@ enum CuratrUITour {
             signedIn.terminate()
         }
         let app = XCUIApplication()
+        if let appearance {
+            app.launchArguments += ["-appearance", appearance]
+        }
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }

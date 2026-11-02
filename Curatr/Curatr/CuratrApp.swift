@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct CuratrApp: App {
     @State private var authSessionStore = AuthSessionStore(client: SupabaseConfig.client)
+    @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
     /// A grant-link or Share Link the app was just opened with, shown over whichever root is up.
     @State private var openedLink: OpenedLink?
     /// A link someone chose to Watch while signed out, Watched as soon as sign-in lands.
@@ -73,12 +74,9 @@ struct CuratrApp: App {
                     openedProfile = link
                 }
             }
-            // `CuratrColor` is a single fixed palette — a cream ground, white fields, black
-            // borders — with no dark counterpart designed for it. Left adaptive, only the colors
-            // SwiftUI supplies by default would flip, so on a device in Dark Mode black text
-            // became white text on a still-white field and vanished. Pinning the scheme keeps
-            // what's drawn and what's inherited in agreement until a dark palette actually exists.
-            .preferredColorScheme(.light)
+            // What the system draws (date pickers, the keyboard) and `CuratrColor` both follow this,
+            // so they always agree.
+            .preferredColorScheme(appearance.colorScheme)
             // So a screen can set the status bar's colour over its own picture (a List's photo).
             .onAppear { StatusBarHost.install() }
             .progressViewStyle(.curatr)

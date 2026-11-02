@@ -321,7 +321,7 @@ struct ListCardFace: View {
             .accessibilityLabel(badge.accessibilityLabel)
     }
 
-    private var foreground: Color { details.fontColor.color }
+    private var foreground: Color { ListColorPair(card: details.cardColor, font: details.fontColor).drawnFont }
 
-    private var background: Color { details.cardColor.color }
+    private var background: Color { ListColorPair(card: details.cardColor, font: details.fontColor).drawnCard }
 }
