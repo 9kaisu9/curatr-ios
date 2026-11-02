@@ -82,7 +82,7 @@ private struct TopRoundedBorder: Shape {
     }
 }
 
-/// The handle a partial-height sheet is dragged by: a short `lightGray` capsule, Curatr's in place
+/// The handle a partial-height sheet is dragged by: a short `faint` capsule, Curatr's in place
 /// of the system's.
 struct CuratrSheetGrabber: View {
     /// Any height short of full makes a sheet partial — one that sits at a single partial height

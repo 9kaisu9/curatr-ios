@@ -53,8 +53,9 @@ struct CuratrTheme {
     )
 }
 
-/// The current look's colours, which is what every screen draws with. A colour over a photo, or on
-/// the photo viewer's black, stays a literal `Color`: no look controls what's behind it.
+/// The current look's colours, which is what every screen draws with. The fade over a hero photo,
+/// the photo viewer's black and what's on it, and the debug badge stay literal `Color`s: they look
+/// the same whatever the look.
 enum CuratrColor {
     private static let theme = CuratrTheme.light
 

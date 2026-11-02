@@ -46,9 +46,9 @@ struct BackendBadgeView: View {
     /// warning, and the live build is the unremarkable case.
     private var background: Color {
         #if REAL_BACKEND
-        CuratrColor.secondaryText
+        Color(hex: 0x666666)
         #else
-        CuratrColor.error
+        Color(hex: 0xDC2626)
         #endif
     }
 }

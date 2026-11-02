@@ -99,7 +99,7 @@ private struct PhotoViewerPage: View {
             } else {
                 Image(systemName: "photo")
                     .font(.system(size: 40))
-                    .foregroundStyle(CuratrColor.secondaryText)
+                    .foregroundStyle(Color(hex: 0x666666))
                     .accessibilityLabel("Photo unavailable")
             }
         }

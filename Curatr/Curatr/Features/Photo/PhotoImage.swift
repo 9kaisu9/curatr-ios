@@ -75,7 +75,7 @@ struct PhotoImage<Placeholder: View>: View {
     }
 }
 
-/// A Photo's upload gone wrong, in red over a whitened picture: Retry, or that it didn't upload.
+/// A Photo's upload gone wrong, in red over a veiled picture: Retry, or that it didn't upload.
 private struct UploadProblemBadge: View {
     let systemImage: String
     let text: String

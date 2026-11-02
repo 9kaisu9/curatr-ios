@@ -11,7 +11,7 @@ struct CuratrProgressViewStyle: ProgressViewStyle {
             .tint(CuratrColor.text)
     }
 
-    /// Every `.refreshable`'s spinner in the same black. That one is UIKit's `UIRefreshControl`,
+    /// Every `.refreshable`'s spinner in the same colour. That one is UIKit's `UIRefreshControl`,
     /// which a `ProgressViewStyle` doesn't reach, so it's colored through the appearance proxy —
     /// once, at launch, before any is made.
     static func tintRefreshControls() {

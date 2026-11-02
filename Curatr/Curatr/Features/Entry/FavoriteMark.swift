@@ -41,11 +41,13 @@ struct FavoriteToggle: View {
 /// isn't one shows nothing.
 struct FavoriteBadge: View {
     var size: CGFloat = 16
+    /// Set for a badge on its own fill, as on a map pin's Rating colour.
+    var color: Color = FavoriteMark.color
 
     var body: some View {
         Image(systemName: FavoriteMark.glyph)
             .font(.system(size: size))
-            .foregroundStyle(FavoriteMark.color)
+            .foregroundStyle(color)
             .accessibilityLabel("Favorite")
             .accessibilityIdentifier("FavoriteBadge")
     }
