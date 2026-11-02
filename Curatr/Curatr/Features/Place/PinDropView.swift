@@ -164,7 +164,7 @@ struct PinDropView: View {
                 }
                 .frame(maxHeight: 260)
                 .padding(.horizontal, CuratrSpacing.cardPadding)
-                .background(CuratrColor.white)
+                .background(CuratrColor.surface)
                 .overlay(
                     RoundedRectangle(cornerRadius: CuratrRadius.large)
                         .stroke(CuratrColor.border, lineWidth: 1)

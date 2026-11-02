@@ -59,7 +59,7 @@ struct IconPickerModalView: View {
     private var searchField: some View {
         HStack(spacing: CuratrSpacing.small) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(CuratrColor.lightGray)
+                .foregroundStyle(CuratrColor.faint)
             TextField("Search icons...", text: $searchQuery)
                 .curatrText(.body)
             if !searchQuery.isEmpty {
@@ -67,14 +67,14 @@ struct IconPickerModalView: View {
                     searchQuery = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(CuratrColor.lightGray)
+                        .foregroundStyle(CuratrColor.faint)
                 }
                 .buttonStyle(.curatr)
             }
         }
         .padding(.horizontal, CuratrSpacing.medium)
         .frame(minHeight: 50)
-        .background(CuratrColor.white)
+        .background(CuratrColor.surface)
         .overlay(
             RoundedRectangle(cornerRadius: CuratrRadius.large)
                 .stroke(CuratrColor.border, lineWidth: 1)
@@ -109,7 +109,7 @@ struct IconPickerModalView: View {
                 .background(cardColor.color)
                 .overlay(
                     RoundedRectangle(cornerRadius: CuratrRadius.large)
-                        .stroke(isSelected ? CuratrColor.black : CuratrColor.border, lineWidth: isSelected ? 2 : 1)
+                        .stroke(isSelected ? CuratrColor.text : CuratrColor.border, lineWidth: isSelected ? 2 : 1)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         }
@@ -128,9 +128,9 @@ struct IconPickerModalView: View {
             Spacer()
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 48))
-                .foregroundStyle(CuratrColor.lightGray)
+                .foregroundStyle(CuratrColor.faint)
             Text("No icons found")
-                .curatrText(.sectionTitle, color: CuratrColor.gray)
+                .curatrText(.sectionTitle, color: CuratrColor.secondaryText)
             Spacer()
         }
     }

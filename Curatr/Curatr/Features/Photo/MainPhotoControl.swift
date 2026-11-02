@@ -34,10 +34,10 @@ struct AddPhotoTile: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                CuratrColor.white
+                CuratrColor.surface
                 Image(systemName: "plus")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(CuratrColor.black)
+                    .foregroundStyle(CuratrColor.text)
             }
             .frame(width: width, height: height)
             .clipShape(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding))

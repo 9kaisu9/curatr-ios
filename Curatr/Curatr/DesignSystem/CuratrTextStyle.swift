@@ -55,8 +55,8 @@ enum CuratrTextStyle: CaseIterable {
     /// red for a destructive action).
     var color: Color {
         switch self {
-        case .secondary, .label, .caption: CuratrColor.gray
-        default: CuratrColor.black
+        case .secondary, .label, .caption: CuratrColor.secondaryText
+        default: CuratrColor.text
         }
     }
 

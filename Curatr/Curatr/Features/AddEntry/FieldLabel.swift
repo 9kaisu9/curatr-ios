@@ -22,7 +22,7 @@ struct FieldLabel: View {
             if isVoiceFilled {
                 Image(systemName: "mic.fill")
                     .font(.caption2)
-                    .foregroundStyle(CuratrColor.gray)
+                    .foregroundStyle(CuratrColor.secondaryText)
                     .accessibilityLabel("Filled by Voice Entry")
             }
         }

@@ -89,7 +89,7 @@ struct ReportView: View {
                 CuratrCard {
                     TextField("Tell us what the problem is", text: $draft.details, axis: .vertical)
                         .curatrText(.body)
-                        .tint(CuratrColor.black)
+                        .tint(CuratrColor.text)
                         .lineLimit(4...10)
                 }
                 if draft.issues.contains(.detailsTooLong) {
@@ -130,7 +130,7 @@ struct ReportView: View {
             CuratrCard {
                 TextField("Optional", text: $intimateDraft.details, axis: .vertical)
                     .curatrText(.body)
-                    .tint(CuratrColor.black)
+                    .tint(CuratrColor.text)
                     .lineLimit(3...8)
             }
             if intimateDraft.issues.contains(.detailsTooLong) {
@@ -142,7 +142,7 @@ struct ReportView: View {
         } label: {
             HStack(alignment: .top, spacing: CuratrSpacing.medium) {
                 Image(systemName: intimateDraft.declared ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(CuratrColor.black)
+                    .foregroundStyle(CuratrColor.text)
                 Text(IntimateImageReportDraft.declaration)
                     .curatrText(.body)
                     .multilineTextAlignment(.leading)
@@ -178,14 +178,14 @@ struct ReportView: View {
         Button(action: action) {
             HStack(spacing: CuratrSpacing.medium) {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(CuratrColor.black)
+                    .foregroundStyle(CuratrColor.text)
                 Text(title)
                     .curatrText(.body)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
             .padding(CuratrSpacing.cardPadding)
-            .background(CuratrColor.white)
+            .background(CuratrColor.surface)
             .overlay(RoundedRectangle(cornerRadius: CuratrRadius.medium).stroke(CuratrColor.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.medium))
             .contentShape(Rectangle())

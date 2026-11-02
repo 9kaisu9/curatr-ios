@@ -12,11 +12,11 @@ struct CuratrSearchField: View {
     var body: some View {
         HStack(spacing: CuratrSpacing.small) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(CuratrColor.gray)
+                .foregroundStyle(CuratrColor.secondaryText)
                 .accessibilityHidden(true)
             TextField(prompt, text: $text)
                 .curatrText(.body)
-                .tint(CuratrColor.black)
+                .tint(CuratrColor.text)
                 .focused($isFocused)
                 .onSubmit { isFocused = false }
                 .autocorrectionDisabled()
@@ -24,7 +24,7 @@ struct CuratrSearchField: View {
             if !text.isEmpty {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(CuratrColor.gray)
+                        .foregroundStyle(CuratrColor.secondaryText)
                 }
                 .buttonStyle(.curatr)
                 .accessibilityLabel("Clear search")

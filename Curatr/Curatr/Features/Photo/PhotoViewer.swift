@@ -33,7 +33,7 @@ struct PhotoViewer: View {
 
     var body: some View {
         ZStack {
-            CuratrColor.black.ignoresSafeArea()
+            Color.black.ignoresSafeArea()
             TabView(selection: $selection) {
                 ForEach(photoIDs, id: \.self) { photoID in
                     PhotoViewerPage(photoID: photoID)
@@ -55,7 +55,7 @@ struct PhotoViewer: View {
         ZStack {
             if photoIDs.count > 1, let selection, let index = photoIDs.firstIndex(of: selection) {
                 Text("\(index + 1) of \(photoIDs.count)")
-                    .curatrText(.control, color: CuratrColor.white)
+                    .curatrText(.control, color: Color.white)
                     .accessibilityIdentifier("PhotoViewerCount")
             }
             HStack {
@@ -95,11 +95,11 @@ private struct PhotoViewerPage: View {
                     .ignoresSafeArea()
                     .accessibilityLabel("Photo")
             } else if isLoading {
-                ProgressView().tint(CuratrColor.white)
+                ProgressView().tint(Color.white)
             } else {
                 Image(systemName: "photo")
                     .font(.system(size: 40))
-                    .foregroundStyle(CuratrColor.gray)
+                    .foregroundStyle(Color(hex: 0x666666))
                     .accessibilityLabel("Photo unavailable")
             }
         }

@@ -28,8 +28,8 @@ struct ListIconView: View {
     private var placeholder: some View {
         Image(systemName: "plus")
             .font(.system(size: symbolSize))
-            .foregroundStyle(CuratrColor.gray)
+            .foregroundStyle(CuratrColor.secondaryText)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(CuratrColor.white)
+            .background(CuratrColor.surface)
     }
 }

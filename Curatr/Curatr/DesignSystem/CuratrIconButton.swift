@@ -39,9 +39,9 @@ struct CuratrIconCircle: View {
     var body: some View {
         Image(systemName: systemImage)
             .rotationEffect(iconRotation)
-            .foregroundStyle(CuratrColor.black)
+            .foregroundStyle(CuratrColor.text)
             .frame(width: Self.diameter, height: Self.diameter)
-            .background(isOn ? CuratrColor.primaryActive : CuratrColor.white)
+            .background(isOn ? CuratrColor.selected : CuratrColor.surface)
             .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
             .clipShape(Circle())
             .contentShape(Circle())

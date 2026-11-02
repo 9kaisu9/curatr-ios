@@ -174,7 +174,7 @@ struct ListEntriesMap: View {
                         .curatrText(.control)
                         .padding(.horizontal, CuratrSpacing.medium)
                         .frame(minHeight: 36)
-                        .background(CuratrColor.white)
+                        .background(CuratrColor.surface)
                         .curatrPillShape()
                 }
                 .buttonStyle(.curatr)
@@ -234,15 +234,15 @@ private struct EntryPin: View {
         if showsLabel {
             HStack(spacing: CuratrSpacing.xs) {
                 if isFavorite {
-                    FavoriteBadge(size: 11)
+                    FavoriteBadge(size: 11, color: CuratrColor.onRating)
                         .accessibilityHidden(true)
                 }
                 if let rating {
                     Text(rating.formatted(.number.precision(.fractionLength(1))))
-                        .curatrText(.control)
+                        .curatrText(.control, color: CuratrColor.onRating)
                 } else if !isFavorite {
                     Text("–")
-                        .curatrText(.control)
+                        .curatrText(.control, color: CuratrColor.onRating)
                         .accessibilityHidden(true)
                 }
             }
@@ -254,7 +254,7 @@ private struct EntryPin: View {
             .background(RatingPinShape().fill(CuratrColor.rating))
             .overlay(RatingPinShape().stroke(CuratrColor.border, lineWidth: borderWidth))
         } else if isFavorite {
-            FavoriteBadge(size: 10)
+            FavoriteBadge(size: 10, color: CuratrColor.onRating)
                 .accessibilityHidden(true)
                 .frame(width: 20, height: 20)
                 .background(CuratrColor.rating)
@@ -310,7 +310,7 @@ private struct EntryMapCard: View {
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
-                        .foregroundStyle(CuratrColor.gray)
+                        .foregroundStyle(CuratrColor.secondaryText)
                         .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
@@ -320,7 +320,7 @@ private struct EntryMapCard: View {
             CuratrIconButton(systemImage: "xmark", accessibilityLabel: "Close", action: onClose)
         }
         .padding(CuratrSpacing.cardPadding)
-        .background(CuratrColor.white)
+        .background(CuratrColor.surface)
         .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
     }

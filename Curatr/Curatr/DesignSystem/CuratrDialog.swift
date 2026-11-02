@@ -170,7 +170,7 @@ private struct CuratrScrim<Card: View>: View {
 
     var body: some View {
         ZStack {
-            CuratrColor.black.opacity(isShown ? 0.35 : 0)
+            CuratrColor.scrim.opacity(isShown ? 0.35 : 0)
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { onTap?() }
@@ -215,7 +215,7 @@ private struct CuratrDialogCard: View {
                 content
                 ScrollView { content }
             }
-            .background(CuratrColor.white)
+            .background(CuratrColor.surface)
             .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
             .padding(.horizontal, CuratrSpacing.section)
@@ -275,7 +275,7 @@ private struct CuratrActionSheetCard: View {
                     choices
                     ScrollView { choices }
                 }
-                .background(CuratrColor.white)
+                .background(CuratrColor.surface)
                 .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
                     CuratrDialogPill(action: layout.cancel, destructiveStyle: .text) { choose(layout.cancel) }
@@ -357,17 +357,17 @@ private struct CuratrDialogPill: View {
 
     private var foreground: Color {
         switch action.role {
-        case .primary: CuratrColor.white
-        case .destructive: isFilledDestructive ? CuratrColor.white : CuratrColor.error
-        case .normal, .cancel: CuratrColor.black
+        case .primary: CuratrColor.onMainAction
+        case .destructive: isFilledDestructive ? CuratrColor.onError : CuratrColor.error
+        case .normal, .cancel: CuratrColor.text
         }
     }
 
     private var background: Color {
         switch action.role {
-        case .primary: CuratrColor.black
-        case .destructive: isFilledDestructive ? CuratrColor.error : CuratrColor.white
-        case .normal, .cancel: CuratrColor.white
+        case .primary: CuratrColor.mainAction
+        case .destructive: isFilledDestructive ? CuratrColor.error : CuratrColor.surface
+        case .normal, .cancel: CuratrColor.surface
         }
     }
 

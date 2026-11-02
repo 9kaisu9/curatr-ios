@@ -86,10 +86,10 @@ struct ListColorSheet: View {
             HStack(spacing: CuratrSpacing.small) {
                 ListColorSwatch(color: selection, diameter: 28)
                 Text("#")
-                    .curatrText(.body, color: CuratrColor.gray)
+                    .curatrText(.body, color: CuratrColor.secondaryText)
                 TextField("FFFFFF", text: $hexText)
                     .curatrText(.body)
-                    .tint(CuratrColor.black)
+                    .tint(CuratrColor.text)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
                     .onChange(of: hexText) { _, newValue in

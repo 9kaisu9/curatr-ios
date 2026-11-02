@@ -40,7 +40,7 @@ struct SignInView: View {
             // birth date (#184, CONTEXT.md Account).
             Text(Self.confirmationLine)
                 .curatrText(.caption)
-                .tint(CuratrColor.black)
+                .tint(CuratrColor.text)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
             if let message = store.signInFailure?.message {

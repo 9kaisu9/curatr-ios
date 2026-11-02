@@ -88,7 +88,7 @@ struct ListHeader: View {
             }
             if !details.description.isEmpty {
                 Text(details.description)
-                    .curatrText(.body, color: CuratrColor.gray)
+                    .curatrText(.body, color: CuratrColor.secondaryText)
                     .multilineTextAlignment(.leading)
             }
             if let moderationNotice {

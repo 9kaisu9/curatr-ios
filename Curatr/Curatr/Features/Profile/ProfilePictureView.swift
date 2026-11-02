@@ -37,8 +37,8 @@ struct ProfilePictureView: View {
     private var defaultIcon: some View {
         Image(systemName: "person.fill")
             .font(.system(size: size * 0.5))
-            .foregroundStyle(CuratrColor.gray)
+            .foregroundStyle(CuratrColor.secondaryText)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(CuratrColor.white)
+            .background(CuratrColor.surface)
     }
 }

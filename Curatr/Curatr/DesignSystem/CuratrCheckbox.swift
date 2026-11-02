@@ -15,13 +15,13 @@ struct CuratrCheckbox: View {
                         .stroke(CuratrColor.border, lineWidth: 1)
                         .background(
                             RoundedRectangle(cornerRadius: 6)
-                                .fill(isOn ? CuratrColor.primaryActive : CuratrColor.white)
+                                .fill(isOn ? CuratrColor.selected : CuratrColor.surface)
                         )
                         .frame(width: 22, height: 22)
                     if isOn {
                         Image(systemName: "checkmark")
                             .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(CuratrColor.black)
+                            .foregroundStyle(CuratrColor.text)
                     }
                 }
                 Text(title)

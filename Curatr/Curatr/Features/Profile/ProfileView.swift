@@ -120,7 +120,7 @@ struct ProfileView: View {
     private func lists(_ lists: [ProfileList]) -> some View {
         if lists.isEmpty {
             Text("No Public Lists yet")
-                .curatrText(.sectionTitle, color: CuratrColor.gray)
+                .curatrText(.sectionTitle, color: CuratrColor.secondaryText)
         } else {
             ListGridLayout {
                 ForEach(lists) { list in
@@ -183,9 +183,9 @@ struct OwnerLinkLabel: View {
                 .curatrText(.control)
             Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(CuratrColor.gray)
+                .foregroundStyle(CuratrColor.secondaryText)
         }
-        .foregroundStyle(CuratrColor.black)
+        .foregroundStyle(CuratrColor.text)
         .accessibilityLabel("Owner: \(owner.name). Open Profile")
     }
 }

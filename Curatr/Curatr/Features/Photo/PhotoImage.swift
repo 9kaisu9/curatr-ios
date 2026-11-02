@@ -50,7 +50,7 @@ struct PhotoImage<Placeholder: View>: View {
         case .uploading:
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(CuratrColor.white.opacity(0.5))
+                .background(CuratrColor.surface.opacity(0.5))
         case .retry:
             Button {
                 Task { await uploads.retry(photoID) }
@@ -75,7 +75,7 @@ struct PhotoImage<Placeholder: View>: View {
     }
 }
 
-/// A Photo's upload gone wrong, in red over a whitened picture: Retry, or that it didn't upload.
+/// A Photo's upload gone wrong, in red over a veiled picture: Retry, or that it didn't upload.
 private struct UploadProblemBadge: View {
     let systemImage: String
     let text: String
@@ -90,6 +90,6 @@ private struct UploadProblemBadge: View {
         }
         .foregroundStyle(CuratrColor.error)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CuratrColor.white.opacity(0.8))
+        .background(CuratrColor.surface.opacity(0.8))
     }
 }

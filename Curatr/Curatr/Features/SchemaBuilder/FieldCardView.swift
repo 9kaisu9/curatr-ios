@@ -146,12 +146,12 @@ struct FieldCardView: View {
             }
             Button(action: { showsDeleteConfirmation = true }) {
                 Image(systemName: "trash")
-                    .foregroundStyle(CuratrColor.black)
+                    .foregroundStyle(CuratrColor.text)
             }
             .buttonStyle(.curatr)
             Button(action: onToggleExpanded) {
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                    .foregroundStyle(CuratrColor.gray)
+                    .foregroundStyle(CuratrColor.secondaryText)
             }
             .buttonStyle(.curatr)
         }
@@ -168,13 +168,13 @@ struct FieldCardView: View {
     /// header, and it swallows taps so a short press on it never expands or collapses the card.
     private var dragHandle: some View {
         Image(systemName: "line.3.horizontal")
-            .foregroundStyle(CuratrColor.gray)
+            .foregroundStyle(CuratrColor.secondaryText)
             .contentShape(Rectangle().inset(by: -CuratrSpacing.medium))
             .onTapGesture {}
             .draggable(field.id.uuidString) {
                 title
                     .padding(CuratrSpacing.cardPadding)
-                    .background(CuratrColor.white, in: Capsule())
+                    .background(CuratrColor.surface, in: Capsule())
             }
             .accessibilityElement()
             .accessibilityLabel("Reorder \(field.displayName)")
@@ -263,7 +263,7 @@ struct FieldCardView: View {
                 .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
-                .background(CuratrColor.white)
+                .background(CuratrColor.surface)
                 .curatrPillShape()
         }
         .buttonStyle(.curatr)
@@ -276,7 +276,7 @@ struct FieldCardView: View {
             .curatrText(.control)
             .padding(.horizontal, CuratrSpacing.medium)
             .padding(.vertical, CuratrSpacing.small)
-            .background(isActive ? CuratrColor.primaryActive : CuratrColor.white)
+            .background(isActive ? CuratrColor.selected : CuratrColor.surface)
             .curatrPillShape()
     }
 
@@ -361,7 +361,7 @@ struct FieldCardView: View {
                 .padding(.horizontal, CuratrSpacing.small)
                 .frame(width: boundFieldWidth)
                 .frame(minHeight: 36)
-                .background(CuratrColor.white)
+                .background(CuratrColor.surface)
                 .curatrPillShape()
         }
     }
@@ -403,10 +403,10 @@ struct FieldCardView: View {
                 Image(systemName: option.retired ? "arrow.uturn.backward.circle.fill" : "xmark.circle.fill")
                     .font(.caption)
             }
-            .foregroundStyle(CuratrColor.black)
+            .foregroundStyle(CuratrColor.text)
             .padding(.horizontal, CuratrSpacing.medium)
             .padding(.vertical, CuratrSpacing.xs)
-            .background(CuratrColor.white)
+            .background(CuratrColor.surface)
             .curatrPillShape()
             .opacity(option.retired ? 0.5 : 1)
         }

@@ -13,7 +13,7 @@ struct PhotoTile: View {
 
     var body: some View {
         ZStack {
-            CuratrColor.white
+            CuratrColor.surface
             PhotoImage(photoID: photoID, isRemovable: onRemove != nil) { placeholder }
         }
         .frame(width: width, height: height)
@@ -24,9 +24,9 @@ struct PhotoTile: View {
                 Button(action: onRemove) {
                     Image(systemName: "xmark")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(CuratrColor.black)
+                        .foregroundStyle(CuratrColor.text)
                         .frame(width: 22, height: 22)
-                        .background(Circle().fill(CuratrColor.white))
+                        .background(Circle().fill(CuratrColor.surface))
                         .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
                 }
                 .buttonStyle(.curatr)
@@ -39,6 +39,6 @@ struct PhotoTile: View {
     private var placeholder: some View {
         Image(systemName: "photo")
             .font(.system(size: min(width, height) * 0.35))
-            .foregroundStyle(CuratrColor.lightGray)
+            .foregroundStyle(CuratrColor.faint)
     }
 }
