@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// One of a List's two colours in Create and Edit List, under its Name: a swatch and its hex. While
-/// the List is on the default pair, it says "Default" and shows the colour the List actually draws
-/// in (`ListColorPair`). Tapping it opens `ListColorSheet` from the bottom.
+/// this colour is still on its default, it says "Default" and shows the colour the List actually
+/// draws in (`ListColorPair`). Tapping it opens `ListColorSheet` from the bottom.
 struct ListColorField: View {
     let title: String
     @Binding var selection: ListColor
-    /// What this colour draws as while the List is on the default pair; otherwise nil.
+    /// What this colour draws as while it's on its default; otherwise nil.
     var drawnAsDefault: Color?
 
     @State private var isPickerPresented = false

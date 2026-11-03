@@ -6,8 +6,8 @@ import UIKit
 // every screen builds on these tokens rather than inventing its own.
 
 /// One look for Curatr: a colour for each job a colour does (ADR-0013). Adding a look means adding
-/// a value here, not touching a screen. A List's own colours aren't part of it, unless it's on the
-/// default pair (`ListColorPair`).
+/// a value here, not touching a screen. A List's own colours aren't part of it, except one still on
+/// its default (`ListColorPair`).
 struct CuratrTheme {
     /// Behind everything on a screen.
     let background: Color

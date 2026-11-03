@@ -60,8 +60,8 @@ struct NameDetailsPageView: View {
     private var colorRow: some View {
         let pair = ListColorPair(card: cardColor, font: fontColor)
         return HStack(alignment: .top, spacing: CuratrSpacing.medium) {
-            ListColorField(title: "Card Color", selection: $cardColor, drawnAsDefault: pair.isDefault ? pair.drawnCard : nil)
-            ListColorField(title: "Font Color", selection: $fontColor, drawnAsDefault: pair.isDefault ? pair.drawnFont : nil)
+            ListColorField(title: "Card Color", selection: $cardColor, drawnAsDefault: pair.cardIsDefault ? pair.drawnCard : nil)
+            ListColorField(title: "Font Color", selection: $fontColor, drawnAsDefault: pair.fontIsDefault ? pair.drawnFont : nil)
         }
     }
 
