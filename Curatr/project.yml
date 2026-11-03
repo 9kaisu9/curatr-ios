@@ -180,6 +180,9 @@ schemes:
         Curatr: all
         CuratrTests: [test]
     test:
+      # The tests' expected text is English with US numbers ("9.0"), whatever the Simulator is set to.
+      language: en
+      region: US
       targets:
         - CuratrTests
     run:
@@ -204,6 +207,8 @@ schemes:
         Curatr: all
         CuratrIntegrationTests: [test]
     test:
+      language: en
+      region: US
       targets:
         - CuratrIntegrationTests
     run:
@@ -215,6 +220,8 @@ schemes:
         Curatr: all
         CuratrUITests: [test]
     test:
+      language: en
+      region: US
       targets:
         - CuratrUITests
     run:

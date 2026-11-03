@@ -117,13 +117,22 @@ final class CuratrNavBarTests: XCTestCase {
         XCTAssertTrue(navBarTitle("Recent Entries").waitForExistence(timeout: 5), "edge-swipe left a recent Entry")
     }
 
-    func testOwnProfileAndProfile() {
+    /// Owning no Public List, the Account's Profile is private, so there's no page to view (#193).
+    func testAPrivateOwnProfileHasNoPageToView() {
         app.buttons["Your Profile"].tap()
         assertPushed(title: "Your Profile", screenshot: "own-profile")
+        XCTAssertFalse(app.buttons["View My Profile"].exists, "a private Profile offered its page")
         app.swipeUp()
         XCTAssertTrue(app.buttons["Sign Out"].waitForExistence(timeout: 5), "Your Profile has no Sign Out")
         CuratrUITour.screenshot("own-profile-account")
-        app.swipeDown()
+        swipeBack()
+        XCTAssertTrue(app.homeScreen.waitForExistence(timeout: 5), "edge-swipe left Your Profile")
+    }
+
+    func testAPublicOwnProfileOpensItsPage() {
+        app = CuratrUITour.launchSignedIn(as: "Other")
+        app.buttons["Your Profile"].tap()
+        assertPushed(title: "Your Profile", screenshot: "own-profile-public")
         app.buttons["View My Profile"].tap()
         let profileTitle = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '@'")).firstMatch
         XCTAssertTrue(profileTitle.waitForExistence(timeout: 5))
@@ -138,6 +147,7 @@ final class CuratrNavBarTests: XCTestCase {
         XCTAssertTrue(navBarTitle("Your Profile").waitForExistence(timeout: 5), "back left the Profile")
         swipeBack()
         XCTAssertTrue(app.homeScreen.waitForExistence(timeout: 5), "edge-swipe left Your Profile")
+        app.signOut()
     }
 
     // MARK: Helpers

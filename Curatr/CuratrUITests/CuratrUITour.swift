@@ -53,11 +53,25 @@ enum CuratrUITour {
         return app
     }
 
+    /// The system's location prompt, over the app. It's drawn by iOS in the Simulator's own language,
+    /// which the scheme's language doesn't reach, so its buttons go by position, as `LocationAnswer` lists them.
+    static var locationPrompt: XCUIElement {
+        XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+    }
+
+    enum LocationAnswer: Int {
+        case allowOnce
+        case allowWhileUsing
+        case dontAllow
+    }
+
+    static func answerLocationPrompt(_ answer: LocationAnswer) {
+        locationPrompt.buttons.element(boundBy: answer.rawValue).tap()
+    }
+
     /// The Place picker asks for location on its first open; the system's prompt sits over it.
     static func allowLocationIfAsked() {
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.buttons["Allow While Using App"]
-        if allow.waitForExistence(timeout: 3) { allow.tap() }
+        if locationPrompt.waitForExistence(timeout: 3) { answerLocationPrompt(.allowWhileUsing) }
     }
 
     static func screenshot(_ name: String) {

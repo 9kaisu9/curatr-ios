@@ -238,7 +238,9 @@ private struct SignedInRootView: View {
             else { return nil }
             return SharedListPreview(listID: listID, permission: .view, details: details, schema: schema, entries: entries)
         }, photoStore: photoStore))
-        _profileRepository = State(initialValue: FakeProfileRepository())
+        _profileRepository = State(initialValue: accountSession.accountID.rawValue == SeededEntryFixtures.otherAccountID
+            ? FakeProfileRepository.publicProfile()
+            : FakeProfileRepository())
         _moderationRepository = State(initialValue: FakeModerationRepository())
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()

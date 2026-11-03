@@ -20,6 +20,17 @@ actor FakeProfileRepository: ProfileRepository {
         self.others = Dictionary(uniqueKeysWithValues: others.map { ($0.profile.handle, $0) })
     }
 
+    /// The Account's own Profile public, as if it owned a Public List.
+    static func publicProfile() -> FakeProfileRepository {
+        FakeProfileRepository(own: OwnProfile(
+            profile: Profile(handle: "user_k4i5u7x2qa", displayName: nil, bio: nil, picture: nil),
+            signedInName: "Kai Su",
+            isPublic: true,
+            renamableFrom: nil,
+            handlePrompted: false
+        ))
+    }
+
     func loadOwnProfile() async throws -> OwnProfile {
         own
     }

@@ -17,6 +17,9 @@ import Foundation
 enum SeededEntryFixtures {
     static let listID = ListID(rawValue: UUID(uuidString: "33333333-3333-3333-3333-333333333333")!)
     static let ownerAccountID = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
+    /// `supabase/seed.sql`'s second Account. The Debug build's fakes give it a public Profile, so a
+    /// Profile as others see it can be reached on the Simulator.
+    static let otherAccountID = UUID(uuidString: "22222222-2222-2222-2222-222222222222")!
     /// `supabase/test_accounts.sql`'s brand-new Account: no Lists, Trial Grant untouched — first run
     /// (#179). The Debug build's fakes start it empty too, rather than seeded like everyone else.
     static let newAccountID = UUID(uuidString: "77777777-7777-7777-7777-777777777777")!
