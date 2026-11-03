@@ -9,6 +9,7 @@ import type {
   FieldSchema,
   FieldType,
   ListSchema,
+  WritingStyle,
 } from "./types.ts";
 
 const FIELD_TYPE_LABELS: Record<FieldType, string> = {
@@ -162,12 +163,52 @@ export function buildSchemaDescription(schema: ListSchema): string {
   ].join("\n");
 }
 
+/** What Written up adds (CONTEXT.md, Writing Style). The same for every List, but it can't join
+ * `EXTRACTION_SYSTEM_INSTRUCTIONS`: that block has to stay byte-identical for Just the facts, so
+ * it's a block of its own that only Written up sends. */
+const WRITTEN_UP_INSTRUCTIONS =
+  `This List's Writing Style is Written up. It changes how free text Fields are worded and nothing else: the Name, Rating, place, favorite, and every number, date, yes/no, Single-Select and Multi-Select value come back exactly as the rules above say.
+
+For a free text Field:
+- Write what the speaker said about it as clear, readable sentences, in the language they spoke: fix the grammar, drop filler and false starts, and join fragments together.
+- Reword only. Add no fact, opinion, detail or adjective the speaker didn't express, and don't make what they said stronger or weaker than they said it. Leave out nothing they said about this Field.
+- Keep a short answer short. If all they gave was a word or a phrase ("flat white"), return just that, not a sentence about it.
+- If they said nothing about it, return null.
+
+If the user message lists a free text Field as already filled and this transcript adds something to it, return the whole Field rewritten as one text: everything already in it plus the new remark, still reword only. This replaces the rule about returning null for that Field. If this transcript adds nothing to it, return null as usual.`;
+
+export interface SystemBlock {
+  type: "text";
+  text: string;
+  cache_control: { type: "ephemeral" };
+}
+
+/** The system prompt, in the order it's cached: the frozen instructions, this List's Fields, and
+ * for Written up its own rules. Just the facts sends exactly the first two. */
+export function buildSystemBlocks(
+  schema: ListSchema,
+  writingStyle: WritingStyle,
+): SystemBlock[] {
+  const texts = [EXTRACTION_SYSTEM_INSTRUCTIONS, buildSchemaDescription(schema)];
+  if (writingStyle === "written_up") {
+    texts.push(WRITTEN_UP_INSTRUCTIONS);
+  }
+  return texts.map((text) => ({
+    type: "text",
+    text,
+    cache_control: { type: "ephemeral" },
+  }));
+}
+
 /** The per-call user message: the reference date and the transcript, plus -- for a follow-up
  * recording -- what's already filled. All of it varies per call, so none of it can live in the
  * cached system blocks; it's labelled so the model doesn't mistake any of it for something the
  * speaker said. */
 export function buildUserMessage(
-  { transcript, currentDate, alreadyFilled }: Omit<ExtractionArgs, "schema">,
+  { transcript, currentDate, alreadyFilled }: Pick<
+    ExtractionArgs,
+    "transcript" | "currentDate" | "alreadyFilled"
+  >,
 ): string {
   const parts = [`Reference date (today): ${currentDate}`];
   if (alreadyFilled.length > 0) {

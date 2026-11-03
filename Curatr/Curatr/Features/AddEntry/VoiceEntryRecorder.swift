@@ -118,6 +118,7 @@ final class VoiceEntryRecorder {
     func stopRecording(
         schema: SchemaDraft,
         alreadyFilled: EntryDraft?,
+        writingStyle: WritingStyle,
         transcriber: Transcriber,
         fallbackTranscriber: Transcriber,
         extractor: EntryExtractor
@@ -141,13 +142,18 @@ final class VoiceEntryRecorder {
             return nil
         }
 
-        return await runExtraction(schema: schema, alreadyFilled: alreadyFilled, extractor: extractor)
+        return await runExtraction(schema: schema, alreadyFilled: alreadyFilled, writingStyle: writingStyle, extractor: extractor)
     }
 
     /// Re-runs extraction against the transcript already captured, without re-recording or
     /// re-transcribing — the mitigation for a flaky connection story 26 asks for.
-    func retryExtraction(schema: SchemaDraft, alreadyFilled: EntryDraft?, extractor: EntryExtractor) async -> EntryDraft? {
-        await runExtraction(schema: schema, alreadyFilled: alreadyFilled, extractor: extractor)
+    func retryExtraction(
+        schema: SchemaDraft,
+        alreadyFilled: EntryDraft?,
+        writingStyle: WritingStyle,
+        extractor: EntryExtractor
+    ) async -> EntryDraft? {
+        await runExtraction(schema: schema, alreadyFilled: alreadyFilled, writingStyle: writingStyle, extractor: extractor)
     }
 
     /// Holds the recording (and its clock) still — while "Discard recording?" is up, so the
@@ -196,10 +202,20 @@ final class VoiceEntryRecorder {
         }
     }
 
-    private func runExtraction(schema: SchemaDraft, alreadyFilled: EntryDraft?, extractor: EntryExtractor) async -> EntryDraft? {
+    private func runExtraction(
+        schema: SchemaDraft,
+        alreadyFilled: EntryDraft?,
+        writingStyle: WritingStyle,
+        extractor: EntryExtractor
+    ) async -> EntryDraft? {
         state = .processing
         do {
-            let entry = try await extractor.extract(transcript: transcript, schema: schema, alreadyFilled: alreadyFilled)
+            let entry = try await extractor.extract(
+                transcript: transcript,
+                schema: schema,
+                alreadyFilled: alreadyFilled,
+                writingStyle: writingStyle
+            )
             state = .ready
             return entry
         } catch {

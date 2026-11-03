@@ -11,7 +11,7 @@ import Supabase
 /// a restore-merge or an outright delete, which is a question about stored `field_value` rows
 /// rather than anything the client knows.
 ///
-/// List identity — Name, description, icon, Visibility — goes through plain PostgREST reads and
+/// List identity — Name, description, icon, Visibility, Writing Style — goes through plain PostgREST reads and
 /// writes on `list` instead. It needs no transaction (one table, one row) and, per ADR-0008, must
 /// stay a path of its own: a Schema save never touches it and it never touches a Schema.
 ///
@@ -51,6 +51,7 @@ actor SupabaseSchemaRepository: SchemaRepository {
             ratingRequired: schema.ratingRequired,
             placesEnabled: schema.placesEnabled,
             placesRequired: schema.placesRequired,
+            writingStyle: list.writingStyle.rawValue,
             fields: SchemaFieldParam.params(from: schema)
         )
         do {
@@ -95,7 +96,7 @@ actor SupabaseSchemaRepository: SchemaRepository {
         do {
             rows = try await client
                 .from("list")
-                .select("name,description,icon,visibility")
+                .select("name,description,icon,visibility,writing_style")
                 .eq("id", value: listID.rawValue)
                 .execute()
                 .value
@@ -154,7 +155,7 @@ actor SupabaseSchemaRepository: SchemaRepository {
         do {
             rows = try await client
                 .from("list")
-                .select("id,name,description,icon,visibility")
+                .select("id,name,description,icon,visibility,writing_style")
                 .eq("account_id", value: accountID.rawValue)
                 .order("created_at", ascending: false)
                 .execute()
@@ -186,6 +187,7 @@ struct CreateListParams: Encodable, Sendable {
     let ratingRequired: Bool
     let placesEnabled: Bool
     let placesRequired: Bool
+    let writingStyle: String
     let fields: [SchemaFieldParam]
 
     enum CodingKeys: String, CodingKey {
@@ -198,6 +200,7 @@ struct CreateListParams: Encodable, Sendable {
         case ratingRequired = "p_rating_required"
         case placesEnabled = "p_places_enabled"
         case placesRequired = "p_places_required"
+        case writingStyle = "p_writing_style"
         case fields = "p_fields"
     }
 
@@ -212,6 +215,7 @@ struct CreateListParams: Encodable, Sendable {
         try container.encode(ratingRequired, forKey: .ratingRequired)
         try container.encode(placesEnabled, forKey: .placesEnabled)
         try container.encode(placesRequired, forKey: .placesRequired)
+        try container.encode(writingStyle, forKey: .writingStyle)
         try container.encode(fields, forKey: .fields)
     }
 }
@@ -330,16 +334,19 @@ struct ListDetailsUpdate: Encodable, Sendable {
     let description: String
     let icon: ListIconPayload?
     let visibility: String
+    let writingStyle: String
 
     init(details: ListDetails) {
         name = details.name
         description = details.description
         icon = ListIconPayload(details: details)
         visibility = details.visibility.postgresValue
+        writingStyle = details.writingStyle.rawValue
     }
 
     enum CodingKeys: String, CodingKey {
         case name, description, icon, visibility
+        case writingStyle = "writing_style"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -348,6 +355,7 @@ struct ListDetailsUpdate: Encodable, Sendable {
         try container.encode(description, forKey: .description)
         try container.encode(icon, forKey: .icon)
         try container.encode(visibility, forKey: .visibility)
+        try container.encode(writingStyle, forKey: .writingStyle)
     }
 }
 
@@ -448,17 +456,28 @@ struct LoadedOption: Decodable, Sendable, Equatable {
 /// The `list` row behind `loadListDetails`. An icon that doesn't decode — an unknown kind, a colour
 /// this build can't read — reads as no icon or the default colour rather than failing the load: an
 /// icon is purely decorative (CONTEXT.md's List entry), so it is never worth blocking an edit over.
+///
+/// `writingStyle` is only there on a direct read of `list`: the sharing and Profile functions shape
+/// this same row without it, since nobody reading those needs it. Missing, or a style this build
+/// can't read, is Just the facts.
 struct ListDetailsRow: Decodable, Sendable, Equatable {
     let name: String
     let description: String
     let icon: ListIconPayload?
     let visibility: String
+    let writingStyle: String?
+
+    enum CodingKeys: String, CodingKey {
+        case name, description, icon, visibility
+        case writingStyle = "writing_style"
+    }
 
     var listDetails: ListDetails {
         ListDetails(
             name: name,
             description: description,
             visibility: Visibility(postgresValue: visibility) ?? .private,
+            writingStyle: writingStyle.flatMap(WritingStyle.init(rawValue:)) ?? .justTheFacts,
             icon: icon?.listIcon,
             cardColor: icon?.cardColor ?? .defaultCard,
             fontColor: icon?.fontColor ?? .defaultFont

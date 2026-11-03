@@ -25,13 +25,19 @@ actor SupabaseEntryExtractor: EntryExtractor {
         )
     }
 
-    func extract(transcript: String, schema: SchemaDraft, alreadyFilled: EntryDraft?) async throws -> EntryDraft {
+    func extract(
+        transcript: String,
+        schema: SchemaDraft,
+        alreadyFilled: EntryDraft?,
+        writingStyle: WritingStyle
+    ) async throws -> EntryDraft {
         let filled = alreadyFilled.map { ExtractFilledValue.list(from: $0, schema: schema) } ?? []
         let body = ExtractRequestBody(
             transcript: transcript,
             currentDate: Self.currentDateFormatter.string(from: Date()),
             schema: ExtractRequestSchema(schema: schema),
-            alreadyFilled: filled.isEmpty ? nil : filled
+            alreadyFilled: filled.isEmpty ? nil : filled,
+            writingStyle: writingStyle
         )
         let response: ExtractResponse
         do {
@@ -141,7 +147,7 @@ actor SupabaseEntryExtractor: EntryExtractor {
 // MARK: - Request
 
 /// `extract-entry`'s request body, matching `supabase/functions/extract-entry/request.ts`'s
-/// `{transcript, current_date, schema, already_filled?}` contract verbatim.
+/// `{transcript, current_date, schema, already_filled?, writing_style?}` contract verbatim.
 struct ExtractRequestBody: Encodable, Sendable {
     let transcript: String
     /// Today's date in the device's own local timezone (`yyyy-MM-dd`) — lets the model resolve a
@@ -152,12 +158,15 @@ struct ExtractRequestBody: Encodable, Sendable {
     let schema: ExtractRequestSchema
     /// What the Entry already holds, for a follow-up recording — omitted entirely on a first one.
     var alreadyFilled: [ExtractFilledValue]? = nil
+    /// The List's Writing Style, read off the List rather than the speaker.
+    var writingStyle: WritingStyle = .justTheFacts
 
     enum CodingKeys: String, CodingKey {
         case transcript
         case currentDate = "current_date"
         case schema
         case alreadyFilled = "already_filled"
+        case writingStyle = "writing_style"
     }
 }
 

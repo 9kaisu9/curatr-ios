@@ -83,7 +83,7 @@ final class PlaceTests: XCTestCase {
     func testSendsAndReadsWhetherPlacesAreRequired() throws {
         let create = try encode(CreateListParams(
             listID: UUID(), name: "Restaurants", description: "", icon: nil, visibility: "private",
-            ratingEnabled: true, ratingRequired: false, placesEnabled: true, placesRequired: true, fields: []
+            ratingEnabled: true, ratingRequired: false, placesEnabled: true, placesRequired: true, writingStyle: "just_the_facts", fields: []
         ))
         XCTAssertEqual(create["p_places_required"] as? Bool, true)
 
@@ -306,7 +306,7 @@ final class PlaceTests: XCTestCase {
 
         let create = try encode(CreateListParams(
             listID: UUID(), name: "Restaurants", description: "", icon: nil, visibility: "private",
-            ratingEnabled: true, ratingRequired: false, placesEnabled: schema.placesEnabled, placesRequired: false, fields: []
+            ratingEnabled: true, ratingRequired: false, placesEnabled: schema.placesEnabled, placesRequired: false, writingStyle: "just_the_facts", fields: []
         ))
         XCTAssertEqual(create["p_places_enabled"] as? Bool, true)
 

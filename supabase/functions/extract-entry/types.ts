@@ -36,12 +36,17 @@ export interface FilledValue {
   value: string;
 }
 
+/** How this List's Text Fields are worded (CONTEXT.md, Writing Style) -- matches the Postgres
+ * `writing_style` enum verbatim. It never changes a value with a right answer. */
+export type WritingStyle = "just_the_facts" | "written_up";
+
 /** Everything one extraction call needs beyond the Schema-derived system prompt. */
 export interface ExtractionArgs {
   transcript: string;
   schema: ListSchema;
   currentDate: string;
   alreadyFilled: FilledValue[];
+  writingStyle: WritingStyle;
 }
 
 /** A successfully parsed and schema-validated extraction proposal. */

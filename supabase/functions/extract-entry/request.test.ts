@@ -213,3 +213,36 @@ Deno.test("parseExtractRequestBody rejects a malformed already_filled", () => {
     assertEquals(result.ok, false);
   }
 });
+
+Deno.test("parseExtractRequestBody reads no writing_style as Just the facts, as an older app build sends", () => {
+  const result = parseExtractRequestBody({
+    transcript: "hello",
+    current_date: TODAY,
+    schema: { fields: [], rating_enabled: false },
+  });
+  assertEquals(result.ok && result.value.writingStyle, "just_the_facts");
+});
+
+Deno.test("parseExtractRequestBody accepts both Writing Styles", () => {
+  for (const style of ["just_the_facts", "written_up"] as const) {
+    const result = parseExtractRequestBody({
+      transcript: "hello",
+      current_date: TODAY,
+      schema: { fields: [], rating_enabled: false },
+      writing_style: style,
+    });
+    assertEquals(result.ok && result.value.writingStyle, style);
+  }
+});
+
+Deno.test("parseExtractRequestBody rejects an unknown writing_style", () => {
+  for (const style of ["food_critic", "", null, 1]) {
+    const result = parseExtractRequestBody({
+      transcript: "hello",
+      current_date: TODAY,
+      schema: { fields: [], rating_enabled: false },
+      writing_style: style,
+    });
+    assertEquals(result.ok, false);
+  }
+});

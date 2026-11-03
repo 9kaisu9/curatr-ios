@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The last page of a multi-page List flow (create or edit): Private or Public, plus a summary
-/// recap of what's about to be saved. Defaults to Private; per CONTEXT.md's Sharing entry, Public
-/// couples a permanent Share Link with a listing on the owner's Profile — the two always come
-/// together, never one without the other. Changeable later either way. `actionTitle` and
-/// `onSubmit` are caller-supplied so the same page serves "Create List" and "Save" alike.
+/// The last page of a multi-page List flow (create or edit): Private or Public, the Voice Entry
+/// Writing Style, plus a summary recap of what's about to be saved. Defaults to Private; per
+/// CONTEXT.md's Sharing entry, Public couples a permanent Share Link with a listing on the owner's
+/// Profile — the two always come together, never one without the other. Changeable later either
+/// way. `actionTitle` and `onSubmit` are caller-supplied so the same page serves "Create List" and
+/// "Save" alike.
 ///
 /// `onRegenerateShareLink`, when set, adds the owner's one way to revoke a Share Link. Only the
 /// edit flow sets it, and only for a List already Public in storage — a List not yet saved Public
@@ -12,6 +13,7 @@ import SwiftUI
 /// List.
 struct VisibilityPageView: View {
     @Binding var visibility: Visibility
+    @Binding var writingStyle: WritingStyle
     let name: String
     let fieldCount: Int
     let ratingSummary: String
@@ -41,13 +43,15 @@ struct VisibilityPageView: View {
                             icon: "lock.fill",
                             title: "Private",
                             description: "Only you can see this List.",
-                            value: .private
+                            value: .private,
+                            selection: $visibility
                         )
                         optionCard(
                             icon: "globe",
                             title: "Public",
                             description: "Gets a permanent Share Link and appears on your Profile.",
-                            value: .public
+                            value: .public,
+                            selection: $visibility
                         )
                     }
                     .frame(maxWidth: .infinity)
@@ -59,6 +63,7 @@ struct VisibilityPageView: View {
                     if visibility == .public, let onRegenerateShareLink {
                         shareLinkCard(onRegenerate: onRegenerateShareLink)
                     }
+                    writingStyleSection
                     summaryCard
                     if let onDeleteList {
                         deleteListCard(onDelete: onDeleteList)
@@ -79,10 +84,44 @@ struct VisibilityPageView: View {
         }
     }
 
-    private func optionCard(icon: String, title: String, description: String, value: Visibility) -> some View {
-        let isSelected = visibility == value
+    private var writingStyleSection: some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            Text("Voice Entry writing style")
+                .curatrText(.sectionTitle)
+            Text("How Voice Entry words this List's Text Fields. It never changes anything else, and you check every value before it's saved.")
+                .curatrText(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: CuratrSpacing.medium) {
+                optionCard(
+                    icon: "list.bullet",
+                    title: WritingStyle.justTheFacts.title,
+                    description: "Keeps to what you said, close to how you said it.",
+                    value: .justTheFacts,
+                    selection: $writingStyle
+                )
+                optionCard(
+                    icon: "text.alignleft",
+                    title: WritingStyle.writtenUp.title,
+                    description: "Turns what you said into readable sentences, adding nothing you didn't say.",
+                    value: .writtenUp,
+                    selection: $writingStyle
+                )
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, CuratrSpacing.xs)
+        }
+    }
+
+    private func optionCard<Value: Equatable>(
+        icon: String,
+        title: String,
+        description: String,
+        value: Value,
+        selection: Binding<Value>
+    ) -> some View {
+        let isSelected = selection.wrappedValue == value
         return Button {
-            visibility = value
+            selection.wrappedValue = value
         } label: {
             VStack(spacing: CuratrSpacing.small) {
                 Image(systemName: icon)
@@ -104,6 +143,7 @@ struct VisibilityPageView: View {
             .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         }
         .buttonStyle(.curatr)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func shareLinkCard(onRegenerate: @escaping () -> Void) -> some View {
@@ -144,6 +184,7 @@ struct VisibilityPageView: View {
                 summaryRow(label: "Places", value: placesSummary)
                 summaryRow(label: "Fields", value: "\(fieldCount)")
                 summaryRow(label: "Visibility", value: visibility == .private ? "Private" : "Public")
+                summaryRow(label: "Writing style", value: writingStyle.title)
             }
         }
     }

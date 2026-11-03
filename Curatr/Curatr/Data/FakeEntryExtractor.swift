@@ -15,7 +15,12 @@ actor FakeEntryExtractor: EntryExtractor {
         self.results = results
     }
 
-    func extract(transcript: String, schema: SchemaDraft, alreadyFilled: EntryDraft?) async throws -> EntryDraft {
+    func extract(
+        transcript: String,
+        schema: SchemaDraft,
+        alreadyFilled: EntryDraft?,
+        writingStyle: WritingStyle
+    ) async throws -> EntryDraft {
         receivedTranscripts.append((transcript, schema))
         receivedAlreadyFilled.append(alreadyFilled)
         guard !results.isEmpty else {

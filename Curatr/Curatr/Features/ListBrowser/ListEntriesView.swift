@@ -55,7 +55,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     let sharingRepository: SharingRepository
     let queryStore: EntryQueryStore
     /// Add Entry for this Schema, opened on the form or already speaking.
-    @ViewBuilder let addEntry: (SchemaDraft, AddEntryStart) -> AddEntryContent
+    @ViewBuilder let addEntry: (SchemaDraft, WritingStyle, AddEntryStart) -> AddEntryContent
     /// The Account's Voice Entry allowance, for an empty List's free-Voice-Entries line.
     let loadVoiceEntryAllowance: () async -> VoiceEntryAllowance?
 
@@ -114,7 +114,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
         queryStore: EntryQueryStore = EntryQueryStore(),
         loadVoiceEntryAllowance: @escaping () async -> VoiceEntryAllowance? = { nil },
         opening: ListOpening = .asLeft,
-        @ViewBuilder addEntry: @escaping (SchemaDraft, AddEntryStart) -> AddEntryContent
+        @ViewBuilder addEntry: @escaping (SchemaDraft, WritingStyle, AddEntryStart) -> AddEntryContent
     ) {
         _list = State(initialValue: list)
         self.repository = repository
@@ -181,7 +181,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .task { await load() }
             .curatrSheet(item: $addingEntry, onDismiss: reload) { start in
                 if let loaded {
-                    addEntry(loaded.schema, start)
+                    addEntry(loaded.schema, list.details.writingStyle, start)
                 }
             }
             .curatrSheet(isPresented: $isReporting) {
@@ -443,11 +443,23 @@ struct ListEntriesView<AddEntryContent: View>: View {
         }
     }
 
+    /// The List's identity as it stands now, for someone who can add to it — a Watched List arrives
+    /// without its Writing Style, which their Voice Entries follow. A view Permission has no use for
+    /// it. Failing leaves what's already held: this never blocks showing the Entries.
+    private func freshDetailsForEditing() async -> ListDetails? {
+        guard list.access.canEditEntries else { return nil }
+        return try? await repository.loadListDetails(listID: list.id)
+    }
+
     private func load() async {
         do {
             async let schema = repository.load(listID: list.id)
             async let entries = entryRepository.load(listID: list.id)
+            async let details = freshDetailsForEditing()
             let fresh = try await Loaded(schema: schema, entries: entries)
+            if let details = await details {
+                list.details = details
+            }
             switch pendingOpening {
             case .asLeft: break
             case let .onMap(entry): mapFocus = EntryMap.Focus(entry: entry, schema: fresh.schema)

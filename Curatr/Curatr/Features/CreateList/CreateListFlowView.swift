@@ -28,6 +28,7 @@ struct CreateListFlowView: View {
     @State private var description = ""
     @State private var draft = SchemaDraft()
     @State private var visibility: Visibility = .private
+    @State private var writingStyle: WritingStyle = .justTheFacts
     @State private var currentPage = 0
     @State private var isSaving = false
     @State private var didSave = false
@@ -72,6 +73,7 @@ struct CreateListFlowView: View {
                         .tag(1)
                     VisibilityPageView(
                         visibility: $visibility,
+                        writingStyle: $writingStyle,
                         name: trimmedName,
                         fieldCount: draft.fields.count,
                         ratingSummary: ratingSummary,
@@ -181,6 +183,7 @@ struct CreateListFlowView: View {
                     name: trimmedName,
                     description: trimmedDescription,
                     visibility: visibility,
+                    writingStyle: writingStyle,
                     icon: icon,
                     cardColor: cardColor,
                     fontColor: fontColor

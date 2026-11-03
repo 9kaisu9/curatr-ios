@@ -4,9 +4,8 @@
 import Anthropic from "npm:@anthropic-ai/sdk@0.128.0";
 import {
   buildExtractionJsonSchema,
-  buildSchemaDescription,
+  buildSystemBlocks,
   buildUserMessage,
-  EXTRACTION_SYSTEM_INSTRUCTIONS,
   parseExtractionText,
 } from "./schema.ts";
 import type { ExtractionArgs, ExtractionResult } from "./types.ts";
@@ -34,24 +33,14 @@ export function makeCallExtraction(
         // Two cache_control breakpoints, per #18: the frozen instructions, then the
         // Schema-derived prefix (byte-identical for every Voice Entry against this same List;
         // default 5-minute TTL -- the 1-hour option wasn't judged worth its 2x write premium).
+        // A Written up List has a third, for its own rules.
         // Known limitation: Claude Haiku 4.5's minimum cacheable prefix is 4096 tokens (vs.
         // 512-2048 on newer models) -- a List with only a few short Fields combined with the
         // instructions below may land under that floor and simply not cache
         // (`cache_read_input_tokens: 0`, no error, no functional difference). Caching is
         // configured correctly regardless; it just won't always fire for a small List, and #7's
         // margin math doesn't depend on it (see #18's own per-Entry cost figure).
-        system: [
-          {
-            type: "text",
-            text: EXTRACTION_SYSTEM_INSTRUCTIONS,
-            cache_control: { type: "ephemeral" },
-          },
-          {
-            type: "text",
-            text: buildSchemaDescription(schema),
-            cache_control: { type: "ephemeral" },
-          },
-        ],
+        system: buildSystemBlocks(schema, args.writingStyle),
         output_config: {
           format: { type: "json_schema", schema: jsonSchema },
         },

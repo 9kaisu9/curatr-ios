@@ -124,11 +124,19 @@ _Avoid:_ "star" (reads as a **Rating**), "like" (a reaction from other people), 
 
 ## Voice Entry
 
-Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, *proposing* a value for each Field it can fill. The proposal is always confirmed by the user before it becomes an **Entry** — Voice Entry never writes silently, and any required Field the speech left empty must be filled, by typing or by re-recording, before the Entry can be saved. It only creates Entries; it never updates an existing one. Curatr's core differentiator, and a metered (paid) feature.
+Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, *proposing* a value for each Field it can fill. The proposal is always confirmed by the user before it becomes an **Entry** — Voice Entry never writes silently, and any required Field the speech left empty must be filled, by typing or by re-recording, before the Entry can be saved. It only creates Entries; it never updates an existing one. How it words a Text Field follows the List's **Writing Style**. Curatr's core differentiator, and a metered (paid) feature.
 
 The recording itself is never retained — only its transcript, kept server-side until the Account is removed by **Account Deletion**.
 
 _Avoid:_ "voice memo" (that's the raw recording), "dictation" (implies literal transcription into one field), "automatically" (there is always a confirmation step).
+
+## Writing Style
+
+How **Voice Entry** words a List's Text Fields: **Just the facts**, the default, or **Written up**. Written up may fix grammar and join fragments into sentences, in the language spoken, but it only ever rewords: it adds no fact, opinion or adjective the speaker didn't express, and a short answer stays short. Everything with a right answer stays strict in both: Name, Rating, Place, Favorite, Number, Date, Boolean and Select values. In Written up, a recording that adds to a filled Text Field proposes the whole Field rewritten, old and new together.
+
+It belongs to the List's identity beside Visibility, not its **Schema** (ADR-0008). Only the owner may change it, on Create List or Edit List, and a Starter doesn't set it. It applies to every Voice Entry on the List, whoever speaks it, and costs the same one Voice Entry in either style, charged to the speaker as ever. Viewers, Watchers and the **Share Link** page aren't shown it, and changing it never touches existing Entries.
+
+_Avoid:_ "heat", "temperature" (the mechanism, and not what changes it), "tone" (implies it changes what is said, not only how it's put together).
 
 ## Sharing
 

@@ -3,7 +3,9 @@
 // (not extraction accuracy)." This needs a real deployment and a real Anthropic API key behind
 // it, so it can't run in CI or against the local stack -- it's a script for a human to run once
 // `extract-entry` is deployed, not part of `deno test`. A fixture may also name what it expects of
-// the Favorite mark, the one value checked for accuracy rather than shape.
+// the Favorite mark, the one value checked for accuracy rather than shape. Writing Style's fixtures
+// (#244) go further: what Written up may do to a Text value can only be judged on real output, so
+// they check its words, and that nothing with a right answer differs between the two styles.
 //
 // Usage (from this directory):
 //   FUNCTION_URL=https://<project-ref>.supabase.co/functions/v1/extract-entry \
@@ -17,7 +19,7 @@
 // (pair with FUNCTION_URL=http://127.0.0.1:54321/functions/v1/extract-entry and a real
 // ANTHROPIC_API_KEY set via `supabase secrets set` before `supabase functions serve`.)
 import { buildExtractionJsonSchema } from "./schema.ts";
-import type { FieldSchema } from "./types.ts";
+import type { FieldSchema, FilledValue, WritingStyle } from "./types.ts";
 
 /** The wire shape a fixture's `schema` is sent as -- snake_case, matching `request.ts`'s actual
  * HTTP contract, not `types.ts`'s internal camelCase `ListSchema` (what `parseExtractRequestBody`
@@ -36,6 +38,88 @@ interface Fixture {
   /** Whether the speaker called the Entry a favourite. Checked when given, since proposing the mark
    * only when it was said, never from enthusiasm, is the rule (#192) -- not just a shape. */
   expected_favorite?: boolean;
+  /** Sent as is; absent is what an app build from before Writing Style sends. */
+  writing_style?: WritingStyle;
+  already_filled?: FilledValue[];
+  /** What a Text value's words must be, by Field id. */
+  text_checks?: Record<string, TextCheck>;
+  /** Also runs the transcript on Just the facts, and every value but Text must come back the same. */
+  same_in_both_styles?: boolean;
+}
+
+interface TextCheck {
+  /** The value must come back null. */
+  is_null?: boolean;
+  /** Case-insensitive patterns the value must match: what was said, kept. */
+  matches?: string[];
+  /** Case-insensitive patterns it must not: what would be made up, or left over. */
+  not_matches?: string[];
+  /** A short answer stays short. */
+  max_words?: number;
+}
+
+function textCheckProblems(id: string, check: TextCheck, value: unknown): string[] {
+  if (check.is_null) {
+    return value === null ? [] : [`${id}: expected null, got ${JSON.stringify(value)}`];
+  }
+  if (typeof value !== "string") {
+    return [`${id}: expected text, got ${JSON.stringify(value)}`];
+  }
+  const problems: string[] = [];
+  for (const pattern of check.matches ?? []) {
+    if (!new RegExp(pattern, "i").test(value)) {
+      problems.push(`${id}: lost /${pattern}/ in ${JSON.stringify(value)}`);
+    }
+  }
+  for (const pattern of check.not_matches ?? []) {
+    if (new RegExp(pattern, "i").test(value)) {
+      problems.push(`${id}: has /${pattern}/ in ${JSON.stringify(value)}`);
+    }
+  }
+  const words = value.trim().split(/\s+/).length;
+  if (check.max_words !== undefined && words > check.max_words) {
+    problems.push(`${id}: ${words} words, expected at most ${check.max_words}, in ${JSON.stringify(value)}`);
+  }
+  return problems;
+}
+
+/** Everything in a response with a right answer, for comparing the two styles. */
+// deno-lint-ignore no-explicit-any -- a response body, checked for shape before it gets here.
+function strictValues(fixture: Fixture, body: Record<string, any>): string {
+  const fields = fixture.schema.fields
+    .filter((field) => field.type !== "text" && field.type !== "photo")
+    .map((field) => [field.id, body.field_values[field.id]]);
+  return JSON.stringify({
+    name: body.name,
+    rating: body.rating,
+    place: body.place,
+    favorite: body.favorite,
+    fields,
+  });
+}
+
+function postFixture(
+  functionUrl: string,
+  accessToken: string,
+  fixture: Fixture,
+  writingStyle: WritingStyle | undefined,
+): Promise<Response> {
+  return fetch(functionUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({
+      transcript: fixture.transcript,
+      // Computed at run time, not stored in the fixture -- a hardcoded date would go stale, and
+      // relative-date fixtures ("yesterday") need this to actually be today.
+      current_date: new Date().toISOString().slice(0, 10),
+      schema: fixture.schema,
+      already_filled: fixture.already_filled,
+      writing_style: writingStyle,
+    }),
+  });
 }
 
 function typeError(field: FieldSchema, value: unknown): string | null {
@@ -89,20 +173,7 @@ async function verifyFixture(
     placesEnabled: fixture.schema.places_enabled ?? false,
   });
 
-  const response = await fetch(functionUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({
-      transcript: fixture.transcript,
-      // Computed at run time, not stored in the fixture -- a hardcoded date would go stale, and
-      // relative-date fixtures ("yesterday") need this to actually be today.
-      current_date: new Date().toISOString().slice(0, 10),
-      schema: fixture.schema,
-    }),
-  });
+  const response = await postFixture(functionUrl, accessToken, fixture, fixture.writing_style);
 
   if (response.status !== 200) {
     problems.push(
@@ -188,6 +259,23 @@ async function verifyFixture(
     const error = typeError(field, body.field_values[field.id]);
     if (error) {
       problems.push(`field_values.${field.id} (${field.name}): ${error}`);
+    }
+  }
+
+  for (const [id, check] of Object.entries(fixture.text_checks ?? {})) {
+    problems.push(...textCheckProblems(id, check, body.field_values[id]));
+  }
+
+  if (fixture.same_in_both_styles) {
+    const facts = await postFixture(functionUrl, accessToken, fixture, "just_the_facts");
+    if (facts.status !== 200) {
+      problems.push(`Just the facts: expected HTTP 200, got ${facts.status}`);
+    } else {
+      const expected = strictValues(fixture, await facts.json());
+      const actual = strictValues(fixture, body);
+      if (actual !== expected) {
+        problems.push(`differs between styles: ${actual} against Just the facts' ${expected}`);
+      }
     }
   }
 

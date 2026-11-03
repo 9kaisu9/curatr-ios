@@ -75,6 +75,16 @@ struct VoiceEntryPrompt: Equatable {
         item.id == .place && entry.place == nil
     }
 
+    /// Whether `proposal`, on a List in `style`, holds text that was written up rather than taken
+    /// down as said — what the result's quiet line says, since it can't be told from the value.
+    func wroteUpText(in proposal: EntryDraft, style: WritingStyle) -> Bool {
+        guard style == .writtenUp else { return false }
+        return proposal.fieldValues.contains { proposed in
+            guard case let .text(text)? = proposed.value else { return false }
+            return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+
     /// What `entry` holds for `item`, as the result checklist shows it beside a tick — `nil` when
     /// it holds nothing there, which the checklist shows as a miss.
     func value(of item: Item, in entry: EntryDraft) -> String? {

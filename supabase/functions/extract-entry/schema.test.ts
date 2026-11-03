@@ -4,6 +4,7 @@ import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import {
   buildExtractionJsonSchema,
   buildSchemaDescription,
+  buildSystemBlocks,
   buildUserMessage,
   EXTRACTION_SYSTEM_INSTRUCTIONS,
   parseExtractionText,
@@ -307,4 +308,51 @@ Deno.test("buildUserMessage lists what an earlier recording already filled", () 
       "- Name: Padella\n- Rating: 8.0\n\n" +
       "Transcript: also it was loud",
   );
+});
+
+const SYSTEM_SCHEMA: ListSchema = {
+  fields: [{ id: "f-notes", name: "Notes", type: "text" }],
+  ratingEnabled: false,
+  placesEnabled: false,
+};
+
+const TODAYS_SCHEMA_BLOCK =
+  'This List\'s Fields. Propose exactly one value per id below, keyed by that id in field_values:\n- f-notes: "Notes" (free text)';
+
+Deno.test("Just the facts sends the system prompt blocks it always has, byte for byte", async () => {
+  const blocks = buildSystemBlocks(SYSTEM_SCHEMA, "just_the_facts");
+  assertEquals(blocks.length, 2);
+  // The SHA-256 of the frozen instructions as they stood before Writing Style: any edit to them
+  // would change every existing List's behaviour and start a fresh prompt cache.
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(blocks[0].text),
+  );
+  assertEquals(
+    Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join(""),
+    "aa19ef78890a144915300e55de5ae90ee3f511fe2d355391cc4bb59f2d8d520f",
+  );
+  assertEquals(blocks[1].text, TODAYS_SCHEMA_BLOCK);
+});
+
+Deno.test("Written up keeps both of those blocks first and adds its rules after them", () => {
+  const facts = buildSystemBlocks(SYSTEM_SCHEMA, "just_the_facts");
+  const writtenUp = buildSystemBlocks(SYSTEM_SCHEMA, "written_up");
+  assertEquals(writtenUp.slice(0, 2), facts);
+  assertEquals(writtenUp.length, 3);
+});
+
+Deno.test("Written up's rules say the same for every List, and every block is a cache breakpoint", () => {
+  const other: ListSchema = {
+    fields: [{ id: "f-other", name: "Other", type: "number" }],
+    ratingEnabled: true,
+    placesEnabled: true,
+  };
+  assertEquals(
+    buildSystemBlocks(SYSTEM_SCHEMA, "written_up")[2],
+    buildSystemBlocks(other, "written_up")[2],
+  );
+  for (const block of buildSystemBlocks(SYSTEM_SCHEMA, "written_up")) {
+    assertEquals(block.cache_control, { type: "ephemeral" });
+  }
 });
