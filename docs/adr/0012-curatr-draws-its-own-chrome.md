@@ -1,7 +1,7 @@
 # Curatr draws its own chrome: no Liquid Glass
 
 Curatr's controls are Curatr's: pages, surfaces with a 1px border (cream, white and black on the
-light theme, charcoal greys on the dark one), capsule pills, bordered circle icon buttons, and one
+light theme, espresso browns on the dark one), capsule pills, bordered circle icon buttons, and one
 type scale (the `DesignSystem` tokens). iOS 26 renders the
 system's own chrome as Liquid Glass. That covers the navigation bar and its toolbar items, `Menu`,
 `.alert`, `confirmationDialog`, partial-height sheets, `.searchable` and the compact `DatePicker`

@@ -53,21 +53,21 @@ struct CuratrTheme {
         scrim: .black
     )
 
-    /// Charcoal (#240). The main action is the light fill here, and the amber and what's on it stay
+    /// Espresso, which replaced #240's Charcoal. The main action is the light fill here, and the amber and what's on it stay
     /// as they are.
     static let dark = CuratrTheme(
-        background: Color(hex: 0x141414),
-        surface: Color(hex: 0x1F1F1F),
-        tintedSurface: Color(hex: 0x262626),
-        text: Color(hex: 0xF2F2F2),
-        secondaryText: Color(hex: 0xA3A3A3),
-        faint: Color(hex: 0x3D3D3D),
-        border: Color(hex: 0x6B6B6B),
-        mainAction: Color(hex: 0xF2F2F2),
-        onMainAction: Color(hex: 0x141414),
-        selected: Color(hex: 0x4D4D4D),
+        background: Color(hex: 0x1B1814),
+        surface: Color(hex: 0x27231D),
+        tintedSurface: Color(hex: 0x2F2A23),
+        text: Color(hex: 0xF5F3ED),
+        secondaryText: Color(hex: 0xAFA89C),
+        faint: Color(hex: 0x4A443A),
+        border: Color(hex: 0xF5F3ED),
+        mainAction: Color(hex: 0xF5F3ED),
+        onMainAction: Color(hex: 0x1B1814),
+        selected: Color(hex: 0x5C4F3A),
         error: Color(hex: 0xF87171),
-        onError: Color(hex: 0x141414),
+        onError: Color(hex: 0x1B1814),
         rating: Color(hex: 0xF7B15B),
         onRating: .black,
         scrim: .black
