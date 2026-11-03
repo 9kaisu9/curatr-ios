@@ -36,7 +36,7 @@ Entry or List names, transcripts, Field values, Options, Places, coordinates, ph
 
 ## Considered Options
 
-- **Curatr's own events table in Supabase.** The fallback. It adds no processor, but needs a public endpoint to protect and SQL for every number, and it keeps events in the same database as Accounts, where timestamps could re-link them. We switch to it if the free plan has no 11-month window, or if the lawyer won't accept a processor with a US parent.
+- **Curatr's own events table in Supabase.** The fallback. It adds no processor, but needs a public endpoint to protect and SQL for every number, and it keeps events in the same database as Accounts, where timestamps could re-link them. We switch to it if the free plan stops offering an 11-month window. It offered one when checked on 2026-11-03.
 - **TelemetryDeck.** Rejected: its docs say it has no schedule to delete cold-storage events, and its agreement says it isn't a processor.
 - **Aptabase.** Rejected: it keeps data for up to 5 years and has no install-level ID or funnels.
 - **No new tool.** Rejected: Curatr's own data can't show what happens before something is saved.

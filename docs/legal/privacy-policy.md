@@ -14,8 +14,8 @@ plumbing settled elsewhere on the map. Two things still can't be filled in by dr
     domain purchase itself.
 Per #24's own resolution: this was meant to be generator-produced (Termly/iubenda/
 Termsfeed) with one hand-written clause, not drafted solo, and revisited with a lawyer
-before an EU/UK launch. Treat this draft as that hand-drafted starting point, not a
-replacement for that pass.
+before an EU/UK launch. Kai decided on 2026-11-03 against using a lawyer (#197), so this
+draft gets no outside review.
 -->
 
 # Curatr Privacy Policy

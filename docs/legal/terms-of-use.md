@@ -14,7 +14,8 @@ self-designation as a solo operator. Two things still can't be filled in by draf
     forwarding number is still to be provisioned, at the same go-live trigger as the
     domain purchase itself.
 #24 intended this to be generator output plus one hand-written clause, reviewed by a
-lawyer before EU/UK launch — treat this as that hand-written starting point.
+lawyer before EU/UK launch. Kai decided on 2026-11-03 against using a lawyer (#197), so
+this draft gets no outside review.
 -->
 
 # Curatr Terms of Use
