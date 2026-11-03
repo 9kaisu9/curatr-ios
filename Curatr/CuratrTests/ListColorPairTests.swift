@@ -30,7 +30,7 @@ final class ListColorPairTests: XCTestCase {
         }
     }
 
-    /// Navy text can't be read on Charcoal's card, so that List keeps the white card it was made
+    /// Navy text can't be read on Espresso's card, so that List keeps the white card it was made
     /// with, on every theme.
     func testAnUntouchedCardStaysWhiteUnderAFontTooDarkForTheDarkCard() {
         let navy = ListColor(hex: "#1B2A49")!

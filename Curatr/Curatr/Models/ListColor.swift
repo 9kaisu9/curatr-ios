@@ -75,7 +75,7 @@ struct ListColorPair: Hashable, Sendable {
     /// Text needs this much contrast to read on a card (WCAG's ratio for large text and icons).
     private static let readableContrast = 3.0
     /// `CuratrTheme.dark`'s surface. The light theme's is white, which is what a card keeps anyway.
-    private static let darkSurfaceLuminance = ListColor(hex: "#1F1F1F")!.luminance
+    private static let darkSurfaceLuminance = ListColor(hex: "#27231D")!.luminance
 
     var cardIsDefault: Bool { card == .defaultCard }
     var fontIsDefault: Bool { font == .defaultFont }
