@@ -47,8 +47,30 @@ final class VoiceEntryPromptTests: XCTestCase {
         XCTAssertEqual(VoiceEntryPrompt(schema: schema).toCover.last?.name, "Field #1")
     }
 
-    func testBooleanFieldHintsYesOrNo() {
-        XCTAssertEqual(hint(for: FieldDraft(name: "Vegan", type: .boolean, position: 0)), "Yes/No")
+    func testEachFieldCarriesItsFieldType() {
+        let schema = SchemaDraft(
+            fields: [
+                FieldDraft(name: "Area", type: .singleSelect, position: 0),
+                FieldDraft(name: "Menu", type: .photo, position: 1),
+            ],
+            ratingEnabled: false
+        )
+
+        let prompt = VoiceEntryPrompt(schema: schema)
+
+        XCTAssertEqual(prompt.toCover.last?.type, .singleSelect)
+        XCTAssertEqual(prompt.addAfter.last?.type, .photo)
+    }
+
+    func testNameRatingAndPlaceHaveNoFieldType() {
+        let prompt = VoiceEntryPrompt(schema: SchemaDraft(ratingEnabled: true, placesEnabled: true))
+
+        XCTAssertEqual(prompt.toCover.map(\.name), ["Name", "Rating", "Place"])
+        XCTAssertEqual(prompt.toCover.map(\.type), [nil, nil, nil])
+    }
+
+    func testBooleanFieldHasNoHintBecauseItsTypeSaysYesOrNo() {
+        XCTAssertNil(hint(for: FieldDraft(name: "Vegan", type: .boolean, position: 0)))
     }
 
     func testNumberFieldHintsItsBounds() {
@@ -67,7 +89,11 @@ final class VoiceEntryPromptTests: XCTestCase {
         XCTAssertNil(hint(for: FieldDraft(name: "Calories", type: .number, position: 0)))
     }
 
-    func testSingleSelectFieldHintsItsLiveOptions() {
+    func testOnlyANumberFieldHintsItsBounds() {
+        XCTAssertNil(hint(for: FieldDraft(name: "Notes", type: .text, lowerBound: 1, upperBound: 5, position: 0)))
+    }
+
+    func testSingleSelectFieldListsItsLiveNamedOptionsInsteadOfAHint() {
         let field = FieldDraft(
             name: "Area",
             type: .singleSelect,
@@ -80,10 +106,11 @@ final class VoiceEntryPromptTests: XCTestCase {
             position: 0
         )
 
-        XCTAssertEqual(hint(for: field), "one of North, South")
+        XCTAssertEqual(options(for: field), ["North", "South"])
+        XCTAssertNil(hint(for: field))
     }
 
-    func testMultiSelectFieldHintsItsLiveOptions() {
+    func testMultiSelectFieldListsItsLiveNamedOptionsInsteadOfAHint() {
         let field = FieldDraft(
             name: "Tags",
             type: .multiSelect,
@@ -91,10 +118,11 @@ final class VoiceEntryPromptTests: XCTestCase {
             position: 0
         )
 
-        XCTAssertEqual(hint(for: field), "any of Cosy, Loud")
+        XCTAssertEqual(options(for: field), ["Cosy", "Loud"])
+        XCTAssertNil(hint(for: field))
     }
 
-    func testSelectFieldWithNoLiveOptionsHasNoHint() {
+    func testSelectFieldWithNoLiveOptionsListsNone() {
         let field = FieldDraft(
             name: "Area",
             type: .singleSelect,
@@ -102,6 +130,7 @@ final class VoiceEntryPromptTests: XCTestCase {
             position: 0
         )
 
+        XCTAssertEqual(options(for: field), [])
         XCTAssertNil(hint(for: field))
     }
 
@@ -166,6 +195,10 @@ final class VoiceEntryPromptTests: XCTestCase {
 
     private func hint(for field: FieldDraft) -> String? {
         VoiceEntryPrompt(schema: SchemaDraft(fields: [field], ratingEnabled: false)).toCover.last?.hint
+    }
+
+    private func options(for field: FieldDraft) -> [String]? {
+        VoiceEntryPrompt(schema: SchemaDraft(fields: [field], ratingEnabled: false)).toCover.last?.options
     }
 }
 

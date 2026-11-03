@@ -2,9 +2,10 @@ import SwiftUI
 
 /// The Voice Entry screen the Add Entry form's mic opens: one screen moving through ready →
 /// recording → working → result, with the List's checklist (`VoiceEntryPrompt`) in place the whole
-/// way — what to talk about before and while recording, dimmed while it works, then ticked with
-/// what extraction filled, a Place it didn't get moving under "Add after". "Continue" hands the merged Entry back to the form; "Add more" records
-/// again over it, filling what's still missing (`EntryDraft.merging(voiceProposal:)`).
+/// way, in one card — what to talk about before and while recording, dimmed while it works, then
+/// ticked with what extraction filled, a Place it didn't get moving under "Add after". "Continue"
+/// hands the merged Entry back to the form; "Add more" records again over it, filling what's still
+/// missing (`EntryDraft.merging(voiceProposal:)`).
 struct VoiceEntryView: View {
     let schema: SchemaDraft
     let transcriber: Transcriber
@@ -15,6 +16,7 @@ struct VoiceEntryView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var recorder = VoiceEntryRecorder()
     /// The form's Entry with every proposal so far merged over it.
@@ -119,15 +121,15 @@ struct VoiceEntryView: View {
 
     private var checklist: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-            ForEach(Array(toCover.enumerated()), id: \.element.id) { index, item in
+            checklistCard(toCover) { index, item in
                 checklistRow(item, isRevealed: showsTicks && index < revealedCount)
             }
             if !addAfter.isEmpty {
                 Text("Add after")
                     .curatrText(.caption)
                     .padding(.top, CuratrSpacing.small)
-                ForEach(addAfter) { item in
-                    FieldLabel(text: item.name, isRequired: item.isRequired)
+                checklistCard(addAfter) { _, item in
+                    rowHeading(item)
                 }
             }
         }
@@ -136,8 +138,26 @@ struct VoiceEntryView: View {
         .animation(.easeInOut, value: recorder.state == .processing)
     }
 
-    /// Before any result, a row is the Field to talk about and its hint; once one is back, it
-    /// carries ✓ and the value filled, or ○ when nothing was.
+    /// One card with a line between its rows, so a long Schema reads as one list.
+    private func checklistCard<Row: View>(
+        _ items: [VoiceEntryPrompt.Item],
+        @ViewBuilder row: @escaping (Int, VoiceEntryPrompt.Item) -> Row
+    ) -> some View {
+        CuratrCard {
+            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 {
+                        Rectangle().fill(CuratrColor.faint).frame(height: 1)
+                    }
+                    row(index, item)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Before any result, a row is the Field to talk about and what can be said for it; once one is
+    /// back, it carries ✓ and the value filled, or ○ when nothing was.
     private func checklistRow(_ item: VoiceEntryPrompt.Item, isRevealed: Bool) -> some View {
         let value = isRevealed ? prompt.value(of: item, in: entry) : nil
         return HStack(alignment: .firstTextBaseline, spacing: CuratrSpacing.small) {
@@ -147,14 +167,31 @@ struct VoiceEntryView: View {
                     .contentTransition(.symbolEffect(.replace))
             }
             VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-                FieldLabel(text: item.name, isRequired: item.isRequired)
+                rowHeading(item)
                 if let value {
                     Text(value)
                         .curatrText(.body)
                 } else if let hint = item.hint {
                     Text(hint)
                         .curatrText(.secondary)
+                } else if !item.options.isEmpty {
+                    SpeakableOptions(names: item.options)
                 }
+            }
+        }
+    }
+
+    /// The name with its Field Type across from it, or under it at the accessibility text sizes,
+    /// where the two wouldn't fit side by side.
+    private func rowHeading(_ item: VoiceEntryPrompt.Item) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: CuratrSpacing.xs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: CuratrSpacing.small))
+        return layout {
+            FieldLabel(text: item.name, isRequired: item.isRequired)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let type = item.type {
+                FieldTypeTag(type: type)
             }
         }
     }
@@ -383,6 +420,42 @@ struct VoiceEntryView: View {
                 withAnimation(.snappy) { revealedCount = index + 1 }
             }
         }
+    }
+}
+
+/// A Field's Type on a checklist row: its icon and its word from the Schema builder.
+private struct FieldTypeTag: View {
+    let type: FieldType
+
+    var body: some View {
+        HStack(spacing: CuratrSpacing.xs) {
+            Image(systemName: type.systemImage)
+                .font(.caption2)
+                .accessibilityHidden(true)
+            Text(type.pillLabel)
+                .curatrFont(.caption)
+        }
+        .foregroundStyle(CuratrColor.secondaryText)
+        .fixedSize()
+    }
+}
+
+/// A select Field's Options, all of them, since hiding any would leave someone unsure what they can
+/// say. They can't be tapped, so unlike the builder's chips they have a fill and no border.
+private struct SpeakableOptions: View {
+    let names: [String]
+
+    var body: some View {
+        ChipFlowLayout(spacing: CuratrSpacing.xs) {
+            ForEach(Array(names.enumerated()), id: \.offset) { _, name in
+                Text(name)
+                    .curatrText(.secondary, color: CuratrColor.text)
+                    .padding(.horizontal, CuratrSpacing.small)
+                    .padding(.vertical, CuratrSpacing.xs)
+                    .background(CuratrColor.tintedSurface, in: Capsule())
+            }
+        }
+        .padding(.top, CuratrSpacing.xs)
     }
 }
 

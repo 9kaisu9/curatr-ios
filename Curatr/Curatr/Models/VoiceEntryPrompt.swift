@@ -2,11 +2,11 @@ import Foundation
 
 /// What the Voice Entry recording screen lists so the user knows what to talk about, read off the
 /// List's `SchemaDraft`: the Name, the Rating and the Place when the List uses them, then each
-/// Field in Schema order with a hint of what it takes. Photo Fields can't be filled by voice, so
-/// they're kept out of `toCover` and named in `addAfter` instead. Static while recording — nothing
-/// ticks off as it's heard; once extraction is back, `value(of:in:)` reads what each row ended up
-/// holding, and a Place it didn't get — none said, or none Apple could find — joins "Add after"
-/// (`toCover(after:)`), to pick by hand like a Photo (#139).
+/// Field in Schema order with its Type and what can be said for it. Photo Fields can't be filled by
+/// voice, so they're kept out of `toCover` and named in `addAfter` instead. Static while recording —
+/// nothing ticks off as it's heard; once extraction is back, `value(of:in:)` reads what each row
+/// ended up holding, and a Place it didn't get — none said, or none Apple could find — joins "Add
+/// after" (`toCover(after:)`), to pick by hand like a Photo (#139).
 struct VoiceEntryPrompt: Equatable {
     struct Item: Identifiable, Equatable {
         enum Key: Hashable {
@@ -18,7 +18,12 @@ struct VoiceEntryPrompt: Equatable {
 
         let id: Key
         let name: String
+        /// The Field's Type. Name, Rating and Place aren't Fields, so they have none.
+        var type: FieldType?
         let hint: String?
+        /// A select Field's live, named Options. Retired ones have left the picker, so the extractor
+        /// won't choose them either.
+        var options: [String] = []
         let isRequired: Bool
     }
 
@@ -37,7 +42,10 @@ struct VoiceEntryPrompt: Equatable {
         for field in schema.fields {
             let item = Item(
                 id: .field(field.id),
-                name: field.displayName, hint: Self.hint(for: field),
+                name: field.displayName,
+                type: field.type,
+                hint: Self.hint(for: field),
+                options: Self.options(for: field),
                 isRequired: field.isRequired
             )
             if field.type == .photo {
@@ -83,34 +91,22 @@ struct VoiceEntryPrompt: Equatable {
         }
     }
 
+    /// What can be said, where a Field's Type alone doesn't tell: only a Number with bounds.
     private static func hint(for field: FieldDraft) -> String? {
-        switch field.type {
-        case .boolean:
-            return "Yes/No"
-        case .number:
-            switch (field.lowerBound, field.upperBound) {
-            case let (lower?, upper?): return "\(lower.formatted()) to \(upper.formatted())"
-            case let (lower?, nil): return "at least \(lower.formatted())"
-            case let (nil, upper?): return "up to \(upper.formatted())"
-            case (nil, nil): return nil
-            }
-        case .singleSelect:
-            return optionsHint("one of", field)
-        case .multiSelect:
-            return optionsHint("any of", field)
-        case .text, .date, .photo:
-            return nil
+        guard field.type.needsBounds else { return nil }
+        return switch (field.lowerBound, field.upperBound) {
+        case let (lower?, upper?): "\(lower.formatted()) to \(upper.formatted())"
+        case let (lower?, nil): "at least \(lower.formatted())"
+        case let (nil, upper?): "up to \(upper.formatted())"
+        case (nil, nil): nil
         }
     }
 
-    /// The Field's live, named Options after `lead` — retired ones have left the picker, so the
-    /// extractor won't choose them either. `nil` when none are left to offer.
-    private static func optionsHint(_ lead: String, _ field: FieldDraft) -> String? {
-        let names = field.options
+    private static func options(for field: FieldDraft) -> [String] {
+        guard field.type.needsOptions else { return [] }
+        return field.options
             .filter { !$0.retired }
             .map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-        guard !names.isEmpty else { return nil }
-        return "\(lead) \(names.joined(separator: ", "))"
     }
 }

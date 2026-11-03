@@ -34,4 +34,18 @@ enum FieldType: String, CaseIterable, Identifiable, Equatable, Codable, Sendable
         case .photo: "Photos"
         }
     }
+
+    /// The icon beside `pillLabel` where a Field's Type is shown on its own, as on the Voice Entry
+    /// checklist.
+    var systemImage: String {
+        switch self {
+        case .text: "textformat"
+        case .number: "number"
+        case .date: "calendar"
+        case .boolean: "checkmark.circle"
+        case .singleSelect: "list.bullet"
+        case .multiSelect: "checklist"
+        case .photo: "photo"
+        }
+    }
 }
