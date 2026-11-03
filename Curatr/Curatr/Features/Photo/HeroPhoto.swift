@@ -28,7 +28,7 @@ struct HeroPhoto: View {
         Button(action: onOpen) {
             Color.clear
                 .overlay {
-                    PhotoImage(photoID: photoID, onShow: { shownPhoto = $0; measure() }) {
+                    PhotoImage(photoID: photoID, showsFullBytes: true, onShow: { shownPhoto = $0; measure() }) {
                         Rectangle().fill(CuratrColor.faint)
                     }
                 }

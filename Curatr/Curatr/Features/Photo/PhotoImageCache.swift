@@ -9,8 +9,8 @@ import UIKit
 /// a new Photo — and a signed URL does change, each time it's re-signed.
 final class PhotoImageCache: @unchecked Sendable {
     private let images = NSCache<NSUUID, UIImage>()
-    /// Full-size pictures, fetched only for `PhotoViewer`, kept apart so they never stand in for a
-    /// tile's thumbnail or push the tiles out.
+    /// Full-size pictures, fetched only for `PhotoViewer` and `HeroPhoto`, kept apart so they never
+    /// stand in for a tile's thumbnail or push the tiles out.
     private let fullImages = NSCache<NSUUID, UIImage>()
     private let fetch: @Sendable (URL) async throws -> Data
 
@@ -30,9 +30,9 @@ final class PhotoImageCache: @unchecked Sendable {
     /// none: its bytes are known not to be in `store` (see `PhotoStore.signedURLs`), or only
     /// couldn't be had this time, and are tried again next time.
     ///
-    /// Fetched from the Photo's thumbnail: every place a Photo shows is a tile, bar `PhotoViewer`,
-    /// which asks `fullImage(for:in:)` for more. One with no thumbnail — stored before thumbnails,
-    /// or whose thumbnail upload failed — falls back to its full bytes.
+    /// Fetched from the Photo's thumbnail: every place a Photo shows is a tile, bar `PhotoViewer`
+    /// and `HeroPhoto`, which ask `fullImage(for:in:)` for more. One with no thumbnail — stored
+    /// before thumbnails, or whose thumbnail upload failed — falls back to its full bytes.
     func lookUp(_ photoID: PhotoID, in store: PhotoStore) async -> PhotoLookup {
         if let cached = cachedImage(for: photoID) { return .image(cached) }
         let url: URL
@@ -49,10 +49,15 @@ final class PhotoImageCache: @unchecked Sendable {
         return .image(prepared)
     }
 
-    /// The Photo's full bytes as a picture, for `PhotoViewer` — from here, or fetched and kept.
-    /// `nil` when there are none to have, or not this time; the viewer keeps the thumbnail then.
+    /// The Photo's full picture if it's already here — for showing it without the thumbnail first.
+    func cachedFullImage(for photoID: PhotoID) -> UIImage? {
+        fullImages.object(forKey: photoID.rawValue as NSUUID)
+    }
+
+    /// The Photo's full bytes as a picture, for `PhotoViewer` and `HeroPhoto` — from here, or fetched
+    /// and kept. `nil` when there are none to have, or not this time; they keep the thumbnail then.
     func fullImage(for photoID: PhotoID, in store: PhotoStore) async -> UIImage? {
-        if let cached = fullImages.object(forKey: photoID.rawValue as NSUUID) { return cached }
+        if let cached = cachedFullImage(for: photoID) { return cached }
         guard let url = try? await store.signedURLs(for: [photoID], as: .full)[photoID],
               let data = try? await fetch(url),
               let image = UIImage(data: data)

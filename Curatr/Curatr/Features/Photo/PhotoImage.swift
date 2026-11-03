@@ -6,6 +6,9 @@ import SwiftUI
 /// `photoImageCache` so it shows at once next time. One with no URL to show — bytes that never
 /// arrived, or a List this Account no longer sees — renders as `placeholder`.
 ///
+/// A fetched Photo is its thumbnail, sized for a tile. Where `showsFullBytes`, for a picture too big
+/// for that (`HeroPhoto`), the thumbnail is only the stand-in until its full bytes arrive.
+///
 /// Over the picture, the upload's progress, or Retry for one that failed — only that Photo, never
 /// what holds it (CONTEXT.md, Photo). Where it can be removed, "didn't upload" for one whose bytes
 /// nobody holds (`PhotoOverlay`).
@@ -13,6 +16,7 @@ struct PhotoImage<Placeholder: View>: View {
     let photoID: PhotoID
     /// Whether whoever's looking can remove the Photo from here, as the editing screens can.
     var isRemovable = false
+    var showsFullBytes = false
     /// Told the picture each time one shows — what a List's screen measures to pick the status
     /// bar's colour over it.
     var onShow: ((UIImage) -> Void)?
@@ -22,6 +26,7 @@ struct PhotoImage<Placeholder: View>: View {
     @Environment(\.photoStore) private var photoStore
     @Environment(\.photoImageCache) private var photoImageCache
     @State private var lookup: PhotoLookup?
+    @State private var fullImage: UIImage?
 
     var body: some View {
         ZStack {
@@ -36,12 +41,17 @@ struct PhotoImage<Placeholder: View>: View {
         if let jpeg = uploads.localJPEG(for: photoID), let uiImage = UIImage(data: jpeg) {
             Image(uiImage: uiImage).resizable().scaledToFill()
                 .onAppear { onShow?(uiImage) }
-        } else if let remote = lookup?.image ?? photoImageCache.cachedImage(for: photoID) {
+        } else if let remote = shownFullImage ?? lookup?.image ?? photoImageCache.cachedImage(for: photoID) {
             Image(uiImage: remote).resizable().scaledToFill()
                 .onAppear { onShow?(remote) }
         } else {
             placeholder()
         }
+    }
+
+    private var shownFullImage: UIImage? {
+        guard showsFullBytes else { return nil }
+        return fullImage ?? photoImageCache.cachedFullImage(for: photoID)
     }
 
     @ViewBuilder
@@ -70,8 +80,12 @@ struct PhotoImage<Placeholder: View>: View {
 
     private func fetchRemoteImageIfNeeded() async {
         lookup = nil
+        fullImage = nil
         guard uploads.localJPEG(for: photoID) == nil else { return }
         lookup = await photoImageCache.lookUp(photoID, in: photoStore)
+        if showsFullBytes, lookup?.image != nil {
+            fullImage = await photoImageCache.fullImage(for: photoID, in: photoStore)
+        }
     }
 }
 
