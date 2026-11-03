@@ -26,6 +26,8 @@ struct ListHeader: View {
     let barBottom: CGFloat
     /// How tall the status bar is: the strip of the photo measured for its colour.
     let statusBarHeight: CGFloat
+    /// How far a running refresh holds the page down (`heroPicture`).
+    let refreshHold: RefreshHold
     @Binding var isNameUnderBar: Bool
     /// Opens the photo icon whole.
     let onOpenPhoto: (PhotoID) -> Void
@@ -56,6 +58,7 @@ struct ListHeader: View {
             photoID: photoID,
             barBottom: barBottom,
             statusBarHeight: statusBarHeight,
+            refreshInset: refreshHold.inset,
             accessibilityLabel: "Open List photo",
             overPhoto: $overPhoto
         ) { onOpenPhoto(photoID) }
@@ -68,7 +71,7 @@ struct ListHeader: View {
                 ListIconView(icon: details.icon, cardColor: details.cardColor, fontColor: details.fontColor, symbolSize: 72)
                     .padding(.top, barBottom)
             }
-            .heroPicture(height: barBottom + Self.bandHeightBelowBar)
+            .heroPicture(height: barBottom + Self.bandHeightBelowBar, refreshInset: refreshHold.inset)
             .accessibilityHidden(true)
     }
 

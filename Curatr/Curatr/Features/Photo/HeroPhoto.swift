@@ -15,6 +15,8 @@ struct HeroPhoto: View {
     let barBottom: CGFloat
     /// How tall the status bar is: the strip of the photo measured for its colour.
     let statusBarHeight: CGFloat
+    /// How far a running refresh holds the page down (`heroPicture`).
+    var refreshInset: CGFloat = 0
     let accessibilityLabel: String
     @Binding var overPhoto: StatusBarColor?
     let onOpen: () -> Void
@@ -34,7 +36,7 @@ struct HeroPhoto: View {
                 }
                 .clipped()
                 .overlay(alignment: .top) { statusBarFade }
-                .heroPicture(height: Self.height)
+                .heroPicture(height: Self.height, refreshInset: refreshInset)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel)
@@ -70,21 +72,32 @@ struct HeroPhoto: View {
     }
 }
 
+/// How far a running `.refreshable` holds its page down (`heroPicture`). An object, so that only the
+/// picture reading it redraws: redrawing the screen that owns `.refreshable` cancels the refresh.
+@Observable
+final class RefreshHold {
+    var inset: CGFloat = 0
+}
+
 extension View {
     /// Lays this out as a screen's leading picture: full width and `height` tall, scrolling slower
     /// than the page and stretching on pull, with a line beneath.
-    func heroPicture(height: CGFloat) -> some View {
+    ///
+    /// While a `.refreshable` runs, its spinner's slot is a scroll inset (`refreshInset`, from the
+    /// scroll view's `contentInsets.top`) that holds the page down without showing in the geometry
+    /// here, so it's added back to find where the picture's top really is.
+    func heroPicture(height: CGFloat, refreshInset: CGFloat = 0) -> some View {
         frame(height: height)
             .frame(maxWidth: .infinity)
             // Up: a little over half the page's speed, sliding under its own bottom edge.
             .visualEffect { content, proxy in
-                content.offset(y: max(0, -proxy.frame(in: .scrollView).minY) * 0.45)
+                content.offset(y: max(0, -(proxy.frame(in: .scrollView).minY + refreshInset)) * 0.45)
             }
             .clipped()
             // Down, past the top: grown from its foot to fill the gap pulling opens above it.
             // After the clip, which would otherwise cut the grown part off at the old top edge.
             .visualEffect { content, proxy in
-                content.scaleEffect((height + max(0, proxy.frame(in: .scrollView).minY)) / height, anchor: .bottom)
+                content.scaleEffect((height + max(0, proxy.frame(in: .scrollView).minY + refreshInset)) / height, anchor: .bottom)
             }
             .overlay(alignment: .bottom) {
                 Rectangle().fill(CuratrColor.border).frame(height: 1)
