@@ -23,7 +23,7 @@ struct FieldValueRowView: View {
         case .number:
             NumberFieldValueControl(value: $value, lowerBound: field.lowerBound, upperBound: field.upperBound)
         case .date:
-            DateFieldValueControl(value: $value)
+            DateFieldValueControl(title: field.displayName, value: $value)
         case .boolean:
             BooleanFieldValueControl(value: $value)
         case .singleSelect:
