@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One day, as an outline pill showing it, that opens a calendar in a `curatrSheet` to change it —
+/// One day, as an outline pill showing it, that opens `curatrCalendarSheet` to change it —
 /// in place of the compact `DatePicker`, whose popover is glass (ADR-0012). The day changes as the
 /// calendar does, as the compact picker's did; Done just puts the calendar away.
 struct CuratrDatePill: View {
@@ -19,23 +19,7 @@ struct CuratrDatePill: View {
         .accessibilityLabel("\(title) date")
         .accessibilityValue(date.formatted(date: .long, time: .omitted))
         .accessibilityHint("Opens a calendar")
-        .curatrSheet(isPresented: $isPicking, detents: [.fraction(0.7), .large]) {
-            VStack(spacing: 0) {
-                CuratrModalHeader(title: title) { isPicking = false }
-                ScrollView {
-                    VStack(spacing: CuratrSpacing.large) {
-                        DatePicker(title, selection: $date, displayedComponents: .date)
-                            .datePickerStyle(.graphical)
-                            .labelsHidden()
-                            .tint(CuratrColor.text)
-                        CuratrPillButton(title: "Done", fillWidth: true) { isPicking = false }
-                    }
-                    .padding(.horizontal, CuratrSpacing.screenHorizontal)
-                    .padding(.vertical, CuratrSpacing.large)
-                }
-            }
-            .background(CuratrColor.background)
-        }
+        .curatrCalendarSheet(isPresented: $isPicking, title: title, date: $date)
     }
 }
 
