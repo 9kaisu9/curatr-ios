@@ -30,7 +30,7 @@ struct IconPickerCompactView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Image")
-                .curatrText(.label)
+                .curatrText(.rowTitle)
             Button {
                 isChoiceDialogPresented = true
             } label: {

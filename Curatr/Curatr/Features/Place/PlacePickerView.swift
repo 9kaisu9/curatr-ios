@@ -145,7 +145,7 @@ struct PlacePickerView: View {
                         }
                     } header: {
                         Text("Near you")
-                            .curatrText(.label)
+                            .curatrText(.rowTitle)
                     }
                 }
             }

@@ -229,20 +229,29 @@ struct EntryDetailView: View {
 
     @ViewBuilder
     private var viewingContent: some View {
-        ForEach(schema.fields) { field in
-            VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-                Text(field.displayName)
-                    .curatrText(.label)
-                if let photoIDs = entry.fieldValues[field.id]?.photoIDs {
-                    PhotoFieldValueRow(photoIDs: photoIDs) { viewedPhoto = $0 }
-                } else {
-                    Text(entry.fieldValues[field.id].flatMap { $0.displayText(in: field) } ?? "—")
-                        .curatrText(.body)
+        if !schema.fields.isEmpty {
+            VStack(alignment: .leading, spacing: CuratrSpacing.large) {
+                ForEach(schema.fields) { field in
+                    // A name sits tight on its own value and a line parts it from the next, so each
+                    // name/value pair reads as one unit rather than a run of alternating lines.
+                    if field.id != schema.fields.first?.id {
+                        Rectangle()
+                            .fill(CuratrColor.faint)
+                            .frame(height: 1)
+                    }
+                    VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+                        Text(field.displayName)
+                            .curatrText(.rowTitle)
+                        if let photoIDs = entry.fieldValues[field.id]?.photoIDs {
+                            PhotoFieldValueRow(photoIDs: photoIDs) { viewedPhoto = $0 }
+                        } else {
+                            Text(entry.fieldValues[field.id].flatMap { $0.displayText(in: field) } ?? "—")
+                                .curatrText(.body)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // An eyebrow name sits tight on its own value, so the room goes between Fields:
-            // each name/value pair reads as one unit rather than a run of alternating lines.
             .padding(.top, CuratrSpacing.small)
         }
         if let place = shownPlace {

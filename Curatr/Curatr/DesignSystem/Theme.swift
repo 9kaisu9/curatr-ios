@@ -103,6 +103,16 @@ enum CuratrColor {
     }
 }
 
+extension DynamicTypeSize {
+    /// Two controls side by side, which stack at the accessibility text sizes, where sharing the
+    /// width would break their words in half.
+    var sideBySideLayout: AnyLayout {
+        isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: CuratrSpacing.large))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: CuratrSpacing.medium))
+    }
+}
+
 enum CuratrRadius {
     static let full: CGFloat = 50
     static let large: CGFloat = 25

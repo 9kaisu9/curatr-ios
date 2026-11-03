@@ -8,7 +8,7 @@ struct AppearancePicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Appearance")
-                .curatrText(.label)
+                .curatrText(.rowTitle)
             HStack(spacing: CuratrSpacing.small) {
                 ForEach(Appearance.allCases) { choice in
                     button(for: choice)

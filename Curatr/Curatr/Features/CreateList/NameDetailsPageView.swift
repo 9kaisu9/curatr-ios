@@ -14,6 +14,8 @@ struct NameDetailsPageView: View {
     /// Opens the Starters to fill this List in from (#179) — Create List only, so `nil` hides it.
     var onUseStarter: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         ZStack(alignment: .bottom) {
             ScrollView {
@@ -48,7 +50,7 @@ struct NameDetailsPageView: View {
         HStack(alignment: .bottom, spacing: CuratrSpacing.medium) {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 Text("List Name")
-                    .curatrText(.label)
+                    .curatrText(.rowTitle)
                 CuratrTextField(placeholder: "e.g. Favorite Restaurants", text: $name)
                     // Typing stops at the limit, and a paste past it is cut back to it.
                     .onChange(of: name) { name = ListDetails.capped(name: name) }
@@ -59,7 +61,7 @@ struct NameDetailsPageView: View {
 
     private var colorRow: some View {
         let pair = ListColorPair(card: cardColor, font: fontColor)
-        return HStack(alignment: .top, spacing: CuratrSpacing.medium) {
+        return dynamicTypeSize.sideBySideLayout {
             ListColorField(title: "Card Color", selection: $cardColor, drawnAsDefault: pair.cardIsDefault ? pair.drawnCard : nil)
             ListColorField(title: "Font Color", selection: $fontColor, drawnAsDefault: pair.fontIsDefault ? pair.drawnFont : nil)
         }
@@ -68,7 +70,7 @@ struct NameDetailsPageView: View {
     private var descriptionField: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Description (Optional)")
-                .curatrText(.label)
+                .curatrText(.rowTitle)
             CuratrCard {
                 TextField("What is this list for?", text: $description, axis: .vertical)
                     .curatrText(.body)
