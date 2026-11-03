@@ -3,7 +3,7 @@
 Every tappable control in Curatr takes its colour from what it does, not from the screen it's on.
 Each of these is a role that a look (`CuratrTheme`) fills in, so the rule holds on any look; the
 colours in brackets are the light look's. On the dark look the main action is a light fill with dark
-text, and at rest is a dark fill with a white icon, the + included:
+text, and at rest is a dark fill with a light icon, the + included:
 
 - **Main action (`mainAction`, with `onMainAction` on it; black, white text):** the one main action
   on a screen stands out. A filled `CuratrPillButton` (Save, Continue, Apply), Voice Entry's record

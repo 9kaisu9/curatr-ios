@@ -174,7 +174,8 @@ private extension ListCard {
 /// What a List's card looks like wherever it appears — home, the List browser, a Profile — in the
 /// List's own card and font colours, so each List reads at a glance as itself: a symbol sits in
 /// the font colour at the top, and a photo fills most of the card, matted in the card colour.
-/// White with black text unless its owner picked otherwise. What tapping it does is the caller's.
+/// The theme's colours unless its owner picked otherwise (`ListColorPair`). What tapping it does is
+/// the caller's.
 struct ListCardFace: View {
     /// A line under the name saying whose List it is, on a Profile.
     struct Caption {
@@ -321,7 +322,7 @@ struct ListCardFace: View {
             .accessibilityLabel(badge.accessibilityLabel)
     }
 
-    private var foreground: Color { ListColorPair(card: details.cardColor, font: details.fontColor).drawnFont }
+    private var foreground: Color { details.colorPair.drawnFont }
 
-    private var background: Color { ListColorPair(card: details.cardColor, font: details.fontColor).drawnCard }
+    private var background: Color { details.colorPair.drawnCard }
 }
