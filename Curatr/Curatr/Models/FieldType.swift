@@ -22,15 +22,15 @@ enum FieldType: String, CaseIterable, Identifiable, Equatable, Codable, Sendable
     /// order above, which instead follows ADR-0001's fixed value-table layout.
     static let pillOrder: [FieldType] = [.text, .number, .date, .singleSelect, .multiSelect, .boolean, .photo]
 
-    /// This type's label in the pill row, sourced verbatim from the same RN reference.
+    /// This type's label in the pill row.
     var pillLabel: String {
         switch self {
         case .text: "Text"
         case .number: "Number"
         case .date: "Date"
         case .boolean: "Yes/No"
-        case .singleSelect: "Dropdown"
-        case .multiSelect: "Multi"
+        case .singleSelect: "Pick one"
+        case .multiSelect: "Pick many"
         case .photo: "Photos"
         }
     }

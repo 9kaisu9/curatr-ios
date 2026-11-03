@@ -259,7 +259,7 @@ struct FieldCardView: View {
     /// a Single-Select Field with values to Multi-Select, the sole permitted Type change.
     private var widenToMultiButton: some View {
         Button(action: onWidenToMultiSelect) {
-            Text("→ Multi")
+            Text("→ Pick many")
                 .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)

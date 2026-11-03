@@ -15,7 +15,7 @@ enum EditListFixtures {
     }
 
     /// A Schema belonging to a List that already has Entries: an Author Field locked by values
-    /// already recorded against it, a Genre Field also locked but offering the "-> Multi" widen
+    /// already recorded against it, a Genre Field also locked but offering the "→ Pick many" widen
     /// shortcut, and a Notes Field nothing has written a value into yet — so it stays freely
     /// editable even though the rest of the Schema isn't new. Notes also carries a `missingCount`
     /// of 4, matching its `hasValues == false`, so marking it Required in the builder demonstrates
