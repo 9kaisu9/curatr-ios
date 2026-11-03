@@ -310,6 +310,38 @@ Deno.test("buildUserMessage lists what an earlier recording already filled", () 
   );
 });
 
+Deno.test("buildUserMessage on Written up tells the model a filled Text Field can come back whole", () => {
+  const message = buildUserMessage({
+    transcript: "also it was loud",
+    currentDate: "2026-09-30",
+    alreadyFilled: [{ name: "Notes", value: "The pasta came out fast." }],
+    writingStyle: "written_up",
+  });
+  assertEquals(
+    message,
+    "Reference date (today): 2026-09-30\n\n" +
+      "Already filled (return null for these unless the transcript changes them or, for a free text Field, adds to it -- then return that Field's whole text, what's here plus the addition):\n" +
+      "- Notes: The pasta came out fast.\n\n" +
+      "Transcript: also it was loud",
+  );
+});
+
+Deno.test("buildUserMessage on Just the facts words what's already filled as it always has", () => {
+  const message = buildUserMessage({
+    transcript: "also it was loud",
+    currentDate: "2026-09-30",
+    alreadyFilled: [{ name: "Notes", value: "The pasta came out fast." }],
+    writingStyle: "just_the_facts",
+  });
+  assertEquals(
+    message,
+    "Reference date (today): 2026-09-30\n\n" +
+      "Already filled (return null for these unless the transcript changes them):\n" +
+      "- Notes: The pasta came out fast.\n\n" +
+      "Transcript: also it was loud",
+  );
+});
+
 const SYSTEM_SCHEMA: ListSchema = {
   fields: [{ id: "f-notes", name: "Notes", type: "text" }],
   ratingEnabled: false,

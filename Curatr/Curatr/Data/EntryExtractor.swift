@@ -22,7 +22,7 @@ protocol EntryExtractor: Sendable {
 }
 
 extension EntryExtractor {
-    func extract(transcript: String, schema: SchemaDraft, alreadyFilled: EntryDraft? = nil) async throws -> EntryDraft {
-        try await extract(transcript: transcript, schema: schema, alreadyFilled: alreadyFilled, writingStyle: .justTheFacts)
+    func extract(transcript: String, schema: SchemaDraft) async throws -> EntryDraft {
+        try await extract(transcript: transcript, schema: schema, alreadyFilled: nil, writingStyle: .justTheFacts)
     }
 }

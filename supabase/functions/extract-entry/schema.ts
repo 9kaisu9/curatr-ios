@@ -175,9 +175,9 @@ For a free text Field:
 - Keep a short answer short. If all they gave was a word or a phrase ("flat white"), return just that, not a sentence about it.
 - If they said nothing about it, return null.
 
-If the user message lists a free text Field as already filled and this transcript adds something to it, return the whole Field rewritten as one text: everything already in it plus the new remark, still reword only. This replaces the rule about returning null for that Field. If this transcript adds nothing to it, return null as usual.`;
+If the user message lists a free text Field as already filled and this transcript adds something to it, return the whole Field rewritten as one text: everything already in it plus the new remark, still reword only. What's already in it counts as stated, so keep all of it, and returning only the new remark would lose the rest. This replaces the rule about returning null for that Field. If this transcript adds nothing to it, return null as usual.`;
 
-export interface SystemBlock {
+interface SystemBlock {
   type: "text";
   text: string;
   cache_control: { type: "ephemeral" };
@@ -205,16 +205,17 @@ export function buildSystemBlocks(
  * cached system blocks; it's labelled so the model doesn't mistake any of it for something the
  * speaker said. */
 export function buildUserMessage(
-  { transcript, currentDate, alreadyFilled }: Pick<
-    ExtractionArgs,
-    "transcript" | "currentDate" | "alreadyFilled"
-  >,
+  { transcript, currentDate, alreadyFilled, writingStyle }:
+    & Pick<ExtractionArgs, "transcript" | "currentDate" | "alreadyFilled">
+    & Partial<Pick<ExtractionArgs, "writingStyle">>,
 ): string {
   const parts = [`Reference date (today): ${currentDate}`];
   if (alreadyFilled.length > 0) {
     parts.push(
       [
-        "Already filled (return null for these unless the transcript changes them):",
+        writingStyle === "written_up"
+          ? "Already filled (return null for these unless the transcript changes them or, for a free text Field, adds to it -- then return that Field's whole text, what's here plus the addition):"
+          : "Already filled (return null for these unless the transcript changes them):",
         ...alreadyFilled.map(({ name, value }) => `- ${name}: ${value}`),
       ].join("\n"),
     );

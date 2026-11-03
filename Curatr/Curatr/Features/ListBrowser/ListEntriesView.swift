@@ -445,7 +445,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
 
     /// The List's identity as it stands now, for someone who can add to it — a Watched List arrives
     /// without its Writing Style, which their Voice Entries follow. A view Permission has no use for
-    /// it. Failing leaves what's already held: this never blocks showing the Entries.
+    /// it. Failing leaves what's already held, so this never blocks showing the Entries, and a Watched
+    /// List's Voice Entries then run on Just the facts until the next load.
     private func freshDetailsForEditing() async -> ListDetails? {
         guard list.access.canEditEntries else { return nil }
         return try? await repository.loadListDetails(listID: list.id)
