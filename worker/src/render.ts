@@ -242,8 +242,8 @@ function entryRow(
 }
 
 // The app's type scale (`CuratrTextStyle`, #110), mirrored in the app's own Muli: screen title 22
-// bold, section 18 bold, row title 16 bold, body 16, control 14 bold, secondary 14 grey, label 12
-// bold grey uppercase tracked (an eyebrow over a value or input), caption 12 grey. Until Muli
+// bold, section 18 bold, row title 16 bold, body 16, control 14 bold, secondary 14 grey, caption 12
+// grey. A Field's name, a legend and a form's label are set as row titles. Until Muli
 // arrives the system font stands in (`font-display: swap`), so text never waits on it.
 const STYLE = `
 @font-face { font-family: "Muli"; font-weight: 400; font-display: swap; src: url("${FONT_PATHS.regular}") format("woff2"); }
@@ -287,8 +287,9 @@ ol { list-style: none; margin: 0; padding: 0; }
 .place-subtitle { color: #666; font-size: 14px; }
 .tiles { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
 dl { margin: 0; }
-dt, legend, .label { color: #666; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+dt, legend, .label { font-size: 16px; font-weight: 700; }
 dt { margin-top: 24px; }
+.fields dd + dt { margin-top: 16px; padding-top: 16px; border-top: 1px solid #D9D9D9; }
 dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .owner { margin: 0 0 8px; font-weight: 700; }
 .owner a { color: inherit; }
@@ -428,7 +429,6 @@ export function renderEntryPage(
     }</dd>`
   );
   const place = placeItem(entry, list.schema);
-  if (place !== null) fields.push(place);
   return documentShell(
     `${entry.name} · ${list.details.name}`,
     `<a class="back" href="${escapeHtml(links.listPath)}">← ${
@@ -439,7 +439,9 @@ export function renderEntryPage(
     }<div><span class="entry-title"><h1>${escapeHtml(entry.name)}</h1>${
       favoriteMark(entry)
     }</span>${ratingBadge(entry, list.schema)}</div></div>
-${fields.length === 0 ? "" : `<dl>${fields.join("")}</dl>`}
+${fields.length === 0 ? "" : `<dl class="fields">${fields.join("")}</dl>`}${
+      place === null ? "" : `<dl>${place}</dl>`
+    }
 ${footer(`${links.reportPath}/${entry.id}`, "Report this Entry")}`,
     sharedHead(list, links),
   );

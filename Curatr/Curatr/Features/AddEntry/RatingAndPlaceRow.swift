@@ -10,15 +10,17 @@ struct RatingAndPlaceRow: View {
     var isRatingVoiceFilled = false
     var isPlaceVoiceFilled = false
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         if schema.ratingEnabled || schema.placesEnabled {
-            HStack(alignment: .top, spacing: CuratrSpacing.medium) {
+            dynamicTypeSize.sideBySideLayout {
                 if schema.ratingEnabled {
                     VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                         FieldLabel(text: "Rating", isRequired: schema.ratingRequired, isVoiceFilled: isRatingVoiceFilled)
                         RatingFieldControl(rating: $rating)
                     }
-                    .frame(width: 96, alignment: .leading)
+                    .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 96, alignment: .leading)
                 }
                 if schema.placesEnabled {
                     PlaceFormRow(place: $place, isRequired: schema.placesRequired, isVoiceFilled: isPlaceVoiceFilled)

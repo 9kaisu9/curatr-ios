@@ -14,7 +14,7 @@ struct ListColorField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text(title)
-                .curatrText(.label)
+                .curatrText(.rowTitle)
             Button {
                 isPickerPresented = true
             } label: {
@@ -85,7 +85,7 @@ struct ListColorSheet: View {
     private var hexField: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Hex")
-                .curatrText(.label)
+                .curatrText(.rowTitle)
             HStack(spacing: CuratrSpacing.small) {
                 ListColorSwatch(color: selection, diameter: 28)
                 Text("#")

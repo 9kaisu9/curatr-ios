@@ -26,6 +26,8 @@ struct VisibilityPageView: View {
     /// Said the moment Public is chosen: who will see what (Children's code standard 4; #194).
     static let publicNotice = "Anyone with the link, and anyone who opens your Profile, can see this List: its Entries, Photos and Places."
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         ZStack(alignment: .bottom) {
             ScrollView {
@@ -146,13 +148,25 @@ struct VisibilityPageView: View {
         }
     }
 
+    /// At the accessibility text sizes a label beside its value would break mid-word, so it goes above.
+    @ViewBuilder
     private func summaryRow(label: String, value: String) -> some View {
-        HStack {
-            Text(label)
-                .curatrText(.label)
-            Spacer()
-            Text(value)
-                .curatrText(.body)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+                Text(label)
+                    .curatrText(.rowTitle)
+                Text(value)
+                    .curatrText(.body)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack {
+                Text(label)
+                    .curatrText(.rowTitle)
+                Spacer()
+                Text(value)
+                    .curatrText(.body)
+            }
         }
     }
 }

@@ -9,7 +9,7 @@ struct PlacesSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Places")
-                .curatrText(.label)
+                .curatrText(.rowTitle)
             OnOffButtons(isOn: Binding(get: { draft.placesEnabled }, set: { draft.setPlacesEnabled($0) }))
             Text("Record where each Entry happened, picked from Apple Maps.")
                 .curatrText(.caption)

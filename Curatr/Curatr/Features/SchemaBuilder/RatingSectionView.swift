@@ -11,7 +11,7 @@ struct RatingSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Rating")
-                .curatrText(.label)
+                .curatrText(.rowTitle)
             OnOffButtons(isOn: Binding(get: { draft.ratingEnabled }, set: { draft.setRatingEnabled($0) }))
             if draft.ratingEnabled {
                 CuratrCheckbox(title: "Require a Rating on every Entry", isOn: requiredBinding)

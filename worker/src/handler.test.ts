@@ -2109,3 +2109,29 @@ Deno.test("an intimate image Report about an Entry its link doesn't reach is the
     assertEquals(response.status, 404, path);
   }
 });
+
+Deno.test("an Entry's page rules a faint line between its Fields, leaving its Place out of them", async () => {
+  const html = await entryPageHtml(
+    fakeDeps({
+      [TOKEN]: placesList({
+        latitude: 51.505,
+        longitude: -0.0911,
+        name: "Padella",
+        address: "6 Southwark St, London SE1 1TQ",
+      }),
+    }),
+    ROUTE_66_ID,
+  );
+  const fields = html.slice(html.indexOf('<dl class="fields">'), html.indexOf("</dl>"));
+  assertStringIncludes(fields, "<dt>Notes</dt>");
+  assert(!fields.includes("<dt>Place</dt>"));
+  assertStringIncludes(html, "<dl><dt>Place</dt>");
+  assertStringIncludes(html, ".fields dd + dt { margin-top: 16px; padding-top: 16px; border-top: 1px solid #D9D9D9; }");
+});
+
+Deno.test("a Field's name, a legend and a form's label are bold headings in the page's text colour", async () => {
+  const html = await (await handleShareLinkRequest(request(`/report/${TOKEN}`), fakeDeps())).text();
+  assertStringIncludes(html, "dt, legend, .label { font-size: 16px; font-weight: 700; }");
+  assert(!html.includes("text-transform"));
+  assert(!html.includes("letter-spacing"));
+});

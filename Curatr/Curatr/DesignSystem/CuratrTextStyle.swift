@@ -3,7 +3,7 @@ import SwiftUI
 /// Curatr's type scale (#110): every piece of text in the app is one of these roles, each a Muli
 /// size + weight + default color that scales with Dynamic Type via the system text style it sits
 /// nearest. Views set text with `.curatrText(_:)` rather than picking a size, so "a section title"
-/// or "a label" looks like itself on every screen. The Share Link pages
+/// or "a row title" looks like itself on every screen. The Share Link pages
 /// (`worker/src/render.ts`) mirror the same hierarchy.
 ///
 /// | Role           | Muli         | Used for                                                      |
@@ -12,12 +12,11 @@ import SwiftUI
 /// | `screenTitle`  | 22 bold      | a screen's own name: an Entry, a Profile                       |
 /// | `modalTitle`   | 20 bold      | a full-screen sheet's header                                  |
 /// | `sectionTitle` | 18 bold      | a heading over a group of controls or cards                   |
-/// | `rowTitle`     | 16 bold      | the name of the thing a row or card stands for                 |
+/// | `rowTitle`     | 16 bold      | the name of a row or card, a Field's name, a form's label     |
 /// | `button`       | 16 bold      | a pill button's title                                         |
 /// | `body`         | 16           | a Field's value, typed input, reading text                     |
 /// | `control`      | 14 bold      | a chip, toggle or inline text button's label                   |
 /// | `secondary`    | 14 grey      | explanations and supporting text under a title                 |
-/// | `label`        | 12 bold grey, UPPERCASE, tracked | an eyebrow over a value or an input: a Field's name, a form's |
 /// | `caption`      | 12 grey      | counts, timestamps, fine print                                 |
 enum CuratrTextStyle: CaseIterable {
     case heroTitle
@@ -29,7 +28,6 @@ enum CuratrTextStyle: CaseIterable {
     case body
     case control
     case secondary
-    case label
     case caption
 
     var size: CGFloat {
@@ -40,13 +38,13 @@ enum CuratrTextStyle: CaseIterable {
         case .sectionTitle: 18
         case .rowTitle, .button, .body: 16
         case .control, .secondary: 14
-        case .label, .caption: 12
+        case .caption: 12
         }
     }
 
     var bold: Bool {
         switch self {
-        case .heroTitle, .screenTitle, .modalTitle, .sectionTitle, .rowTitle, .button, .control, .label: true
+        case .heroTitle, .screenTitle, .modalTitle, .sectionTitle, .rowTitle, .button, .control: true
         case .body, .secondary, .caption: false
         }
     }
@@ -55,7 +53,7 @@ enum CuratrTextStyle: CaseIterable {
     /// red for a destructive action).
     var color: Color {
         switch self {
-        case .secondary, .label, .caption: CuratrColor.secondaryText
+        case .secondary, .caption: CuratrColor.secondaryText
         default: CuratrColor.text
         }
     }
@@ -69,13 +67,9 @@ enum CuratrTextStyle: CaseIterable {
         case .sectionTitle: .headline
         case .rowTitle, .button, .body: .body
         case .control, .secondary: .subheadline
-        case .label, .caption: .caption
+        case .caption: .caption
         }
     }
-
-    var uppercased: Bool { self == .label }
-
-    var tracking: CGFloat { self == .label ? 0.8 : 0 }
 
     var font: Font { font(scale: 1) }
 
@@ -99,7 +93,5 @@ extension View {
     /// toolbar button's tint, which dims itself when the button is disabled.
     func curatrFont(_ style: CuratrTextStyle, scale: CGFloat = 1) -> some View {
         font(style.font(scale: scale))
-            .tracking(style.tracking)
-            .textCase(style.uppercased ? .uppercase : nil)
     }
 }
