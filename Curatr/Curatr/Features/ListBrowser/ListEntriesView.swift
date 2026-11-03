@@ -101,6 +101,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
     /// lays its picture out against.
     @State private var barBottom: CGFloat = 0
     @State private var statusBarHeight: CGFloat = 0
+    /// How far a running refresh holds the page down, which `ListHeader`'s picture stretches over.
+    @State private var refreshHold = RefreshHold()
     /// Whether the List's Name has scrolled up under the nav bar, which then shows it instead.
     @State private var isNameUnderBar = false
     @Environment(\.moderationRepository) private var moderationRepository
@@ -316,6 +318,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     moderationNotice: moderationNotice,
                     barBottom: barBottom,
                     statusBarHeight: statusBarHeight,
+                    refreshHold: refreshHold,
                     isNameUnderBar: $isNameUnderBar,
                     onOpenPhoto: { viewedIcon = $0 }
                 )
@@ -351,6 +354,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
         .ignoresSafeArea(edges: .top)
         .photoViewer(list.details.icon?.photoID.map { [$0] } ?? [], shown: $viewedIcon)
         .refreshable { await load() }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { refreshHold.inset = $1 }
         .scrollDismissesKeyboard(.interactively)
     }
 
