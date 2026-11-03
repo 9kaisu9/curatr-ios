@@ -38,7 +38,10 @@ struct CuratrApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let accountSession = authSessionStore.accountSession {
+                // PROTOTYPE: straight to the Voice Entry variants, with no sign-in.
+                if ProcessInfo.processInfo.arguments.contains("-prototypeVoiceEntry") {
+                    VoiceEntryStructurePrototypeRoot()
+                } else if let accountSession = authSessionStore.accountSession {
                     SignedInRootView(
                         accountSession: accountSession,
                         openedLink: $openedLink,

@@ -433,7 +433,7 @@ struct FieldCardView: View {
 
 /// Minimal wrapping row layout so option chips flow onto multiple lines instead of clipping
 /// or forcing horizontal scroll.
-private struct ChipFlowLayout: Layout {
+struct ChipFlowLayout: Layout {
     var spacing: CGFloat = 8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
