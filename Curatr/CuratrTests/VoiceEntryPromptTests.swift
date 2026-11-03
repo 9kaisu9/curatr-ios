@@ -69,6 +69,15 @@ final class VoiceEntryPromptTests: XCTestCase {
         XCTAssertEqual(prompt.toCover.map(\.type), [nil, nil, nil])
     }
 
+    func testAPlaceTheResultDidNotGetMovesToAddAfterWithNoFieldType() {
+        let schema = SchemaDraft(ratingEnabled: false, placesEnabled: true)
+
+        let moved = VoiceEntryPrompt(schema: schema).addAfter(after: EntryDraft(schema: schema))
+
+        XCTAssertEqual(moved.map(\.name), ["Place"])
+        XCTAssertEqual(moved.map(\.type), [nil])
+    }
+
     func testBooleanFieldHasNoHintBecauseItsTypeSaysYesOrNo() {
         XCTAssertNil(hint(for: FieldDraft(name: "Vegan", type: .boolean, position: 0)))
     }

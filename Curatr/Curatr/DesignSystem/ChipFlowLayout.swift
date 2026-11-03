@@ -3,7 +3,7 @@ import SwiftUI
 /// Minimal wrapping row layout so option chips flow onto multiple lines instead of clipping
 /// or forcing horizontal scroll. A chip wider than the row wraps its own text instead.
 struct ChipFlowLayout: Layout {
-    var spacing: CGFloat = 8
+    var spacing: CGFloat = CuratrSpacing.small
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
@@ -28,14 +28,14 @@ struct ChipFlowLayout: Layout {
         var y: CGFloat = bounds.minY
         var rowHeight: CGFloat = 0
         for subview in subviews {
-            let proposal = ProposedViewSize(width: bounds.width, height: nil)
-            let size = subview.sizeThatFits(proposal)
+            let chipWidth = ProposedViewSize(width: bounds.width, height: nil)
+            let size = subview.sizeThatFits(chipWidth)
             if x + size.width > bounds.maxX, x > bounds.minX {
                 x = bounds.minX
                 y += rowHeight + spacing
                 rowHeight = 0
             }
-            subview.place(at: CGPoint(x: x, y: y), proposal: proposal)
+            subview.place(at: CGPoint(x: x, y: y), proposal: chipWidth)
             x += size.width + spacing
             rowHeight = max(rowHeight, size.height)
         }
