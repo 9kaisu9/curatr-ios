@@ -16,6 +16,9 @@ struct ListDetails: Hashable, Sendable {
     /// The colour of its text on the card, and of a symbol icon.
     var fontColor: ListColor = .defaultFont
 
+    /// Its two colours, as they draw.
+    var colorPair: ListColorPair { ListColorPair(card: cardColor, font: fontColor) }
+
     /// The most a Name may hold, counted as the backend counts it (`char_length`): in Unicode
     /// scalars rather than the characters a person sees, so an emoji with a skin tone counts as two.
     static let nameLimit = 40

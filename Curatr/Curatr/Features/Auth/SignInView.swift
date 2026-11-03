@@ -12,6 +12,7 @@ struct SignInView: View {
     let store: AuthSessionStore
 
     @State private var currentNonce: String?
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: CuratrSpacing.section) {
@@ -33,7 +34,10 @@ struct SignInView: View {
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
             }
             SignInWithAppleButton(.signIn, onRequest: configure, onCompletion: handle)
-                .signInWithAppleButtonStyle(.black)
+                // Apple's own colours for each: black on light, white on dark. The button doesn't
+                // pick up a new style in place, so a change of appearance makes a new one.
+                .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                .id(colorScheme)
                 .frame(height: 50)
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
             // Signing in is the age confirmation and the acceptance of the Terms — no extra tap, no

@@ -63,3 +63,40 @@ struct ListColor: Hashable, Sendable {
         Preset(name: "pink", color: .pink),
     ]
 }
+
+/// A List's two colours, as they draw, the same for anyone looking at it. A colour its owner chose
+/// stays as chosen. One still on its default, white for the card and black for the font, has nothing
+/// of its own to keep, so it follows the theme as far as the List stays readable; a white or black
+/// chosen on purpose can't be told from an untouched one, so it does too.
+struct ListColorPair: Hashable, Sendable {
+    let card: ListColor
+    let font: ListColor
+
+    /// Text needs this much contrast to read on a card (WCAG's ratio for large text and icons).
+    private static let readableContrast = 3.0
+    /// `CuratrTheme.dark`'s surface. The light theme's is white, which is what a card keeps anyway.
+    private static let darkSurfaceLuminance = ListColor(hex: "#1F1F1F")!.luminance
+
+    var cardIsDefault: Bool { card == .defaultCard }
+    var fontIsDefault: Bool { font == .defaultFont }
+
+    /// An untouched card follows the theme, unless its chosen font couldn't be read on the dark one.
+    private var cardFollowsTheme: Bool {
+        guard cardIsDefault else { return false }
+        let contrast = (font.luminance + 0.05) / (Self.darkSurfaceLuminance + 0.05)
+        return fontIsDefault || contrast >= Self.readableContrast
+    }
+
+    var drawnCard: Color { cardFollowsTheme ? CuratrColor.surface : card.color }
+
+    /// An untouched font follows the theme on a card that does. On a chosen card the theme's colour
+    /// could vanish, so it's whichever of black or white reads there.
+    var drawnFont: Color {
+        guard fontIsDefault else { return font.color }
+        if cardFollowsTheme { return CuratrColor.text }
+        return StatusBarColor.over(luminance: card.luminance) == .white ? ListColor.white.color : ListColor.black.color
+    }
+
+    /// The status bar's colour over the card, running up behind it.
+    var statusBar: StatusBarColor { cardFollowsTheme ? .ground : .over(luminance: card.luminance) }
+}

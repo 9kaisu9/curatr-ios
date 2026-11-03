@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// One of a List's two colours in Create and Edit List, under its Name: a swatch and its hex.
-/// Tapping it opens `ListColorSheet` from the bottom.
+/// One of a List's two colours in Create and Edit List, under its Name: a swatch and its hex. While
+/// this colour is still on its default, it says "Default" and shows the colour the List actually
+/// draws in (`ListColorPair`). Tapping it opens `ListColorSheet` from the bottom.
 struct ListColorField: View {
     let title: String
     @Binding var selection: ListColor
+    /// What this colour draws as while it's on its default; otherwise nil.
+    var drawnAsDefault: Color?
 
     @State private var isPickerPresented = false
 
@@ -16,15 +19,15 @@ struct ListColorField: View {
                 isPickerPresented = true
             } label: {
                 HStack(spacing: CuratrSpacing.small) {
-                    ListColorSwatch(color: selection, diameter: 28)
-                    Text(selection.hex)
+                    ListColorSwatch(fill: drawnAsDefault ?? selection.color, diameter: 28)
+                    Text(drawnAsDefault == nil ? selection.hex : "Default")
                         .curatrText(.body)
                     Spacer(minLength: 0)
                 }
                 .curatrFieldPill()
             }
             .buttonStyle(.curatr)
-            .accessibilityLabel("\(title), \(selection.accessibilityName)")
+            .accessibilityLabel("\(title), \(drawnAsDefault == nil ? selection.accessibilityName : "Default")")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .curatrSheet(isPresented: $isPickerPresented, detents: [.medium]) {
@@ -106,13 +109,23 @@ struct ListColorSheet: View {
 
 /// A colour as a bordered circle; selected, its border thickens.
 struct ListColorSwatch: View {
-    let color: ListColor
+    let fill: Color
     var diameter: CGFloat
     var isSelected = false
 
+    init(color: ListColor, diameter: CGFloat, isSelected: Bool = false) {
+        self.init(fill: color.color, diameter: diameter, isSelected: isSelected)
+    }
+
+    init(fill: Color, diameter: CGFloat, isSelected: Bool = false) {
+        self.fill = fill
+        self.diameter = diameter
+        self.isSelected = isSelected
+    }
+
     var body: some View {
         Circle()
-            .fill(color.color)
+            .fill(fill)
             .frame(width: diameter, height: diameter)
             .overlay(Circle().stroke(CuratrColor.border, lineWidth: isSelected ? 3 : 1))
     }

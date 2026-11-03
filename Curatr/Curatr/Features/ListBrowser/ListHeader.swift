@@ -16,8 +16,8 @@ import SwiftUI
 /// its title, ground and line back.
 ///
 /// The status bar's clock and battery take whichever of black or white reads best over what's
-/// behind them: the photo's top strip, measured once it shows, or the card colour; black once the
-/// bar's ground is back, or with no picture.
+/// behind them: the photo's top strip, measured once it shows, or the card colour; the ground's once
+/// the bar's ground is back, or with no picture.
 struct ListHeader: View {
     let details: ListDetails
     let owner: ProfileSummary?
@@ -63,7 +63,7 @@ struct ListHeader: View {
 
     private var band: some View {
         Rectangle()
-            .fill(details.cardColor.color)
+            .fill(details.colorPair.drawnCard)
             .overlay {
                 ListIconView(icon: details.icon, cardColor: details.cardColor, fontColor: details.fontColor, symbolSize: 72)
                     .padding(.top, barBottom)
@@ -103,11 +103,11 @@ struct ListHeader: View {
     }
 
     private var statusBarColor: StatusBarColor {
-        if isNameUnderBar { return .black }
+        if isNameUnderBar { return .ground }
         switch details.icon {
-        case .photo: return overPhoto ?? .black
-        case .symbol: return .over(luminance: details.cardColor.luminance)
-        case nil: return .black
+        case .photo: return overPhoto ?? .ground
+        case .symbol: return details.colorPair.statusBar
+        case nil: return .ground
         }
     }
 }

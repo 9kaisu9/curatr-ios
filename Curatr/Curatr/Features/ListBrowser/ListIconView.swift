@@ -15,9 +15,9 @@ struct ListIconView: View {
         case let .symbol(name):
             Image(systemName: name)
                 .font(.system(size: symbolSize))
-                .foregroundStyle(fontColor.color)
+                .foregroundStyle(ListColorPair(card: cardColor, font: fontColor).drawnFont)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(cardColor.color)
+                .background(ListColorPair(card: cardColor, font: fontColor).drawnCard)
         case let .photo(photoID):
             PhotoImage(photoID: photoID) { placeholder }
         case .none:

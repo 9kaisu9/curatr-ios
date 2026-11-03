@@ -230,6 +230,7 @@ struct OwnProfileView: View {
 
     private var accountSection: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.section) {
+            AppearancePicker()
             yourDataSection
             CuratrPillButton(title: isSigningOut ? "Signing Out…" : "Sign Out", filled: false) {
                 isSigningOut = true

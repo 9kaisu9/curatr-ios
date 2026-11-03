@@ -73,12 +73,7 @@ struct CuratrApp: App {
                     openedProfile = link
                 }
             }
-            // `CuratrColor` is a single fixed palette — a cream ground, white fields, black
-            // borders — with no dark counterpart designed for it. Left adaptive, only the colors
-            // SwiftUI supplies by default would flip, so on a device in Dark Mode black text
-            // became white text on a still-white field and vanished. Pinning the scheme keeps
-            // what's drawn and what's inherited in agreement until a dark palette actually exists.
-            .preferredColorScheme(.light)
+            .modifier(AppearanceModifier())
             // So a screen can set the status bar's colour over its own picture (a List's photo).
             .onAppear { StatusBarHost.install() }
             .progressViewStyle(.curatr)

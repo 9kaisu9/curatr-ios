@@ -44,12 +44,22 @@ struct HeroPhoto: View {
 
     private var statusBarFade: some View {
         LinearGradient(
-            colors: [overPhoto == .white ? Color.black.opacity(0.35) : Color.white.opacity(0.5), .clear],
+            colors: [statusBarFadeColor, .clear],
             startPoint: .top,
             endPoint: .bottom
         )
         .frame(height: barBottom)
         .allowsHitTesting(false)
+    }
+
+    /// Whatever helps the status bar read: darker under a white one, lighter under a black one. Until
+    /// the photo is measured the bar reads as it does on the ground, so the fade is the ground's.
+    private var statusBarFadeColor: Color {
+        switch overPhoto {
+        case .white: Color.black.opacity(0.35)
+        case .black: Color.white.opacity(0.5)
+        case .ground, nil: CuratrColor.background.opacity(0.5)
+        }
     }
 
     private func measure() {

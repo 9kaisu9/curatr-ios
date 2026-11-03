@@ -1,12 +1,14 @@
 import SwiftUI
 import UIKit
 
-/// The two colours iOS draws the status bar's clock and battery in.
+/// The colours iOS draws the status bar's clock and battery in.
 ///
-/// Curatr's screens sit on a light ground, so it's black unless a screen says otherwise. A screen
-/// whose own picture runs up behind the status bar — a List's photo or card-colour band — picks
-/// whichever of the two reads best over it (`over(luminance:)`), with `.curatrStatusBar(_:)`.
+/// It reads against the screen's ground (`ground`, black on light and white on dark) unless a screen
+/// says otherwise. A screen whose own picture runs up behind the status bar — a List's photo or
+/// card-colour band — picks whichever of black or white reads best over it (`over(luminance:)`), with
+/// `.curatrStatusBar(_:)`.
 enum StatusBarColor: Equatable {
+    case ground
     case black
     case white
 
@@ -85,7 +87,7 @@ extension ListColor {
 
 extension View {
     /// Draws the status bar's clock and battery in `color` while this screen is shown, back to
-    /// whatever the screen beneath it asked for, or black, once it goes.
+    /// whatever the screen beneath it asked for, or the ground's, once it goes.
     ///
     /// SwiftUI only sets the status bar through the system navigation bar, which Curatr hides
     /// (ADR-0012), so this goes through `StatusBarHost` instead.
@@ -117,12 +119,17 @@ private struct StatusBarClaim: ViewModifier {
 /// is still SwiftUI's to say. Installed once, as the app's first screen appears — swapping the
 /// root later, under a screen, would make SwiftUI see that screen disappear and appear again.
 final class StatusBarHost: UIViewController {
-    private var color: StatusBarColor = .black {
+    private var color: StatusBarColor = .ground {
         didSet { setNeedsStatusBarAppearanceUpdate() }
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        color == .white ? .lightContent : .darkContent
+        switch color {
+        // UIKit picks this one from the appearance, and follows it as it changes.
+        case .ground: .default
+        case .black: .darkContent
+        case .white: .lightContent
+        }
     }
 
     override var childForStatusBarStyle: UIViewController? { nil }
@@ -162,7 +169,7 @@ final class StatusBarHost: UIViewController {
 
     @MainActor
     private static func show() {
-        (keyWindow?.rootViewController as? StatusBarHost)?.color = claims.last?.color ?? .black
+        (keyWindow?.rootViewController as? StatusBarHost)?.color = claims.last?.color ?? .ground
     }
 
     @MainActor
