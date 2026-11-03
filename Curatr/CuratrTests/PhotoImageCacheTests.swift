@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 import XCTest
 @testable import Curatr
@@ -27,8 +28,8 @@ final class PhotoImageCacheTests: XCTestCase {
         XCTAssertEqual(fetches.count, 1)
     }
 
-    /// Every place a Photo shows is a tile, so its thumbnail is what's fetched — tens of KB rather
-    /// than the full Photo's hundreds.
+    /// Tiles are most of where a Photo shows, so its thumbnail is what's fetched by default — tens
+    /// of KB rather than the full Photo's hundreds.
     func testAPhotoIsShownFromItsThumbnail() async throws {
         let store = FakePhotoStore()
         let photo = PhotoID()
@@ -39,6 +40,30 @@ final class PhotoImageCacheTests: XCTestCase {
         let shown = await cache.lookUp(photo, in: store).image
 
         XCTAssertEqual(shown.map(pixelSize), CGSize(width: 4, height: 3))
+    }
+
+    /// A picture too big for a thumbnail (`HeroPhoto`) gets the full bytes, kept apart from the
+    /// thumbnail, and shows them at once when it comes back.
+    func testAFullImageIsTheFullBytesAndIsKeptApartFromTheThumbnail() async throws {
+        let store = FakePhotoStore()
+        let photo = PhotoID()
+        try await store.upload(image(width: 40, height: 30), for: photo, as: .full)
+        try await store.upload(image(width: 4, height: 3), for: photo, as: .thumbnail)
+        let fetches = FetchCounter()
+        let cache = PhotoImageCache(fetch: fetches.fetch)
+
+        XCTAssertNil(cache.cachedFullImage(for: photo))
+        _ = await cache.lookUp(photo, in: store)
+        XCTAssertNil(cache.cachedFullImage(for: photo))
+
+        let full = await cache.fullImage(for: photo, in: store)
+        let again = await cache.fullImage(for: photo, in: store)
+
+        XCTAssertEqual(full.map(pixelSize), CGSize(width: 40, height: 30))
+        XCTAssertEqual(again.map(pixelSize), CGSize(width: 40, height: 30))
+        XCTAssertEqual(cache.cachedFullImage(for: photo).map(pixelSize), CGSize(width: 40, height: 30))
+        XCTAssertEqual(cache.cachedImage(for: photo).map(pixelSize), CGSize(width: 4, height: 3))
+        XCTAssertEqual(fetches.count, 2)
     }
 
     /// A Photo stored before thumbnails existed, or whose thumbnail didn't arrive, still shows.
@@ -192,5 +217,55 @@ private struct ThumbnailsUnreachable: PhotoStore {
     func signedURLs(for photoIDs: [PhotoID], as rendition: PhotoRendition) async throws -> [PhotoID: URL] {
         if rendition == .thumbnail { throw URLError(.timedOut) }
         return try await base.signedURLs(for: photoIDs, as: rendition)
+    }
+}
+
+/// `PhotoImage` on screen: a tile fetches only the thumbnail, and a big picture the full bytes too.
+@MainActor
+final class PhotoImageRenditionTests: XCTestCase {
+    func testABigPictureFetchesTheFullBytes() async throws {
+        let (cache, photo) = try await show(showsFullBytes: true) { cache, photo in
+            cache.cachedFullImage(for: photo) != nil
+        }
+
+        XCTAssertEqual(cache.cachedFullImage(for: photo).map(pixelSize), CGSize(width: 40, height: 30))
+    }
+
+    func testATileFetchesOnlyTheThumbnail() async throws {
+        let (cache, photo) = try await show(showsFullBytes: false) { cache, photo in
+            cache.cachedImage(for: photo) != nil
+        }
+
+        XCTAssertEqual(cache.cachedImage(for: photo).map(pixelSize), CGSize(width: 4, height: 3))
+        XCTAssertNil(cache.cachedFullImage(for: photo))
+    }
+
+    /// Puts a `PhotoImage` in a window, and waits until `isDone`, then a moment more for anything
+    /// it shouldn't have gone on to fetch.
+    private func show(
+        showsFullBytes: Bool,
+        until isDone: (PhotoImageCache, PhotoID) -> Bool
+    ) async throws -> (PhotoImageCache, PhotoID) {
+        let store = FakePhotoStore()
+        let photo = PhotoID()
+        try await store.upload(image(width: 40, height: 30), for: photo, as: .full)
+        try await store.upload(image(width: 4, height: 3), for: photo, as: .thumbnail)
+        let cache = PhotoImageCache(fetch: FetchCounter().fetch)
+
+        let view = PhotoImage(photoID: photo, showsFullBytes: showsFullBytes) { Color.clear }
+            .environment(PhotoUploads(store: store))
+            .environment(\.photoStore, store)
+            .environment(\.photoImageCache, cache)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: view)
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        for _ in 0..<100 where !isDone(cache, photo) {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        return (cache, photo)
     }
 }
