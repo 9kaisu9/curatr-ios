@@ -68,6 +68,22 @@ final class SupabaseEntryExtractorTests: XCTestCase {
         XCTAssertEqual(json["current_date"] as? String, "2026-09-30")
     }
 
+    func testRequestBodyCarriesTheListsWritingStyle() throws {
+        for (style, wire) in [(WritingStyle.justTheFacts, "just_the_facts"), (.writtenUp, "written_up")] {
+            let body = ExtractRequestBody(
+                transcript: "hello",
+                currentDate: "2026-09-30",
+                schema: ExtractRequestSchema(schema: SchemaDraft()),
+                writingStyle: style
+            )
+
+            let data = try JSONEncoder().encode(body)
+            let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+            XCTAssertEqual(json["writing_style"] as? String, wire)
+        }
+    }
+
     func testRequestBodyOmitsAlreadyFilledOnAFirstRecording() throws {
         let body = ExtractRequestBody(
             transcript: "hello",

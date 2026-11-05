@@ -8,6 +8,7 @@ import SwiftUI
 /// missing (`EntryDraft.merging(voiceProposal:)`).
 struct VoiceEntryView: View {
     let schema: SchemaDraft
+    let writingStyle: WritingStyle
     let transcriber: Transcriber
     let fallbackTranscriber: Transcriber
     let extractor: EntryExtractor
@@ -25,6 +26,9 @@ struct VoiceEntryView: View {
     /// already filled, and what Retry re-merges onto.
     @State private var entryBeforeRecording: EntryDraft
     @State private var hasResult = false
+    /// Whether any recording on this screen came back with written-up text: an "Add more" that adds
+    /// none leaves what's already there just as written up.
+    @State private var didWriteUpText = false
     /// What each recording on this screen was heard as, oldest first.
     @State private var transcripts: [String] = []
     /// How many checklist rows show their tick yet — counted up one by one as a result lands.
@@ -37,6 +41,7 @@ struct VoiceEntryView: View {
 
     init(
         schema: SchemaDraft,
+        writingStyle: WritingStyle,
         entry: EntryDraft,
         allowance: VoiceEntryAllowance?,
         transcriber: Transcriber,
@@ -46,6 +51,7 @@ struct VoiceEntryView: View {
         onContinue: @escaping (EntryDraft) -> Void
     ) {
         self.schema = schema
+        self.writingStyle = writingStyle
         self.transcriber = transcriber
         self.fallbackTranscriber = fallbackTranscriber
         self.extractor = extractor
@@ -202,6 +208,10 @@ struct VoiceEntryView: View {
         VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
             Text("Names may come out wrong — worth a check.")
                 .curatrText(.secondary)
+            if didWriteUpText {
+                Text("Text was written up from what you said.")
+                    .curatrText(.secondary)
+            }
             DisclosureGroup {
                 Text(transcripts.joined(separator: "\n\n"))
                     .curatrText(.body)
@@ -386,6 +396,7 @@ struct VoiceEntryView: View {
             let proposed = await recorder.stopRecording(
                 schema: schema,
                 alreadyFilled: entryBeforeRecording,
+                writingStyle: writingStyle,
                 transcriber: transcriber,
                 fallbackTranscriber: fallbackTranscriber,
                 extractor: extractor
@@ -399,6 +410,7 @@ struct VoiceEntryView: View {
             let proposed = await recorder.retryExtraction(
                 schema: schema,
                 alreadyFilled: entryBeforeRecording,
+                writingStyle: writingStyle,
                 extractor: extractor
             )
             if let proposed { land(proposed) }
@@ -409,6 +421,7 @@ struct VoiceEntryView: View {
     /// while the allowance re-reads alongside.
     private func land(_ proposed: EntryDraft) {
         entry = entryBeforeRecording.merging(voiceProposal: proposed)
+        didWriteUpText = didWriteUpText || prompt.wroteUpText(in: proposed, style: writingStyle)
         transcripts.append(recorder.transcript)
         revealedCount = 0
         hasResult = true

@@ -26,6 +26,7 @@ struct EditListFlowView: View {
     @State private var description = ""
     @State private var draft = SchemaDraft()
     @State private var visibility: Visibility = .private
+    @State private var writingStyle: WritingStyle = .justTheFacts
     /// Visibility as last loaded or saved — what decides whether a Share Link exists to regenerate,
     /// as opposed to `visibility`, which is the unsaved selection.
     @State private var storedVisibility: Visibility = .private
@@ -111,6 +112,7 @@ struct EditListFlowView: View {
                     .tag(1)
                 VisibilityPageView(
                     visibility: $visibility,
+                    writingStyle: $writingStyle,
                     name: trimmedName,
                     fieldCount: draft.fields.count,
                     ratingSummary: ratingSummary,
@@ -172,6 +174,7 @@ struct EditListFlowView: View {
             fontColor = details.fontColor
             description = details.description
             visibility = details.visibility
+            writingStyle = details.writingStyle
             storedVisibility = details.visibility
             storedName = details.name
             draft = schema
@@ -192,6 +195,7 @@ struct EditListFlowView: View {
                 name: trimmedName,
                 description: trimmedDescription,
                 visibility: visibility,
+                writingStyle: writingStyle,
                 icon: icon,
                 cardColor: cardColor,
                 fontColor: fontColor

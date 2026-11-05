@@ -142,6 +142,30 @@ final class SupabaseSchemaRepositoryIntegrationTests: XCTestCase {
         XCTAssertEqual(detailsAfterSchemaSave.visibility, .public)
     }
 
+    func testAWritingStyleIsKeptFromCreatingAListThroughSavesOfEitherKind() async throws {
+        let repository = ownerRepository
+        let listID = try await repository.create(
+            list: ListDetails(name: "Journal", writingStyle: .writtenUp),
+            schema: Self.newListSchema
+        )
+        createdListIDs.append(listID.rawValue)
+
+        var loaded = try await repository.loadListDetails(listID: listID)
+        XCTAssertEqual(loaded.writingStyle, .writtenUp)
+        let owned = try await repository.loadOwnedLists()
+        XCTAssertEqual(owned.first { $0.id == listID }?.details.writingStyle, .writtenUp)
+
+        // ADR-0008: a Schema save doesn't reach it.
+        try await repository.save(schema: try await repository.load(listID: listID), for: listID)
+        loaded = try await repository.loadListDetails(listID: listID)
+        XCTAssertEqual(loaded.writingStyle, .writtenUp)
+
+        loaded.writingStyle = .justTheFacts
+        try await repository.saveListDetails(loaded, for: listID)
+        let changed = try await repository.loadListDetails(listID: listID)
+        XCTAssertEqual(changed.writingStyle, .justTheFacts)
+    }
+
     func testDeletingAFieldSoftDeletesItRatherThanDestroyingItsValues() async throws {
         let repository = ownerRepository
         let listID = try await repository.create(list: ListDetails(name: "Coffee"), schema: Self.newListSchema)

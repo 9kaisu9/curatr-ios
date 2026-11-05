@@ -275,10 +275,11 @@ private struct SignedInRootView: View {
                 sharingRepository: sharingRepository,
                 loadVoiceEntryAllowance: { try? await allowanceStore.allowance() },
                 opening: opening
-            ) { schema, start in
+            ) { schema, writingStyle, start in
                 AddEntryView(
                     listID: list.id,
                     schema: schema,
+                    writingStyle: writingStyle,
                     entryRepository: entryRepository,
                     transcriber: transcriber,
                     fallbackTranscriber: fallbackTranscriber,

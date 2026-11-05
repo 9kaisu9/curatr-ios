@@ -102,6 +102,7 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
             ratingRequired: false,
             placesEnabled: false,
             placesRequired: false,
+            writingStyle: "written_up",
             fields: []
         )
 
@@ -110,10 +111,12 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
             Set(encoded.keys),
             [
                 "p_list_id", "p_name", "p_description", "p_icon", "p_visibility",
-                "p_rating_enabled", "p_rating_required", "p_places_enabled", "p_places_required", "p_fields",
+                "p_rating_enabled", "p_rating_required", "p_places_enabled", "p_places_required",
+                "p_writing_style", "p_fields",
             ]
         )
         XCTAssertTrue(encoded["p_icon"] is NSNull)
+        XCTAssertEqual(encoded["p_writing_style"] as? String, "written_up")
     }
 
     // MARK: - Loaded rows to draft
@@ -295,7 +298,35 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
 
         // ADR-0008: a List-identity save must not reach anything Schema-related, Rating included.
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(update)) as! [String: Any]
-        XCTAssertEqual(Set(encoded.keys), ["name", "description", "icon", "visibility"])
+        XCTAssertEqual(Set(encoded.keys), ["name", "description", "icon", "visibility", "writing_style"])
+    }
+
+    func testWritesTheWritingStyleWithTheRestOfTheListsIdentity() throws {
+        let update = ListDetailsUpdate(details: ListDetails(name: "Journal", writingStyle: .writtenUp))
+
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(update)) as! [String: Any]
+        XCTAssertEqual(encoded["writing_style"] as? String, "written_up")
+    }
+
+    func testReadsTheWritingStyle() throws {
+        let row = try JSONDecoder().decode(ListDetailsRow.self, from: Data("""
+        {"name": "Journal", "description": "", "visibility": "private", "icon": null,
+         "writing_style": "written_up"}
+        """.utf8))
+
+        XCTAssertEqual(row.listDetails.writingStyle, .writtenUp)
+    }
+
+    func testReadsAMissingOrUnknownWritingStyleAsJustTheFacts() throws {
+        // The sharing and Profile functions return a List's identity without it, since nobody
+        // reading those needs it, and a newer backend could hold a style this build doesn't know.
+        for extra in ["", #", "writing_style": "food_critic""#] {
+            let row = try JSONDecoder().decode(ListDetailsRow.self, from: Data("""
+            {"name": "Journal", "description": "", "visibility": "private", "icon": null\(extra)}
+            """.utf8))
+
+            XCTAssertEqual(row.listDetails.writingStyle, .justTheFacts)
+        }
     }
 
     // MARK: - Error classification

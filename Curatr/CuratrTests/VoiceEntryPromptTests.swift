@@ -2,6 +2,37 @@ import XCTest
 @testable import Curatr
 
 final class VoiceEntryPromptTests: XCTestCase {
+    // MARK: - The Written up line
+
+    private func writtenUpLineShows(
+        _ style: WritingStyle,
+        proposing value: FieldValue?,
+        for type: FieldType
+    ) -> Bool {
+        let field = FieldDraft(name: "Field", type: type, position: 0)
+        let schema = SchemaDraft(fields: [field], ratingEnabled: false)
+        var proposal = EntryDraft(schema: schema)
+        proposal.setProposedName("Padella")
+        proposal.setProposedFieldValue(value, for: field.id)
+        return VoiceEntryPrompt(schema: schema).wroteUpText(in: proposal, style: style)
+    }
+
+    func testTheWrittenUpLineShowsWhenATextValueCameBack() {
+        XCTAssertTrue(writtenUpLineShows(.writtenUp, proposing: .text("It was loud."), for: .text))
+    }
+
+    func testTheWrittenUpLineStaysAwayOnJustTheFacts() {
+        XCTAssertFalse(writtenUpLineShows(.justTheFacts, proposing: .text("It was loud."), for: .text))
+    }
+
+    func testTheWrittenUpLineStaysAwayWhenNoTextValueCameBack() {
+        XCTAssertFalse(writtenUpLineShows(.writtenUp, proposing: nil, for: .text))
+        XCTAssertFalse(writtenUpLineShows(.writtenUp, proposing: .text("  "), for: .text))
+        XCTAssertFalse(writtenUpLineShows(.writtenUp, proposing: .number(8), for: .number))
+    }
+
+    // MARK: - The checklist
+
     func testNameAlwaysComesFirstAndIsRequired() {
         let prompt = VoiceEntryPrompt(schema: SchemaDraft(ratingEnabled: false))
 

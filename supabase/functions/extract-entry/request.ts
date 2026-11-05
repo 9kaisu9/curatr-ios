@@ -1,11 +1,19 @@
 // Validates the incoming HTTP request body against #67's `{transcript, schema}` contract (plus
-// `current_date`, and `already_filled` for a follow-up recording), before
+// `current_date`, `already_filled` for a follow-up recording, and `writing_style`), before
 // any quota check or model call is attempted -- a malformed request should never spend a Voice
 // Entry allowance or reach Claude at all.
 import { FIELD_TYPES } from "./schema.ts";
-import type { ExtractionArgs, FieldSchema, FieldType, FilledValue } from "./types.ts";
+import type {
+  ExtractionArgs,
+  FieldSchema,
+  FieldType,
+  FilledValue,
+  WritingStyle,
+} from "./types.ts";
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+const WRITING_STYLES: WritingStyle[] = ["just_the_facts", "written_up"];
 
 export type ParsedExtractRequest =
   | {
@@ -76,6 +84,8 @@ export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
     schema,
     current_date: currentDate,
     already_filled: rawAlreadyFilled,
+    // Optional: an app build from before Writing Style sends none, and means today's behaviour.
+    writing_style: writingStyle = "just_the_facts",
   } = body as Record<
     string,
     unknown
@@ -129,6 +139,13 @@ export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
     return { ok: false, message: alreadyFilled };
   }
 
+  if (!WRITING_STYLES.includes(writingStyle as WritingStyle)) {
+    return {
+      ok: false,
+      message: `writing_style must be one of ${WRITING_STYLES.join(", ")}`,
+    };
+  }
+
   return {
     ok: true,
     value: {
@@ -136,6 +153,7 @@ export function parseExtractRequestBody(body: unknown): ParsedExtractRequest {
       schema: { fields: parsedFields, ratingEnabled, placesEnabled },
       currentDate,
       alreadyFilled,
+      writingStyle: writingStyle as WritingStyle,
     },
   };
 }

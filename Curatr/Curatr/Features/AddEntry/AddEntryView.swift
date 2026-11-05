@@ -23,6 +23,7 @@ enum AddEntryStart: Identifiable {
 struct AddEntryView: View {
     let listID: ListID
     let schema: SchemaDraft
+    let writingStyle: WritingStyle
     let entryRepository: EntryRepository
     let transcriber: Transcriber
     let fallbackTranscriber: Transcriber
@@ -61,6 +62,7 @@ struct AddEntryView: View {
     init(
         listID: ListID,
         schema: SchemaDraft,
+        writingStyle: WritingStyle,
         entryRepository: EntryRepository,
         transcriber: Transcriber,
         fallbackTranscriber: Transcriber,
@@ -74,6 +76,7 @@ struct AddEntryView: View {
     ) {
         self.listID = listID
         self.schema = schema
+        self.writingStyle = writingStyle
         self.entryRepository = entryRepository
         self.transcriber = transcriber
         self.fallbackTranscriber = fallbackTranscriber
@@ -158,6 +161,7 @@ struct AddEntryView: View {
         .curatrSheet(isPresented: $isPresentingVoiceEntry, onDismiss: { Task { await loadVoiceEntryAllowance() } }) {
             VoiceEntryView(
                 schema: schema,
+                writingStyle: writingStyle,
                 entry: entry,
                 allowance: voiceEntryAllowance,
                 transcriber: transcriber,

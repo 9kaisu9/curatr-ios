@@ -2,7 +2,7 @@
 // (ExtractDeps) with nothing to await; each test overrides only the fields it cares about.
 import { assertEquals } from "jsr:@std/assert@1";
 import { type ExtractDeps, handleExtractRequest } from "./handler.ts";
-import type { ExtractionResult, ListSchema } from "./types.ts";
+import type { ExtractionArgs, ExtractionResult } from "./types.ts";
 
 const VALID_BODY = {
   transcript: "A cozy Italian place.",
@@ -12,10 +12,10 @@ const VALID_BODY = {
 
 function fakeDeps(overrides: Partial<ExtractDeps> = {}): ExtractDeps & {
   recordedUsageFor: string[];
-  extractCalls: { transcript: string; schema: ListSchema; currentDate: string }[];
+  extractCalls: ExtractionArgs[];
 } {
   const recordedUsageFor: string[] = [];
-  const extractCalls: { transcript: string; schema: ListSchema; currentDate: string }[] = [];
+  const extractCalls: ExtractionArgs[] = [];
   return {
     getAccountId: async () => "account-1",
     getRemainingVoiceEntries: async () => 20,
@@ -181,4 +181,28 @@ Deno.test("a genuine extraction failure returns 502 and records no usage", async
   assertEquals(response.status, 502);
   assertEquals((await response.json()).error, "extraction_failed");
   assertEquals(deps.recordedUsageFor.length, 0);
+});
+
+Deno.test("one recording spends one Voice Entry in either Writing Style, and the style reaches the model call", async () => {
+  for (const style of ["just_the_facts", "written_up"] as const) {
+    const deps = fakeDeps();
+    const response = await handleExtractRequest(
+      postRequest({ ...VALID_BODY, writing_style: style }),
+      deps,
+    );
+    assertEquals(response.status, 200);
+    assertEquals(deps.recordedUsageFor, ["account-1"]);
+    assertEquals(deps.extractCalls.map((call) => call.writingStyle), [style]);
+  }
+});
+
+Deno.test("an unknown Writing Style is rejected before it can spend a Voice Entry or reach the model", async () => {
+  const deps = fakeDeps();
+  const response = await handleExtractRequest(
+    postRequest({ ...VALID_BODY, writing_style: "food_critic" }),
+    deps,
+  );
+  assertEquals(response.status, 400);
+  assertEquals(deps.extractCalls.length, 0);
+  assertEquals(deps.recordedUsageFor, []);
 });

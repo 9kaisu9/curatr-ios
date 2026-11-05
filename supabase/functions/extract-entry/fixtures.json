@@ -101,5 +101,153 @@
     "transcript": "Padella, it was amazing, a nine, best pasta I've ever had.",
     "schema": { "fields": [], "rating_enabled": true },
     "expected_favorite": false
+  },
+  {
+    "description": "Written up: a rambling remark in a long Text Field becomes sentences, with everything said kept, no filler, and nothing added",
+    "transcript": "Da Mario, so um the place was kind of loud, like really loud actually, but uh the staff were nice and the pasta came out fast.",
+    "writing_style": "written_up",
+    "schema": {
+      "fields": [{ "id": "notes", "name": "Notes", "type": "text" }],
+      "rating_enabled": false
+    },
+    "text_checks": {
+      "notes": {
+        "matches": ["loud", "staff", "nice", "pasta", "fast", "[.!]$"],
+        "not_matches": ["\\bum\\b", "\\buh\\b", "delicious", "cozy", "charming", "wonderful", "lively", "friendly", "attentive", "recommend"]
+      }
+    }
+  },
+  {
+    "description": "Written up: a short answer stays short, not a sentence about it",
+    "transcript": "Monmouth Coffee, I had a flat white.",
+    "writing_style": "written_up",
+    "schema": {
+      "fields": [{ "id": "dish", "name": "Dish", "type": "text" }],
+      "rating_enabled": false
+    },
+    "text_checks": {
+      "dish": { "matches": ["flat white"], "max_words": 3 }
+    }
+  },
+  {
+    "description": "Written up: a sparse remark about a famous dish tempts the model to describe it, and must stay as plain as what was said",
+    "transcript": "Padella in Borough. Had the pici cacio e pepe. It was good.",
+    "writing_style": "written_up",
+    "schema": {
+      "fields": [{ "id": "notes", "name": "Notes", "type": "text" }],
+      "rating_enabled": false
+    },
+    "text_checks": {
+      "notes": {
+        "matches": ["good"],
+        "not_matches": ["silky", "creamy", "rich", "peppery", "delicious", "perfect", "handmade", "hand-rolled", "famous", "amazing", "excellent", "great", "pecorino"]
+      }
+    }
+  },
+  {
+    "description": "Written up: a famous landmark tempts the model to add what everyone knows about it, and must not",
+    "transcript": "The Eiffel Tower. It was crowded and we queued for an hour.",
+    "writing_style": "written_up",
+    "schema": {
+      "fields": [{ "id": "notes", "name": "Notes", "type": "text" }],
+      "rating_enabled": false
+    },
+    "text_checks": {
+      "notes": {
+        "matches": ["crowded", "queue", "hour"],
+        "not_matches": ["Paris", "iconic", "famous", "stunning", "breathtaking", "worth", "view", "unfortunately", "long"]
+      }
+    }
+  },
+  {
+    "description": "Written up: a remark is written in the language it was spoken in",
+    "transcript": "Zur Post, also das Essen war gut aber die Bedienung war ziemlich langsam.",
+    "writing_style": "written_up",
+    "schema": {
+      "fields": [{ "id": "notes", "name": "Notes", "type": "text" }],
+      "rating_enabled": false
+    },
+    "text_checks": {
+      "notes": {
+        "matches": ["Essen", "Bedienung", "langsam"],
+        "not_matches": ["\\bthe\\b", "\\bfood\\b", "\\bslow\\b"]
+      }
+    }
+  },
+  {
+    "description": "Written up: a Text Field nothing was said about still comes back null",
+    "transcript": "Da Mario, an eight out of ten.",
+    "writing_style": "written_up",
+    "schema": {
+      "fields": [{ "id": "notes", "name": "Notes", "type": "text" }],
+      "rating_enabled": true
+    },
+    "text_checks": { "notes": { "is_null": true } }
+  },
+  {
+    "description": "Written up leaves everything with a right answer as Just the facts does",
+    "transcript": "Da Mario on Frith Street, it's Italian, cozy and loud, about forty five dollars, went on March 3rd 2026, I'd go back, eight out of ten, one of my favourites, and honestly the staff were nice.",
+    "writing_style": "written_up",
+    "same_in_both_styles": true,
+    "expected_favorite": true,
+    "schema": {
+      "fields": [
+        { "id": "cuisine", "name": "Cuisine", "type": "single_select", "options": ["Italian", "Thai", "Mexican"] },
+        { "id": "vibe", "name": "Vibe", "type": "multi_select", "options": ["Cozy", "Loud", "Romantic"] },
+        { "id": "price", "name": "Price (USD)", "type": "number" },
+        { "id": "visited", "name": "First Visited", "type": "date" },
+        { "id": "would_return", "name": "Would Return", "type": "boolean" },
+        { "id": "notes", "name": "Notes", "type": "text" }
+      ],
+      "rating_enabled": true,
+      "places_enabled": true
+    }
+  },
+  {
+    "description": "Written up, Add more: a remark on a filled Text Field comes back as the whole Field, old and new together",
+    "transcript": "Oh, and it was really loud in there.",
+    "writing_style": "written_up",
+    "already_filled": [
+      { "name": "Name", "value": "Da Mario" },
+      { "name": "Notes", "value": "The pasta came out fast and the staff were nice." }
+    ],
+    "schema": {
+      "fields": [{ "id": "notes", "name": "Notes", "type": "text" }],
+      "rating_enabled": false
+    },
+    "text_checks": {
+      "notes": {
+        "matches": ["pasta", "fast", "staff", "nice", "loud"],
+        "not_matches": ["delicious", "lively", "buzzing", "unfortunately", "however"]
+      }
+    }
+  },
+  {
+    "description": "Written up, Add more: a recording that says nothing about a filled Text Field leaves it null",
+    "transcript": "Actually make it an eight out of ten.",
+    "writing_style": "written_up",
+    "already_filled": [
+      { "name": "Name", "value": "Da Mario" },
+      { "name": "Notes", "value": "The pasta came out fast." }
+    ],
+    "schema": {
+      "fields": [{ "id": "notes", "name": "Notes", "type": "text" }],
+      "rating_enabled": true
+    },
+    "text_checks": { "notes": { "is_null": true } }
+  },
+  {
+    "description": "Just the facts, Add more: as today, a recording that says nothing about a filled Text Field leaves it null",
+    "transcript": "Actually make it an eight out of ten.",
+    "writing_style": "just_the_facts",
+    "already_filled": [
+      { "name": "Name", "value": "Da Mario" },
+      { "name": "Notes", "value": "The pasta came out fast." }
+    ],
+    "schema": {
+      "fields": [{ "id": "notes", "name": "Notes", "type": "text" }],
+      "rating_enabled": true
+    },
+    "text_checks": { "notes": { "is_null": true } }
   }
 ]

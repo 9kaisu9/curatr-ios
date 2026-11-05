@@ -10,11 +10,19 @@ protocol EntryExtractor: Sendable {
     /// `alreadyFilled` is the Entry as it stands before this recording, for a follow-up ("Add
     /// more"): extraction leaves what it holds blank unless the transcript changes it, and the
     /// caller merges the proposal over it (`EntryDraft.merging(voiceProposal:)`).
-    func extract(transcript: String, schema: SchemaDraft, alreadyFilled: EntryDraft?) async throws -> EntryDraft
+    ///
+    /// `writingStyle` is the List's, whoever is speaking. It only changes how Text Fields are worded,
+    /// and on Written up a remark added to a filled Text Field comes back as the whole Field rewritten.
+    func extract(
+        transcript: String,
+        schema: SchemaDraft,
+        alreadyFilled: EntryDraft?,
+        writingStyle: WritingStyle
+    ) async throws -> EntryDraft
 }
 
 extension EntryExtractor {
     func extract(transcript: String, schema: SchemaDraft) async throws -> EntryDraft {
-        try await extract(transcript: transcript, schema: schema, alreadyFilled: nil)
+        try await extract(transcript: transcript, schema: schema, alreadyFilled: nil, writingStyle: .justTheFacts)
     }
 }
