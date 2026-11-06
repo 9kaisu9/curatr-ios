@@ -84,7 +84,7 @@ Deno.test({
     try {
       const transaction = {
         bundleId: "io.curatr.Curatr",
-        productId: "io.curatr.Curatr.voiceEntry.monthly",
+        productId: "io.curatr.Curatr.subscription.monthly",
         originalTransactionId,
         appAccountToken: accountId,
         environment: "Sandbox",

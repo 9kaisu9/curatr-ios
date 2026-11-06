@@ -17,6 +17,26 @@ final class FakeEntitlementTests: XCTestCase {
         let offers = try await FakeEntitlement().offers()
 
         XCTAssertEqual(offers.map(\.period), [.month, .year])
+        XCTAssertEqual(offers.map(\.displayPrice), ["$4.99", "$49.99"])
+        XCTAssertEqual(offers.map(\.id), StoreKitSubscriptionStore.productIDs)
+    }
+
+    func testAnAccountWithoutASubscriptionHasTheListLimit() async throws {
+        let entitlement = FakeEntitlement(listLimit: 5, ownedListCount: { 3 })
+
+        let allowance = try await entitlement.listAllowance()
+
+        XCTAssertEqual(allowance, ListAllowance(limit: 5, owned: 3))
+    }
+
+    func testSubscribingLiftsTheListLimit() async throws {
+        let entitlement = FakeEntitlement(listLimit: 5, ownedListCount: { 5 })
+        let offer = try await entitlement.offers()[0]
+
+        _ = try await entitlement.purchase(offer.id, for: accountID)
+
+        let allowance = try await entitlement.listAllowance()
+        XCTAssertEqual(allowance, ListAllowance(limit: nil, owned: 5))
     }
 
     func testSubscribingUnlocksTheMonthlyAllowance() async throws {

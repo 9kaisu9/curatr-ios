@@ -26,7 +26,7 @@ By creating an Account or continuing past the sign-up screen, you agree to these
 
 ## 1. What Curatr is
 
-Curatr lets you define your own Schema of Fields for a List, add Entries by typing or by speaking (**Voice Entry**), and share Lists with others — by a public Share Link or by granting specific people view or edit access. Some functionality (Voice Entry beyond your initial trial) requires a paid subscription.
+Curatr lets you define your own Schema of Fields for a List, add Entries by typing or by speaking (**Voice Entry**), and share Lists with others — by a public Share Link or by granting specific people view or edit access. Some functionality requires Curatr Pro, a paid subscription: owning more than a set number of Lists, and Voice Entry beyond your initial trial.
 
 ## 2. Your Account
 
@@ -77,11 +77,11 @@ Voice Entry transcribes your speech **on your device only** — the recording ne
 
 ## 9. Subscriptions
 
-Voice Entry beyond your one-time trial allowance requires an auto-renewing subscription, purchased through the App Store. The following applies to any auto-renewable subscription offered in Curatr, as required by Apple:
+Curatr Pro is an auto-renewing subscription, purchased through the App Store. It lifts the limit on how many Lists you may own and includes a monthly Voice Entry allowance beyond your one-time trial allowance. Without it, you keep every List you already own, and can still open, edit, share and add to all of them; typing an Entry is always free. The following applies to any auto-renewable subscription offered in Curatr, as required by Apple:
 
 > Payment will be charged to your Apple ID account at confirmation of purchase. The subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. Your account will be charged for renewal within 24 hours prior to the end of the current period, at the price of the selected plan. You can manage your subscription and turn off auto-renewal by going to your Apple ID Account Settings after purchase. Any unused portion of a free trial period, if offered, will be forfeited when you purchase a subscription, where applicable.
 
-Current pricing and terms (monthly/annual) are shown on the subscription screen inside the app before you purchase. Subscription limits (how many Voice Entries a subscription includes per month, the free trial grant, and the Entry cap) are configuration, not fixed promises, and may change — we won't retroactively change the price of a plan you're already subscribed to.
+Current pricing and terms (monthly/annual) are shown on the subscription screen inside the app before you purchase. Subscription limits (how many Lists you may own without Curatr Pro, how many Voice Entries Curatr Pro includes per month, the free trial grant, and the Entry cap) are configuration, not fixed promises, and may change — we won't retroactively change the price of a plan you're already subscribed to.
 
 Deleting your Curatr Account does **not** cancel an active App Store subscription; cancel it separately in your Apple ID settings.
 

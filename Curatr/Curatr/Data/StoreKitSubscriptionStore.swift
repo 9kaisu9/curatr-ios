@@ -10,7 +10,7 @@ import Supabase
 /// and the token before the Account is allowed anything (#7). The device's own verification is only
 /// a first filter: nothing unverified is posted, but nothing verified here is believed either.
 actor StoreKitSubscriptionStore: SubscriptionStore {
-    static let productIDs = ["io.curatr.Curatr.voiceEntry.monthly", "io.curatr.Curatr.voiceEntry.annual"]
+    static let productIDs = ["io.curatr.Curatr.subscription.monthly", "io.curatr.Curatr.subscription.annual"]
 
     private let client: SupabaseClient
     private var productsByID: [String: Product] = [:]
