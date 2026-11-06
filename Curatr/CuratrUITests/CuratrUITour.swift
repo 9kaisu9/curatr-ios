@@ -8,11 +8,18 @@ import XCTest
 ///
 /// Screenshots are attached to the test result, and also written as PNGs to `SCREENSHOT_DIR` when
 /// it's set — pass it as `TEST_RUNNER_SCREENSHOT_DIR=<dir> xcodebuild test …`. Add
-/// `TEST_RUNNER_APPEARANCE=dark` to run the whole tour in dark.
+/// `TEST_RUNNER_APPEARANCE=dark` to run the whole tour in dark, and `TEST_RUNNER_STRESS_THEME=1` to
+/// run it in the stress theme.
 enum CuratrUITour {
     /// The Appearance every launch is held to for this run, if any.
     static var appearance: String? {
         ProcessInfo.processInfo.environment["APPEARANCE"].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// Whether this run draws the app in `CuratrDrawing.stress` (square corners, a thick border, a
+    /// hard shadow), to see every control follow the theme (#262).
+    static var isStressTheme: Bool {
+        ProcessInfo.processInfo.environment["STRESS_THEME"] == "1"
     }
 
     /// `largestText` launches at the largest accessibility text size, for what Dynamic Type does
@@ -33,6 +40,9 @@ enum CuratrUITour {
         let app = XCUIApplication()
         if let appearance {
             app.launchArguments += ["-appearance", appearance]
+        }
+        if isStressTheme {
+            app.launchArguments += ["-curatrStressTheme", "YES"]
         }
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
