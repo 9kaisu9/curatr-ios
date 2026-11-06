@@ -172,6 +172,8 @@ private struct SignedInRootView: View {
         let fixtureListID = ListID()
         let fixtureSchema = EditListFixtures.editingExistingSchema
         let placesListID = ListID()
+        // One Main Photo among the map's Entries, so its card shows both shapes (#265).
+        let kaffeinePhotoID = PhotoID()
         var placesSchema = SchemaDraft(placesEnabled: true)
         let visitedID = placesSchema.addField(type: .date)
         if var visited = placesSchema.field(visitedID) {
@@ -212,6 +214,7 @@ private struct SignedInRootView: View {
                         id: EntryID(),
                         name: "Kaffeine",
                         rating: 8,
+                        mainPhoto: kaffeinePhotoID,
                         place: Place(latitude: 51.5186, longitude: -0.1381, name: "Kaffeine", address: "66 Great Titchfield St, London"),
                         fieldValues: [:]
                     ),
@@ -228,7 +231,11 @@ private struct SignedInRootView: View {
         )
         _schemaRepository = State(initialValue: fakeSchemaRepository)
         _entryRepository = State(initialValue: fakeEntryRepository)
-        let photoStore: PhotoStore = FakePhotoStore()
+        let fakePhotoStore = FakePhotoStore()
+        let photoStore: PhotoStore = fakePhotoStore
+        if !startsEmpty {
+            Task { await fakePhotoStore.seedFixturePhoto(kaffeinePhotoID) }
+        }
         // A grant-link generated here opens to the owner's own List, Photos and all, so the
         // invitee's side can be seen on one Simulator.
         _sharingRepository = State(initialValue: FakeSharingRepository(previewSource: { listID in

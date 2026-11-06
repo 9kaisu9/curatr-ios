@@ -9,15 +9,23 @@ actor FakeEntryRepository: EntryRepository {
     var saveError: Error?
     /// When set, `load` throws this instead of returning.
     var loadError: Error?
+    /// When set, `setFavorite` throws this instead of storing the mark.
+    var setFavoriteError: Error?
     /// Live Entries per List, newest first.
     private var entriesByListID: [ListID: [Entry]]
     /// Every live Entry, most recently added or changed first — what `updated_at` orders by for real.
     private var recentEntryIDs: [EntryID]
 
-    init(entriesByListID: [ListID: [Entry]] = [:], saveError: Error? = nil, loadError: Error? = nil) {
+    init(
+        entriesByListID: [ListID: [Entry]] = [:],
+        saveError: Error? = nil,
+        loadError: Error? = nil,
+        setFavoriteError: Error? = nil
+    ) {
         self.entriesByListID = entriesByListID
         self.saveError = saveError
         self.loadError = loadError
+        self.setFavoriteError = setFavoriteError
         recentEntryIDs = entriesByListID.values.flatMap { $0.map(\.id) }
     }
 
@@ -59,6 +67,9 @@ actor FakeEntryRepository: EntryRepository {
     }
 
     func setFavorite(entryID: EntryID, isFavorite: Bool) async throws {
+        if let setFavoriteError {
+            throw setFavoriteError
+        }
         let (listID, index) = try locate(entryID)
         entriesByListID[listID]![index].isFavorite = isFavorite
     }
