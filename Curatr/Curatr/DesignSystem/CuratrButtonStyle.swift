@@ -21,7 +21,6 @@ struct CuratrButtonStyle: ButtonStyle {
             configuration.label
                 .scaleEffect(isPressed ? press.scale : 1)
                 .offset(isPressed ? press.offset : .zero)
-                .opacity(isPressed ? press.opacity : 1)
                 .animation(press.animation, value: isPressed)
                 .onChange(of: isPressed) { _, isPressed in
                     guard isPressed else { return }

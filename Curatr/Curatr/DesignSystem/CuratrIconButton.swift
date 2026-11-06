@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Curatr's icon button: a 40pt bordered icon-button shape (a circle, today) holding one SF Symbol — the × that closes a sheet,
-/// the chevron that goes back, a nav bar's trailing actions. Every icon-only control in Curatr's own
+/// Curatr's icon button: 40pt, in the bordered icon-button shape (a circle, today), holding one SF
+/// Symbol — the × that closes a sheet, the chevron that goes back, a nav bar's trailing actions. Every icon-only control in Curatr's own
 /// chrome is this one shape (ADR-0012), never a native toolbar item or glass button.
 ///
 /// Its colour follows the same rule as `CuratrPillButton` (ADR-0013): white, the + that adds a List

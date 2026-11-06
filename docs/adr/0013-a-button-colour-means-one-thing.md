@@ -8,7 +8,7 @@ text, and at rest is a dark fill with a light icon, the + included:
 - **Main action (`mainAction`, with `onMainAction` on it; black, white text):** the one main action
   on a screen stands out. A filled `CuratrPillButton` (Save, Continue, Apply), Voice Entry's record
   button, a dialog's primary action.
-- **At rest (`surface`, `border` and `text`; white, black border, black text or icon):** every
+- **At rest (`atRest`, `border` and `text`; white, black border, black text or icon):** every
   other button. Outline pills (Cancel, Back, Clear All), and every icon button: the + that adds a
   List on home or an Entry on a List, back, ×, sort and filter, map, location, the ⋯ menu, the small
   × that removes a sort, a filter or a photo, and the chips that remove an Option.

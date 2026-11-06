@@ -19,7 +19,7 @@ final class CuratrDrawingTests: XCTestCase {
         borderWidth: 3,
         selectedBorderWidth: 5,
         shadow: CuratrShadow(color: .black, radius: 0, x: 4, y: 4),
-        press: CuratrPress(scale: 1, offset: CGSize(width: 3, height: 3), opacity: 1)
+        press: CuratrPress(scale: 1, offset: CGSize(width: 3, height: 3))
     )
 
     func testEachRoleGivesTheThemesCorner() {
@@ -52,7 +52,11 @@ final class CuratrDrawingTests: XCTestCase {
     func testAnOverrideWinsOverTheAppearance() {
         let theme = CuratrTheme.light.drawn(stress)
         XCTAssertEqual(CuratrTheme.resolved(for: .dark, override: theme).drawing, stress)
-        XCTAssertEqual(CuratrTheme.resolved(for: .light, override: theme).drawing.borderWidth, 3)
+        let drawn = CuratrTheme.resolved(for: .light, override: theme).drawing
+        XCTAssertEqual(drawn.borderWidth, 3)
+        XCTAssertEqual(drawn.selectedBorderWidth, 5)
+        XCTAssertEqual(drawn.shadow, CuratrShadow(color: .black, radius: 0, x: 4, y: 4))
+        XCTAssertEqual(drawn.press.offset, CGSize(width: 3, height: 3))
     }
 
     /// Today's look, as it was before shapes were roles, so moving them changed nothing on screen.

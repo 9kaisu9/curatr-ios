@@ -13,6 +13,7 @@ indirect enum CuratrShapeRole: Hashable {
     case field
     /// A button that's only an icon: back, ×, ⋯, +, the mic.
     case iconButton
+    /// A checkbox's box, on or off.
     case checkbox
     /// A photo, a thumbnail, the empty picture in its place, and the + that adds one.
     case image
@@ -45,7 +46,6 @@ struct CuratrShadow: Equatable {
 struct CuratrPress: Equatable {
     var scale: CGFloat
     var offset: CGSize = .zero
-    var opacity: Double = 1
     var animation: Animation = .spring(response: 0.25, dampingFraction: 0.6)
 }
 

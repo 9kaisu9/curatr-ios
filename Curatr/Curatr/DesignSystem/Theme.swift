@@ -37,7 +37,7 @@ struct CuratrTheme {
     let onRating: Color
     /// The dim behind a dialog, which darkens whatever the look.
     let scrim: Color
-    let drawing: CuratrDrawing
+    var drawing: CuratrDrawing
 
     /// The theme a view is drawn in: `override` when one is set on it, otherwise the one for its
     /// appearance.
@@ -47,12 +47,9 @@ struct CuratrTheme {
 
     /// This theme's colours, drawn another way.
     func drawn(_ drawing: CuratrDrawing) -> CuratrTheme {
-        CuratrTheme(
-            background: background, surface: surface, atRest: atRest, tintedSurface: tintedSurface,
-            text: text, secondaryText: secondaryText, faint: faint, border: border,
-            mainAction: mainAction, onMainAction: onMainAction, selected: selected, error: error,
-            onError: onError, rating: rating, onRating: onRating, scrim: scrim, drawing: drawing
-        )
+        var theme = self
+        theme.drawing = drawing
+        return theme
     }
 
     static let light = CuratrTheme(
