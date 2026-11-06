@@ -76,7 +76,7 @@ extension SchemaRepositoryError: LocalizedError {
         case .listHeldPrivate:
             return "After a Report, this List can't be made Public for now. Questions? \(ModerationNotice.contactEmail)"
         case .listLimitReached:
-            return "You have the most Lists you can without \(CuratrPro.name)."
+            return PaywallReason.listLimit(nil).headline + "."
         }
     }
 }

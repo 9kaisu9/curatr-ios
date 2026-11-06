@@ -136,7 +136,7 @@ struct PaywallView: View {
 
     private func purchase(_ offer: SubscriptionOffer) {
         run {
-            switch try await curatrPro.subscriptionStore.purchase(offer.id, for: curatrPro.accountID) {
+            switch try await curatrPro.purchase(offer.id) {
             case .subscribed:
                 onSubscribed()
             case .pending:
@@ -149,7 +149,7 @@ struct PaywallView: View {
 
     private func restore() {
         run {
-            switch try await curatrPro.subscriptionStore.restorePurchases(for: curatrPro.accountID) {
+            switch try await curatrPro.restorePurchases() {
             case .restored:
                 onSubscribed()
             case .nothingToRestore:

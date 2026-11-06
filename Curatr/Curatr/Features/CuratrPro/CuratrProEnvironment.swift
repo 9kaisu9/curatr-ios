@@ -22,6 +22,14 @@ struct CuratrProAccess: Sendable {
         listAllowance = { try await listAllowanceStore.listAllowance() }
     }
 
+    func purchase(_ offerID: SubscriptionOffer.ID) async throws -> PurchaseOutcome {
+        try await subscriptionStore.purchase(offerID, for: accountID)
+    }
+
+    func restorePurchases() async throws -> RestoreOutcome {
+        try await subscriptionStore.restorePurchases(for: accountID)
+    }
+
     /// What a preview sees: a fake App Store, with the Trial Grant whole and no Lists.
     static var none: CuratrProAccess {
         let entitlement = FakeEntitlement()

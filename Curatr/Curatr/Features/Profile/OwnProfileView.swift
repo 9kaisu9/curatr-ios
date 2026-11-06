@@ -297,7 +297,7 @@ struct OwnProfileView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("curatr-pro-status")
                     Spacer(minLength: 0)
-                    if voiceEntryAllowance?.kind != .monthly {
+                    if voiceEntryAllowance?.hasCuratrPro != true {
                         CuratrPillButton(title: "Subscribe", compact: true) { isPresentingPaywall = true }
                     }
                 }
@@ -307,7 +307,7 @@ struct OwnProfileView: View {
     }
 
     private var curatrProStatus: String {
-        guard let voiceEntryAllowance, voiceEntryAllowance.kind == .monthly else {
+        guard let voiceEntryAllowance, voiceEntryAllowance.hasCuratrPro else {
             return CuratrPro.includes(monthlyVoiceEntries: voiceEntryAllowance?.monthlyAllowance)
                 .joined(separator: ". ") + "."
         }

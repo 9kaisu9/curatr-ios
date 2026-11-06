@@ -7,12 +7,14 @@
 -- subscription lapses or the number is lowered. Only Lists the Account owns count -- Private or
 -- Public -- never ones it Watches or holds a grant on, and a deleted List is gone outright
 -- (20261012120000_delete_list.sql), so it stops counting at once.
+--
+-- New code: 'CT022', a List over the List limit.
 alter table app_config add column list_limit integer not null default 5;
 
 -- A trigger rather than a check in `create_list`, so every route that inserts a `list` row is held
 -- to it -- `create_list`, and a direct insert through `list_insert_own` -- the way
--- `check_entry_cap()` holds every route to the Entry ceiling. 'CT022' and this exact message are
--- the contract `SchemaRepositoryError.listLimitReached` maps from; the app's own check before
+-- `check_entry_cap()` holds every route to the Entry ceiling. 'CT022' is the contract
+-- `SchemaRepositoryError.listLimitReached` maps from; the app's own check before
 -- Create List is only advisory.
 --
 -- The advisory lock serialises one Account's List creations, so two at once can't both see room

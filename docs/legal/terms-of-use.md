@@ -81,7 +81,7 @@ Curatr Pro is an auto-renewing subscription, purchased through the App Store. It
 
 > Payment will be charged to your Apple ID account at confirmation of purchase. The subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. Your account will be charged for renewal within 24 hours prior to the end of the current period, at the price of the selected plan. You can manage your subscription and turn off auto-renewal by going to your Apple ID Account Settings after purchase. Any unused portion of a free trial period, if offered, will be forfeited when you purchase a subscription, where applicable.
 
-Current pricing and terms (monthly/annual) are shown on the subscription screen inside the app before you purchase. Subscription limits (how many Lists you may own without Curatr Pro, how many Voice Entries Curatr Pro includes per month, the free trial grant, and the Entry cap) are configuration, not fixed promises, and may change — we won't retroactively change the price of a plan you're already subscribed to.
+Current pricing and terms (monthly/annual) are shown on the subscription screen inside the app before you purchase. Subscription limits (how many Lists you may own without Curatr Pro, how many Voice Entries Curatr Pro includes per month, the free trial grant, and the Entry cap) are configuration, not fixed promises, and may change — we won't retroactively change the price of Curatr Pro while you're already subscribed to it.
 
 Deleting your Curatr Account does **not** cancel an active App Store subscription; cancel it separately in your Apple ID settings.
 
