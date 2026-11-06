@@ -208,9 +208,7 @@ struct OwnProfileView: View {
                             .curatrText(.button)
                             .padding(.horizontal, CuratrSpacing.large)
                             .frame(minHeight: 44)
-                            .background(CuratrColor.surface)
-                            .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-                            .clipShape(Capsule())
+                            .curatrShape(.pill, fill: CuratrColor.atRest, raised: true)
                     }
                     .buttonStyle(.curatr)
                     NavigationLink(value: ProfileRoute(handle: handle)) {
@@ -218,8 +216,7 @@ struct OwnProfileView: View {
                             .curatrText(.button, color: CuratrColor.onMainAction)
                             .padding(.horizontal, CuratrSpacing.large)
                             .frame(minHeight: 44)
-                            .background(CuratrColor.mainAction)
-                            .clipShape(Capsule())
+                            .curatrShape(.pill, fill: CuratrColor.mainAction, raised: true)
                     }
                     .buttonStyle(.curatr)
                 }

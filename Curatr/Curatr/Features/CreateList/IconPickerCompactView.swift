@@ -36,11 +36,8 @@ struct IconPickerCompactView: View {
             } label: {
                 ListIconView(icon: icon, cardColor: cardColor, fontColor: fontColor)
                     .frame(width: 70, height: 50)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: CuratrRadius.large)
-                            .stroke(CuratrColor.border, lineWidth: 1)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+                    // The List's card in miniature, so a card's corners.
+                    .curatrShape(.card, raised: true)
             }
             .buttonStyle(.curatr)
         }

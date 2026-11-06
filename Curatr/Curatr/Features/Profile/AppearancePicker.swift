@@ -28,12 +28,12 @@ struct AppearancePicker: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.vertical, CuratrSpacing.medium)
                 .padding(.horizontal, CuratrSpacing.xs)
-                .background(isSelected ? CuratrColor.selected : CuratrColor.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: CuratrRadius.large)
-                        .stroke(isSelected ? CuratrColor.text : CuratrColor.border, lineWidth: 1)
+                .curatrShape(
+                    .card,
+                    fill: isSelected ? CuratrColor.selected : CuratrColor.atRest,
+                    border: isSelected ? CuratrColor.text : CuratrColor.border,
+                    raised: true
                 )
-                .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         }
         .buttonStyle(.curatr)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

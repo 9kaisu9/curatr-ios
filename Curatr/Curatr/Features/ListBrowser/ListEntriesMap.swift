@@ -188,7 +188,7 @@ struct ListEntriesMap: View {
                         .curatrText(.control)
                         .padding(.horizontal, CuratrSpacing.medium)
                         .frame(minHeight: 36)
-                        .background(CuratrColor.surface)
+                        .background(CuratrColor.atRest)
                         .curatrPillShape()
                 }
                 .buttonStyle(.curatr)
@@ -245,8 +245,10 @@ private struct EntryPin: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private var borderWidth: CGFloat { isSelected ? 2 : 1 }
+    private var borderWeight: CuratrBorderWeight { isSelected ? .selected : .regular }
 
+    /// A pin's shapes stay the same whatever the look: they're map markers, which read as pins only
+    /// in a pin's shape. Their border is the theme's.
     @ViewBuilder
     private var pin: some View {
         if showsLabel {
@@ -270,30 +272,37 @@ private struct EntryPin: View {
             .padding(.vertical, CuratrSpacing.xs)
             .padding(.bottom, RatingPinShape.noseHeight)
             .background(RatingPinShape().fill(CuratrColor.rating))
-            .overlay(RatingPinShape().stroke(CuratrColor.border, lineWidth: borderWidth))
+            .curatrBorder(literal: RatingPinShape(), weight: borderWeight)
         } else if isFavorite {
             FavoriteBadge(size: 10, color: CuratrColor.onRating)
                 .accessibilityHidden(true)
                 .frame(width: 20, height: 20)
                 .background(CuratrColor.rating)
                 .clipShape(Circle())
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: borderWidth))
+                .curatrBorder(literal: Circle(), weight: borderWeight)
         } else {
             Circle()
                 .fill(CuratrColor.rating)
                 .frame(width: 14, height: 14)
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: borderWidth))
+                .curatrBorder(literal: Circle(), weight: borderWeight)
         }
     }
 }
 
 /// A pin's outline: a capsule with a small nose centred below it, as one shape so the
 /// border runs round both without a seam.
-private struct RatingPinShape: Shape {
+private struct RatingPinShape: InsettableShape {
     static let noseHeight: CGFloat = 6
     static let noseWidth: CGFloat = 10
 
-    func path(in rect: CGRect) -> Path {
+    var inset: CGFloat = 0
+
+    func inset(by amount: CGFloat) -> RatingPinShape {
+        RatingPinShape(inset: inset + amount)
+    }
+
+    func path(in fullRect: CGRect) -> Path {
+        let rect = fullRect.insetBy(dx: inset, dy: inset)
         let body = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - Self.noseHeight)
         let capsule = Path(roundedRect: body, cornerRadius: body.height / 2)
         var nose = Path()
@@ -375,9 +384,7 @@ private struct EntryMapCard: View {
             }
             .padding(CuratrSpacing.cardPadding)
         }
-        .background(CuratrColor.surface)
-        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        .curatrShape(.card, fill: CuratrColor.surface, raised: true)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("EntryMapCardContainer")
     }
@@ -388,7 +395,7 @@ private struct EntryMapCard: View {
             FavoriteToggle(isFavorite: Binding(get: { entry.isFavorite }, set: onSetFavorite))
         } else if entry.isFavorite {
             FavoriteBadge(size: 18)
-                .frame(width: CuratrIconCircle.diameter, height: CuratrIconCircle.diameter)
+                .frame(width: CuratrIconFace.size, height: CuratrIconFace.size)
         }
     }
 }

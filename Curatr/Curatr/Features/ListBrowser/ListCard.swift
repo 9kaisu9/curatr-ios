@@ -101,12 +101,8 @@ struct DeadListTile: View {
         }
         .padding(CuratrSpacing.cardPadding)
         .frame(maxWidth: .infinity, minHeight: ListCardFace.height, maxHeight: .infinity, alignment: .topLeading)
-        .background(CuratrColor.tintedSurface)
-        .overlay(
-            RoundedRectangle(cornerRadius: CuratrRadius.large)
-                .stroke(CuratrColor.secondaryText, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-        )
-        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        // Not raised: it can't be opened, only dismissed.
+        .curatrShape(.card, fill: CuratrColor.tintedSurface, border: CuratrColor.secondaryText, dash: [5, 4])
     }
 }
 
@@ -226,10 +222,8 @@ struct ListCardFace: View {
                 badgeImage(badge)
             }
         }
-        .background(background)
-        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
-        .contentShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        .curatrShape(.card, fill: background, raised: true)
+        .curatrContentShape(.card)
     }
 
     /// A symbol, or no icon at all — the name and description then take the card alone.
@@ -255,8 +249,7 @@ struct ListCardFace: View {
             Color.clear
                 .frame(height: Self.photoHeight)
                 .overlay { ListIconView(icon: details.icon) }
-                .overlay(photoShape.stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(photoShape)
+                .curatrShape(.nested(in: .card, by: Self.matWidth))
             fittedLabels
                 .frame(maxHeight: .infinity, alignment: .bottomLeading)
                 .padding(.horizontal, CuratrSpacing.cardPadding - Self.matWidth)
@@ -275,10 +268,6 @@ struct ListCardFace: View {
             }
             labels(scale: Self.labelScales.last ?? 1, nameLineLimit: 1)
         }
-    }
-
-    private var photoShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: CuratrRadius.large - Self.matWidth)
     }
 
     private func labels(scale: CGFloat = 1, nameLineLimit: Int = 2) -> some View {
@@ -315,7 +304,7 @@ struct ListCardFace: View {
             .padding(isOverPhoto ? CuratrSpacing.small : 0)
             .background {
                 if isOverPhoto {
-                    Circle().fill(background).overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                    Color.clear.curatrShape(.indicator, fill: background)
                 }
             }
             .padding(isOverPhoto ? Self.matWidth + CuratrSpacing.small : CuratrSpacing.cardPadding)

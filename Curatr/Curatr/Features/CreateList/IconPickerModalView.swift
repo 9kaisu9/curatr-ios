@@ -72,14 +72,7 @@ struct IconPickerModalView: View {
                 .buttonStyle(.curatr)
             }
         }
-        .padding(.horizontal, CuratrSpacing.medium)
-        .frame(minHeight: 50)
-        .background(CuratrColor.surface)
-        .overlay(
-            RoundedRectangle(cornerRadius: CuratrRadius.large)
-                .stroke(CuratrColor.border, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        .curatrFieldPill()
         .padding(.horizontal, CuratrSpacing.screenHorizontal)
         .padding(.vertical, CuratrSpacing.medium)
     }
@@ -106,12 +99,13 @@ struct IconPickerModalView: View {
                 .font(.system(size: 28))
                 .foregroundStyle(ListColorPair(card: cardColor, font: fontColor).drawnFont)
                 .frame(width: 70, height: 70)
-                .background(ListColorPair(card: cardColor, font: fontColor).drawnCard)
-                .overlay(
-                    RoundedRectangle(cornerRadius: CuratrRadius.large)
-                        .stroke(isSelected ? CuratrColor.text : CuratrColor.border, lineWidth: isSelected ? 2 : 1)
+                .curatrShape(
+                    .card,
+                    fill: ListColorPair(card: cardColor, font: fontColor).drawnCard,
+                    border: isSelected ? CuratrColor.text : CuratrColor.border,
+                    weight: isSelected ? .selected : .regular,
+                    raised: true
                 )
-                .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         }
         .buttonStyle(.curatr)
     }

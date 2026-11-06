@@ -9,10 +9,9 @@ struct ListFlowPageIndicator: View {
     var body: some View {
         HStack(spacing: CuratrSpacing.small) {
             ForEach(0..<pageCount, id: \.self) { index in
-                Capsule()
-                    .fill(index == currentPage ? CuratrColor.tintedSurface : CuratrColor.faint)
-                    .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
+                Color.clear
                     .frame(width: index == currentPage ? 24 : 10, height: 10)
+                    .curatrShape(.indicator, fill: index == currentPage ? CuratrColor.tintedSurface : CuratrColor.faint)
             }
         }
         .animation(.easeInOut(duration: 0.2), value: currentPage)

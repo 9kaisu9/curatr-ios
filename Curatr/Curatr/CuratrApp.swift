@@ -73,6 +73,9 @@ struct CuratrApp: App {
                     openedProfile = link
                 }
             }
+            #if DEBUG
+            .modifier(CuratrStressThemeModifier())
+            #endif
             .modifier(AppearanceModifier())
             // So a screen can set the status bar's colour over its own picture (a List's photo).
             .onAppear { StatusBarHost.install() }

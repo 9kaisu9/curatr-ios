@@ -22,8 +22,7 @@ struct MainPhotoThumbnail: View {
                 .foregroundStyle(CuratrColor.faint)
         }
         .frame(width: size, height: size)
-        .overlay(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding).stroke(CuratrColor.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding))
+        .curatrShape(.image)
     }
 }
 
@@ -38,6 +37,7 @@ struct RatingBadge: View {
             .padding(.horizontal, CuratrSpacing.medium)
             .frame(minHeight: 32)
             .background(rating == nil ? CuratrColor.surface : CuratrColor.rating)
-            .curatrPillShape()
+            // A label, not a control, so it isn't raised.
+            .curatrPillShape(raised: false)
     }
 }

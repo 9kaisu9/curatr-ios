@@ -42,10 +42,7 @@ struct PlaceValueControl: View {
                         .accessibilityLabel("Remove Place")
                     }
                 }
-                .padding(.horizontal, 12)
-                .frame(minHeight: 50)
-                .background(CuratrColor.surface)
-                .curatrPillShape()
+                .curatrFieldPill()
             } else {
                 Button {
                     isPicking = true
@@ -55,7 +52,7 @@ struct PlaceValueControl: View {
                         .padding(.horizontal, CuratrSpacing.large)
                         // The Rating box's height, so the two sit level when they share a row.
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(CuratrColor.surface)
+                        .background(CuratrColor.atRest)
                         .curatrPillShape()
                 }
                 .buttonStyle(.curatr)

@@ -2,8 +2,8 @@ import SwiftUI
 
 extension View {
     /// Presents `content` as a Curatr sheet (ADR-0012), the one way a screen presents a sheet: on
-    /// a cream ground, never glass, its top corners rounded to Curatr's 25pt with a 1px black edge
-    /// along them, and — at any partial height — Curatr's own grabber in place of the system's.
+    /// a cream ground, never glass, its top corners rounded to the theme's sheet radius with a
+    /// border along them, and — at any partial height — Curatr's own grabber in place of the system's.
     /// The system's own sheets — share, Photos, camera, StoreKit — stay as they are.
     /// What's inside brings its own `CuratrModalHeader`, as every titled sheet does.
     ///
@@ -34,31 +34,55 @@ extension View {
     }
 
     fileprivate func curatrSheetPresentation(detents: Set<PresentationDetent>) -> some View {
+        modifier(CuratrSheetPresentation(detents: detents))
+    }
+}
+
+private struct CuratrSheetPresentation: ViewModifier {
+    let detents: Set<PresentationDetent>
+
+    @CuratrThemed private var theme
+
+    func body(content: Content) -> some View {
         // Above the content, in room of its own, so it never sits on a header's title or ×.
         VStack(spacing: 0) {
             if CuratrSheetGrabber.shows(for: detents) { CuratrSheetGrabber() }
-            self
+            content
         }
         // Over the content rather than in the background, which the content's own cream would
         // cover.
-        .overlay {
-            TopRoundedBorder(radius: CuratrRadius.large)
-                .stroke(CuratrColor.border, lineWidth: 1)
-                .allowsHitTesting(false)
-        }
+        .curatrBorder(literal: TopRoundedBorder(radius: theme.drawing.sheetRadius))
         .presentationDetents(detents)
         .presentationDragIndicator(.hidden)
-        .presentationCornerRadius(CuratrRadius.large)
+        .presentationCornerRadius(theme.drawing.sheetRadius)
         .presentationBackground(CuratrColor.background)
     }
 }
 
-/// A sheet's 1px black edge: a rounded-rectangle outline missing its bottom edge, which shouldn't
-/// draw a line across the sheet's bottom (it doesn't separate anything; the sheet ends there).
-private struct TopRoundedBorder: Shape {
+/// A sheet's border: a rounded-rectangle outline missing its bottom edge, which shouldn't draw a
+/// line across the sheet's bottom (it doesn't separate anything; the sheet ends there). Its corners
+/// are the theme's sheet radius, which the system takes as a number, so it isn't a role's shape.
+private struct TopRoundedBorder: InsettableShape {
     var radius: CGFloat
+    var inset: CGFloat = 0
 
-    func path(in rect: CGRect) -> Path {
+    func inset(by amount: CGFloat) -> TopRoundedBorder {
+        TopRoundedBorder(radius: radius, inset: inset + amount)
+    }
+
+    func path(in fullRect: CGRect) -> Path {
+        // Inset at the sides and top only: the open bottom ends at the sheet's foot.
+        let rect = CGRect(
+            x: fullRect.minX + inset,
+            y: fullRect.minY + inset,
+            width: fullRect.width - 2 * inset,
+            height: fullRect.height - inset
+        )
+        let radius = max(0, radius - inset)
+        return openPath(in: rect, radius: radius)
+    }
+
+    private func openPath(in rect: CGRect, radius: CGFloat) -> Path {
         var path = Path()
         path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
         path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + radius))
@@ -92,9 +116,9 @@ struct CuratrSheetGrabber: View {
     }
 
     var body: some View {
-        Capsule()
-            .fill(CuratrColor.faint)
+        Color.clear
             .frame(width: 36, height: 5)
+            .curatrShape(.indicator, fill: CuratrColor.faint, border: nil)
             .padding(.top, CuratrSpacing.small)
             .accessibilityHidden(true)
     }

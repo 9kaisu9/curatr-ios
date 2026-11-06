@@ -31,7 +31,7 @@ struct SingleSelectFieldValueControl: View {
                 .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
-                .background(isSelected ? CuratrColor.selected : CuratrColor.surface)
+                .background(isSelected ? CuratrColor.selected : CuratrColor.atRest)
                 .curatrPillShape()
         }
         .buttonStyle(.curatr)

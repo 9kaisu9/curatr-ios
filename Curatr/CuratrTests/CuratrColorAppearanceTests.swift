@@ -8,6 +8,8 @@ final class CuratrColorAppearanceTests: XCTestCase {
     private let roles: [(name: String, color: Color, light: UInt32, dark: UInt32)] = [
         ("background", CuratrColor.background, 0xF5F3ED, 0x1B1814),
         ("surface", CuratrColor.surface, 0xFFFFFF, 0x27231D),
+        // Today a control at rest is the surface's colour; a borderless look may part them.
+        ("atRest", CuratrColor.atRest, 0xFFFFFF, 0x27231D),
         ("tintedSurface", CuratrColor.tintedSurface, 0xEFE9DE, 0x2F2A23),
         ("text", CuratrColor.text, 0x000000, 0xF5F3ED),
         ("secondaryText", CuratrColor.secondaryText, 0x666666, 0xAFA89C),

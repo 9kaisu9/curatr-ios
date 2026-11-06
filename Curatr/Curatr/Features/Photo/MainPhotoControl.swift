@@ -33,15 +33,12 @@ struct AddPhotoTile: View {
 
     var body: some View {
         Button(action: action) {
-            ZStack {
-                CuratrColor.surface
-                Image(systemName: "plus")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(CuratrColor.text)
-            }
-            .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding))
-            .overlay(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding).stroke(CuratrColor.border, lineWidth: 1))
+            Image(systemName: "plus")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(CuratrColor.text)
+                .frame(width: width, height: height)
+                // A picture's corners, as the Photo it adds will have, but raised: it's a button.
+                .curatrShape(.image, fill: CuratrColor.atRest, raised: true)
         }
         .buttonStyle(.curatr)
         .accessibilityLabel("Add photo")

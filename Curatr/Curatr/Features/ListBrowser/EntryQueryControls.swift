@@ -170,7 +170,7 @@ struct EntrySortFilterSheet: View {
                 .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
-                .background(CuratrColor.surface)
+                .background(CuratrColor.atRest)
                 .curatrPillShape()
             }
             .buttonStyle(.curatr)
@@ -181,9 +181,7 @@ struct EntrySortFilterSheet: View {
         }
         .padding(.horizontal, CuratrSpacing.cardPadding)
         .padding(.vertical, CuratrSpacing.small)
-        .background(CuratrColor.surface)
-        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        .curatrShape(.card, fill: CuratrColor.surface, raised: true)
     }
 
     /// The pill a "+ Sort By" or "+ Add Filter" menu opens from, matching an outline `CuratrPillButton`.
@@ -192,7 +190,7 @@ struct EntrySortFilterSheet: View {
             .curatrText(.button)
             .padding(.horizontal, CuratrSpacing.large)
             .frame(minHeight: 44)
-            .background(CuratrColor.surface)
+            .background(CuratrColor.atRest)
             .curatrPillShape()
     }
 
@@ -202,9 +200,7 @@ struct EntrySortFilterSheet: View {
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(CuratrColor.text)
                 .frame(width: 32, height: 32)
-                .background(CuratrColor.surface)
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(Circle())
+                .curatrShape(.iconButton, fill: CuratrColor.atRest, raised: true)
         }
         .buttonStyle(.curatr)
         .accessibilityLabel(accessibilityLabel)
@@ -466,7 +462,7 @@ struct EntrySortFilterSheet: View {
                 .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
-                .background(isSelected ? CuratrColor.selected : CuratrColor.surface)
+                .background(isSelected ? CuratrColor.selected : CuratrColor.atRest)
                 .curatrPillShape()
         }
         .buttonStyle(.curatr)

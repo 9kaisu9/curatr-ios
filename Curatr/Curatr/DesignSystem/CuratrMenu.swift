@@ -50,14 +50,14 @@ struct CuratrMenu<Label: View>: View {
     }
 }
 
-/// A nav bar's "⋯": a `CuratrIconButton`-shaped circle opening a `CuratrMenu` of the screen's
+/// A nav bar's "⋯": a `CuratrIconButton`-shaped face opening a `CuratrMenu` of the screen's
 /// less-used actions.
 struct CuratrMoreMenu: View {
     let items: [CuratrMenuItem]
 
     var body: some View {
         CuratrMenu(items: items) {
-            CuratrIconCircle(systemImage: "ellipsis")
+            CuratrIconFace(systemImage: "ellipsis")
                 .accessibilityLabel("More")
         }
     }
@@ -196,9 +196,7 @@ private struct CuratrMenuOverlay: View {
             ScrollView { rows }
                 .frame(maxHeight: maxHeight)
         }
-        .background(CuratrColor.surface)
-        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        .curatrShape(.card, fill: CuratrColor.surface, raised: true)
         .accessibilityElement(children: .contain)
     }
 
@@ -281,7 +279,7 @@ private struct CuratrMenuRow: View {
                     .curatrText(.button)
                     .padding(.horizontal, CuratrSpacing.large)
                     .frame(minHeight: 44)
-                    .background(CuratrColor.surface)
+                    .background(CuratrColor.atRest)
                     .curatrPillShape()
             }
             Spacer()
@@ -290,7 +288,7 @@ private struct CuratrMenuRow: View {
                 CuratrMenuItem("Share List", systemImage: "person.badge.plus") {},
                 CuratrMenuItem("Delete List", systemImage: "trash", role: .destructive) {},
             ]) {
-                CuratrIconCircle(systemImage: "ellipsis")
+                CuratrIconFace(systemImage: "ellipsis")
                     .accessibilityLabel("More")
             }
         }

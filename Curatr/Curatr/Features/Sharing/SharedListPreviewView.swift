@@ -121,8 +121,9 @@ struct SharedListPreviewView: View {
                 symbolSize: 32
             )
                 .frame(width: 80, height: 80)
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                // A circle whatever the look, as a profile picture is: it's who's sharing, not a control.
                 .clipShape(Circle())
+                .curatrBorder(literal: Circle())
             Text(preview.details.name)
                 .curatrText(.screenTitle)
                 .multilineTextAlignment(.center)

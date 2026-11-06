@@ -30,8 +30,9 @@ struct ProfilePictureView: View {
             }
         }
         .frame(width: size, height: size)
-        .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+        // A circle whatever the look: a profile picture is a person, not a control.
         .clipShape(Circle())
+        .curatrBorder(literal: Circle())
     }
 
     private var defaultIcon: some View {

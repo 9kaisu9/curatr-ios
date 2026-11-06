@@ -14,11 +14,7 @@ struct BoundedDecimalField: View {
         TextField("Number", value: boundedBinding, format: format)
             .keyboardType(.decimalPad)
             .curatrText(.body)
-            .padding(.horizontal, CuratrSpacing.medium)
-            .frame(minHeight: 50)
-            .background(CuratrColor.surface)
-            .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(Capsule())
+            .curatrFieldPill()
     }
 
     private var format: DecimalInputFormat {

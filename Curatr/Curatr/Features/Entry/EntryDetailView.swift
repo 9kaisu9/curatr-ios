@@ -109,9 +109,7 @@ struct EntryDetailView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(CuratrSpacing.cardPadding)
-        .background(CuratrColor.tintedSurface)
-        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.medium).stroke(CuratrColor.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.medium))
+        .curatrShape(.panel, fill: CuratrColor.tintedSurface)
     }
 
     var body: some View {
@@ -197,7 +195,7 @@ struct EntryDetailView: View {
                 FavoriteToggle(isFavorite: Binding(get: { entry.isFavorite }, set: setFavorite))
                     .disabled(isDeleting)
             } else if entry.isFavorite {
-                CuratrIconCircle(systemImage: FavoriteMark.glyph)
+                CuratrIconFace(systemImage: FavoriteMark.glyph)
                     .accessibilityLabel("Favorite")
                     .accessibilityIdentifier("FavoriteBadge")
             }

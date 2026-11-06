@@ -5,14 +5,17 @@ import UIKit
 // which itself mirrors the shipped app's constants/styleGuide.ts. Curatr's one visual language —
 // every screen builds on these tokens rather than inventing its own.
 
-/// One look for Curatr: a colour for each job a colour does (ADR-0013). Adding a look means adding
-/// a value here, not touching a screen. A List's own colours aren't part of it, except one still on
-/// its default (`ListColorPair`).
+/// One look for Curatr: a colour for each job a colour does (ADR-0013), and how its controls are
+/// drawn (`CuratrDrawing`). Adding a look means adding a value here, not touching a screen. A List's
+/// own colours aren't part of it, except one still on its default (`ListColorPair`).
 struct CuratrTheme {
     /// Behind everything on a screen.
     let background: Color
-    /// A card, a field, or a button at rest, sitting on the background.
+    /// A card or a field, sitting on the background.
     let surface: Color
+    /// A control at rest. Its own role, since a look without borders would lose a button on a card
+    /// of the same colour; today it's `surface`.
+    let atRest: Color
     /// A surface that's set apart without being a button: a moderation notice, the current page's dot.
     let tintedSurface: Color
     /// Text and icons, and the cursor and links that go with them.
@@ -34,10 +37,28 @@ struct CuratrTheme {
     let onRating: Color
     /// The dim behind a dialog, which darkens whatever the look.
     let scrim: Color
+    let drawing: CuratrDrawing
+
+    /// The theme a view is drawn in: `override` when one is set on it, otherwise the one for its
+    /// appearance.
+    static func resolved(for colorScheme: ColorScheme, override: CuratrTheme?) -> CuratrTheme {
+        override ?? (colorScheme == .dark ? .dark : .light)
+    }
+
+    /// This theme's colours, drawn another way.
+    func drawn(_ drawing: CuratrDrawing) -> CuratrTheme {
+        CuratrTheme(
+            background: background, surface: surface, atRest: atRest, tintedSurface: tintedSurface,
+            text: text, secondaryText: secondaryText, faint: faint, border: border,
+            mainAction: mainAction, onMainAction: onMainAction, selected: selected, error: error,
+            onError: onError, rating: rating, onRating: onRating, scrim: scrim, drawing: drawing
+        )
+    }
 
     static let light = CuratrTheme(
         background: Color(hex: 0xF5F3ED),
         surface: .white,
+        atRest: .white,
         tintedSurface: Color(hex: 0xEFE9DE),
         text: .black,
         secondaryText: Color(hex: 0x666666),
@@ -50,7 +71,8 @@ struct CuratrTheme {
         onError: .white,
         rating: Color(hex: 0xF7B15B),
         onRating: .black,
-        scrim: .black
+        scrim: .black,
+        drawing: .today
     )
 
     /// Espresso, which replaced #240's Charcoal. The main action is the light fill here, and the amber and what's on it stay
@@ -58,6 +80,7 @@ struct CuratrTheme {
     static let dark = CuratrTheme(
         background: Color(hex: 0x1B1814),
         surface: Color(hex: 0x27231D),
+        atRest: Color(hex: 0x27231D),
         tintedSurface: Color(hex: 0x2F2A23),
         text: Color(hex: 0xF5F3ED),
         secondaryText: Color(hex: 0xAFA89C),
@@ -70,7 +93,8 @@ struct CuratrTheme {
         onError: Color(hex: 0x1B1814),
         rating: Color(hex: 0xF7B15B),
         onRating: .black,
-        scrim: .black
+        scrim: .black,
+        drawing: .today
     )
 }
 
@@ -81,6 +105,7 @@ struct CuratrTheme {
 enum CuratrColor {
     static let background = role(\.background)
     static let surface = role(\.surface)
+    static let atRest = role(\.atRest)
     static let tintedSurface = role(\.tintedSurface)
     static let text = role(\.text)
     static let secondaryText = role(\.secondaryText)
@@ -113,12 +138,6 @@ extension DynamicTypeSize {
     }
 }
 
-enum CuratrRadius {
-    static let full: CGFloat = 50
-    static let large: CGFloat = 25
-    static let medium: CGFloat = 21
-}
-
 enum CuratrSpacing {
     static let xs: CGFloat = 4
     static let small: CGFloat = 8
@@ -143,9 +162,10 @@ extension Color {
     }
 }
 
-/// A white, bordered, 25pt-radius card — Curatr's one container shape. Border defaults to
-/// `CuratrColor.border`; pass a different color for a section that needs its own accent (e.g.
-/// Rating's amber border, distinguishing it from a Field card).
+/// A white, bordered card — Curatr's one container shape, standing on its own on the page, so
+/// raised (`curatrShape`). Border defaults to `CuratrColor.border`; pass a different color for a
+/// section that needs its own accent (e.g. Rating's amber border, distinguishing it from a Field
+/// card).
 struct CuratrCard<Content: View>: View {
     var borderColor: Color = CuratrColor.border
     @ViewBuilder let content: Content
@@ -153,21 +173,16 @@ struct CuratrCard<Content: View>: View {
     var body: some View {
         content
             .padding(CuratrSpacing.cardPadding)
-            .background(CuratrColor.surface)
-            .overlay(
-                RoundedRectangle(cornerRadius: CuratrRadius.large)
-                    .stroke(borderColor, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+            .curatrShape(.card, fill: CuratrColor.surface, border: borderColor, raised: true)
     }
 }
 
-/// The black-bordered capsule outline every pill/chip in the app shares — a Field-Type pill, an
-/// Option's chip, a bound's number field, and the Rating on/off toggle all clip to this shape.
+/// The bordered pill outline every pill/chip in the app shares — a Field-Type pill, an Option's
+/// chip, and the Rating on/off toggle all clip to this shape. Raised, since nearly every pill is a
+/// control; a label in a pill's shape (a Rating) passes `raised: false`.
 extension View {
-    func curatrPillShape() -> some View {
-        overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(Capsule())
+    func curatrPillShape(raised: Bool = true) -> some View {
+        curatrShape(.pill, raised: raised)
     }
 }
 
@@ -196,10 +211,8 @@ struct CuratrPillButton: View {
                 .lineLimit(1)
                 .padding(.horizontal, compact ? CuratrSpacing.medium : CuratrSpacing.large)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
-                .frame(minHeight: compact ? CuratrIconCircle.diameter : 44)
-                .background(filled ? CuratrColor.mainAction : CuratrColor.surface)
-                .overlay(Capsule().stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(Capsule())
+                .frame(minHeight: compact ? CuratrIconFace.size : 44)
+                .curatrShape(.pill, fill: filled ? CuratrColor.mainAction : CuratrColor.atRest, raised: true)
                 .opacity(compact && !isEnabled ? 0.4 : 1)
         }
         .buttonStyle(CuratrButtonStyle())
@@ -216,7 +229,7 @@ struct CuratrModalHeader: View {
 
     var body: some View {
         HStack {
-            Color.clear.frame(width: CuratrIconCircle.diameter, height: CuratrIconCircle.diameter)
+            Color.clear.frame(width: CuratrIconFace.size, height: CuratrIconFace.size)
             Spacer()
             Text(title)
                 .curatrText(.modalTitle)
@@ -233,7 +246,7 @@ struct CuratrModalHeader: View {
     }
 }
 
-/// Curatr's pill text field: 50pt tall, fully rounded, white, black border.
+/// Curatr's text field: 50pt tall, in the field role's shape (`curatrFieldPill`).
 struct CuratrTextField: View {
     let placeholder: String
     @Binding var text: String
@@ -250,12 +263,12 @@ struct CuratrTextField: View {
 }
 
 extension View {
-    /// The pill every text input sits in: 50pt tall, white, black-bordered — `CuratrTextField`'s
-    /// and `CuratrSearchField`'s alike.
+    /// What every input sits in: 50pt tall, in the field role's shape, at rest's colour and raised,
+    /// since you tap it — `CuratrTextField`'s, `CuratrSearchField`'s, a number's and a date's alike,
+    /// so a theme can't leave one looking unlike the rest.
     func curatrFieldPill() -> some View {
         padding(.horizontal, CuratrSpacing.medium)
             .frame(minHeight: 50)
-            .background(CuratrColor.surface)
-            .curatrPillShape()
+            .curatrShape(.field, fill: CuratrColor.atRest, raised: true)
     }
 }
