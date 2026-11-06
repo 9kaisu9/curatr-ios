@@ -47,6 +47,12 @@
 	<array>
 		<string>Muli-Regular.ttf</string>
 		<string>Muli-Bold.ttf</string>
+		<string>SpaceMono-Regular.ttf</string>
+		<string>SpaceMono-Bold.ttf</string>
+		<string>Poppins-Regular.ttf</string>
+		<string>Poppins-Bold.ttf</string>
+		<string>MPLUSRounded1c-Regular.ttf</string>
+		<string>MPLUSRounded1c-Bold.ttf</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
