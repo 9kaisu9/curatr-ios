@@ -363,6 +363,8 @@ private struct EntryMapCard: View {
                 .buttonStyle(.curatr)
                 .accessibilityHint("Opens the Entry")
                 .accessibilityIdentifier("EntryMapCard")
+                // On the card's one focusable stop, since the container itself never takes focus.
+                .accessibilityAction(named: "Close", onClose)
                 HStack(spacing: CuratrSpacing.small) {
                     if showsRating {
                         RatingBadge(rating: entry.rating)
@@ -377,7 +379,6 @@ private struct EntryMapCard: View {
         .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Close", onClose)
         .accessibilityIdentifier("EntryMapCardContainer")
     }
 

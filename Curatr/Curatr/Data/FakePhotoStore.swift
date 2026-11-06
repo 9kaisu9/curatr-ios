@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// A fake `PhotoStore`: no network, no backend. Keeps uploaded bytes in memory and signs them as
 /// local file URLs, so Photos show in the Simulator as they would against the real store. A test
@@ -61,8 +62,6 @@ actor FakePhotoStore: PhotoStore {
 }
 
 #if DEBUG
-import UIKit
-
 extension FakePhotoStore {
     /// Stores a drawn picture, warm gradient over a lighter corner, as both renditions of `photoID`:
     /// a fixture Entry's Main Photo, with no picker needed to put one there.
