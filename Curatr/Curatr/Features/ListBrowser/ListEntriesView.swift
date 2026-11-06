@@ -105,6 +105,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var refreshHold = RefreshHold()
     /// Whether the List's Name has scrolled up under the nav bar, which then shows it instead.
     @State private var isNameUnderBar = false
+    /// The map card's Favorite taps, in tap order.
+    @State private var favoriteSaves: FavoriteSaves
+    @State private var favoriteErrorMessage: String?
     @Environment(\.moderationRepository) private var moderationRepository
     @Environment(\.dismiss) private var dismiss
 
@@ -121,6 +124,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
         _list = State(initialValue: list)
         self.repository = repository
         self.entryRepository = entryRepository
+        _favoriteSaves = State(initialValue: FavoriteSaves(repository: entryRepository))
         self.sharingRepository = sharingRepository
         self.queryStore = queryStore
         self.addEntry = addEntry
@@ -136,7 +140,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
 
     private struct Loaded {
         let schema: SchemaDraft
-        let entries: [Entry]
+        /// Changed in place only by a Favorite tap on the map, until the next load.
+        var entries: [Entry]
     }
 
     var body: some View {
@@ -198,6 +203,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .deleteListConfirmation($deletingList, repository: repository) { dismiss() }
             .leaveListConfirmation($leavingList, repository: sharingRepository) { dismiss() }
             .deleteEntryConfirmation($deletingEntry, repository: entryRepository, onDeleted: reload)
+            .curatrErrorDialog("Couldn't save", message: $favoriteErrorMessage)
             .curatrSheet(isPresented: $isSortingAndFiltering) {
                 if let loaded {
                     EntrySortFilterSheet(query: query, schema: loaded.schema, entries: loaded.entries, location: location) { sorts, filters in
@@ -274,7 +280,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
                         area: query.area,
                         focus: $mapFocus,
                         showsRating: loaded.schema.ratingEnabled,
+                        canEdit: list.access.canEditEntries,
                         onOpen: { openedEntry = $0 },
+                        onSetFavorite: setFavorite,
                         onShowList: { mode = .list },
                         onSearchArea: { query.filter(to: $0) }
                     )
@@ -426,6 +434,20 @@ struct ListEntriesView<AddEntryContent: View>: View {
         } else {
             location.stopFollowing()
         }
+    }
+
+    /// A Favorite tapped on the map's card: shown on the card and its pin at once, then saved.
+    private func setFavorite(_ isFavorite: Bool, on entryID: EntryID) {
+        favoriteSaves.set(
+            isFavorite,
+            entryID: entryID,
+            read: { loaded?.entries.first { $0.id == entryID }?.isFavorite },
+            write: { value in
+                guard let index = loaded?.entries.firstIndex(where: { $0.id == entryID }) else { return }
+                loaded?.entries[index].isFavorite = value
+            },
+            onFailure: { favoriteErrorMessage = $0.localizedDescription }
+        )
     }
 
     private func reload() {

@@ -4,7 +4,8 @@ import SwiftUI
 /// A List's Entries as pins on a map (#157), the Map half of the List view's List / Map toggle: every
 /// Entry the List's search and filters let through, at its Place. A pin shows the Entry's Rating —
 /// never its Name, which the card has — collapsing to a dot once too many are in view; tapping one
-/// brings up a small card of the Entry, which opens it.
+/// brings up the Entry's card (`EntryMapCard`), which opens it, and tapping the map around the pins
+/// puts the card away.
 ///
 /// It opens framing every pin — a lone one at street level. With none, it centres on the phone only
 /// if location access was already given, and otherwise leaves MapKit's default region: opening the
@@ -22,7 +23,10 @@ import SwiftUI
 struct ListEntriesMap: View {
     let map: EntryMap
     let showsRating: Bool
+    /// Whether whoever's looking can set the Favorite mark from an Entry's card.
+    let canEdit: Bool
     let onOpen: (Entry) -> Void
+    let onSetFavorite: (Bool, EntryID) -> Void
     let onShowList: () -> Void
     let onSearchArea: (MapArea) -> Void
     /// The Entry to centre on, cleared once it has been.
@@ -42,13 +46,17 @@ struct ListEntriesMap: View {
         area: MapArea?,
         focus: Binding<EntryMap.Focus?> = .constant(nil),
         showsRating: Bool,
+        canEdit: Bool = false,
         onOpen: @escaping (Entry) -> Void,
+        onSetFavorite: @escaping (Bool, EntryID) -> Void = { _, _ in },
         onShowList: @escaping () -> Void,
         onSearchArea: @escaping (MapArea) -> Void
     ) {
         self.map = map
         self.showsRating = showsRating
+        self.canEdit = canEdit
         self.onOpen = onOpen
+        self.onSetFavorite = onSetFavorite
         self.onShowList = onShowList
         self.onSearchArea = onSearchArea
         _focus = focus
@@ -108,6 +116,12 @@ struct ListEntriesMap: View {
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
         .mapControls {}
+        // A pin is a button, so this is only ever a tap beside every pin.
+        .onTapGesture {
+            if selectedID != nil {
+                withAnimation(.snappy) { selectedID = nil }
+            }
+        }
         .onMapCameraChange(frequency: .onEnd) { context in
             visibleRegion = context.region
             // Only a move by hand offers a search: never the map framing itself.
@@ -181,11 +195,15 @@ struct ListEntriesMap: View {
                 .accessibilityHint("Shows the List")
             }
             if let selectedPin {
-                EntryMapCard(entry: selectedPin.entry, showsRating: showsRating) {
-                    onOpen(selectedPin.entry)
-                } onClose: {
-                    withAnimation(.snappy) { selectedID = nil }
-                }
+                EntryMapCard(
+                    entry: selectedPin.entry,
+                    address: selectedPin.place.address,
+                    showsRating: showsRating,
+                    canEdit: canEdit,
+                    onOpen: { onOpen(selectedPin.entry) },
+                    onSetFavorite: { onSetFavorite($0, selectedPin.id) },
+                    onClose: { withAnimation(.snappy) { selectedID = nil } }
+                )
             }
         }
         .padding(.horizontal, CuratrSpacing.large)
@@ -288,40 +306,88 @@ private struct RatingPinShape: Shape {
     }
 }
 
-/// The card a tapped pin brings up: the Entry's Main Photo, Name, Favorite mark and Rating, opening
-/// the Entry.
+/// The card a tapped pin brings up (#265). An Entry with a Main Photo gets it across the top, full
+/// width and full bytes, with nothing laid over it; one without has just the text, as a small card.
+/// Under the photo: the Name and the Place's address on the left, and on the right the Rating, when
+/// the List uses Ratings, beside the Favorite mark — a toggle for someone who can edit, otherwise
+/// shown only on a Favorite. Tapping anywhere else on the card opens the Entry.
 private struct EntryMapCard: View {
     let entry: Entry
+    /// The Place's address; nil for a spot it couldn't be looked up for.
+    let address: String?
     let showsRating: Bool
+    let canEdit: Bool
     let onOpen: () -> Void
+    let onSetFavorite: (Bool) -> Void
     let onClose: () -> Void
 
+    static let photoHeight: CGFloat = 170
+
     var body: some View {
-        HStack(spacing: CuratrSpacing.medium) {
-            Button(action: onOpen) {
-                HStack(spacing: CuratrSpacing.medium) {
-                    MainPhotoThumbnail(photoID: entry.mainPhoto)
+        VStack(alignment: .leading, spacing: 0) {
+            if let photoID = entry.mainPhoto {
+                Button(action: onOpen) {
+                    Color.clear
+                        .frame(height: Self.photoHeight)
+                        .overlay {
+                            PhotoImage(photoID: photoID, showsFullBytes: true) {
+                                Rectangle().fill(CuratrColor.faint)
+                            }
+                        }
+                        .clipped()
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(CuratrColor.border).frame(height: 1)
+                }
+            }
+            HStack(alignment: .top, spacing: CuratrSpacing.medium) {
+                Button(action: onOpen) {
                     VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
                         Text(entry.name)
-                            .curatrText(.rowTitle)
+                            .curatrText(.sectionTitle)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
-                        EntryRowMarks(isFavorite: entry.isFavorite, showsRating: showsRating, rating: entry.rating)
+                        if let address {
+                            Text(address)
+                                .curatrText(.secondary)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                        }
                     }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .foregroundStyle(CuratrColor.secondaryText)
-                        .accessibilityHidden(true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .buttonStyle(.curatr)
+                .accessibilityHint("Opens the Entry")
+                .accessibilityIdentifier("EntryMapCard")
+                HStack(spacing: CuratrSpacing.small) {
+                    if showsRating {
+                        RatingBadge(rating: entry.rating)
+                    }
+                    favoriteMark
+                }
+                .fixedSize()
             }
-            .buttonStyle(.curatr)
-            .accessibilityHint("Opens the Entry")
-            CuratrIconButton(systemImage: "xmark", accessibilityLabel: "Close", action: onClose)
+            .padding(CuratrSpacing.cardPadding)
         }
-        .padding(CuratrSpacing.cardPadding)
         .background(CuratrColor.surface)
         .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Close", onClose)
+        .accessibilityIdentifier("EntryMapCardContainer")
+    }
+
+    @ViewBuilder
+    private var favoriteMark: some View {
+        if canEdit {
+            FavoriteToggle(isFavorite: Binding(get: { entry.isFavorite }, set: onSetFavorite))
+        } else if entry.isFavorite {
+            FavoriteBadge(size: 18)
+                .frame(width: CuratrIconCircle.diameter, height: CuratrIconCircle.diameter)
+        }
     }
 }

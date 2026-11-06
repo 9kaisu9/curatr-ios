@@ -59,3 +59,25 @@ actor FakePhotoStore: PhotoStore {
         return urls
     }
 }
+
+#if DEBUG
+import UIKit
+
+extension FakePhotoStore {
+    /// Stores a drawn picture, warm gradient over a lighter corner, as both renditions of `photoID`:
+    /// a fixture Entry's Main Photo, with no picker needed to put one there.
+    func seedFixturePhoto(_ photoID: PhotoID) {
+        let size = CGSize(width: 1200, height: 800)
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            let colors = [UIColor(red: 0.85, green: 0.6, blue: 0.35, alpha: 1), UIColor(red: 0.35, green: 0.22, blue: 0.12, alpha: 1)]
+            let gradient = CGGradient(colorsSpace: nil, colors: colors.map(\.cgColor) as CFArray, locations: [0, 1])!
+            context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
+            UIColor.white.withAlphaComponent(0.25).setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 120, y: 120, width: 420, height: 420))
+        }
+        guard let jpeg = image.jpegData(compressionQuality: 0.8) else { return }
+        uploadedJPEGs[photoID] = jpeg
+        uploadedThumbnails[photoID] = jpeg
+    }
+}
+#endif

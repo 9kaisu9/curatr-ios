@@ -57,8 +57,8 @@ struct EntryDetailView: View {
     @State private var isReporting = false
     /// The Photo open full screen, if any (`photoViewer`).
     @State private var viewedPhoto: PhotoID?
-    /// The latest Favorite toggle's save, which the next one waits behind so taps land in order.
-    @State private var favoriteSave: Task<Void, Never>?
+    /// The Favorite toggle's saves, in tap order. nil with no `entryRepository`.
+    @State private var favoriteSaves: FavoriteSaves?
     @State private var errorTitle = ""
     @State private var errorMessage: String?
     /// Where the floating nav bar ends, and how tall the status bar above it is: what
@@ -81,6 +81,7 @@ struct EntryDetailView: View {
     ) {
         self.schema = schema
         self.entryRepository = entryRepository
+        _favoriteSaves = State(initialValue: entryRepository.map(FavoriteSaves.init))
         self.listID = listID
         self.canEdit = canEdit && entryRepository != nil
         self.canReport = canReport
@@ -369,26 +370,20 @@ struct EntryDetailView: View {
         }
     }
 
-    /// The one-tap toggle: shown at once, then saved on its own, apart from any edit, after any
-    /// earlier tap's save so the last tap is what's stored. A failed save puts the mark back —
-    /// unless another tap has changed it since — and says why.
+    /// The one-tap toggle (`FavoriteSaves`): shown at once, saved on its own, apart from any edit,
+    /// and put back with the reason if the save fails.
     private func setFavorite(_ isFavorite: Bool) {
-        guard let entryRepository else { return }
-        entry.isFavorite = isFavorite
-        let earlier = favoriteSave
-        favoriteSave = Task {
-            await earlier?.value
-            do {
-                try await entryRepository.setFavorite(entryID: entry.id, isFavorite: isFavorite)
-                onChanged()
-            } catch {
-                if entry.isFavorite == isFavorite {
-                    entry.isFavorite = !isFavorite
-                }
+        favoriteSaves?.set(
+            isFavorite,
+            entryID: entry.id,
+            read: { entry.isFavorite },
+            write: { entry.isFavorite = $0 },
+            onSaved: onChanged,
+            onFailure: { error in
                 errorTitle = "Couldn't save"
                 errorMessage = error.localizedDescription
             }
-        }
+        )
     }
 
     private func delete() {
