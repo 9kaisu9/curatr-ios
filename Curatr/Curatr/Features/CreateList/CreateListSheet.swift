@@ -49,7 +49,49 @@ private struct CreateListSheet: ViewModifier {
                 openList(created)
             }
         }) { start in
-            CreateListFlowView(repository: repository, starter: start.starter) { created = $0 }
+            CreateListGate(repository: repository, starter: start.starter) { created = $0 }
+        }
+    }
+}
+
+/// Create List, or — for an Account at the List limit — the paywall first, before anything is
+/// filled in, whether it came from "+" or a Starter (#249). Subscribing there carries on into Create
+/// List in the same sheet. The check is the server's advisory count: if it can't be read, Create
+/// List opens anyway, and the server's own refusal on save brings the paywall then.
+private struct CreateListGate: View {
+    let repository: SchemaRepository
+    let starter: Starter?
+    let onSaved: (ListSummary) -> Void
+
+    private enum Phase: Equatable {
+        case checking
+        case paywall(limit: Int?)
+        case creating
+    }
+
+    @Environment(\.curatrPro) private var curatrPro
+    @State private var phase = Phase.checking
+
+    var body: some View {
+        Group {
+            switch phase {
+            case .checking:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(CuratrColor.background)
+            case .paywall(let limit):
+                PaywallView(reason: .listLimit(limit)) { phase = .creating }
+            case .creating:
+                CreateListFlowView(repository: repository, starter: starter, onSaved: onSaved)
+            }
+        }
+        .task {
+            guard phase == .checking else { return }
+            if let allowance = try? await curatrPro.listAllowance(), allowance.isAtLimit {
+                phase = .paywall(limit: allowance.limit)
+            } else {
+                phase = .creating
+            }
         }
     }
 }

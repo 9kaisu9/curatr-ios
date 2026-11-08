@@ -223,15 +223,23 @@ _Avoid:_ "user" when you mean the identity record.
 
 ## Entitlement
 
-What an **Account** is currently allowed to do: how many **Voice Entries** it may make this month, how many **Entries** it may hold, and whether a subscription is active. Authoritative on the server, never on the device.
+What an **Account** is currently allowed to do: how many **Voice Entries** it may make this month, how many **Lists** it may own, how many **Entries** it may hold, and whether **Curatr Pro** is active. Authoritative on the server, never on the device.
 
-Voice Entry is the one thing a subscription buys. An Account without one has no monthly allowance at all — only its **Trial Grant**. There is no limit on how many **Lists** an Account may create; the Entry ceiling exists to bound stored photos, not to sell anything, and is set high enough that ordinary use never meets it.
+Curatr Pro buys more than Voice Entry: a monthly Voice Entry allowance, and no List limit. An Account without it has no monthly allowance at all — only its **Trial Grant** — and may own a limited number of Lists. Every List it owns counts, Private or Public; Lists it Watches or holds a grant on don't, and a deleted List stops counting. The List limit only ever stops an Account creating a List: nothing it owns is deleted or locked, whether Curatr Pro lapses or the number is lowered (ADR-0014). The Entry ceiling is the same for every Account, with Curatr Pro or without; it exists to bound stored photos, not to sell anything, and is set high enough that ordinary use never meets it.
 
-Each dimension is charged to a different party. Voice Entry is charged to whoever speaks it — the Account invoking extraction, always, on any List it can edit. The Entry ceiling is charged to whichever Account owns the List, never to whoever adds the Entry — an edit grant-holder's writes count against the owner's Entitlement, not their own, and stop landing once the owner is at the ceiling, with no exemption for the grant-holder.
+Each dimension is charged to a different party. Voice Entry is charged to whoever speaks it — the Account invoking extraction, always, on any List it can edit. The List limit is charged to the Account creating the List, which always owns it. The Entry ceiling is charged to whichever Account owns the List, never to whoever adds the Entry — an edit grant-holder's writes count against the owner's Entitlement, not their own, and stop landing once the owner is at the ceiling, with no exemption for the grant-holder.
 
 An Entitlement's numbers belong to the Entitlement itself rather than to any released version of the app, so what an Account is allowed can change without it being told to update.
 
 _Avoid:_ "subscription" (that's the payment relationship), "tier", "plan", "quota" as a synonym for the whole thing (a quota is one dimension of an Entitlement).
+
+## Curatr Pro
+
+The one subscription, bought through the App Store, monthly or yearly. While it is active — Apple's billing grace period included — an **Account** has no List limit and a monthly **Voice Entry** allowance. There are no levels and no add-ons: an Account has Curatr Pro or it doesn't.
+
+Curatr Pro never sells access to the Account's own data. Typing an Entry is free, every List already made stays open, and every Account can get all of its data without it.
+
+_Avoid:_ "tier", "plan", "premium", "Pro" alone in anything a person reads, "Voice Entry subscription".
 
 ## Trial Grant
 

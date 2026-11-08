@@ -11,7 +11,7 @@ const SIGNED = Date.UTC(2026, 9, 12);
 
 const TRANSACTION = {
   bundleId: "io.curatr.Curatr",
-  productId: "io.curatr.Curatr.voiceEntry.monthly",
+  productId: "io.curatr.Curatr.subscription.monthly",
   originalTransactionId: "2000000000000001",
   appAccountToken: ACCOUNT,
   environment: "Sandbox",
@@ -62,7 +62,7 @@ Deno.test("records the subscription a verified transaction carries for the calli
   assertEquals(deps.recorded, [{
     accountId: ACCOUNT,
     originalTransactionId: "2000000000000001",
-    productId: "io.curatr.Curatr.voiceEntry.monthly",
+    productId: "io.curatr.Curatr.subscription.monthly",
     environment: "Sandbox",
     expiresAt: new Date(EXPIRES),
     gracePeriodExpiresAt: null,

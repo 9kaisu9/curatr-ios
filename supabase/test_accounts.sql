@@ -79,7 +79,7 @@ on conflict (id) do nothing;
 -- Subscriptions, as `record-subscription` would record them after a verified purchase, good for
 -- ten years. 'Xcode' marks them as not bought from Apple.
 select record_app_store_subscription(
-    seeded.id, seeded.original_transaction_id, 'io.curatr.Curatr.voiceEntry.monthly', 'Xcode',
+    seeded.id, seeded.original_transaction_id, 'io.curatr.Curatr.subscription.monthly', 'Xcode',
     now() + interval '10 years', null, null, now()
 )
 from (values

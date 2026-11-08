@@ -12,8 +12,8 @@ import { SignedPayloadError } from "./jws.ts";
 const BUNDLE_ID = "io.curatr.Curatr";
 /** The one subscription group's products (#7): monthly and annual. */
 const SUBSCRIPTION_PRODUCT_IDS = new Set([
-  "io.curatr.Curatr.voiceEntry.monthly",
-  "io.curatr.Curatr.voiceEntry.annual",
+  "io.curatr.Curatr.subscription.monthly",
+  "io.curatr.Curatr.subscription.annual",
 ]);
 
 export function isOurBundle(bundleId: unknown): boolean {

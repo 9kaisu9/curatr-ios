@@ -37,7 +37,7 @@ values
 
 insert into app_store_subscription (account_id, original_transaction_id, product_id, environment, expires_at, signed_at)
 values (
-    '95959595-9595-9595-9595-959595959501', 'otx-1', 'io.curatr.Curatr.voiceEntry.monthly', 'Xcode',
+    '95959595-9595-9595-9595-959595959501', 'otx-1', 'io.curatr.Curatr.subscription.monthly', 'Xcode',
     now() + interval '1 month', now()
 );
 

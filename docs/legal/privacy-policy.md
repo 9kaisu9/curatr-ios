@@ -37,7 +37,7 @@ Because we're established in Germany, the GDPR applies to how we handle your dat
 | **Lists, Entries, Field values, Ratings** | The content you create — this is the product | Supabase |
 | **Photos** | Content you attach to an Entry. Always shrunk to a single reduced size before upload — we never store or serve the original photo your camera captured | Supabase Storage, private bucket, served only via short-lived signed links |
 | **Voice Entry transcripts** | The text of what you said, used once to fill in an Entry's Fields and then kept on that Entry so you (or we, if something goes wrong) can see what it was extracted from | Supabase, attached to the Entry |
-| **Subscription and purchase status** | To know whether Voice Entry is unlocked for your Account | Apple (App Store), referenced on our side by an opaque token, never your card details |
+| **Subscription and purchase status** | To know whether Curatr Pro is active for your Account, and so what it unlocks: owning more Lists, and Voice Entries each month | Apple (App Store), referenced on our side by an opaque token, never your card details |
 | **Reports you submit or that are submitted about your content** | To act on abuse and comply with App Store and EU rules on notice-and-action | Supabase |
 
 ### What we deliberately do **not** collect

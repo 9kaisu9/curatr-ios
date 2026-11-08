@@ -13,6 +13,10 @@ import SwiftUI
 /// editable; nothing is saved until Create List, and the List keeps no link back to the Starter. "Use
 /// a Starter" on the first page fills it in from one later, asking first if that would replace
 /// anything already filled in.
+///
+/// If the server refuses the List for the List limit (#249) — the Account met it after the flow
+/// opened, or the check before couldn't be read — the paywall opens over the flow, which keeps
+/// everything typed, and subscribing there saves the List.
 struct CreateListFlowView: View {
     let repository: SchemaRepository
     var onSaved: (ListSummary) -> Void = { _ in }
@@ -38,6 +42,7 @@ struct CreateListFlowView: View {
     @State private var isBrowsingStarters = false
     /// A Starter picked over something already filled in, waiting on "Replace?".
     @State private var starterToConfirm: Starter?
+    @State private var isPresentingListLimitPaywall = false
 
     private let pageCount = 3
 
@@ -110,6 +115,12 @@ struct CreateListFlowView: View {
             message: "Its Name, icon and Fields take the place of what you've filled in.",
             actions: replaceActions(for: starterToConfirm)
         )
+        .curatrSheet(isPresented: $isPresentingListLimitPaywall) {
+            PaywallView(reason: .listLimit(nil)) {
+                isPresentingListLimitPaywall = false
+                save()
+            }
+        }
         .sheet(item: $handlePrompt, onDismiss: { dismiss() }) { own in
             HandleSheet(purpose: .firstPublic, own: own)
         }
@@ -197,6 +208,8 @@ struct CreateListFlowView: View {
                 } else {
                     dismiss()
                 }
+            } catch SchemaRepositoryError.listLimitReached {
+                isPresentingListLimitPaywall = true
             } catch {
                 saveErrorMessage = error.localizedDescription
             }

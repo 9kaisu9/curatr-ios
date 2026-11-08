@@ -19,6 +19,9 @@ import SwiftUI
 /// the Children's code wants every right one tap away (#194): Voice Entry's consent, withdrawn as
 /// easily as it was given; a copy of the Account's data; a complaint about how it's used; the
 /// privacy policy; and deleting the Account. "Sign Out" sits under it.
+///
+/// A Curatr Pro row sits above them (#249): a way to subscribe without first meeting a limit, and,
+/// for a subscriber, that it's on and how many Voice Entries are left this month.
 struct OwnProfileView: View {
     /// After a save, so home's profile button shows the new picture.
     var onSaved: (Profile) -> Void = { _ in }
@@ -44,6 +47,11 @@ struct OwnProfileView: View {
     @State private var voiceEntryStatus: VoiceEntryConsentStatus?
     @State private var isWithdrawingVoiceEntry = false
     @State private var voiceEntryErrorMessage: String?
+    @Environment(\.curatrPro) private var curatrPro
+    /// What the server says the Account's Voice Entries are — `.monthly` only with Curatr Pro. `nil`
+    /// until it loads, or if it can't, when the row still offers to subscribe.
+    @State private var voiceEntryAllowance: VoiceEntryAllowance?
+    @State private var isPresentingPaywall = false
 
     var body: some View {
         content
@@ -77,6 +85,12 @@ struct OwnProfileView: View {
             )
             .curatrErrorDialog("Couldn't delete your Account", message: $accountDeletionErrorMessage)
             .curatrErrorDialog("Couldn't turn off Voice Entry", message: $voiceEntryErrorMessage)
+            .curatrSheet(isPresented: $isPresentingPaywall) {
+                PaywallView(reason: .subscribe) {
+                    isPresentingPaywall = false
+                    Task { await loadCuratrPro() }
+                }
+            }
     }
 
     private var profile: Profile? { own?.profile }
@@ -230,6 +244,7 @@ struct OwnProfileView: View {
 
     private var accountSection: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.section) {
+            curatrProSection
             AppearancePicker()
             yourDataSection
             CuratrPillButton(title: isSigningOut ? "Signing Out…" : "Sign Out", filled: false) {
@@ -270,6 +285,33 @@ struct OwnProfileView: View {
                 .curatrText(.caption)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var curatrProSection: some View {
+        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
+            fieldLabel(CuratrPro.name)
+            CuratrCard {
+                HStack(alignment: .center, spacing: CuratrSpacing.small) {
+                    Text(curatrProStatus)
+                        .curatrText(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("curatr-pro-status")
+                    Spacer(minLength: 0)
+                    if voiceEntryAllowance?.hasCuratrPro != true {
+                        CuratrPillButton(title: "Subscribe", compact: true) { isPresentingPaywall = true }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var curatrProStatus: String {
+        guard let voiceEntryAllowance, voiceEntryAllowance.hasCuratrPro else {
+            return CuratrPro.includes(monthlyVoiceEntries: voiceEntryAllowance?.monthlyAllowance)
+                .joined(separator: ". ") + "."
+        }
+        return "On. \(voiceEntryAllowance.remaining) of \(voiceEntryAllowance.allowance) Voice Entries left this month."
     }
 
     /// One tap turns it off, as one tap turned it on (GDPR Art. 7(3)). Turning it back on is the mic's
@@ -358,10 +400,15 @@ struct OwnProfileView: View {
             if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
         voiceEntryStatus = try? await voiceEntryConsent.status()
+        await loadCuratrPro()
         // Best effort, as on a List: with no answer, a save is refused with the reason anyway.
         if let notices = try? await moderationRepository.loadNotices() {
             moderationNotice = notices.ownProfileNotice
         }
+    }
+
+    private func loadCuratrPro() async {
+        voiceEntryAllowance = try? await curatrPro.voiceEntryAllowance()
     }
 
     private func save() {

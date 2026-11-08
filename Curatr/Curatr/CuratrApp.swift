@@ -130,6 +130,8 @@ private struct SignedInRootView: View {
     /// `Curatr Real Backend` scheme — recording every purchase with the server (#92).
     private let subscriptionStore: SubscriptionStore
     private let allowanceStore: VoiceEntryAllowanceStore
+    /// The List limit (#249): the server's under `REAL_BACKEND`, the same fake as the rest otherwise.
+    private let listAllowanceStore: ListAllowanceStore
 
     init(
         accountSession: AccountSession,
@@ -156,6 +158,7 @@ private struct SignedInRootView: View {
         consentStore = SupabaseVoiceEntryConsentStore(accountSession: accountSession)
         subscriptionStore = StoreKitSubscriptionStore(accountSession: accountSession)
         allowanceStore = SupabaseVoiceEntryAllowanceStore(accountSession: accountSession)
+        listAllowanceStore = SupabaseListAllowanceStore(accountSession: accountSession)
         fallbackTranscriber = OutboxingTranscriber(
             wrapping: AppleOnDeviceTranscriber(),
             outbox: transcriptOutbox,
@@ -252,12 +255,19 @@ private struct SignedInRootView: View {
         entryExtractor = FakeEntryExtractor()
         transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()
-        // One fake behind both, so buying turns the allowance monthly. It starts with the Trial
-        // Grant spent, so the paywall is one tap from launch — except for the brand-new Account,
-        // whose first run says what's free. A fake purchase lasts the run.
-        let entitlement = FakeEntitlement(trialGrantRemaining: startsEmpty ? FakeEntitlement.trialGrant : 0)
+        // One fake behind all three, so buying turns the allowance monthly and lifts the List limit.
+        // It starts with the Trial Grant spent, so the paywall is one tap from launch — except for
+        // the brand-new Account, whose first run says what's free. A fake purchase lasts the run.
+        // `-fakeListLimit <n>` lowers the List limit, so a UI test meets it without making 5 Lists.
+        let fakeListLimit = UserDefaults.standard.integer(forKey: "fakeListLimit")
+        let entitlement = FakeEntitlement(
+            trialGrantRemaining: startsEmpty ? FakeEntitlement.trialGrant : 0,
+            listLimit: fakeListLimit > 0 ? fakeListLimit : FakeEntitlement.listLimit,
+            ownedListCount: { (try? await fakeSchemaRepository.loadOwnedLists().count) ?? 0 }
+        )
         subscriptionStore = entitlement
         allowanceStore = entitlement
+        listAllowanceStore = entitlement
         fallbackTranscriber = AppleOnDeviceTranscriber()
         transcriptStore = nil
         #endif
@@ -294,7 +304,6 @@ private struct SignedInRootView: View {
                     accountSession: accountSession,
                     consentStore: consentStore,
                     allowanceStore: allowanceStore,
-                    subscriptionStore: subscriptionStore,
                     start: start
                 )
             }
@@ -325,6 +334,12 @@ private struct SignedInRootView: View {
         .environment(\.profileRepository, profileRepository)
         .environment(\.moderationRepository, moderationRepository)
         .environment(\.voiceEntryConsent, VoiceEntryConsentAccess(store: consentStore, accountID: accountSession.accountID))
+        .environment(\.curatrPro, CuratrProAccess(
+            accountID: accountSession.accountID,
+            subscriptionStore: subscriptionStore,
+            voiceEntryAllowanceStore: allowanceStore,
+            listAllowanceStore: listAllowanceStore
+        ))
         .task {
             if let link = linkToWatchAfterSignIn {
                 linkToWatchAfterSignIn = nil
