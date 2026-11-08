@@ -76,7 +76,10 @@ struct CuratrApp: App {
             #if DEBUG
             .modifier(CuratrStressThemeModifier())
             #endif
-            .modifier(ThemeModifier(account: authSessionStore.accountSession?.accountID))
+            .modifier(ThemeModifier(
+                account: authSessionStore.accountSession?.accountID,
+                hasRestored: authSessionStore.hasRestored
+            ))
             // So a screen can set the status bar's colour over its own picture (a List's photo).
             .onAppear { StatusBarHost.install() }
             .progressViewStyle(.curatr)
@@ -377,8 +380,7 @@ private struct SignedInRootView: View {
     /// Asks the server whether the Account has Curatr Pro, at launch and on coming back to the
     /// foreground, for whether a paid theme draws. Offline, the last answer stands.
     private func refreshCuratrPro() async {
-        guard let allowance = try? await allowanceStore.allowance() else { return }
-        ThemeStore.shared.record(hasCuratrPro: allowance.hasCuratrPro, for: accountSession.accountID)
+        await ThemeStore.shared.refreshCuratrPro(for: accountSession.accountID) { try await allowanceStore.allowance() }
     }
 
     private func drainQueuedTranscripts() async {

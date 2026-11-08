@@ -7,7 +7,7 @@ final class ThemeTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         // That run holds every launch to one theme, so choosing another here couldn't stick.
-        try XCTSkipIf(CuratrUITour.appearance != nil || CuratrUITour.theme != nil)
+        try XCTSkipIf(CuratrUITour.theme != nil)
         XCUIDevice.shared.appearance = .light
     }
 

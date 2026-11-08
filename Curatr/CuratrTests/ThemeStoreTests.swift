@@ -133,4 +133,18 @@ final class ThemeStoreTests: XCTestCase {
         XCTAssertTrue(themes.isChosen(choice("flat"), for: nil))
         XCTAssertFalse(themes.isChosen(choice("dark"), for: nil))
     }
+
+    /// Before auth has said who's signed in, the app draws for the Account that was signed in last,
+    /// so a subscriber's theme shows from the first frame with no flash of the free look.
+    func testAtLaunchTheLastSignedInAccountsThemeDrawsBeforeAuthAnswers() {
+        let themes = store()
+        themes.choose(choice("light"), for: subscriber)
+        themes.record(hasCuratrPro: true, for: subscriber)
+        themes.choose(choice("brutalist"), for: subscriber)
+        themes.noteSignedIn(subscriber)
+        XCTAssertEqual(store().drawnAtLaunch().id, "brutalist")
+
+        themes.noteSignedIn(nil)
+        XCTAssertEqual(store().drawnAtLaunch().id, "light")
+    }
 }

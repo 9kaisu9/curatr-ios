@@ -27,13 +27,18 @@ final class ThemeStore {
     /// and whoever is signed in, so the tour takes a theme as input without touching Curatr Pro.
     private let tourTheme: ThemeChoice?
 
+    /// The Account signed in when the app last knew, which it draws for at launch until auth says.
+    private var lastSignedIn: AccountID?
+
     private static let curatrProKey = "curatrProByAccount"
+    private static let lastSignedInKey = "themeLastSignedInAccount"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         stored = defaults.string(forKey: ThemeChoice.storageKey)
         lastFree = defaults.string(forKey: ThemeChoice.lastFreeStorageKey)
         curatrProByAccount = defaults.dictionary(forKey: Self.curatrProKey) as? [String: Bool] ?? [:]
+        lastSignedIn = defaults.string(forKey: Self.lastSignedInKey).flatMap(UUID.init).map(AccountID.init)
         #if DEBUG
         tourTheme = defaults.string(forKey: "curatrTourTheme").flatMap(ThemeChoice.withID)
         #else
@@ -44,6 +49,26 @@ final class ThemeStore {
     /// The theme the app draws in for `account`, the signed-in Account or `nil` when signed out.
     func drawn(for account: AccountID?) -> ThemeChoice {
         tourTheme ?? previewing ?? ThemeChoice.drawn(stored: stored, lastFree: lastFree, hasCuratrPro: hasCuratrPro(account))
+    }
+
+    /// The theme to draw at launch, before auth has said who's signed in: the last signed-in
+    /// Account's, so a subscriber's theme shows from the first frame.
+    func drawnAtLaunch() -> ThemeChoice {
+        drawn(for: lastSignedIn)
+    }
+
+    /// Who's signed in, once auth has said; `nil` once signed out.
+    func noteSignedIn(_ account: AccountID?) {
+        guard lastSignedIn != account else { return }
+        lastSignedIn = account
+        defaults.set(account?.rawValue.uuidString, forKey: Self.lastSignedInKey)
+    }
+
+    /// The server's answer for `account`, from its Voice Entry allowance, which only a subscription
+    /// holds monthly. Offline or failed, the last answer stands.
+    func refreshCuratrPro(for account: AccountID, from allowance: () async throws -> VoiceEntryAllowance) async {
+        guard let answer = try? await allowance() else { return }
+        record(hasCuratrPro: answer.hasCuratrPro, for: account)
     }
 
     /// What the picker marks as chosen: what's drawn, preview included.

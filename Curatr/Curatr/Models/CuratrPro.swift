@@ -53,7 +53,7 @@ enum PaywallReason: Equatable, Sendable {
         case .subscribe:
             return nil
         case .theme:
-            return "Light and Dark are always free."
+            return "Curatr's own look, light or dark, is always free."
         }
     }
 }

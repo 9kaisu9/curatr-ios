@@ -203,8 +203,8 @@ struct CuratrPillButton: View {
     /// title — for a row of buttons (e.g. Back/Next) that must stay the same size as each
     /// other's label changes, rather than resizing around whichever text is currently longest.
     var fillWidth: Bool = false
-    /// When true, the pill is as tall as a `CuratrIconButton`, to sit beside one in a nav bar —
-    /// where, as the system bar's buttons did, it dims while disabled.
+    /// When true, the pill is as tall as a `CuratrIconButton`, to sit beside one in a nav bar. Any
+    /// pill dims while disabled, so it reads as disabled in a theme with no border or shadow (#251).
     var compact: Bool = false
     let action: () -> Void
 
@@ -219,7 +219,8 @@ struct CuratrPillButton: View {
                 .frame(maxWidth: fillWidth ? .infinity : nil)
                 .frame(minHeight: compact ? CuratrIconFace.size : 44)
                 .curatrShape(.pill, fill: filled ? CuratrColor.mainAction : CuratrColor.atRest, raised: true)
-                .opacity(compact && !isEnabled ? 0.4 : 1)
+                // Disabled reads as disabled in every theme, a borderless, shadowless one included.
+                .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(CuratrButtonStyle())
     }

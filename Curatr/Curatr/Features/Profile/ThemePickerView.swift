@@ -40,11 +40,7 @@ struct ThemePickerView: View {
             }
         }
         // The answer may have changed since launch, and decides whether a tap keeps or previews.
-        .task {
-            if let allowance = try? await curatrPro.voiceEntryAllowance() {
-                themes.record(hasCuratrPro: allowance.hasCuratrPro, for: account)
-            }
-        }
+        .task { await themes.refreshCuratrPro(for: account, from: curatrPro.voiceEntryAllowance) }
     }
 
     private var choices: some View {

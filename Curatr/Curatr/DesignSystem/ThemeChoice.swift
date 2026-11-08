@@ -235,7 +235,7 @@ extension CuratrDrawing {
     /// Only where a drag will land keeps a border, the one mark it has.
     static let flat = CuratrDrawing(
         card: .radius(10),
-        panel: .radius(10),
+        panel: .radius(8),
         pill: .radius(8),
         field: .radius(8),
         iconButton: .radius(8),
@@ -256,7 +256,7 @@ extension CuratrDrawing {
         pill: .capsule,
         field: .radius(26),
         iconButton: .circle,
-        checkbox: .radius(10),
+        checkbox: .radius(6),
         image: .radius(18),
         indicator: .capsule,
         sheetRadius: 32,

@@ -20,6 +20,11 @@ enum StatusBarColor: Equatable {
         return againstWhite > againstBlack ? .white : .black
     }
 
+    /// WCAG's contrast ratio between two relative luminances, from 1 to 21.
+    static func contrast(_ first: Double, _ second: Double) -> Double {
+        (max(first, second) + 0.05) / (min(first, second) + 0.05)
+    }
+
     /// Relative luminance (WCAG) of a colour.
     static func luminance(of color: Color) -> Double {
         var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)

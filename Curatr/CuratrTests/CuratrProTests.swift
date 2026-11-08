@@ -98,7 +98,7 @@ final class CuratrProTests: XCTestCase {
     /// Keep on a previewed theme opens the paywall saying which, and that the free looks stay free.
     func testAThemesReasonNamesIt() {
         XCTAssertEqual(PaywallReason.theme("Flat").headline, "Flat comes with Curatr Pro")
-        XCTAssertEqual(PaywallReason.theme("Flat").message, "Light and Dark are always free.")
+        XCTAssertEqual(PaywallReason.theme("Flat").message, "Curatr's own look, light or dark, is always free.")
     }
 
     /// The paywall says "themes", and never how many.

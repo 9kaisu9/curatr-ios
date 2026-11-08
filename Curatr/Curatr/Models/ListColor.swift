@@ -83,8 +83,7 @@ struct ListColorPair: Hashable, Sendable {
     /// An untouched card follows `theme`, unless its chosen font couldn't be read on that theme's card.
     private func cardFollows(_ theme: CuratrTheme) -> Bool {
         guard cardIsDefault else { return false }
-        let surface = StatusBarColor.luminance(of: theme.surface)
-        let contrast = (max(font.luminance, surface) + 0.05) / (min(font.luminance, surface) + 0.05)
+        let contrast = StatusBarColor.contrast(font.luminance, StatusBarColor.luminance(of: theme.surface))
         return fontIsDefault || contrast >= Self.readableContrast
     }
 
