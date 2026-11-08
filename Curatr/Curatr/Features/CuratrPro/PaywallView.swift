@@ -1,42 +1,49 @@
 import SwiftUI
 
-/// What a tap on "Record a Voice Entry" opens once the Trial Grant is spent and no subscription
-/// buys more (#92) — instead of recording, since Voice Entry checks before it records, never after
-/// (#7). Subscribing is the only way on: there is no smaller plan, and typing an Entry is never
-/// metered at all.
+/// The one paywall (#249): opens with why it's showing — out of Voice Entries, at the List limit,
+/// or asked for from the Profile — then what Curatr Pro includes, then the ways to buy it.
 ///
-/// Family Sharing stays off for the subscription (#7's one-way door), so there's nothing here about
-/// sharing it.
+/// It lists only paid features that have shipped (`CuratrPro.includes`), and never suggests paying
+/// is the only way to keep using what's there: typing an Entry is free, and every List already made
+/// stays open. Family Sharing stays off for the subscription (#7's one-way door), so there's
+/// nothing here about sharing it.
+///
+/// Once the server has recorded a purchase or restore it calls `onSubscribed` and leaves closing to
+/// the caller, which may close it or carry on in the same sheet — Create List does. Close always
+/// dismisses.
 struct PaywallView: View {
-    let subscriptionStore: SubscriptionStore
-    let accountID: AccountID
-    /// What a subscription buys a month, as the server says (`VoiceEntryAllowance.monthlyAllowance`).
-    let monthlyAllowance: Int
-    /// Called once the server has recorded a purchase or restore, so the caller can re-read the
-    /// allowance.
+    let reason: PaywallReason
     var onSubscribed: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.curatrPro) private var curatrPro
 
     @State private var offers: [SubscriptionOffer]?
     @State private var loadFailed = false
+    /// What a subscription buys a month, as the server says. `nil` until it does, when the paywall
+    /// says Voice Entries without a number rather than one that may be wrong.
+    @State private var monthlyVoiceEntries: Int?
     @State private var isWorking = false
     @State private var notice: String?
     @State private var errorMessage: String?
 
     var body: some View {
         VStack(spacing: 0) {
-            CuratrModalHeader(title: "Voice Entry", onClose: { dismiss() })
+            CuratrModalHeader(title: CuratrPro.name, onClose: { dismiss() })
             ScrollView {
                 VStack(spacing: CuratrSpacing.section) {
                     VStack(spacing: CuratrSpacing.small) {
-                        Text("You've used the Voice Entries you had to try")
+                        Text(reason.headline)
                             .curatrText(.modalTitle)
                             .multilineTextAlignment(.center)
-                        Text("Subscribe for \(monthlyAllowance) Voice Entries every month. Typing an Entry is always free.")
-                            .curatrText(.secondary)
-                            .multilineTextAlignment(.center)
+                            .accessibilityIdentifier("paywall-reason")
+                        if let message = reason.message {
+                            Text(message)
+                                .curatrText(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
                     }
+                    includes
                     offerButtons
                     if let notice {
                         Text(notice)
@@ -45,7 +52,7 @@ struct PaywallView: View {
                     }
                     CuratrPillButton(title: "Restore Purchases", filled: false, fillWidth: true, action: restore)
                         .disabled(isWorking)
-                    Text("Renews automatically until you cancel it in Settings › Apple Account › Subscriptions. \(monthlyAllowance) Voice Entries a calendar month, resetting on the 1st (UTC).")
+                    Text(finePrint)
                         .curatrText(.caption)
                         .multilineTextAlignment(.center)
                 }
@@ -56,7 +63,32 @@ struct PaywallView: View {
         }
         .background(CuratrColor.background)
         .task { await loadOffers() }
+        .task { monthlyVoiceEntries = try? await curatrPro.voiceEntryAllowance().monthlyAllowance }
         .curatrErrorDialog("Couldn't subscribe", message: $errorMessage)
+    }
+
+    private var includes: some View {
+        CuratrCard {
+            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                Text("\(CuratrPro.name) includes")
+                    .curatrText(.rowTitle)
+                ForEach(CuratrPro.includes(monthlyVoiceEntries: monthlyVoiceEntries), id: \.self) { line in
+                    Label {
+                        Text(line).curatrText(.body)
+                    } icon: {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(CuratrColor.text)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var finePrint: String {
+        let renews = "Renews automatically until you cancel it in Settings › Apple Account › Subscriptions."
+        guard let monthlyVoiceEntries else { return "\(renews) Voice Entries reset on the 1st of each month (UTC)." }
+        return "\(renews) \(monthlyVoiceEntries) Voice Entries a calendar month, resetting on the 1st (UTC)."
     }
 
     @ViewBuilder
@@ -90,7 +122,7 @@ struct PaywallView: View {
     private func loadOffers() async {
         loadFailed = false
         do {
-            let loaded = try await subscriptionStore.offers()
+            let loaded = try await curatrPro.subscriptionStore.offers()
             // Nothing to buy is no better than failing to ask: say so, never show an empty space.
             if loaded.isEmpty {
                 loadFailed = true
@@ -104,11 +136,11 @@ struct PaywallView: View {
 
     private func purchase(_ offer: SubscriptionOffer) {
         run {
-            switch try await subscriptionStore.purchase(offer.id, for: accountID) {
+            switch try await curatrPro.purchase(offer.id) {
             case .subscribed:
-                finish()
+                onSubscribed()
             case .pending:
-                notice = "Your purchase is waiting for approval. Voice Entry unlocks as soon as it's approved."
+                notice = "Your purchase is waiting for approval. \(CuratrPro.name) unlocks as soon as it's approved."
             case .cancelled:
                 break
             }
@@ -117,11 +149,11 @@ struct PaywallView: View {
 
     private func restore() {
         run {
-            switch try await subscriptionStore.restorePurchases(for: accountID) {
+            switch try await curatrPro.restorePurchases() {
             case .restored:
-                finish()
+                onSubscribed()
             case .nothingToRestore:
-                notice = "There's no Curatr subscription on this Apple Account to restore."
+                notice = "There's no \(CuratrPro.name) subscription on this Apple Account to restore."
             }
         }
     }
@@ -137,10 +169,5 @@ struct PaywallView: View {
                 errorMessage = error.localizedDescription
             }
         }
-    }
-
-    private func finish() {
-        onSubscribed()
-        dismiss()
     }
 }

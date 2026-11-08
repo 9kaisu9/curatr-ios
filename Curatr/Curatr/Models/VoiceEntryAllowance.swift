@@ -30,6 +30,9 @@ struct VoiceEntryAllowance: Equatable, Sendable {
     /// an Entitlement's numbers belong to the server, not to a release of the app (CONTEXT.md).
     let monthlyAllowance: Int
 
+    /// Whether the Account has Curatr Pro: only a subscription holds a monthly allowance.
+    var hasCuratrPro: Bool { kind == .monthly }
+
     var gate: Gate {
         if remaining > 0 { return .record }
         switch kind {

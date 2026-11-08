@@ -1,0 +1,53 @@
+import Foundation
+
+/// Curatr Pro: the one subscription (CONTEXT.md, Entitlement; ADR-0014). It lifts the List limit
+/// and buys Voice Entries every month. Never a "tier" or a "plan".
+enum CuratrPro {
+    static let name = "Curatr Pro"
+
+    /// What the paywall says Curatr Pro includes: only paid features that have shipped, so it
+    /// never promises one that hasn't. Export, import, themes and fonts each add a line here when
+    /// they ship. `monthlyVoiceEntries` is the server's number, `nil` until it has said.
+    static func includes(monthlyVoiceEntries: Int?) -> [String] {
+        let voiceEntries = monthlyVoiceEntries.map { "\($0) Voice Entries every month" } ?? "Voice Entries every month"
+        return ["No List limit", voiceEntries]
+    }
+}
+
+/// Why the one paywall is showing, which it opens with before what Curatr Pro includes. Each
+/// feature that sells Curatr Pro adds its own case.
+enum PaywallReason: Equatable, Sendable {
+    /// The Trial Grant is spent.
+    case voiceEntriesUsed
+    /// The Account owns as many Lists as it may without Curatr Pro. The number is the server's, or
+    /// `nil` when the server refused a List before the app had read it.
+    case listLimit(Int?)
+    /// Opened from the Account's own Profile, with no limit met.
+    case subscribe
+
+    var headline: String {
+        switch self {
+        case .voiceEntriesUsed:
+            return "You've used the Voice Entries you had to try"
+        case .listLimit(let limit?):
+            return "You have \(limit) Lists, the most without \(CuratrPro.name)"
+        case .listLimit(nil):
+            return "You have the most Lists you can without \(CuratrPro.name)"
+        case .subscribe:
+            return "Get more from Curatr"
+        }
+    }
+
+    /// Never suggests paying is the only way to keep using what's there: typing is free, and every
+    /// List already made stays open.
+    var message: String? {
+        switch self {
+        case .voiceEntriesUsed:
+            return "Typing an Entry is always free."
+        case .listLimit:
+            return "Every List you have stays yours to open, edit, share and add to."
+        case .subscribe:
+            return nil
+        }
+    }
+}

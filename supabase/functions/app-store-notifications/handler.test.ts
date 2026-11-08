@@ -19,7 +19,7 @@ const SIGNED = Date.UTC(2026, 9, 12);
 // transaction and renewal info nested inside its `data` as JWS of their own.
 const TRANSACTION = {
   bundleId: "io.curatr.Curatr",
-  productId: "io.curatr.Curatr.voiceEntry.monthly",
+  productId: "io.curatr.Curatr.subscription.monthly",
   originalTransactionId: ORIGINAL_TRANSACTION_ID,
   appAccountToken: ACCOUNT,
   environment: "Sandbox",
@@ -106,7 +106,7 @@ Deno.test("DID_RENEW advances the subscription's expiry", async () => {
   assertEquals(deps.recorded, [{
     accountId: ACCOUNT,
     originalTransactionId: ORIGINAL_TRANSACTION_ID,
-    productId: "io.curatr.Curatr.voiceEntry.monthly",
+    productId: "io.curatr.Curatr.subscription.monthly",
     environment: "Sandbox",
     expiresAt: new Date(renewedTo),
     gracePeriodExpiresAt: null,

@@ -28,7 +28,9 @@ enum CuratrUITour {
     /// A session outlives the app, so whichever Account was last signed in comes back on launch.
     /// Every test but first run's is Owner's; one asking for another Account signs out first, and
     /// signs back out when done (`signOut()`), so the next Owner test signs in afresh.
-    static func launchSignedIn(as account: String = "Owner", largestText: Bool = false) -> XCUIApplication {
+    ///
+    /// `arguments` are extra launch arguments, such as `-fakeListLimit 2`.
+    static func launchSignedIn(as account: String = "Owner", largestText: Bool = false, arguments: [String] = []) -> XCUIApplication {
         // The picker is a system menu, which at the largest text pushes later Accounts off screen
         // where they can't be reached: sign in at the default size, then come back at the largest.
         if largestText, account != "Owner" {
@@ -38,6 +40,7 @@ enum CuratrUITour {
             signedIn.terminate()
         }
         let app = XCUIApplication()
+        app.launchArguments += arguments
         if let appearance {
             app.launchArguments += ["-appearance", appearance]
         }

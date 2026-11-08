@@ -32,7 +32,7 @@ final class SupabaseVoiceEntryAllowanceStoreIntegrationTests: XCTestCase {
             .rpc("record_app_store_subscription", params: [
                 "p_account_id": .string(accountID.uuidString),
                 "p_original_transaction_id": .string("integration-\(UUID().uuidString)"),
-                "p_product_id": .string("io.curatr.Curatr.voiceEntry.monthly"),
+                "p_product_id": .string("io.curatr.Curatr.subscription.monthly"),
                 "p_environment": .string("Xcode"),
                 "p_expires_at": .string(ISO8601DateFormatter().string(from: .now.addingTimeInterval(86_400))),
                 "p_grace_period_expires_at": .null,

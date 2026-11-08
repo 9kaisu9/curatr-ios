@@ -20,7 +20,7 @@
       "localizations" : [
 
       ],
-      "name" : "Voice Entry",
+      "name" : "Curatr Pro",
       "subscriptions" : [
         {
           "adHocOffers" : [
@@ -29,21 +29,21 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "2.99",
+          "displayPrice" : "4.99",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6754000001",
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "100 Voice Entries every month.",
-              "displayName" : "Voice Entry Monthly",
+              "description" : "No List limit and 100 Voice Entries a month.",
+              "displayName" : "Curatr Pro Monthly",
               "locale" : "en_US"
             }
           ],
-          "productID" : "io.curatr.Curatr.voiceEntry.monthly",
+          "productID" : "io.curatr.Curatr.subscription.monthly",
           "recurringSubscriptionPeriod" : "P1M",
-          "referenceName" : "Voice Entry Monthly",
+          "referenceName" : "Curatr Pro Monthly",
           "subscriptionGroupID" : "21712001",
           "type" : "RecurringSubscription",
           "winbackOffers" : [
@@ -57,21 +57,21 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "29.99",
+          "displayPrice" : "49.99",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6754000002",
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "100 Voice Entries every month, billed yearly.",
-              "displayName" : "Voice Entry Annual",
+              "description" : "No List limit and 100 Voice Entries a month, billed yearly.",
+              "displayName" : "Curatr Pro Annual",
               "locale" : "en_US"
             }
           ],
-          "productID" : "io.curatr.Curatr.voiceEntry.annual",
+          "productID" : "io.curatr.Curatr.subscription.annual",
           "recurringSubscriptionPeriod" : "P1Y",
-          "referenceName" : "Voice Entry Annual",
+          "referenceName" : "Curatr Pro Annual",
           "subscriptionGroupID" : "21712001",
           "type" : "RecurringSubscription",
           "winbackOffers" : [

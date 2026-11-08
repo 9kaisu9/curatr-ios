@@ -31,7 +31,6 @@ struct AddEntryView: View {
     let accountSession: AccountSession
     let consentStore: VoiceEntryConsentStore
     let allowanceStore: VoiceEntryAllowanceStore
-    let subscriptionStore: SubscriptionStore
     /// `.speaking` starts down the mic's path as soon as this appears, as if the mic were tapped.
     var start: AddEntryStart = .typing
     var onSaved: () -> Void = {}
@@ -70,7 +69,6 @@ struct AddEntryView: View {
         accountSession: AccountSession,
         consentStore: VoiceEntryConsentStore,
         allowanceStore: VoiceEntryAllowanceStore,
-        subscriptionStore: SubscriptionStore,
         start: AddEntryStart = .typing,
         onSaved: @escaping () -> Void = {}
     ) {
@@ -84,7 +82,6 @@ struct AddEntryView: View {
         self.accountSession = accountSession
         self.consentStore = consentStore
         self.allowanceStore = allowanceStore
-        self.subscriptionStore = subscriptionStore
         self.start = start
         self.onSaved = onSaved
         self._entry = State(initialValue: EntryDraft(schema: schema))
@@ -172,14 +169,9 @@ struct AddEntryView: View {
             )
         }
         .curatrSheet(isPresented: $isPresentingPaywall) {
-            if let voiceEntryAllowance {
-                PaywallView(
-                    subscriptionStore: subscriptionStore,
-                    accountID: accountSession.accountID,
-                    monthlyAllowance: voiceEntryAllowance.monthlyAllowance
-                ) {
-                    Task { await loadVoiceEntryAllowance() }
-                }
+            PaywallView(reason: .voiceEntriesUsed) {
+                isPresentingPaywall = false
+                Task { await loadVoiceEntryAllowance() }
             }
         }
         .curatrErrorDialog("No Voice Entries left this month", message: $resetNotice)

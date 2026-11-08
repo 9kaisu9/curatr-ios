@@ -41,7 +41,7 @@ values
     ('92929292-0000-0000-0000-000000000002', now());
 
 select record_app_store_subscription(
-    '92929292-0000-0000-0000-000000000002', 'otx-2', 'io.curatr.Curatr.voiceEntry.monthly', 'Xcode',
+    '92929292-0000-0000-0000-000000000002', 'otx-2', 'io.curatr.Curatr.subscription.monthly', 'Xcode',
     now() + interval '20 days', null, null, now()
 );
 
@@ -53,7 +53,7 @@ select results_eq(
 );
 
 select record_app_store_subscription(
-    '92929292-0000-0000-0000-000000000002', 'otx-2', 'io.curatr.Curatr.voiceEntry.monthly', 'Xcode',
+    '92929292-0000-0000-0000-000000000002', 'otx-2', 'io.curatr.Curatr.subscription.monthly', 'Xcode',
     now() - interval '1 day', now() + interval '5 days', null, now() + interval '1 second'
 );
 
@@ -64,7 +64,7 @@ select is(
 );
 
 select record_app_store_subscription(
-    '92929292-0000-0000-0000-000000000002', 'otx-2', 'io.curatr.Curatr.voiceEntry.monthly', 'Xcode',
+    '92929292-0000-0000-0000-000000000002', 'otx-2', 'io.curatr.Curatr.subscription.monthly', 'Xcode',
     now() - interval '1 day', null, null, now() + interval '2 seconds'
 );
 
@@ -76,7 +76,7 @@ select results_eq(
 );
 
 select record_app_store_subscription(
-    '92929292-0000-0000-0000-000000000002', 'otx-2', 'io.curatr.Curatr.voiceEntry.monthly', 'Xcode',
+    '92929292-0000-0000-0000-000000000002', 'otx-2', 'io.curatr.Curatr.subscription.monthly', 'Xcode',
     now() + interval '20 days', null, now(), now() + interval '3 seconds'
 );
 
@@ -97,11 +97,11 @@ select is(
 
 -- Signatures: newest wins.
 select record_app_store_subscription(
-    '92929292-0000-0000-0000-000000000003', 'otx-3', 'io.curatr.Curatr.voiceEntry.monthly', 'Xcode',
+    '92929292-0000-0000-0000-000000000003', 'otx-3', 'io.curatr.Curatr.subscription.monthly', 'Xcode',
     now() + interval '30 days', null, null, now()
 );
 select record_app_store_subscription(
-    '92929292-0000-0000-0000-000000000003', 'otx-3', 'io.curatr.Curatr.voiceEntry.monthly', 'Xcode',
+    '92929292-0000-0000-0000-000000000003', 'otx-3', 'io.curatr.Curatr.subscription.monthly', 'Xcode',
     now() - interval '1 day', null, null, now() - interval '1 minute'
 );
 
@@ -113,7 +113,7 @@ select is(
 
 -- The same App Store subscription, resubscribed under the second Account's token.
 select record_app_store_subscription(
-    '92929292-0000-0000-0000-000000000002', 'otx-3', 'io.curatr.Curatr.voiceEntry.annual', 'Xcode',
+    '92929292-0000-0000-0000-000000000002', 'otx-3', 'io.curatr.Curatr.subscription.annual', 'Xcode',
     now() + interval '365 days', null, null, now() + interval '1 minute'
 );
 
@@ -143,7 +143,7 @@ select throws_ok(
 
 select throws_ok(
     $$ select record_app_store_subscription(
-        '92929292-0000-0000-0000-000000000002', 'otx-forged', 'io.curatr.Curatr.voiceEntry.monthly', 'Xcode',
+        '92929292-0000-0000-0000-000000000002', 'otx-forged', 'io.curatr.Curatr.subscription.monthly', 'Xcode',
         now() + interval '1000 days', null, null, now() + interval '1 hour') $$,
     '42501',
     null,
