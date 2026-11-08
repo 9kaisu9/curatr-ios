@@ -465,7 +465,7 @@ private struct SpeakableOptions: View {
                     .curatrText(.secondary, color: CuratrColor.text)
                     .padding(.horizontal, CuratrSpacing.small)
                     .padding(.vertical, CuratrSpacing.xs)
-                    .background(CuratrColor.tintedSurface, in: Capsule())
+                    .curatrShape(.pill, fill: CuratrColor.tintedSurface, border: nil)
             }
         }
         .padding(.top, CuratrSpacing.xs)
@@ -484,7 +484,7 @@ private struct RoundRecordButton: View {
                 .font(.system(size: 30, weight: .semibold))
                 .foregroundStyle(CuratrColor.onMainAction)
                 .frame(width: 80, height: 80)
-                .background(Circle().fill(CuratrColor.mainAction))
+                .curatrShape(.iconButton, fill: CuratrColor.mainAction, border: nil, raised: true)
         }
         .buttonStyle(.curatr)
         .accessibilityLabel(accessibilityLabel)
@@ -502,6 +502,7 @@ private struct VoiceLevelBars: View {
             let barWidth = max((geometry.size.width - spacing * CGFloat(levels.count - 1)) / CGFloat(levels.count), 1)
             HStack(alignment: .center, spacing: spacing) {
                 ForEach(levels.indices, id: \.self) { index in
+                    // A waveform's bars, rounded whatever the look: a picture of the sound, not a control.
                     Capsule()
                         .fill(CuratrColor.text)
                         .frame(width: barWidth, height: max(4, geometry.size.height * levels[index]))

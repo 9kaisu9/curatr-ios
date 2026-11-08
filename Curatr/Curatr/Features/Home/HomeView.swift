@@ -158,6 +158,8 @@ struct HomeView<EntriesDestination: View>: View {
             NewListButton(newList: $newList)
             NavigationLink(value: HomeRoute.ownProfile) {
                 ProfilePictureView(picture: ownProfile?.picture, size: 40)
+                    // Still the picture's circle, but raised: here it's a button.
+                    .curatrRaised()
             }
             .buttonStyle(.curatr)
             .accessibilityLabel("Your Profile")

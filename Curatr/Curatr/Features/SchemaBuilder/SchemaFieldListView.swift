@@ -38,8 +38,7 @@ struct SchemaFieldListView: View {
                 )
                 .overlay {
                     if dropTargetFieldID == field.id {
-                        RoundedRectangle(cornerRadius: CuratrRadius.large)
-                            .stroke(CuratrColor.border, lineWidth: 3)
+                        Color.clear.curatrBorder(.card, weight: .selected)
                     }
                 }
                 .dropDestination(for: String.self) { items, _ in
@@ -64,12 +63,7 @@ struct SchemaFieldListView: View {
                 .curatrText(.button, color: CuratrColor.secondaryText)
                 .frame(maxWidth: .infinity)
                 .padding(CuratrSpacing.cardPadding)
-                .background(CuratrColor.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: CuratrRadius.large)
-                        .stroke(CuratrColor.border, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+                .curatrShape(.card, fill: CuratrColor.atRest, raised: true)
         }
         .buttonStyle(.curatr)
     }

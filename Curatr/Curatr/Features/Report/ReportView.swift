@@ -185,9 +185,7 @@ struct ReportView: View {
                 Spacer(minLength: 0)
             }
             .padding(CuratrSpacing.cardPadding)
-            .background(CuratrColor.surface)
-            .overlay(RoundedRectangle(cornerRadius: CuratrRadius.medium).stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.medium))
+            .curatrShape(.panel, fill: CuratrColor.atRest, raised: true)
             .contentShape(Rectangle())
         }
         .buttonStyle(.curatr)

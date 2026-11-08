@@ -164,12 +164,8 @@ struct PinDropView: View {
                 }
                 .frame(maxHeight: 260)
                 .padding(.horizontal, CuratrSpacing.cardPadding)
-                .background(CuratrColor.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: CuratrRadius.large)
-                        .stroke(CuratrColor.border, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+                // Raised like a menu: the search's suggestions, over the map.
+                .curatrShape(.card, fill: CuratrColor.surface, raised: true)
             }
         }
         .padding(.horizontal, CuratrSpacing.large)

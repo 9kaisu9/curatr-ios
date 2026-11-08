@@ -22,7 +22,7 @@ struct BooleanFieldValueControl: View {
                 .curatrText(.control)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, CuratrSpacing.medium)
-                .background(isSelected ? CuratrColor.selected : CuratrColor.surface)
+                .background(isSelected ? CuratrColor.selected : CuratrColor.atRest)
                 .curatrPillShape()
         }
         .buttonStyle(.curatr)

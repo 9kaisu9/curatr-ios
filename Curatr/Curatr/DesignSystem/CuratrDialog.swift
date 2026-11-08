@@ -215,9 +215,7 @@ private struct CuratrDialogCard: View {
                 content
                 ScrollView { content }
             }
-            .background(CuratrColor.surface)
-            .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+            .curatrShape(.card, fill: CuratrColor.surface, raised: true)
             .padding(.horizontal, CuratrSpacing.section)
             .padding(.vertical, CuratrSpacing.section)
             .scaleEffect(isShown ? 1 : 0.92)
@@ -275,9 +273,7 @@ private struct CuratrActionSheetCard: View {
                     choices
                     ScrollView { choices }
                 }
-                .background(CuratrColor.surface)
-                .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+                .curatrShape(.card, fill: CuratrColor.surface, raised: true)
                     CuratrDialogPill(action: layout.cancel, destructiveStyle: .text) { choose(layout.cancel) }
                     .padding(.top, CuratrSpacing.xs)
             }
@@ -342,9 +338,7 @@ private struct CuratrDialogPill: View {
                 .padding(.horizontal, CuratrSpacing.large)
                 .padding(.vertical, CuratrSpacing.small)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(background)
-                .overlay(Capsule().stroke(border, lineWidth: 1))
-                .clipShape(Capsule())
+                .curatrShape(.pill, fill: background, border: border, raised: true)
         }
         .buttonStyle(.curatr)
         // Tells a dialog's "Delete Entry" from the page's own, behind it.
@@ -366,8 +360,8 @@ private struct CuratrDialogPill: View {
     private var background: Color {
         switch action.role {
         case .primary: CuratrColor.mainAction
-        case .destructive: isFilledDestructive ? CuratrColor.error : CuratrColor.surface
-        case .normal, .cancel: CuratrColor.surface
+        case .destructive: isFilledDestructive ? CuratrColor.error : CuratrColor.atRest
+        case .normal, .cancel: CuratrColor.atRest
         }
     }
 

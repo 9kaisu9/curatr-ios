@@ -11,19 +11,14 @@ struct CuratrCheckbox: View {
         } label: {
             HStack(spacing: CuratrSpacing.small) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(CuratrColor.border, lineWidth: 1)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6)
-                                .fill(isOn ? CuratrColor.selected : CuratrColor.surface)
-                        )
-                        .frame(width: 22, height: 22)
                     if isOn {
                         Image(systemName: "checkmark")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(CuratrColor.text)
                     }
                 }
+                .frame(width: 22, height: 22)
+                .curatrShape(.checkbox, fill: isOn ? CuratrColor.selected : CuratrColor.atRest, raised: true)
                 Text(title)
                     .curatrText(.body)
             }

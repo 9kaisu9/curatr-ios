@@ -23,7 +23,7 @@ struct PlaceAddressPill: View {
                 .truncationMode(.tail)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .frame(minHeight: 32)
-                .background(CuratrColor.surface)
+                .background(CuratrColor.atRest)
                 .curatrPillShape()
         }
         .buttonStyle(.curatr)
@@ -47,13 +47,10 @@ struct PlaceMap: View {
                 Marker(place.title, coordinate: place.coordinate)
             }
             .frame(height: 180)
-            .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
-            .overlay(
-                RoundedRectangle(cornerRadius: CuratrRadius.large)
-                    .stroke(CuratrColor.border, lineWidth: 1)
-            )
+            // A card's corners, and raised, since the map is a button into Apple Maps.
+            .curatrShape(.card, raised: true)
             .allowsHitTesting(false)
-            .contentShape(RoundedRectangle(cornerRadius: CuratrRadius.large))
+            .curatrContentShape(.card)
         }
         .buttonStyle(.curatr)
         .accessibilityLabel("Map of \(place.title)")

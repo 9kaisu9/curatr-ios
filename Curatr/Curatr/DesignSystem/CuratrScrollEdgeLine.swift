@@ -55,7 +55,7 @@ extension View {
                     Text("Row \(index)")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(CuratrSpacing.cardPadding)
-                        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.large).stroke(CuratrColor.border))
+                        .curatrBorder(.card)
                 }
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)

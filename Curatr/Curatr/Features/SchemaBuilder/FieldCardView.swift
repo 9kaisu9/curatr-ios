@@ -142,7 +142,7 @@ struct FieldCardView: View {
             title
             Spacer()
             if !isExpanded {
-                typePillLabel(field.type, isActive: true)
+                typePillLabel(field.type, isActive: true, isRaised: false)
             }
             Button(action: { showsDeleteConfirmation = true }) {
                 Image(systemName: "trash")
@@ -174,7 +174,7 @@ struct FieldCardView: View {
             .draggable(field.id.uuidString) {
                 title
                     .padding(CuratrSpacing.cardPadding)
-                    .background(CuratrColor.surface, in: Capsule())
+                    .curatrShape(.pill, fill: CuratrColor.surface, border: nil)
             }
             .accessibilityElement()
             .accessibilityLabel("Reorder \(field.displayName)")
@@ -249,7 +249,8 @@ struct FieldCardView: View {
                 field.type = type
             }
         } label: {
-            typePillLabel(type, isActive: field.type == type)
+            // Dimmed when locked out, so not raised: it reads as disabled.
+            typePillLabel(type, isActive: field.type == type, isRaised: !isLockedOut)
                 .opacity(isLockedOut ? 0.4 : 1)
         }
         .buttonStyle(.curatr)
@@ -263,7 +264,7 @@ struct FieldCardView: View {
                 .curatrText(.control)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .padding(.vertical, CuratrSpacing.small)
-                .background(CuratrColor.surface)
+                .background(CuratrColor.atRest)
                 .curatrPillShape()
         }
         .buttonStyle(.curatr)
@@ -271,13 +272,13 @@ struct FieldCardView: View {
 
     /// The pill's visual chrome alone, shared by the tappable type row above and the
     /// collapsed header's read-only display of the current type.
-    private func typePillLabel(_ type: FieldType, isActive: Bool) -> some View {
+    private func typePillLabel(_ type: FieldType, isActive: Bool, isRaised: Bool) -> some View {
         Text(type.pillLabel)
             .curatrText(.control)
             .padding(.horizontal, CuratrSpacing.medium)
             .padding(.vertical, CuratrSpacing.small)
-            .background(isActive ? CuratrColor.selected : CuratrColor.surface)
-            .curatrPillShape()
+            .background(isActive ? CuratrColor.selected : CuratrColor.atRest)
+            .curatrPillShape(raised: isRaised)
     }
 
     // MARK: Number bounds
@@ -361,8 +362,8 @@ struct FieldCardView: View {
                 .padding(.horizontal, CuratrSpacing.small)
                 .frame(width: boundFieldWidth)
                 .frame(minHeight: 36)
-                .background(CuratrColor.surface)
-                .curatrPillShape()
+                // A field like every other, at its own smaller size.
+                .curatrShape(.field, fill: CuratrColor.atRest, raised: true)
         }
     }
 
@@ -406,7 +407,7 @@ struct FieldCardView: View {
             .foregroundStyle(CuratrColor.text)
             .padding(.horizontal, CuratrSpacing.medium)
             .padding(.vertical, CuratrSpacing.xs)
-            .background(CuratrColor.surface)
+            .background(CuratrColor.atRest)
             .curatrPillShape()
             .opacity(option.retired ? 0.5 : 1)
         }

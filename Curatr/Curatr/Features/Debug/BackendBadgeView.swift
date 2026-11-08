@@ -20,6 +20,7 @@ struct BackendBadgeView: View {
             .foregroundStyle(Color.white)
             .padding(.horizontal, CuratrSpacing.small)
             .padding(.vertical, CuratrSpacing.xs)
+            // A capsule whatever the look: it's the build's, not Curatr's.
             .background(Capsule().fill(background))
             .accessibilityLabel(accessibilityLabel)
     }

@@ -22,8 +22,6 @@ struct ModerationBanner: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(CuratrSpacing.cardPadding)
-        .background(CuratrColor.tintedSurface)
-        .overlay(RoundedRectangle(cornerRadius: CuratrRadius.medium).stroke(CuratrColor.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: CuratrRadius.medium))
+        .curatrShape(.panel, fill: CuratrColor.tintedSurface)
     }
 }

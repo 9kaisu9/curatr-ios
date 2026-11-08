@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Curatr's icon button: a 40pt bordered circle holding one SF Symbol — the × that closes a sheet,
-/// the chevron that goes back, a nav bar's trailing actions. Every icon-only control in Curatr's own
+/// Curatr's icon button: 40pt, in the bordered icon-button shape (a circle, today), holding one SF
+/// Symbol — the × that closes a sheet, the chevron that goes back, a nav bar's trailing actions. Every icon-only control in Curatr's own
 /// chrome is this one shape (ADR-0012), never a native toolbar item or glass button.
 ///
 /// Its colour follows the same rule as `CuratrPillButton` (ADR-0013): white, the + that adds a List
@@ -19,7 +19,7 @@ struct CuratrIconButton: View {
 
     var body: some View {
         Button(action: action) {
-            CuratrIconCircle(systemImage: systemImage, isOn: isOn, iconRotation: iconRotation)
+            CuratrIconFace(systemImage: systemImage, isOn: isOn, iconRotation: iconRotation)
                 .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(.curatr)
@@ -27,24 +27,22 @@ struct CuratrIconButton: View {
     }
 }
 
-/// The circle `CuratrIconButton` draws, on its own for a control that brings its own tap handling —
+/// The face `CuratrIconButton` draws, on its own for a control that brings its own tap handling —
 /// a `NavigationLink`, or a `Menu`'s label.
-struct CuratrIconCircle: View {
+struct CuratrIconFace: View {
     let systemImage: String
     var isOn: Bool = false
     var iconRotation: Angle = .zero
 
-    static let diameter: CGFloat = 40
+    static let size: CGFloat = 40
 
     var body: some View {
         Image(systemName: systemImage)
             .rotationEffect(iconRotation)
             .foregroundStyle(CuratrColor.text)
-            .frame(width: Self.diameter, height: Self.diameter)
-            .background(isOn ? CuratrColor.selected : CuratrColor.surface)
-            .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
-            .clipShape(Circle())
-            .contentShape(Circle())
+            .frame(width: Self.size, height: Self.size)
+            .curatrShape(.iconButton, fill: isOn ? CuratrColor.selected : CuratrColor.atRest, raised: true)
+            .curatrContentShape(.iconButton)
     }
 }
 

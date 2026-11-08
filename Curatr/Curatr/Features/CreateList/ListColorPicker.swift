@@ -124,9 +124,10 @@ struct ListColorSwatch: View {
     }
 
     var body: some View {
+        // A dot of the colour whatever the look: it shows the colour, it isn't a control's shape.
         Circle()
             .fill(fill)
             .frame(width: diameter, height: diameter)
-            .overlay(Circle().stroke(CuratrColor.border, lineWidth: isSelected ? 3 : 1))
+            .curatrBorder(literal: Circle(), weight: isSelected ? .selected : .regular)
     }
 }

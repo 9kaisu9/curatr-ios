@@ -263,8 +263,7 @@ struct AddEntryView: View {
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(CuratrColor.text)
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(CuratrColor.surface))
-                .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                .curatrShape(.iconButton, fill: CuratrColor.atRest, raised: true)
         }
         .buttonStyle(.curatr)
         .accessibilityLabel("Record a Voice Entry")

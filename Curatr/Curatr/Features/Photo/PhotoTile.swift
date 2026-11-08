@@ -17,8 +17,7 @@ struct PhotoTile: View {
             PhotoImage(photoID: photoID, isRemovable: onRemove != nil) { placeholder }
         }
         .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding))
-        .overlay(RoundedRectangle(cornerRadius: CuratrSpacing.cardPadding).stroke(CuratrColor.border, lineWidth: 1))
+        .curatrShape(.image)
         .overlay(alignment: .topTrailing) {
             if let onRemove {
                 Button(action: onRemove) {
@@ -26,8 +25,7 @@ struct PhotoTile: View {
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(CuratrColor.text)
                         .frame(width: 22, height: 22)
-                        .background(Circle().fill(CuratrColor.surface))
-                        .overlay(Circle().stroke(CuratrColor.border, lineWidth: 1))
+                        .curatrShape(.iconButton, fill: CuratrColor.atRest, raised: true)
                 }
                 .buttonStyle(.curatr)
                 .offset(x: 6, y: -6)
