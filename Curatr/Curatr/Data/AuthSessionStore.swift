@@ -10,6 +10,9 @@ import Supabase
 @Observable
 final class AuthSessionStore {
     private(set) var accountSession: AccountSession?
+    /// Whether the Keychain's session has been restored yet, or found missing: until then,
+    /// `accountSession` being `nil` says nothing about who's signed in.
+    private(set) var hasRestored = false
     private(set) var signInFailure: SignInWithAppleFailure?
     /// When the Account that just asked for Account Deletion will be deleted, for the sign-in
     /// screen to say so. Cleared by the next sign-in, which is what cancels it (#95).
@@ -39,6 +42,7 @@ final class AuthSessionStore {
                     StagedPhotoFiles.forget(signedOut.accountID, under: self.stagedPhotosRoot)
                 }
                 self.accountSession = session.map(self.makeAccountSession(for:))
+                self.hasRestored = true
                 if session != nil {
                     self.scheduledAccountDeletion = nil
                 }

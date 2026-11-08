@@ -17,12 +17,14 @@ actor FakeEntitlement: SubscriptionStore, VoiceEntryAllowanceStore, ListAllowanc
     private let ownedListCount: @Sendable () async -> Int
 
     init(
+        isSubscribed: Bool = false,
         trialGrantRemaining: Int = FakeEntitlement.trialGrant,
         purchaseOutcome: PurchaseOutcome = .subscribed,
         previouslySubscribed: Bool = false,
         listLimit: Int = FakeEntitlement.listLimit,
         ownedListCount: @escaping @Sendable () async -> Int = { 0 }
     ) {
+        self.isSubscribed = isSubscribed
         self.trialGrantRemaining = trialGrantRemaining
         self.purchaseOutcome = purchaseOutcome
         self.previouslySubscribed = previouslySubscribed

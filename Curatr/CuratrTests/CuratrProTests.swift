@@ -77,19 +77,35 @@ final class CuratrProTests: XCTestCase {
     // MARK: What Curatr Pro includes
 
     func testIncludesNoListLimitAndTheServersMonthlyVoiceEntries() {
-        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: 150), ["No List limit", "150 Voice Entries every month"])
+        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: 150), ["No List limit", "150 Voice Entries every month", "Themes"])
     }
 
     func testIncludesVoiceEntriesWithoutANumberWhenTheServerHasntSaid() {
-        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: nil), ["No List limit", "Voice Entries every month"])
+        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: nil), ["No List limit", "Voice Entries every month", "Themes"])
     }
 
-    /// Only paid features that have shipped: export, import, themes and fonts each add themselves
-    /// when they do.
+    /// Only paid features that have shipped: export and import each add themselves when they do.
+    /// Fonts come with a theme, never on their own (#251).
     func testPromisesNothingThatHasntShipped() {
         let everything = CuratrPro.includes(monthlyVoiceEntries: 100).joined(separator: " ").lowercased()
-        for unshipped in ["export", "import", "theme", "font"] {
+        for unshipped in ["export", "import", "font"] {
             XCTAssertFalse(everything.contains(unshipped), "promises \(unshipped)")
+        }
+    }
+
+    // MARK: Themes (#251)
+
+    /// Keep on a previewed theme opens the paywall saying which, and that the free looks stay free.
+    func testAThemesReasonNamesIt() {
+        XCTAssertEqual(PaywallReason.theme("Flat").headline, "Flat comes with Curatr Pro")
+        XCTAssertEqual(PaywallReason.theme("Flat").message, "Curatr's own look, light or dark, is always free.")
+    }
+
+    /// The paywall says "themes", and never how many.
+    func testNothingSaysHowManyThemesThereAre() {
+        let lines = CuratrPro.includes(monthlyVoiceEntries: 100) + [PaywallReason.theme("Flat").headline]
+        for line in lines where line.lowercased().contains("theme") {
+            XCTAssertNil(line.rangeOfCharacter(from: .decimalDigits), line)
         }
     }
 }

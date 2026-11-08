@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Curatr's type scale (#110): every piece of text in the app is one of these roles, each a Muli
-/// size + weight + default color that scales with Dynamic Type via the system text style it sits
+/// Curatr's type scale (#110): every piece of text in the app is one of these roles, each a size +
+/// weight + default color, set in the theme's font (`ThemeFont`; Muli for the free choices), that scales with Dynamic Type via the system text style it sits
 /// nearest. Views set text with `.curatrText(_:)` rather than picking a size, so "a section title"
 /// or "a row title" looks like itself on every screen. The Share Link pages
 /// (`worker/src/render.ts`) mirror the same hierarchy.
@@ -71,12 +71,20 @@ enum CuratrTextStyle: CaseIterable {
         }
     }
 
-    var font: Font { font(scale: 1) }
+    /// The role's size in `theme`'s font, which runs a little smaller where the font itself runs
+    /// large.
+    func size(in theme: ThemeChoice) -> CGFloat {
+        size * theme.font.sizeFactor
+    }
 
-    /// The role's type at a fraction of its size, for text that has to step down to fit a fixed
-    /// space (a photo List card's name and description).
-    func font(scale: CGFloat) -> Font {
-        .custom(bold ? "Muli-Bold" : "Muli-Regular", size: size * scale, relativeTo: relativeTo)
+    func fontName(in theme: ThemeChoice) -> String {
+        bold ? theme.font.bold : theme.font.regular
+    }
+
+    /// The role's type in `theme`'s font, at a fraction of its size for text that has to step down
+    /// to fit a fixed space (a photo List card's name and description).
+    func font(in theme: ThemeChoice, scale: CGFloat = 1) -> Font {
+        .custom(fontName(in: theme), size: size(in: theme) * scale, relativeTo: relativeTo)
     }
 }
 
@@ -92,6 +100,18 @@ extension View {
     /// A role's type without its color, for a label whose color belongs to its control — a
     /// toolbar button's tint, which dims itself when the button is disabled.
     func curatrFont(_ style: CuratrTextStyle, scale: CGFloat = 1) -> some View {
-        font(style.font(scale: scale))
+        modifier(CuratrFontModifier(style: style, scale: scale))
+    }
+}
+
+/// Sets a role's type in the font of the theme in use, so text follows a change of theme at once.
+private struct CuratrFontModifier: ViewModifier {
+    let style: CuratrTextStyle
+    let scale: CGFloat
+
+    @Environment(\.curatrThemeChoice) private var themeChoice
+
+    func body(content: Content) -> some View {
+        content.font(style.font(in: ThemeChoice.inUse(themeChoice), scale: scale))
     }
 }

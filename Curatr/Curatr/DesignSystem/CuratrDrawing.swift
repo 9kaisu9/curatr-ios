@@ -46,6 +46,8 @@ struct CuratrShadow: Equatable {
 struct CuratrPress: Equatable {
     var scale: CGFloat
     var offset: CGSize = .zero
+    /// How opaque it is while pressed; a theme that neither shrinks nor moves a control fades it.
+    var opacity: CGFloat = 1
     var animation: Animation = .spring(response: 0.25, dampingFraction: 0.6)
 }
 
@@ -113,7 +115,7 @@ struct CuratrDrawing: Equatable {
 extension CuratrDrawing {
     /// Nothing like today: square corners, a thick border and a hard shadow, so a control that
     /// ignores the theme stands out. Launch with `-curatrStressTheme YES` to draw the whole app in
-    /// it. DEBUG only; real themes come with #251.
+    /// it. DEBUG only; the real themes are `ThemeChoice`'s.
     static let stress = CuratrDrawing(
         card: .radius(0),
         panel: .radius(0),
@@ -134,12 +136,13 @@ extension CuratrDrawing {
 /// Draws the app in `CuratrDrawing.stress` when launched with `-curatrStressTheme YES`.
 struct CuratrStressThemeModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.curatrThemeChoice) private var choice
 
     func body(content: Content) -> some View {
         if UserDefaults.standard.bool(forKey: "curatrStressTheme") {
             content.environment(
                 \.curatrThemeOverride,
-                CuratrTheme.resolved(for: colorScheme, override: nil).drawn(.stress)
+                CuratrTheme.resolved(for: colorScheme, choice: choice, override: nil).drawn(.stress)
             )
         } else {
             content
@@ -159,10 +162,11 @@ extension EnvironmentValues {
 @propertyWrapper
 struct CuratrThemed: DynamicProperty {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.curatrThemeChoice) private var choice
     @Environment(\.curatrThemeOverride) private var override
 
     var wrappedValue: CuratrTheme {
-        .resolved(for: colorScheme, override: override)
+        .resolved(for: colorScheme, choice: choice, override: override)
     }
 }
 

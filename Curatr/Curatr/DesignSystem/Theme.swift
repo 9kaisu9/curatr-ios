@@ -39,10 +39,21 @@ struct CuratrTheme {
     let scrim: Color
     var drawing: CuratrDrawing
 
-    /// The theme a view is drawn in: `override` when one is set on it, otherwise the one for its
-    /// appearance.
-    static func resolved(for colorScheme: ColorScheme, override: CuratrTheme?) -> CuratrTheme {
-        override ?? (colorScheme == .dark ? .dark : .light)
+    /// The theme a view is drawn in: `override` when one is set on it, otherwise the colours the
+    /// theme in use (`choice`, a `ThemeChoice` ID) has for its appearance.
+    static func resolved(
+        for colorScheme: ColorScheme,
+        choice: String = ThemeChoice.followSystemID,
+        override: CuratrTheme?
+    ) -> CuratrTheme {
+        override ?? ThemeChoice.inUse(choice).palette(for: colorScheme)
+    }
+
+    /// The theme in use where a colour is resolved: the one its traits carry (`CuratrThemeTrait`), in
+    /// their appearance.
+    static func inUse(_ traits: UITraitCollection) -> CuratrTheme {
+        let scheme: ColorScheme = traits.userInterfaceStyle == .dark ? .dark : .light
+        return ThemeChoice.inUse(traits[CuratrThemeTrait.self]).palette(for: scheme)
     }
 
     /// This theme's colours, drawn another way.
@@ -95,8 +106,9 @@ struct CuratrTheme {
     )
 }
 
-/// The colours every screen draws with. Each takes its value from the theme for the appearance it's
-/// drawn in, so a screen follows a change of Appearance without knowing about it. The fade over a
+/// The colours every screen draws with. Each takes its value from the theme in use
+/// (`CuratrThemeTrait`) and the appearance it's drawn in, so a screen follows a change of theme
+/// without knowing about it. The fade over a
 /// hero photo, the photo viewer's black and what's on it, and the debug badge stay literal `Color`s:
 /// they look the same whatever the look.
 enum CuratrColor {
@@ -118,10 +130,7 @@ enum CuratrColor {
     static let scrim = role(\.scrim)
 
     private static func role(_ color: KeyPath<CuratrTheme, Color> & Sendable) -> Color {
-        Color(uiColor: UIColor { traits in
-            let theme = traits.userInterfaceStyle == .dark ? CuratrTheme.dark : CuratrTheme.light
-            return UIColor(theme[keyPath: color])
-        })
+        Color(uiColor: UIColor { traits in UIColor(CuratrTheme.inUse(traits)[keyPath: color]) })
     }
 }
 
@@ -194,8 +203,8 @@ struct CuratrPillButton: View {
     /// title — for a row of buttons (e.g. Back/Next) that must stay the same size as each
     /// other's label changes, rather than resizing around whichever text is currently longest.
     var fillWidth: Bool = false
-    /// When true, the pill is as tall as a `CuratrIconButton`, to sit beside one in a nav bar —
-    /// where, as the system bar's buttons did, it dims while disabled.
+    /// When true, the pill is as tall as a `CuratrIconButton`, to sit beside one in a nav bar. Any
+    /// pill dims while disabled, so it reads as disabled in a theme with no border or shadow (#251).
     var compact: Bool = false
     let action: () -> Void
 
@@ -210,7 +219,8 @@ struct CuratrPillButton: View {
                 .frame(maxWidth: fillWidth ? .infinity : nil)
                 .frame(minHeight: compact ? CuratrIconFace.size : 44)
                 .curatrShape(.pill, fill: filled ? CuratrColor.mainAction : CuratrColor.atRest, raised: true)
-                .opacity(compact && !isEnabled ? 0.4 : 1)
+                // Disabled reads as disabled in every theme, a borderless, shadowless one included.
+                .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(CuratrButtonStyle())
     }

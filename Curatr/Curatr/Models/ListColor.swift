@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A colour a List's card or its text takes (CONTEXT.md's List entry): any colour its owner picks,
 /// held as "#RRGGBB". The presets are offered first — white and black, then eight hues 45° apart
@@ -64,39 +65,49 @@ struct ListColor: Hashable, Sendable {
     ]
 }
 
-/// A List's two colours, as they draw, the same for anyone looking at it. A colour its owner chose
-/// stays as chosen. One still on its default, white for the card and black for the font, has nothing
-/// of its own to keep, so it follows the theme as far as the List stays readable; a white or black
-/// chosen on purpose can't be told from an untouched one, so it does too.
+/// A List's two colours, as they draw. A colour its owner chose stays as chosen, in every theme.
+/// One still on its default, white for the card and black for the font, has nothing of its own to
+/// keep, so it follows the viewer's theme as far as the List stays readable on that theme's surface
+/// (#251); a white or black chosen on purpose can't be told from an untouched one, so it does too.
+/// The theme belongs to the viewer's device, so the same List can draw differently on two.
 struct ListColorPair: Hashable, Sendable {
     let card: ListColor
     let font: ListColor
 
     /// Text needs this much contrast to read on a card (WCAG's ratio for large text and icons).
     private static let readableContrast = 3.0
-    /// `CuratrTheme.dark`'s surface. The light theme's is white, which is what a card keeps anyway.
-    private static let darkSurfaceLuminance = ListColor(hex: "#27231D")!.luminance
 
     var cardIsDefault: Bool { card == .defaultCard }
     var fontIsDefault: Bool { font == .defaultFont }
 
-    /// An untouched card follows the theme, unless its chosen font couldn't be read on the dark one.
-    private var cardFollowsTheme: Bool {
+    /// An untouched card follows `theme`, unless its chosen font couldn't be read on that theme's card.
+    private func cardFollows(_ theme: CuratrTheme) -> Bool {
         guard cardIsDefault else { return false }
-        let contrast = (font.luminance + 0.05) / (Self.darkSurfaceLuminance + 0.05)
+        let contrast = StatusBarColor.contrast(font.luminance, StatusBarColor.luminance(of: theme.surface))
         return fontIsDefault || contrast >= Self.readableContrast
     }
 
-    var drawnCard: Color { cardFollowsTheme ? CuratrColor.surface : card.color }
+    var drawnCard: Color {
+        inTheme { theme in cardFollows(theme) ? theme.surface : card.color }
+    }
 
     /// An untouched font follows the theme on a card that does. On a chosen card the theme's colour
     /// could vanish, so it's whichever of black or white reads there.
     var drawnFont: Color {
-        guard fontIsDefault else { return font.color }
-        if cardFollowsTheme { return CuratrColor.text }
-        return StatusBarColor.over(luminance: card.luminance) == .white ? ListColor.white.color : ListColor.black.color
+        inTheme { theme in
+            guard fontIsDefault else { return font.color }
+            if cardFollows(theme) { return theme.text }
+            return StatusBarColor.over(luminance: card.luminance) == .white ? ListColor.white.color : ListColor.black.color
+        }
     }
 
-    /// The status bar's colour over the card, running up behind it.
-    var statusBar: StatusBarColor { cardFollowsTheme ? .ground : .over(luminance: card.luminance) }
+    /// The status bar's colour over the card, running up behind it, in `theme`.
+    func statusBar(in theme: CuratrTheme) -> StatusBarColor {
+        cardFollows(theme) ? .ground : .over(luminance: card.luminance)
+    }
+
+    /// A colour that's worked out again in whichever theme it's drawn in, as a `CuratrColor` is.
+    private func inTheme(_ color: @escaping @Sendable (CuratrTheme) -> Color) -> Color {
+        Color(uiColor: UIColor { traits in UIColor(color(CuratrTheme.inUse(traits))) })
+    }
 }
