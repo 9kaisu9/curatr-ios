@@ -49,6 +49,13 @@ struct CuratrTheme {
         override ?? ThemeChoice.inUse(choice).palette(for: colorScheme)
     }
 
+    /// The theme in use where a colour is resolved: the one its traits carry (`CuratrThemeTrait`), in
+    /// their appearance.
+    static func inUse(_ traits: UITraitCollection) -> CuratrTheme {
+        let scheme: ColorScheme = traits.userInterfaceStyle == .dark ? .dark : .light
+        return ThemeChoice.inUse(traits[CuratrThemeTrait.self]).palette(for: scheme)
+    }
+
     /// This theme's colours, drawn another way.
     func drawn(_ drawing: CuratrDrawing) -> CuratrTheme {
         var theme = self
@@ -123,11 +130,7 @@ enum CuratrColor {
     static let scrim = role(\.scrim)
 
     private static func role(_ color: KeyPath<CuratrTheme, Color> & Sendable) -> Color {
-        Color(uiColor: UIColor { traits in
-            let scheme: ColorScheme = traits.userInterfaceStyle == .dark ? .dark : .light
-            let theme = ThemeChoice.inUse(traits[CuratrThemeTrait.self]).palette(for: scheme)
-            return UIColor(theme[keyPath: color])
-        })
+        Color(uiColor: UIColor { traits in UIColor(CuratrTheme.inUse(traits)[keyPath: color]) })
     }
 }
 

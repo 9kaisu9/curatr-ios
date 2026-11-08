@@ -8,12 +8,19 @@ import XCTest
 ///
 /// Screenshots are attached to the test result, and also written as PNGs to `SCREENSHOT_DIR` when
 /// it's set — pass it as `TEST_RUNNER_SCREENSHOT_DIR=<dir> xcodebuild test …`. Add
-/// `TEST_RUNNER_APPEARANCE=dark` to run the whole tour in dark, and `TEST_RUNNER_STRESS_THEME=1` to
-/// run it in the stress theme.
+/// `TEST_RUNNER_APPEARANCE=dark` to run the whole tour in dark, `TEST_RUNNER_THEME=<id>` to run it in
+/// any registered theme by its ID (`brutalist`, `flat`, `smooth`, …), and `TEST_RUNNER_STRESS_THEME=1`
+/// to run it in the stress theme.
 enum CuratrUITour {
     /// The Appearance every launch is held to for this run, if any.
     static var appearance: String? {
         ProcessInfo.processInfo.environment["APPEARANCE"].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// The theme every launch is drawn in for this run, by its ID, if any: a paid one draws without
+    /// Curatr Pro, so the tour sees every screen in it (#251).
+    static var theme: String? {
+        ProcessInfo.processInfo.environment["THEME"].flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// Whether this run draws the app in `CuratrDrawing.stress` (square corners, a thick border, a
@@ -43,6 +50,9 @@ enum CuratrUITour {
         app.launchArguments += arguments
         if let appearance {
             app.launchArguments += ["-appearance", appearance]
+        }
+        if let theme {
+            app.launchArguments += ["-curatrTourTheme", theme]
         }
         if isStressTheme {
             app.launchArguments += ["-curatrStressTheme", "YES"]

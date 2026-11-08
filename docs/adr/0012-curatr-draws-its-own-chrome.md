@@ -1,8 +1,9 @@
 # Curatr draws its own chrome: no Liquid Glass
 
-Curatr's controls are Curatr's: pages, surfaces with a 1px border (cream, white and black on the
-light theme, espresso browns on the dark one), capsule pills, bordered circle icon buttons, and one
-type scale (the `DesignSystem` tokens). iOS 26 renders the
+Curatr's controls are Curatr's: pages, cards, pills, fields and icon buttons, each a role the
+**Theme** draws its own way (#262, #251) — Light and Dark with a 1px border, capsule pills and
+bordered circle icon buttons, a paid Theme square, borderless or soft — and one type scale, in the
+Theme's font (the `DesignSystem` tokens). iOS 26 renders the
 system's own chrome as Liquid Glass. That covers the navigation bar and its toolbar items, `Menu`,
 `.alert`, `confirmationDialog`, partial-height sheets, `.searchable` and the compact `DatePicker`
 popover. So Curatr doesn't use them. Each has a Curatr component in `DesignSystem` instead, built
@@ -16,7 +17,7 @@ Native UI stays only where Apple requires it or it can't be restyled:
 - the Sign in with Apple button, under Apple's design rules;
 - StoreKit's purchase sheet and the keyboard;
 - the map's tiles, though buttons drawn over a map are Curatr circles;
-- spinners and pull-to-refresh, which aren't glass (tinted black);
+- spinners and pull-to-refresh, which aren't glass (tinted in the Theme's text colour);
 - the DEBUG-only test-Account `Menu` on sign-in, which never ships.
 
 ## Why

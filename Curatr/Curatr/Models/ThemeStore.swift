@@ -23,6 +23,10 @@ final class ThemeStore {
     /// A paid theme being tried without Curatr Pro, if any.
     private(set) var previewing: ThemeChoice?
 
+    /// DEBUG only: the theme a UI tour run is held to (`-curatrTourTheme <id>`), whatever's stored
+    /// and whoever is signed in, so the tour takes a theme as input without touching Curatr Pro.
+    private let tourTheme: ThemeChoice?
+
     private static let curatrProKey = "curatrProByAccount"
 
     init(defaults: UserDefaults = .standard) {
@@ -30,11 +34,16 @@ final class ThemeStore {
         stored = defaults.string(forKey: ThemeChoice.storageKey)
         lastFree = defaults.string(forKey: ThemeChoice.lastFreeStorageKey)
         curatrProByAccount = defaults.dictionary(forKey: Self.curatrProKey) as? [String: Bool] ?? [:]
+        #if DEBUG
+        tourTheme = defaults.string(forKey: "curatrTourTheme").flatMap(ThemeChoice.withID)
+        #else
+        tourTheme = nil
+        #endif
     }
 
     /// The theme the app draws in for `account`, the signed-in Account or `nil` when signed out.
     func drawn(for account: AccountID?) -> ThemeChoice {
-        previewing ?? ThemeChoice.drawn(stored: stored, lastFree: lastFree, hasCuratrPro: hasCuratrPro(account))
+        tourTheme ?? previewing ?? ThemeChoice.drawn(stored: stored, lastFree: lastFree, hasCuratrPro: hasCuratrPro(account))
     }
 
     /// What the picker marks as chosen: what's drawn, preview included.

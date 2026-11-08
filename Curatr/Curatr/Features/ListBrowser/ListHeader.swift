@@ -34,6 +34,7 @@ struct ListHeader: View {
 
     /// What reads best over the photo's top strip, once the photo has shown and been measured.
     @State private var overPhoto: StatusBarColor?
+    @CuratrThemed private var theme
 
     /// How much of a symbol's band shows below the nav bar.
     static let bandHeightBelowBar: CGFloat = 160
@@ -109,7 +110,7 @@ struct ListHeader: View {
         if isNameUnderBar { return .ground }
         switch details.icon {
         case .photo: return overPhoto ?? .ground
-        case .symbol: return details.colorPair.statusBar
+        case .symbol: return details.colorPair.statusBar(in: theme)
         case nil: return .ground
         }
     }
