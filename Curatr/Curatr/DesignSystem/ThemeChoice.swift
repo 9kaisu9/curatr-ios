@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// One of the looks Curatr can draw in, as the theme picker offers it (#251): a free choice of
 /// Follow System, Light or Dark, or a paid theme that is one fixed look day and night. Every
@@ -6,7 +7,7 @@ import SwiftUI
 /// means adding an entry here and its font files, never touching a screen.
 struct ThemeChoice: Identifiable, Sendable {
     /// What a device stores. Never changes once shipped, so a theme can be renamed or restyled
-    /// safely. The free three keep the spellings `Appearance` stored before themes.
+    /// safely. The free three keep the spellings the Appearance stored before themes.
     let id: String
     let name: String
     let isPaid: Bool
@@ -38,9 +39,9 @@ struct ThemeChoice: Identifiable, Sendable {
         }
     }
 
-    /// Where a device keeps the ID of its choice, in `UserDefaults`: where `Appearance` kept its
-    /// choice, so an existing device's Light, Dark or Follow System carries over.
-    static let storageKey = Appearance.storageKey
+    /// Where a device keeps the ID of its choice, in `UserDefaults`: where the Appearance was kept
+    /// before themes, so an existing device's Light, Dark or Follow System carries over.
+    static let storageKey = "appearance"
 
     /// Every theme, in the order the picker offers them.
     static let all: [ThemeChoice] = [
@@ -82,7 +83,51 @@ struct ThemeChoice: Identifiable, Sendable {
         return choice.isPaid && !hasCuratrPro ? fallback : choice
     }
 
-    private static var followSystem: ThemeChoice { withID("system")! }
+    static let followSystemID = "system"
+
+    private static var followSystem: ThemeChoice { withID(followSystemID)! }
+
+    /// The theme an ID draws as: Follow System for one the registry doesn't know.
+    static func inUse(_ id: String) -> ThemeChoice {
+        withID(id) ?? followSystem
+    }
+
+    /// The colours this choice draws in, where the phone is in `scheme`.
+    func palette(for scheme: ColorScheme) -> CuratrTheme {
+        switch look {
+        case .followsSystem(let light, let dark): scheme == .dark ? dark : light
+        case .fixed(_, let palette): palette
+        }
+    }
+}
+
+/// The theme in use, as a trait, so a `CuratrColor` resolves to it wherever it's drawn: in SwiftUI,
+/// where `curatrThemeChoice` carries it, and in UIKit, which reads the same trait. A `ThemeChoice`
+/// ID.
+struct CuratrThemeTrait: UITraitDefinition {
+    static let defaultValue = ThemeChoice.followSystemID
+    static let affectsColorAppearance = true
+}
+
+private struct CuratrThemeChoiceKey: EnvironmentKey, UITraitBridgedEnvironmentKey {
+    static let defaultValue = ThemeChoice.followSystemID
+
+    static func read(from traitCollection: UITraitCollection) -> String {
+        traitCollection[CuratrThemeTrait.self]
+    }
+
+    static func write(to mutableTraits: inout UIMutableTraits, value: String) {
+        mutableTraits[CuratrThemeTrait.self] = value
+    }
+}
+
+extension EnvironmentValues {
+    /// The ID of the theme a view and everything under it draws in. Set once, at the root
+    /// (`ThemeModifier`); a screen never sets or reads it.
+    var curatrThemeChoice: String {
+        get { self[CuratrThemeChoiceKey.self] }
+        set { self[CuratrThemeChoiceKey.self] = newValue }
+    }
 }
 
 /// The font a theme sets every type role in (`CuratrTextStyle`); icons keep their own. Each font
@@ -101,12 +146,14 @@ struct ThemeFont: Sendable {
     static let muli = ThemeFont(regular: "Muli-Regular", bold: "Muli-Bold", sizeFactor: 1, licence: "Muli-OFL")
 }
 
-/// The paid themes' colours, as chosen from the prototype (#251). Light's and Dark's stay in
-/// `Theme.swift`.
+/// The paid themes' colours and drawing, as chosen from the prototype (#251). Light's and Dark's
+/// stay in `Theme.swift`. A borderless theme has an at-rest fill of its own, or a button would vanish
+/// on a card of the same colour.
 extension CuratrTheme {
     static let brutalist = CuratrTheme(
         background: Color(hex: 0xFFE14D),
         surface: .white,
+        atRest: .white,
         tintedSurface: Color(hex: 0xFFF0A0),
         text: .black,
         secondaryText: Color(hex: 0x333333),
@@ -119,12 +166,14 @@ extension CuratrTheme {
         onError: .white,
         rating: Color(hex: 0x00D1B2),
         onRating: .black,
-        scrim: .black
+        scrim: .black,
+        drawing: .brutalist
     )
 
     static let flat = CuratrTheme(
         background: Color(hex: 0x10141C),
         surface: Color(hex: 0x1C222E),
+        atRest: Color(hex: 0x2A3242),
         tintedSurface: Color(hex: 0x2A3242),
         text: Color(hex: 0xF1F4F9),
         secondaryText: Color(hex: 0x9AA5B8),
@@ -137,12 +186,14 @@ extension CuratrTheme {
         onError: Color(hex: 0x10141C),
         rating: Color(hex: 0xFBBF24),
         onRating: Color(hex: 0x10141C),
-        scrim: .black
+        scrim: .black,
+        drawing: .flat
     )
 
     static let smooth = CuratrTheme(
         background: Color(hex: 0xF6F1F8),
         surface: .white,
+        atRest: .white,
         tintedSurface: Color(hex: 0xEFE8F6),
         text: Color(hex: 0x2B2533),
         secondaryText: Color(hex: 0x776E85),
@@ -155,6 +206,63 @@ extension CuratrTheme {
         onError: .white,
         rating: Color(hex: 0xFFB86B),
         onRating: Color(hex: 0x2B2533),
-        scrim: .black
+        scrim: .black,
+        drawing: .smooth
+    )
+}
+
+/// How the paid themes draw their controls (#251). Today's is `CuratrDrawing.today`.
+extension CuratrDrawing {
+    /// Square everywhere, images and checkboxes included; a thick black border and a hard black
+    /// shadow; a press that sinks into the shadow with no spring.
+    static let brutalist = CuratrDrawing(
+        card: .radius(0),
+        panel: .radius(0),
+        pill: .radius(0),
+        field: .radius(0),
+        iconButton: .radius(0),
+        checkbox: .radius(0),
+        image: .radius(0),
+        indicator: .radius(0),
+        sheetRadius: 0,
+        borderWidth: 2.5,
+        selectedBorderWidth: 4,
+        shadow: CuratrShadow(color: .black, radius: 0, x: 4, y: 4),
+        press: CuratrPress(scale: 1, offset: CGSize(width: 3, height: 3), animation: .linear(duration: 0.04))
+    )
+
+    /// No borders and no shadows: solid blocks of colour, small corners, and a press that fades.
+    /// Only where a drag will land keeps a border, the one mark it has.
+    static let flat = CuratrDrawing(
+        card: .radius(10),
+        panel: .radius(10),
+        pill: .radius(8),
+        field: .radius(8),
+        iconButton: .radius(8),
+        checkbox: .radius(8),
+        image: .radius(10),
+        indicator: .capsule,
+        sheetRadius: 10,
+        borderWidth: 0,
+        selectedBorderWidth: 2,
+        shadow: nil,
+        press: CuratrPress(scale: 1, opacity: 0.6)
+    )
+
+    /// Very round, a soft shadow in place of borders, and a press that shrinks on a slow spring.
+    static let smooth = CuratrDrawing(
+        card: .radius(32),
+        panel: .radius(26),
+        pill: .capsule,
+        field: .radius(26),
+        iconButton: .circle,
+        checkbox: .radius(10),
+        image: .radius(18),
+        indicator: .capsule,
+        sheetRadius: 32,
+        borderWidth: 0,
+        selectedBorderWidth: 2,
+        shadow: CuratrShadow(color: Color(hex: 0x4B2E83).opacity(0.14), radius: 12, x: 0, y: 5),
+        press: CuratrPress(scale: 0.94, animation: .spring(response: 0.45, dampingFraction: 0.8))
     )
 }

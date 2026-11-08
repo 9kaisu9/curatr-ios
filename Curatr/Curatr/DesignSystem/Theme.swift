@@ -39,10 +39,14 @@ struct CuratrTheme {
     let scrim: Color
     var drawing: CuratrDrawing
 
-    /// The theme a view is drawn in: `override` when one is set on it, otherwise the one for its
-    /// appearance.
-    static func resolved(for colorScheme: ColorScheme, override: CuratrTheme?) -> CuratrTheme {
-        override ?? (colorScheme == .dark ? .dark : .light)
+    /// The theme a view is drawn in: `override` when one is set on it, otherwise the colours the
+    /// theme in use (`choice`, a `ThemeChoice` ID) has for its appearance.
+    static func resolved(
+        for colorScheme: ColorScheme,
+        choice: String = ThemeChoice.followSystemID,
+        override: CuratrTheme?
+    ) -> CuratrTheme {
+        override ?? ThemeChoice.inUse(choice).palette(for: colorScheme)
     }
 
     /// This theme's colours, drawn another way.
@@ -95,8 +99,9 @@ struct CuratrTheme {
     )
 }
 
-/// The colours every screen draws with. Each takes its value from the theme for the appearance it's
-/// drawn in, so a screen follows a change of Appearance without knowing about it. The fade over a
+/// The colours every screen draws with. Each takes its value from the theme in use
+/// (`CuratrThemeTrait`) and the appearance it's drawn in, so a screen follows a change of theme
+/// without knowing about it. The fade over a
 /// hero photo, the photo viewer's black and what's on it, and the debug badge stay literal `Color`s:
 /// they look the same whatever the look.
 enum CuratrColor {
@@ -119,7 +124,8 @@ enum CuratrColor {
 
     private static func role(_ color: KeyPath<CuratrTheme, Color> & Sendable) -> Color {
         Color(uiColor: UIColor { traits in
-            let theme = traits.userInterfaceStyle == .dark ? CuratrTheme.dark : CuratrTheme.light
+            let scheme: ColorScheme = traits.userInterfaceStyle == .dark ? .dark : .light
+            let theme = ThemeChoice.inUse(traits[CuratrThemeTrait.self]).palette(for: scheme)
             return UIColor(theme[keyPath: color])
         })
     }

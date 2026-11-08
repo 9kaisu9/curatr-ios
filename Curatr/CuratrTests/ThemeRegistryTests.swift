@@ -12,12 +12,12 @@ final class ThemeRegistryTests: XCTestCase {
     }
 
     /// What a device stores is the ID, which outlives any rename, so these spellings can't change.
-    /// The free three are the spellings `Appearance` already stored, so an existing device's choice
-    /// carries over.
+    /// The free three are the spellings the Appearance stored before themes, so an existing
+    /// device's choice carries over.
     func testStoredIDs() {
         XCTAssertEqual(ThemeChoice.all.map(\.id), ["system", "light", "dark", "brutalist", "flat", "smooth"])
-        for appearance in Appearance.allCases {
-            XCTAssertEqual(ThemeChoice.withID(appearance.rawValue)?.isPaid, false, appearance.rawValue)
+        for stored in ["light", "dark", "system"] {
+            XCTAssertEqual(ThemeChoice.withID(stored)?.isPaid, false, stored)
         }
         XCTAssertEqual(ThemeChoice.storageKey, "appearance")
         XCTAssertEqual(ThemeChoice.lastFreeStorageKey, "lastFreeTheme")

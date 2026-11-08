@@ -6,11 +6,11 @@ enum CuratrPro {
     static let name = "Curatr Pro"
 
     /// What the paywall says Curatr Pro includes: only paid features that have shipped, so it
-    /// never promises one that hasn't. Export, import, themes and fonts each add a line here when
-    /// they ship. `monthlyVoiceEntries` is the server's number, `nil` until it has said.
+    /// never promises one that hasn't. Export and import each add a line here when they ship. It
+    /// says "Themes" and never how many, since more ship in later updates. `monthlyVoiceEntries` is the server's number, `nil` until it has said.
     static func includes(monthlyVoiceEntries: Int?) -> [String] {
         let voiceEntries = monthlyVoiceEntries.map { "\($0) Voice Entries every month" } ?? "Voice Entries every month"
-        return ["No List limit", voiceEntries]
+        return ["No List limit", voiceEntries, "Themes"]
     }
 }
 
@@ -24,6 +24,8 @@ enum PaywallReason: Equatable, Sendable {
     case listLimit(Int?)
     /// Opened from the Account's own Profile, with no limit met.
     case subscribe
+    /// Keep, on a paid theme being previewed. Its name, from the registry (`ThemeChoice`).
+    case theme(String)
 
     var headline: String {
         switch self {
@@ -35,6 +37,8 @@ enum PaywallReason: Equatable, Sendable {
             return "You have the most Lists you can without \(CuratrPro.name)"
         case .subscribe:
             return "Get more from Curatr"
+        case .theme(let name):
+            return "\(name) comes with \(CuratrPro.name)"
         }
     }
 
@@ -48,6 +52,8 @@ enum PaywallReason: Equatable, Sendable {
             return "Every List you have stays yours to open, edit, share and add to."
         case .subscribe:
             return nil
+        case .theme:
+            return "Light and Dark are always free."
         }
     }
 }
