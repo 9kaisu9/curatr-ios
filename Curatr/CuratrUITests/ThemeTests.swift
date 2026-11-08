@@ -104,6 +104,8 @@ final class ThemeTests: XCTestCase {
         let reason = app.staticTexts["paywall-reason"]
         XCTAssertTrue(reason.waitForExistence(timeout: 5))
         XCTAssertEqual(reason.label, "Smooth comes with Curatr Pro")
+        // A sheet is presented apart from the screen under it, and still draws in the theme.
+        XCTAssertEqual(ground, .smooth)
         CuratrUITour.screenshot("theme-paywall")
     }
 

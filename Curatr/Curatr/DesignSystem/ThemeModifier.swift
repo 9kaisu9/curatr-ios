@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Draws the app in the theme in use, following a change at once on every screen, with nothing
 /// restarted and navigation kept: colours, type and drawing all read it from here
@@ -15,6 +16,7 @@ struct ThemeModifier: ViewModifier {
     func body(content: Content) -> some View {
         let drawn = hasRestored ? store.drawn(for: account) : store.drawnAtLaunch()
         content
+            .onChange(of: drawn.id, initial: true) { _, id in Self.applyToWindows(id) }
             .onChange(of: account, initial: true) { _, account in
                 if hasRestored { store.noteSignedIn(account) }
             }
@@ -24,5 +26,17 @@ struct ThemeModifier: ViewModifier {
             .environment(\.curatrThemeChoice, drawn.id)
             .preferredColorScheme(drawn.colorScheme)
             .environment(store)
+    }
+
+    /// A sheet, a full-screen cover and a dialog's overlay are each presented apart from the screen
+    /// under them, and read the theme back from their own UIKit traits rather than from SwiftUI's
+    /// environment. Setting it on every window too is what reaches them.
+    @MainActor
+    private static func applyToWindows(_ id: String) {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows {
+                window.traitOverrides[CuratrThemeTrait.self] = id
+            }
+        }
     }
 }
