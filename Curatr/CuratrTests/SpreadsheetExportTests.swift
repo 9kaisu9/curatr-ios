@@ -141,6 +141,16 @@ final class SpreadsheetExportTests: XCTestCase {
         XCTAssertEqual(["A", "Z", "AA", "AZ", "BA"], [0, 25, 26, 51, 52].map(XLSXWriter.columnName))
     }
 
+    func testAHeldEntryIsExportedForTheOwnerWhoStillSeesIt() {
+        let schema = SchemaDraft(ratingEnabled: false)
+        var held = Entry(id: EntryID(), name: "Held", rating: nil, fieldValues: [:])
+        held.isHeld = true
+
+        let export = SpreadsheetExport(schema: schema, entries: [held], calendar: utc)
+
+        XCTAssertEqual(export.rows.map { $0[0].written }, ["Held"])
+    }
+
     private func rename(_ schema: inout SchemaDraft, _ id: FieldDraft.ID, _ name: String) {
         var field = schema.field(id)!
         field.name = name

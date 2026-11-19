@@ -275,6 +275,20 @@ final class SpreadsheetImportTests: XCTestCase {
         XCTAssertEqual(inUS.dateReadings, [SpreadsheetImportDateReading(value: "03/04/2026", day: day(2026, 3, 4))])
     }
 
+    func testADecimalCommaIsReadOnlyWhereThePhonesRegionWritesOne() {
+        let us = Locale(identifier: "en_US")
+        let germany = Locale(identifier: "de_DE")
+
+        XCTAssertEqual(SpreadsheetValue.number("2.5", locale: us), 2.5)
+        XCTAssertEqual(SpreadsheetValue.number("-3", locale: us), -3)
+        XCTAssertNil(SpreadsheetValue.number("2,5", locale: us), "a comma in the US is a thousands separator, never 25")
+        XCTAssertNil(SpreadsheetValue.number("1,000", locale: us))
+        XCTAssertEqual(SpreadsheetValue.number("2,5", locale: germany), 2.5)
+        XCTAssertNil(SpreadsheetValue.number("1.000,5", locale: germany))
+        XCTAssertNil(SpreadsheetValue.number("nan", locale: us))
+        XCTAssertNil(SpreadsheetValue.number("inf", locale: us))
+    }
+
     // MARK: Matching changes, and what refuses an import
 
     func testMatchingAColumnToATargetAnotherColumnHeldUnmatchesThatOne() {

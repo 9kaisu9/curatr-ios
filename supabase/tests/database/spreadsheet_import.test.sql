@@ -8,7 +8,7 @@
 begin;
 create extension if not exists pgtap;
 
-select plan(16);
+select plan(17);
 
 insert into auth.users (instance_id, id, aud, role, email)
 values
@@ -159,6 +159,22 @@ select throws_ok(
     'entry_cap_reached',
     'a file that would pass the ceiling is refused whole, with the ceiling''s own code'
 );
+
+reset role;
+update app_config set entry_cap = 2;
+set role authenticated;
+
+select lives_ok(
+    $$ select import_entries('25025025-0000-0000-0000-000000000101'::uuid, '[
+        {"entry_id": "25025025-0000-0000-0000-000000000301", "name": "Padella"},
+        {"entry_id": "25025025-0000-0000-0000-000000000302", "name": "Bao"}
+    ]'::jsonb) $$,
+    'a retried import at the ceiling counts only Entries it hasn''t saved yet, so it adds nothing and isn''t refused'
+);
+
+reset role;
+update app_config set entry_cap = 10000;
+set role authenticated;
 
 -- ---------------------------------------------------------------------------------------------
 -- Undo Import, and Date added

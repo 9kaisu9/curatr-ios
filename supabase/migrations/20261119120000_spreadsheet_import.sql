@@ -31,9 +31,7 @@ as $$
         '[]'::jsonb
     )
     from entry e
-    cross join (
-        select exists (select 1 from list where id = p_list_id and account_id = auth.uid()) as is_caller
-    ) owner
+    cross join (select owns_list(p_list_id) as is_caller) owner
     where e.list_id = p_list_id and e.deleted_at is null and not entry_hidden_from_caller(e.id);
 $$;
 
@@ -57,7 +55,7 @@ declare
     held integer;
 begin
     if auth.uid() is null
-       or not exists (select 1 from list where id = p_list_id and account_id = auth.uid())
+       or not owns_list(p_list_id)
        or not account_is_subscribed(auth.uid())
     then
         raise exception 'spreadsheet_import_not_allowed' using errcode = 'CT023';
@@ -87,7 +85,8 @@ grant execute on function spreadsheet_import_room(uuid) to authenticated;
 -- a CSV has none.
 --
 -- A file that would take the owner past the Entry ceiling is refused whole with 'CT001', the
--- ceiling's own code, before anything is written; `check_entry_cap()` still holds each insert, so
+-- ceiling's own code, before anything is written. Only Entries not already saved count, so a
+-- retried call near the ceiling adds nothing rather than being refused; `check_entry_cap()` still holds each insert, so
 -- two imports racing each other can't both squeeze past it. Each Entry goes through `save_entry`,
 -- so it is held to exactly what a typed Entry is -- RLS, Quarantine, a required Place -- and a
 -- retried call, after a lost reply, adds nothing twice. Importing charges no Voice Entry, and the
@@ -103,10 +102,15 @@ as $$
 declare
     item jsonb;
     room integer;
+    unsaved integer;
 begin
     room := spreadsheet_import_room(p_list_id);
 
-    if jsonb_array_length(p_entries) > room then
+    select count(*) into unsaved
+    from jsonb_array_elements(p_entries) as new_entry
+    where not exists (select 1 from entry where id = (new_entry ->> 'entry_id')::uuid);
+
+    if unsaved > room then
         raise exception 'entry_cap_reached' using errcode = 'CT001';
     end if;
 
@@ -141,7 +145,7 @@ language plpgsql
 set search_path = public
 as $$
 begin
-    if not exists (select 1 from list where id = p_list_id and account_id = auth.uid()) then
+    if not owns_list(p_list_id) then
         raise exception 'spreadsheet_import_not_allowed' using errcode = 'CT023';
     end if;
 

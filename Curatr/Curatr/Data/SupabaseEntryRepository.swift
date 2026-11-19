@@ -95,7 +95,7 @@ actor SupabaseEntryRepository: EntryRepository {
     func spreadsheetImportRoom(listID: ListID) async throws -> Int {
         do {
             return try await client
-                .rpc("spreadsheet_import_room", params: LoadEntriesParams(listID: listID.rawValue))
+                .rpc("spreadsheet_import_room", params: SpreadsheetImportRoomParams(listID: listID.rawValue))
                 .execute()
                 .value
         } catch {
@@ -388,6 +388,14 @@ struct ImportedEntryParam: Encodable, Sendable {
         try container.encode(fieldValues, forKey: .fieldValues)
         try container.encode(place, forKey: .place)
         try container.encode(isFavorite, forKey: .isFavorite)
+    }
+}
+
+struct SpreadsheetImportRoomParams: Encodable, Sendable {
+    let listID: UUID
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "p_list_id"
     }
 }
 

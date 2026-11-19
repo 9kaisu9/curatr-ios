@@ -456,16 +456,18 @@ enum SpreadsheetValue {
         }
     }
 
-    /// A number with a decimal point, or else as `locale` writes one — "2,5" in much of Europe.
+    /// A plain number — digits, an optional sign, one decimal separator — with a decimal point, or
+    /// a decimal comma where `locale` writes one ("2,5" in much of Europe). No grouping separators:
+    /// "1,000" can't be told from a decimal comma, and a wrong number saved is worse than one left
+    /// blank.
     static func number(_ value: String, locale: Locale) -> Double? {
-        if let number = Double(value), number.isFinite {
-            return number
+        let point = /^[+-]?\d+(\.\d+)?$/
+        if value.wholeMatch(of: point) != nil {
+            return Double(value)
         }
-        let formatter = NumberFormatter()
-        formatter.locale = locale
-        formatter.numberStyle = .decimal
-        guard let number = formatter.number(from: value)?.doubleValue, number.isFinite else { return nil }
-        return number
+        let comma = /^[+-]?\d+,\d+$/
+        guard locale.decimalSeparator == ",", value.wholeMatch(of: comma) != nil else { return nil }
+        return Double(value.replacingOccurrences(of: ",", with: "."))
     }
 
     /// Whether `locale` writes a numeric date day before month, as en_GB's 01/03/2026 does.
