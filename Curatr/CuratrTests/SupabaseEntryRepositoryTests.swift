@@ -170,6 +170,31 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         XCTAssertEqual(entries, [Entry(id: EntryID(rawValue: uuid("e1")), name: "Bao", rating: nil, fieldValues: [:])])
     }
 
+    func testReadsWhenAnEntryWasAddedToTheSecond() throws {
+        let json = """
+        [{"id": "00000000-0000-0000-0000-0000000000e1", "name": "Bao", "rating": null, "values": [],
+          "added_at": "2026-03-01T22:30:05.123456+00:00"}]
+        """
+
+        let entries = try JSONDecoder().decode([LoadedEntry].self, from: Data(json.utf8)).map(\.entry)
+
+        XCTAssertEqual(entries.first?.addedAt, ISO8601DateFormatter().date(from: "2026-03-01T22:30:05Z"))
+    }
+
+    func testEncodesAnImportedEntryAsSaveEntryTakesIt() throws {
+        var draft = EntryDraft(id: uuid("e1"), fieldValues: [FieldValueDraft(fieldID: uuid("f1"), value: .text("Buns"))])
+        draft.setName(" Bao ")
+
+        let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(ImportedEntryParam(draft: draft))) as! [String: Any]
+
+        XCTAssertEqual(json["entry_id"] as? String, uuid("e1").uuidString)
+        XCTAssertEqual(json["name"] as? String, "Bao")
+        XCTAssertTrue(json["rating"] is NSNull)
+        XCTAssertTrue(json["place"] is NSNull)
+        XCTAssertEqual(json["favorite"] as? Bool, false)
+        XCTAssertEqual((json["field_values"] as? [[String: Any]])?.first?["text_value"] as? String, "Buns")
+    }
+
     func testReadsValuesOfATypeThisBuildDoesNotKnowAsAbsentRatherThanFailing() throws {
         let json = """
         [{"id": "00000000-0000-0000-0000-0000000000e1", "name": "Bao", "rating": null, "values": [

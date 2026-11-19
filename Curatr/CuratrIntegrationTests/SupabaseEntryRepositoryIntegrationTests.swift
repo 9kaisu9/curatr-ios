@@ -139,7 +139,11 @@ final class SupabaseEntryRepositoryIntegrationTests: XCTestCase {
         let loaded = try await repository.load(listID: SeededEntryFixtures.listID)
 
         let match = try XCTUnwrap(loaded.first { $0.id.rawValue == entry.id })
-        XCTAssertEqual(match, Entry(draft: entry))
+        // The date added is the server's: it's there, and otherwise the Entry is as saved.
+        XCTAssertNotNil(match.addedAt)
+        var expected = Entry(draft: entry)
+        expected.addedAt = match.addedAt
+        XCTAssertEqual(match, expected)
     }
 
     func testUpdatingAnEntryReplacesItsValuesAndTheNextLoadShowsThem() async throws {
@@ -162,7 +166,11 @@ final class SupabaseEntryRepositoryIntegrationTests: XCTestCase {
         XCTAssertNil(match.rating)
         XCTAssertNil(match.fieldValues[notesID])
         XCTAssertEqual(match.fieldValues[priceID], .number(4))
-        XCTAssertEqual(match, Entry(draft: entry))
+        // The date added is the server's: it's there, and otherwise the Entry is as saved.
+        XCTAssertNotNil(match.addedAt)
+        var expected = Entry(draft: entry)
+        expected.addedAt = match.addedAt
+        XCTAssertEqual(match, expected)
     }
 
     func testDeletingAnEntryRemovesItFromTheListButKeepsTheRow() async throws {

@@ -92,6 +92,36 @@ actor SupabaseEntryRepository: EntryRepository {
         }
     }
 
+    func spreadsheetImportRoom(listID: ListID) async throws -> Int {
+        do {
+            return try await client
+                .rpc("spreadsheet_import_room", params: LoadEntriesParams(listID: listID.rawValue))
+                .execute()
+                .value
+        } catch {
+            throw EntryRepositoryError.classify(error, otherwise: .loadFailed)
+        }
+    }
+
+    func importEntries(_ drafts: [EntryDraft], to listID: ListID) async throws -> [EntryID] {
+        let params = ImportEntriesParams(listID: listID.rawValue, entries: drafts.map(ImportedEntryParam.init))
+        do {
+            try await client.rpc("import_entries", params: params).execute()
+        } catch {
+            throw EntryRepositoryError.classify(error, otherwise: .saveFailed)
+        }
+        return drafts.map { EntryID(rawValue: $0.id) }
+    }
+
+    func undoImport(_ entryIDs: [EntryID], from listID: ListID) async throws {
+        let params = UndoImportParams(listID: listID.rawValue, entryIDs: entryIDs.map(\.rawValue))
+        do {
+            try await client.rpc("undo_spreadsheet_import", params: params).execute()
+        } catch {
+            throw EntryRepositoryError.classify(error, otherwise: .deleteFailed)
+        }
+    }
+
     /// One `FieldValueParam` per single-valued Field the Entry holds a value for, or one per
     /// selected Option for a Multi-Select. `.photo` is left out: Photos aren't values (ADR-0001),
     /// and travel separately, as `photoParams(from:)`.
@@ -311,6 +341,66 @@ struct UpdateEntryParams: Encodable, Sendable {
     }
 }
 
+/// `import_entries`' parameters: the List, and every Entry the file adds.
+struct ImportEntriesParams: Encodable, Sendable {
+    let listID: UUID
+    let entries: [ImportedEntryParam]
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "p_list_id"
+        case entries = "p_entries"
+    }
+}
+
+/// One Entry `import_entries` saves, keyed by `save_entry`'s argument names without `p_`. No Photos:
+/// a CSV has none. `rating` and `place` are written as explicit nulls, as `SaveEntryParams` writes them.
+struct ImportedEntryParam: Encodable, Sendable {
+    let entryID: UUID
+    let name: String
+    let rating: Double?
+    let fieldValues: [FieldValueParam]
+    let place: Place?
+    let isFavorite: Bool
+
+    init(draft: EntryDraft) {
+        entryID = draft.id
+        name = draft.trimmedName
+        rating = draft.rating
+        fieldValues = SupabaseEntryRepository.fieldValueParams(from: draft)
+        place = draft.place
+        isFavorite = draft.isFavorite
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case entryID = "entry_id"
+        case name
+        case rating
+        case fieldValues = "field_values"
+        case place
+        case isFavorite = "favorite"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(entryID, forKey: .entryID)
+        try container.encode(name, forKey: .name)
+        try container.encode(rating, forKey: .rating)
+        try container.encode(fieldValues, forKey: .fieldValues)
+        try container.encode(place, forKey: .place)
+        try container.encode(isFavorite, forKey: .isFavorite)
+    }
+}
+
+struct UndoImportParams: Encodable, Sendable {
+    let listID: UUID
+    let entryIDs: [UUID]
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "p_list_id"
+        case entryIDs = "p_entry_ids"
+    }
+}
+
 /// `set_entry_favorite`'s parameters: the Entry, and the mark — nothing else, since the toggle
 /// changes nothing else.
 struct SetEntryFavoriteParams: Encodable, Sendable {
@@ -361,6 +451,13 @@ struct LoadedEntry: Decodable, Sendable {
     let favorite: Bool?
     /// Absent from a backend predating the Entry hold, and read then as not held.
     let held: Bool?
+    /// When the Entry was added: only `load_entries`, only for the List's owner (#250).
+    let addedAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, rating, values, photos, place, favorite, held
+        case addedAt = "added_at"
+    }
 
     /// Each value row is read through its Field's *current* Type, which `load_entries` labels it
     /// with — so a Single-Select widened to Multi-Select reads back as Multi-Select with nothing
@@ -413,7 +510,16 @@ struct LoadedEntry: Decodable, Sendable {
             fieldValues: fieldValues
         )
         entry.isHeld = held ?? false
+        entry.addedAt = addedAt.flatMap(Self.timestamp)
         return entry
+    }
+}
+
+extension LoadedEntry {
+    /// A Postgres `timestamptz` as `jsonb` writes it — `2026-11-19T20:40:24.123456+00:00` — to the
+    /// second: its microseconds dropped, since the formatter reads no more than milliseconds.
+    static func timestamp(_ text: String) -> Date? {
+        ISO8601DateFormatter().date(from: text.replacing(/\.\d+/, with: ""))
     }
 }
 
