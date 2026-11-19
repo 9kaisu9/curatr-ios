@@ -36,7 +36,9 @@ actor FakeEntryRepository: EntryRepository {
         savedEntries.append((entry, listID))
         // A retried save of the same draft is a no-op, as `save_entry` makes it.
         if (try? locate(EntryID(rawValue: entry.id))) == nil {
-            entriesByListID[listID, default: []].insert(Entry(draft: entry), at: 0)
+            var saved = Entry(draft: entry)
+            saved.addedAt = Date()
+            entriesByListID[listID, default: []].insert(saved, at: 0)
             recentEntryIDs.insert(EntryID(rawValue: entry.id), at: 0)
         }
         return EntryID(rawValue: entry.id)
