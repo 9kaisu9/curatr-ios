@@ -141,3 +141,10 @@ enum SpreadsheetCell: Equatable, Sendable {
 enum SpreadsheetColumn {
     static let placeHeaders = ["Place name", "Place address", "Place latitude", "Place longitude"]
 }
+
+/// What the export screen and its paywall both say, so neither ever suggests paying is the only
+/// way to get your data (ADR-0014).
+enum SpreadsheetCopy {
+    static let photosNotIncluded =
+        "Photos aren't included. A full copy of all your data, Photos too, is always free from Your Data on your Profile."
+}

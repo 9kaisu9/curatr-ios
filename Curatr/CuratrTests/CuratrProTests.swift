@@ -77,20 +77,35 @@ final class CuratrProTests: XCTestCase {
     // MARK: What Curatr Pro includes
 
     func testIncludesNoListLimitAndTheServersMonthlyVoiceEntries() {
-        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: 150), ["No List limit", "150 Voice Entries every month", "Themes"])
+        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: 150), ["No List limit", "150 Voice Entries every month", "Themes", "Export and import spreadsheets"])
     }
 
     func testIncludesVoiceEntriesWithoutANumberWhenTheServerHasntSaid() {
-        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: nil), ["No List limit", "Voice Entries every month", "Themes"])
+        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: nil), ["No List limit", "Voice Entries every month", "Themes", "Export and import spreadsheets"])
     }
 
-    /// Only paid features that have shipped: export and import each add themselves when they do.
-    /// Fonts come with a theme, never on their own (#251).
+    /// Only paid features that have shipped. Fonts come with a theme, never on their own (#251).
     func testPromisesNothingThatHasntShipped() {
         let everything = CuratrPro.includes(monthlyVoiceEntries: 100).joined(separator: " ").lowercased()
-        for unshipped in ["export", "import", "font"] {
+        for unshipped in ["font", "excel import"] {
             XCTAssertFalse(everything.contains(unshipped), "promises \(unshipped)")
         }
+    }
+
+    // MARK: Spreadsheets (#250)
+
+    /// Export never suggests paying is the only way to get your data: Your Data is free.
+    func testExportsReasonPointsToYourDataAndSaysPhotosArentIncluded() {
+        XCTAssertEqual(PaywallReason.spreadsheetExport.headline, "Export to Spreadsheet comes with Curatr Pro")
+        XCTAssertEqual(
+            PaywallReason.spreadsheetExport.message,
+            "Photos aren't included. A full copy of all your data, Photos too, is always free from Your Data on your Profile."
+        )
+    }
+
+    func testImportsReasonSaysTypingStaysFree() {
+        XCTAssertEqual(PaywallReason.spreadsheetImport.headline, "Import from Spreadsheet comes with Curatr Pro")
+        XCTAssertEqual(PaywallReason.spreadsheetImport.message, "Typing an Entry is always free.")
     }
 
     // MARK: Themes (#251)

@@ -6,11 +6,12 @@ enum CuratrPro {
     static let name = "Curatr Pro"
 
     /// What the paywall says Curatr Pro includes: only paid features that have shipped, so it
-    /// never promises one that hasn't. Export and import each add a line here when they ship. It
-    /// says "Themes" and never how many, since more ship in later updates. `monthlyVoiceEntries` is the server's number, `nil` until it has said.
+    /// never promises one that hasn't. It says "Themes" and never how many, since more ship in later
+    /// updates. Spreadsheet Export and Import (#250) are one line: Excel import hasn't shipped, so it
+    /// says spreadsheets, never Excel. `monthlyVoiceEntries` is the server's number, `nil` until it has said.
     static func includes(monthlyVoiceEntries: Int?) -> [String] {
         let voiceEntries = monthlyVoiceEntries.map { "\($0) Voice Entries every month" } ?? "Voice Entries every month"
-        return ["No List limit", voiceEntries, "Themes"]
+        return ["No List limit", voiceEntries, "Themes", "Export and import spreadsheets"]
     }
 }
 
@@ -26,6 +27,10 @@ enum PaywallReason: Equatable, Sendable {
     case subscribe
     /// Keep, on a paid theme being previewed. Its name, from the registry (`ThemeChoice`).
     case theme(String)
+    /// Export to Spreadsheet, from a List the Account owns.
+    case spreadsheetExport
+    /// Import from Spreadsheet, into a List the Account owns.
+    case spreadsheetImport
 
     var headline: String {
         switch self {
@@ -39,6 +44,10 @@ enum PaywallReason: Equatable, Sendable {
             return "Get more from Curatr"
         case .theme(let name):
             return "\(name) comes with \(CuratrPro.name)"
+        case .spreadsheetExport:
+            return "Export to Spreadsheet comes with \(CuratrPro.name)"
+        case .spreadsheetImport:
+            return "Import from Spreadsheet comes with \(CuratrPro.name)"
         }
     }
 
@@ -54,6 +63,10 @@ enum PaywallReason: Equatable, Sendable {
             return nil
         case .theme:
             return "Curatr's own look, light or dark, is always free."
+        case .spreadsheetExport:
+            return SpreadsheetCopy.photosNotIncluded
+        case .spreadsheetImport:
+            return "Typing an Entry is always free."
         }
     }
 }
