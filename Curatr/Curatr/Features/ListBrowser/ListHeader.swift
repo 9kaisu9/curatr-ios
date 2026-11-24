@@ -16,8 +16,8 @@ import SwiftUI
 /// its title, ground and line back.
 ///
 /// The status bar's clock and battery take whichever of black or white reads best over what's
-/// behind them: the photo's top strip, measured once it shows, or the card colour; the ground's once
-/// the bar's ground is back, or with no picture.
+/// behind them: the photo's top strip, measured once it shows; otherwise the screen's ground, which
+/// is the List's card colour (`CuratrPage`), as a symbol's band is.
 struct ListHeader: View {
     let details: ListDetails
     let owner: ProfileSummary?
@@ -34,7 +34,7 @@ struct ListHeader: View {
 
     /// What reads best over the photo's top strip, once the photo has shown and been measured.
     @State private var overPhoto: StatusBarColor?
-    private let theme = CuratrTheme.neobrutalism
+    @Environment(\.curatrPage) private var page
 
     /// How much of a symbol's band shows below the nav bar.
     static let bandHeightBelowBar: CGFloat = 160
@@ -92,7 +92,7 @@ struct ListHeader: View {
             }
             if !details.description.isEmpty {
                 Text(details.description)
-                    .curatrText(.body, color: CuratrColor.secondaryText)
+                    .curatrText(.body, color: page.secondaryText)
                     .multilineTextAlignment(.leading)
             }
             if let moderationNotice {
@@ -106,12 +106,12 @@ struct ListHeader: View {
         .padding(.bottom, CuratrSpacing.large)
     }
 
+    /// Over the band, the List's ground (`CuratrPage`) is the card colour too, so both read alike.
     private var statusBarColor: StatusBarColor {
-        if isNameUnderBar { return .ground }
+        if isNameUnderBar { return page.statusBar }
         switch details.icon {
-        case .photo: return overPhoto ?? .ground
-        case .symbol: return details.colorPair.statusBar(in: theme)
-        case nil: return .ground
+        case .photo: return overPhoto ?? page.statusBar
+        case .symbol, nil: return page.statusBar
         }
     }
 }

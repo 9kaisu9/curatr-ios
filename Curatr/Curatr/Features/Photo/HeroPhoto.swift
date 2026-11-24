@@ -100,7 +100,7 @@ extension View {
                 content.scaleEffect((height + max(0, proxy.frame(in: .scrollView).minY + refreshInset)) / height, anchor: .bottom)
             }
             .overlay(alignment: .bottom) {
-                Rectangle().fill(CuratrColor.border).frame(height: 1)
+                CuratrEdgeLine()
             }
     }
 }

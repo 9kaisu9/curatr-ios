@@ -75,6 +75,50 @@ final class ListColorPairTests: XCTestCase {
         }
     }
 
+    /// A List's screen takes its card colour behind everything and its font colour on it.
+    func testAChosenCardIsTheScreensGroundWithTheFontOnIt() {
+        let page = ListColorPair(card: .black, font: .yellow).page
+        XCTAssertEqual(hex(page.background), 0x000000)
+        XCTAssertEqual(hex(page.text), 0x94CC5C)
+        XCTAssertEqual(page.statusBar, .white)
+    }
+
+    /// An untouched font on a chosen card is whichever of black or white reads there, as on the card.
+    func testAnUntouchedFontOnAChosenCardsScreenReadsThere() {
+        let page = ListColorPair(card: .black, font: .defaultFont).page
+        XCTAssertEqual(hex(page.text), 0xFFFFFF)
+    }
+
+    /// Left on white and black, the screen is Curatr's own: cream, not the white of a card.
+    func testTheDefaultPairLeavesTheScreenAsCuratrsOwn() {
+        XCTAssertEqual(ListColorPair(card: .defaultCard, font: .defaultFont).page, .standard)
+    }
+
+    /// A chosen font on an untouched card colours the text on Curatr's own ground.
+    func testAChosenFontOnAnUntouchedCardKeepsCuratrsGround() {
+        let page = ListColorPair(card: .defaultCard, font: .red).page
+        XCTAssertEqual(hex(page.background), hex(CuratrTheme.neobrutalism.background))
+        XCTAssertEqual(hex(page.text), 0xCC5C5C)
+        XCTAssertEqual(page.statusBar, .ground)
+    }
+
+    /// Text on a List's own colours is outlined in black where the outline can be seen: every
+    /// coloured preset and white, but not black or the darkest inks. A List left on Curatr's own
+    /// colours isn't.
+    func testTextOnAListsOwnColoursIsOutlinedWhereTheOutlineShows() {
+        for color in [ListColor.white, .yellow, .teal, .green, .orange, .pink, .red, .blue, .purple] {
+            XCTAssertTrue(ListColorPair(card: .black, font: color).page.outlinesText, color.hex)
+        }
+        XCTAssertTrue(ListColorPair(card: .black, font: .defaultFont).page.outlinesText)
+        XCTAssertTrue(ListColorPair(card: .defaultCard, font: .red).page.outlinesText)
+        for hex in ["#000000", "#1B2A49", "#555555"] {
+            XCTAssertFalse(ListColorPair(card: .teal, font: ListColor(hex: hex)!).page.outlinesText, hex)
+        }
+        // An untouched font on a light card is drawn black, so it isn't.
+        XCTAssertFalse(ListColorPair(card: .teal, font: .defaultFont).page.outlinesText)
+        XCTAssertFalse(ListColorPair(card: .defaultCard, font: .defaultFont).page.outlinesText)
+    }
+
     private func hex(_ color: Color, _ traits: UITraitCollection? = nil) -> UInt32 {
         var uiColor = UIColor(color)
         if let traits { uiColor = uiColor.resolvedColor(with: traits) }

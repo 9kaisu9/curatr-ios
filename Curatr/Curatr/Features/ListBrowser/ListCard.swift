@@ -276,10 +276,12 @@ struct ListCardFace: View {
                 .curatrText(.rowTitle, color: foreground, scale: scale)
                 .lineLimit(nameLineLimit)
                 .multilineTextAlignment(.leading)
+                .curatrTextOutline(width: CuratrPage.cardTextOutlineWidth, isOn: outlinesText)
             if !details.description.isEmpty {
                 Text(details.description)
-                    .curatrText(.caption, color: foreground.opacity(0.75), scale: scale)
+                    .curatrText(.caption, color: supportingForeground, scale: scale)
                     .lineLimit(1)
+                    .curatrTextOutline(width: CuratrPage.cardTextOutlineWidth, isOn: outlinesText)
             }
             if let caption {
                 Group {
@@ -289,8 +291,9 @@ struct ListCardFace: View {
                         Text(caption.text)
                     }
                 }
-                .curatrText(.caption, color: foreground.opacity(0.75), scale: scale)
+                .curatrText(.caption, color: supportingForeground, scale: scale)
                 .lineLimit(1)
+                .curatrTextOutline(width: CuratrPage.cardTextOutlineWidth, isOn: outlinesText)
             }
         }
     }
@@ -312,6 +315,13 @@ struct ListCardFace: View {
     }
 
     private var foreground: Color { details.colorPair.drawnFont }
+
+    /// Outlined as the List's own screen outlines it (`CuratrPage.outlinesText`), more thinly.
+    private var outlinesText: Bool { details.colorPair.page.outlinesText }
+
+    /// The description and caption: the font colour, softened, unless outlined, which would show
+    /// through softened text and muddy it.
+    private var supportingForeground: Color { outlinesText ? foreground : foreground.opacity(0.75) }
 
     private var background: Color { details.colorPair.drawnCard }
 }

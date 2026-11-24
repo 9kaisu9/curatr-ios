@@ -205,6 +205,8 @@ private struct CuratrShapeModifier: ViewModifier {
     func body(content: Content) -> some View {
         let shape = CuratrRoleShape(corner: theme.drawing.corner(for: role))
         content
+            // On its own surface, not the screen's ground (`CuratrPage`).
+            .curatrPage(.standard)
             .background(fill ?? .clear)
             .clipShape(shape)
             .overlay {

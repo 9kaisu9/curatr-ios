@@ -177,15 +177,17 @@ struct ProfileSheet: View {
 struct OwnerLinkLabel: View {
     let owner: ProfileSummary
 
+    @Environment(\.curatrPage) private var page
+
     var body: some View {
         HStack(spacing: CuratrSpacing.xs) {
             Text("by \(owner.name)")
                 .curatrText(.control)
             Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(CuratrColor.secondaryText)
+                .foregroundStyle(page.secondaryText)
         }
-        .foregroundStyle(CuratrColor.text)
+        .foregroundStyle(page.text)
         .accessibilityLabel("Owner: \(owner.name). Open Profile")
     }
 }

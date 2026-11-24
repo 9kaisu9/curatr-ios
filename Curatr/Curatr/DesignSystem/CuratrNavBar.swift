@@ -29,6 +29,7 @@ struct CuratrNavBar<Leading: View, Trailing: View>: View {
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
 
+    @Environment(\.curatrPage) private var page
     @State private var leadingWidth: CGFloat = 0
     @State private var trailingWidth: CGFloat = 0
 
@@ -60,16 +61,13 @@ struct CuratrNavBar<Leading: View, Trailing: View>: View {
         .padding(.horizontal, CuratrSpacing.screenHorizontal)
         .padding(.top, CuratrSpacing.small)
         .padding(.bottom, CuratrSpacing.medium)
-        .background((showsTitle ? CuratrColor.background : Color.clear).ignoresSafeArea(edges: .top))
+        .background((showsTitle ? page.background : Color.clear).ignoresSafeArea(edges: .top))
         .overlay(alignment: .bottom) {
             // A pinned bar's line is its scroll view's (`curatrScrollEdgeLine`); a floating bar's
             // content runs on up under it, so a revealed one draws its own.
             if isFloating {
-                Rectangle()
-                    .fill(CuratrColor.border)
-                    .frame(height: 1)
+                CuratrEdgeLine()
                     .opacity(isRevealed ? 1 : 0)
-                    .accessibilityHidden(true)
             }
         }
         .animation(.easeOut(duration: 0.15), value: isRevealed)

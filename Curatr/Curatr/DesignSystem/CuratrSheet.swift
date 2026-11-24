@@ -49,6 +49,8 @@ private struct CuratrSheetPresentation: ViewModifier {
             if CuratrSheetGrabber.shows(for: detents) { CuratrSheetGrabber() }
             content
         }
+        // On Curatr's own ground, whatever the screen it's over (`CuratrPage`).
+        .curatrPage(.standard)
         // Over the content rather than in the background, which the content's own cream would
         // cover.
         .curatrBorder(literal: TopRoundedBorder(radius: theme.drawing.sheetRadius))

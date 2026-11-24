@@ -105,6 +105,18 @@ struct ListColorPair: Hashable, Sendable {
         cardFollows(theme) ? .ground : .over(luminance: card.luminance)
     }
 
+    /// The ground of the List's own screen and its Entries', and the text on it: the card colour
+    /// with the font colour on it. An untouched card leaves Curatr's ground as it is, with a chosen
+    /// font on it.
+    var page: CuratrPage {
+        let theme = CuratrTheme.neobrutalism
+        if cardFollows(theme) {
+            return fontIsDefault ? .standard : CuratrPage(background: theme.background, ink: font, statusBar: .ground)
+        }
+        let ink = fontIsDefault ? (StatusBarColor.over(luminance: card.luminance) == .white ? ListColor.white : .black) : font
+        return CuratrPage(background: card.color, ink: ink, statusBar: .over(luminance: card.luminance))
+    }
+
     /// A colour worked out in Curatr's look.
     private func inTheme(_ color: (CuratrTheme) -> Color) -> Color {
         color(.neobrutalism)

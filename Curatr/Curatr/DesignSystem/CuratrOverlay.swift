@@ -31,6 +31,7 @@ private struct CuratrOverlayModifier<Overlay: View>: ViewModifier {
         content
             .fullScreenCover(isPresented: $isCoverShown, onDismiss: onDismiss) {
                 overlay()
+                    .curatrPage(.standard)
                     .presentationBackground(.clear)
             }
             .onChange(of: isPresented, initial: true) { _, isPresented in
