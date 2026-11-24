@@ -49,6 +49,10 @@ struct CuratrPage: Equatable {
     /// only fatten the letters, don't.
     static let outlinedInkContrast = 3.0
 
+    /// How far the outline reaches past each letter: two pixels on a 3x screen, a little under a
+    /// point, enough to show without crowding the letters' own shapes.
+    static let textOutlineWidth: CGFloat = 2.0 / 3
+
     private init(background: Color, text: Color, secondaryText: Color, faint: Color, statusBar: StatusBarColor, outlinesText: Bool) {
         self.background = background
         self.text = text
@@ -64,13 +68,14 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// A thin black outline round this text, 1pt each way: four hard shadows, each laid over the
-    /// last, so the diagonals fill in too.
+    /// A thin black outline round this text, `textOutlineWidth` each way: four hard shadows, each
+    /// laid over the last, so the diagonals fill in too.
     func curatrTextOutline() -> some View {
-        shadow(color: .black, radius: 0, x: 1, y: 0)
-            .shadow(color: .black, radius: 0, x: -1, y: 0)
-            .shadow(color: .black, radius: 0, x: 0, y: 1)
-            .shadow(color: .black, radius: 0, x: 0, y: -1)
+        let width = CuratrPage.textOutlineWidth
+        return shadow(color: .black, radius: 0, x: width, y: 0)
+            .shadow(color: .black, radius: 0, x: -width, y: 0)
+            .shadow(color: .black, radius: 0, x: 0, y: width)
+            .shadow(color: .black, radius: 0, x: 0, y: -width)
     }
 
     /// Draws this screen's ground, and the text straight on it, in `page`'s colours.
