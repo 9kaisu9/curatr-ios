@@ -34,6 +34,11 @@ enum ListAccess: Hashable, Sendable {
         }
     }
 
+    /// Whether Export to Spreadsheet and Import from Spreadsheet are offered (#250): the owner's
+    /// alone. An edit grant-holder or a viewer exporting and importing again would make the
+    /// independent copy Watch replaced (#14).
+    var offersSpreadsheets: Bool { isOwner }
+
     /// What can be done to the List as a whole, from its card or its own screen: the owner's Edit,
     /// Share and Delete — all three theirs alone — or a Watcher's giving it up.
     var listActions: [ListAction] {

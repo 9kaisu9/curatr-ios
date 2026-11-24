@@ -17,6 +17,9 @@ struct Entry: Identifiable, Hashable, Sendable {
     /// Hidden from everyone but its List's owner after an intimate image Report (CONTEXT.md, Report):
     /// only the owner ever sees an Entry with this set.
     var isHeld = false
+    /// When the Entry was added, as the server recorded it: what Spreadsheet Export's "Date added"
+    /// column reads. `nil` from a backend predating it.
+    var addedAt: Date?
     /// Every value the Entry holds for a live Field, a Photo Field's Photos included.
     var fieldValues: [FieldDraft.ID: FieldValue]
 
@@ -27,6 +30,7 @@ struct Entry: Identifiable, Hashable, Sendable {
         mainPhoto: PhotoID? = nil,
         place: Place? = nil,
         isFavorite: Bool = false,
+        addedAt: Date? = nil,
         fieldValues: [FieldDraft.ID: FieldValue]
     ) {
         self.id = id
@@ -35,6 +39,7 @@ struct Entry: Identifiable, Hashable, Sendable {
         self.mainPhoto = mainPhoto
         self.place = place
         self.isFavorite = isFavorite
+        self.addedAt = addedAt
         self.fieldValues = fieldValues
     }
 

@@ -179,7 +179,17 @@ private struct SignedInRootView: View {
         // and Add Entry all have something to open on a fresh Simulator launch — and, through the
         // second, an Entry's Place, the Place picker and a Date filter.
         let fixtureListID = ListID()
-        let fixtureSchema = EditListFixtures.editingExistingSchema
+        var fixtureSchema = EditListFixtures.editingExistingSchema
+        // `-fakeRequiredPhotoField YES` gives it a required Photo Field, which stops Spreadsheet
+        // Import (#250), so a UI test can show that screen.
+        if UserDefaults.standard.bool(forKey: "fakeRequiredPhotoField") {
+            let coverID = fixtureSchema.addField(type: .photo)
+            if var cover = fixtureSchema.field(coverID) {
+                cover.name = "Cover"
+                cover.isRequired = true
+                fixtureSchema.updateField(cover)
+            }
+        }
         let placesListID = ListID()
         // One Main Photo among the map's Entries, so its card shows both shapes (#265).
         let kaffeinePhotoID = PhotoID()

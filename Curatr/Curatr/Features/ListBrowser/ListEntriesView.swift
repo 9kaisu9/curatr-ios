@@ -47,6 +47,9 @@ import SwiftUI
 /// Delete List, which — from here, or from inside Edit List — goes back to wherever the List was
 /// opened from. For a Watcher, under Report List: Leave List or Stop Watching, which goes back too.
 ///
+/// The owner's "⋯" also offers Export to Spreadsheet and Import from Spreadsheet (#250), each
+/// opening the paywall first without Curatr Pro. No one else sees either.
+///
 /// Long-pressing an Entry offers Edit Entry, which opens its screen straight into editing, and
 /// Delete Entry (`entryRowMenu`), to anyone who can change the List's Entries.
 struct ListEntriesView<AddEntryContent: View>: View {
@@ -90,6 +93,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var mode: ListEntriesMode
     @State private var isSortingAndFiltering = false
     @State private var isReporting = false
+    @State private var spreadsheet: SpreadsheetAction?
     /// The List's photo icon, while it's open full screen (`photoViewer`).
     @State private var viewedIcon: PhotoID?
     /// Where the phone is, for a sort by distance. Only ever asked for once Distance is chosen.
@@ -197,6 +201,20 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .curatrSheet(isPresented: $isEditingList, onDismiss: editListClosed) {
                 EditListFlowView(listID: list.id, repository: repository, onDeleted: { didDeleteList = true })
             }
+            .curatrSheet(item: $spreadsheet) { action in
+                if let loaded {
+                    switch action {
+                    case .export:
+                        CuratrProGate(reason: .spreadsheetExport) {
+                            SpreadsheetExportView(listName: list.details.name, schema: loaded.schema, entries: loaded.entries)
+                        }
+                    case .import:
+                        CuratrProGate(reason: .spreadsheetImport) {
+                            SpreadsheetImportView(listID: list.id, schema: loaded.schema, entryRepository: entryRepository, onChanged: reload)
+                        }
+                    }
+                }
+            }
             .curatrSheet(isPresented: $isSharingList) {
                 SharingView(list: list, repository: sharingRepository)
             }
@@ -258,7 +276,11 @@ struct ListEntriesView<AddEntryContent: View>: View {
     /// or Stop Watching — with Report List first on anyone else's.
     private var moreMenuItems: [CuratrMenuItem] {
         let report = list.access.isOwner ? [] : [CuratrMenuItem("Report List", systemImage: "flag") { isReporting = true }]
-        return report + list.access.listActions.map { action in
+        let spreadsheets = list.access.offersSpreadsheets && loaded != nil ? [
+            CuratrMenuItem("Export to Spreadsheet", systemImage: "tablecells") { spreadsheet = .export },
+            CuratrMenuItem("Import from Spreadsheet", systemImage: "square.and.arrow.down") { spreadsheet = .import },
+        ] : []
+        let actions = list.access.listActions.map { action in
             CuratrMenuItem(action) {
                 switch action {
                 case .edit: isEditingList = true
@@ -268,6 +290,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 }
             }
         }
+        // Delete List stays last, apart from what doesn't destroy anything.
+        guard list.access.isOwner, let delete = actions.last else { return report + actions }
+        return actions.dropLast() + spreadsheets + [delete]
     }
 
     @ViewBuilder
@@ -632,4 +657,12 @@ private struct DeleteEntryConfirmation: ViewModifier {
             }
         }
     }
+}
+
+/// Export to Spreadsheet or Import from Spreadsheet, opened from the owner's "⋯" (#250).
+private enum SpreadsheetAction: Identifiable {
+    case export
+    case `import`
+
+    var id: Self { self }
 }

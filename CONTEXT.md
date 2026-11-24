@@ -227,7 +227,7 @@ _Avoid:_ "user" when you mean the identity record.
 
 What an **Account** is currently allowed to do: how many **Voice Entries** it may make this month, how many **Lists** it may own, how many **Entries** it may hold, and whether **Curatr Pro** is active. Authoritative on the server, never on the device.
 
-Curatr Pro buys more than Voice Entry: a monthly Voice Entry allowance, no List limit, and the paid **Themes**. An Account without it has no monthly allowance at all — only its **Trial Grant** — and may own a limited number of Lists. Every List it owns counts, Private or Public; Lists it Watches or holds a grant on don't, and a deleted List stops counting. The List limit only ever stops an Account creating a List: nothing it owns is deleted or locked, whether Curatr Pro lapses or the number is lowered (ADR-0014). The Entry ceiling is the same for every Account, with Curatr Pro or without; it exists to bound stored photos, not to sell anything, and is set high enough that ordinary use never meets it.
+Curatr Pro buys more than Voice Entry: a monthly Voice Entry allowance, no List limit, the paid **Themes**, and **Spreadsheet Export** and **Spreadsheet Import**. An Account without it has no monthly allowance at all — only its **Trial Grant** — and may own a limited number of Lists. Every List it owns counts, Private or Public; Lists it Watches or holds a grant on don't, and a deleted List stops counting. The List limit only ever stops an Account creating a List: nothing it owns is deleted or locked, whether Curatr Pro lapses or the number is lowered (ADR-0014). The Entry ceiling is the same for every Account, with Curatr Pro or without; it exists to bound stored photos, not to sell anything, and is set high enough that ordinary use never meets it.
 
 Each dimension is charged to a different party. Voice Entry is charged to whoever speaks it — the Account invoking extraction, always, on any List it can edit. The List limit is charged to the Account creating the List, which always owns it. The Entry ceiling is charged to whichever Account owns the List, never to whoever adds the Entry — an edit grant-holder's writes count against the owner's Entitlement, not their own, and stop landing once the owner is at the ceiling, with no exemption for the grant-holder.
 
@@ -237,11 +237,31 @@ _Avoid:_ "subscription" (that's the payment relationship), "tier", "plan", "quot
 
 ## Curatr Pro
 
-The one subscription, bought through the App Store, monthly or yearly. While it is active — Apple's billing grace period included — an **Account** has no List limit, a monthly **Voice Entry** allowance, and the paid **Themes**. There are no levels and no add-ons: an Account has Curatr Pro or it doesn't.
+The one subscription, bought through the App Store, monthly or yearly. While it is active — Apple's billing grace period included — an **Account** has no List limit, a monthly **Voice Entry** allowance, the paid **Themes**, and **Spreadsheet Export** and **Spreadsheet Import** on the Lists it owns. There are no levels and no add-ons: an Account has Curatr Pro or it doesn't.
 
 Curatr Pro never sells access to the Account's own data. Typing an Entry is free, every List already made stays open, and every Account can get all of its data without it.
 
 _Avoid:_ "tier", "plan", "premium", "Pro" alone in anything a person reads, "Voice Entry subscription".
+
+## Spreadsheet Export
+
+A **List**'s **Entries** written out as a CSV or Excel file, by its owner with **Curatr Pro**, one List at a time, and sent wherever the system share sheet sends it. People see it as "Export to Spreadsheet".
+
+One row per Entry: its **Name**; its **Rating** and **Place** while the List uses them, the Place as four columns (name, address, latitude, longitude); its **Favorite** mark; the date it was added; then one column per live **Field**, in Schema order. It holds what the List shows its owner, held Entries included, and nothing a deleted Field held. No **Photos** go with it, Photo Fields and **Main Photos** alike. Text a spreadsheet app would read as a formula is escaped, since an editor could plant one for the owner to open.
+
+It sells convenience, never access to the data: every Account can get all of its data, Photos too, free from Your Data (ADR-0014).
+
+_Avoid:_ "backup" (it leaves out Photos, and nothing restores from it).
+
+## Spreadsheet Import
+
+A CSV file read into a **List** its owner already has, by that owner with **Curatr Pro**. People see it as "Import from Spreadsheet". It never creates a List, never changes the **Schema** and never adds an **Option**.
+
+The owner matches the file's columns to Name, Rating, Place, Favorite and Fields, and sees a preview — what would be added, which rows would be skipped and which values left blank — before anything is saved. Every row becomes a new **Entry**, with no matching against Entries already there. A row is skipped when it has no Name, or a required Field, Rating or Place is missing or can't be read; an optional value that can't be used is left blank, never clamped (ADR-0002). A Place needs its latitude and longitude: nothing is looked up from an address. A List with a required **Photo** Field can't import at all.
+
+Saving is all or nothing, and a file that would take the owner past the Entry ceiling is refused whole. Importing charges no **Voice Entry**. Until the owner leaves the result screen, Undo Import removes exactly the Entries it added. Imported Entries stay when Curatr Pro ends; only importing more stops.
+
+_Avoid:_ "Import" alone — see the note on retired terms below.
 
 ## Trial Grant
 
@@ -307,7 +327,7 @@ That difference no longer exists. Both turned out to be the same read path and t
 
 **Number Range** was the original name of the **Field Type** now called **Number**. The old name asserted that every numeric Field is bounded, which is false of price, calories and distance — bounds are optional configuration, not part of the type's identity. A **Rating** is not a Number and never was.
 
-**Importing** was the original name for taking a List you could view and creating an independent copy of it under your own Account. #14 replaced that behaviour with **Watch** — reaching another owner's List by reference, never copying it — because a live reference is what makes a **Profile** a meaningful portfolio (the owner's edits keep showing) and because a copy was never actually needed for the case Importing was meant to serve. A genuine copy remains a plausible future feature; if built, it is named **Copy**, not Import.
+**Importing** was the original name for taking a List you could view and creating an independent copy of it under your own Account. #14 replaced that behaviour with **Watch** — reaching another owner's List by reference, never copying it — because a live reference is what makes a **Profile** a meaningful portfolio (the owner's edits keep showing) and because a copy was never actually needed for the case Importing was meant to serve. A genuine copy remains a plausible future feature; if built, it is named **Copy**, not Import. **Spreadsheet Import** is unrelated: it reads a file into a List its owner already has, and copies nobody's List.
 
 **Link-only** was a third **Visibility** state, between Private and Public: a permanent Share Link existed, but the List stayed off the owner's Profile — serving a creator who wanted a link to hand out without it appearing in their portfolio. #15 retired it: designing the named-grant invitation flow found no case that needed a permanent link *without* Profile listing, and collapsing the two into one Public state removed a state nothing on the map actually used. That use case (permanent, unlisted link) is no longer possible; a List with a permanent link is now always listed.
 
