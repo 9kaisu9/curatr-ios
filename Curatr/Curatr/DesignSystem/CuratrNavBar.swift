@@ -66,11 +66,8 @@ struct CuratrNavBar<Leading: View, Trailing: View>: View {
             // A pinned bar's line is its scroll view's (`curatrScrollEdgeLine`); a floating bar's
             // content runs on up under it, so a revealed one draws its own.
             if isFloating {
-                Rectangle()
-                    .fill(CuratrColor.border)
-                    .frame(height: 1)
+                CuratrEdgeLine()
                     .opacity(isRevealed ? 1 : 0)
-                    .accessibilityHidden(true)
             }
         }
         .animation(.easeOut(duration: 0.15), value: isRevealed)

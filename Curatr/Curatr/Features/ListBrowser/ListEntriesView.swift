@@ -318,7 +318,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
                         onSearchArea: { query.filter(to: $0) }
                     )
                     .overlay(alignment: .top) {
-                        Rectangle().fill(CuratrColor.border).frame(height: 1)
+                        CuratrEdgeLine()
                     }
                     // Under the nav bar's ground, with no header of its own to say.
                     .curatrStatusBar(page.statusBar)

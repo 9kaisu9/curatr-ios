@@ -21,7 +21,6 @@ private struct CuratrScrollEdgeLine: ViewModifier {
     let isEnabled: Bool
     let atBottom: Bool
 
-    private let theme = CuratrTheme.neobrutalism
     @State private var isScrolled = false
     @State private var hasMoreBelow = false
 
@@ -43,14 +42,24 @@ private struct CuratrScrollEdgeLine: ViewModifier {
     }
 
     private func line(isShown: Bool) -> some View {
-        Rectangle()
-            .fill(CuratrColor.border)
-            // A sheet's border's width, so the line reads as the same edge; a hairline in a theme
-            // without borders.
-            .frame(height: max(1, CuratrBorderWeight.regular.width(in: theme.drawing)))
+        CuratrEdgeLine()
             .opacity(isShown ? 1 : 0)
             .animation(.easeOut(duration: 0.15), value: isShown)
             .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Curatr's one edge line, wherever one thing meets another across the screen: the scroll-edge
+/// line, a floating nav bar's once revealed, and the foot of a hero picture. In the border's black
+/// at a sheet's border's width, so every such line reads as the same edge.
+struct CuratrEdgeLine: View {
+    private let theme = CuratrTheme.neobrutalism
+
+    var body: some View {
+        Rectangle()
+            .fill(CuratrColor.border)
+            .frame(height: max(1, CuratrBorderWeight.regular.width(in: theme.drawing)))
             .accessibilityHidden(true)
     }
 }
