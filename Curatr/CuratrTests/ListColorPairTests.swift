@@ -102,14 +102,20 @@ final class ListColorPairTests: XCTestCase {
         XCTAssertEqual(page.statusBar, .ground)
     }
 
-    /// Text on a List's own colours is outlined in black, whatever its colour; a List left on
-    /// Curatr's own colours isn't.
-    func testTextOnAListsOwnColoursIsOutlined() {
-        for color in [ListColor.white, .yellow, .red, .blue, .black] {
-            XCTAssertTrue(ListColorPair(card: .teal, font: color).page.outlinesText, color.hex)
+    /// Text on a List's own colours is outlined in black where the outline can be seen: every
+    /// coloured preset and white, but not black or the darkest inks. A List left on Curatr's own
+    /// colours isn't.
+    func testTextOnAListsOwnColoursIsOutlinedWhereTheOutlineShows() {
+        for color in [ListColor.white, .yellow, .teal, .green, .orange, .pink, .red, .blue, .purple] {
+            XCTAssertTrue(ListColorPair(card: .black, font: color).page.outlinesText, color.hex)
         }
         XCTAssertTrue(ListColorPair(card: .black, font: .defaultFont).page.outlinesText)
         XCTAssertTrue(ListColorPair(card: .defaultCard, font: .red).page.outlinesText)
+        for hex in ["#000000", "#1B2A49", "#555555"] {
+            XCTAssertFalse(ListColorPair(card: .teal, font: ListColor(hex: hex)!).page.outlinesText, hex)
+        }
+        // An untouched font on a light card is drawn black, so it isn't.
+        XCTAssertFalse(ListColorPair(card: .teal, font: .defaultFont).page.outlinesText)
         XCTAssertFalse(ListColorPair(card: .defaultCard, font: .defaultFont).page.outlinesText)
     }
 

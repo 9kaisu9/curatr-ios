@@ -15,7 +15,8 @@ struct CuratrPage: Equatable {
     /// The status bar's colour over this ground.
     let statusBar: StatusBarColor
     /// Whether text on it is drawn with a thin black outline, which sets it off the ground in
-    /// Curatr's bold-bordered way: on a List's own colours, whatever the ink; never on Curatr's.
+    /// Curatr's bold-bordered way: on a List's own colours, in ink the outline can be seen against
+    /// (`outlinedInkContrast`); never on Curatr's.
     let outlinesText: Bool
 
     static let standard = CuratrPage(
@@ -27,19 +28,26 @@ struct CuratrPage: Equatable {
         outlinesText: false
     )
 
-    /// A List's ground of `background` with `ink` on it, its text outlined. Its supporting text is
-    /// as solid as the rest, since an outline shows through translucent text and muddies it; only
-    /// its faint marks (a divider) are the ink, fainter.
+    /// A List's ground of `background` with `ink` on it, its text outlined unless the ink is too
+    /// dark for a black outline to show. Outlined, its supporting text is as solid as the rest,
+    /// since an outline shows through translucent text and muddies it.
     init(background: Color, ink: ListColor, statusBar: StatusBarColor) {
+        let outlines = StatusBarColor.contrast(ink.luminance, 0) >= Self.outlinedInkContrast
         self.init(
             background: background,
             text: ink.color,
-            secondaryText: ink.color,
+            secondaryText: outlines ? ink.color : ink.color.opacity(0.7),
             faint: ink.color.opacity(0.25),
             statusBar: statusBar,
-            outlinesText: true
+            outlinesText: outlines
         )
     }
+
+    /// How far ink must stand from the outline's black (WCAG's contrast ratio, the minimum for an
+    /// edge to be told apart) to be outlined: relative luminance 0.10 and up. Every coloured preset
+    /// clears it, purple the least at 4.7:1; black and the darkest inks, where the outline would
+    /// only fatten the letters, don't.
+    static let outlinedInkContrast = 3.0
 
     private init(background: Color, text: Color, secondaryText: Color, faint: Color, statusBar: StatusBarColor, outlinesText: Bool) {
         self.background = background
