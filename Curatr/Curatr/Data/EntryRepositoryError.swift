@@ -16,6 +16,9 @@ enum EntryRepositoryError: Equatable, Sendable {
     case accountBeingDeleted
     /// The signed-in Account has been removed ('CT018'): inert, as in Quarantine, for good.
     case accountRemoved
+    /// Spreadsheet Import refused ('CT023'): this Account doesn't own the List, or hasn't Curatr Pro
+    /// — the app's own check is advisory, so a lapse it hadn't seen lands here.
+    case spreadsheetImportNotAllowed
     case saveFailed
     case loadFailed
     case deleteFailed
@@ -37,6 +40,7 @@ enum EntryRepositoryError: Equatable, Sendable {
             case "CT012": return .accountQuarantined
             case "CT016": return .accountBeingDeleted
             case "CT018": return .accountRemoved
+            case "CT023": return .spreadsheetImportNotAllowed
             default: break
             }
         }
@@ -57,6 +61,8 @@ extension EntryRepositoryError: LocalizedError {
             return AccountDeletion.inertWriteMessage
         case .accountRemoved:
             return ModerationNotice.removedWriteMessage
+        case .spreadsheetImportNotAllowed:
+            return "Importing from a spreadsheet comes with \(CuratrPro.name), for a List you own."
         case .saveFailed:
             return "Couldn't save this Entry. Check your connection and try again."
         case .loadFailed:

@@ -11,6 +11,8 @@ actor FakeEntryRepository: EntryRepository {
     var loadError: Error?
     /// When set, `setFavorite` throws this instead of storing the mark.
     var setFavoriteError: Error?
+    /// What `spreadsheetImportRoom` answers, and the most `importEntries` takes.
+    var spreadsheetImportRoom: Int
     /// Live Entries per List, newest first.
     private var entriesByListID: [ListID: [Entry]]
     /// Every live Entry, most recently added or changed first — what `updated_at` orders by for real.
@@ -20,8 +22,10 @@ actor FakeEntryRepository: EntryRepository {
         entriesByListID: [ListID: [Entry]] = [:],
         saveError: Error? = nil,
         loadError: Error? = nil,
-        setFavoriteError: Error? = nil
+        setFavoriteError: Error? = nil,
+        spreadsheetImportRoom: Int = 10_000
     ) {
+        self.spreadsheetImportRoom = spreadsheetImportRoom
         self.entriesByListID = entriesByListID
         self.saveError = saveError
         self.loadError = loadError
@@ -36,7 +40,9 @@ actor FakeEntryRepository: EntryRepository {
         savedEntries.append((entry, listID))
         // A retried save of the same draft is a no-op, as `save_entry` makes it.
         if (try? locate(EntryID(rawValue: entry.id))) == nil {
-            entriesByListID[listID, default: []].insert(Entry(draft: entry), at: 0)
+            var saved = Entry(draft: entry)
+            saved.addedAt = Date()
+            entriesByListID[listID, default: []].insert(saved, at: 0)
             recentEntryIDs.insert(EntryID(rawValue: entry.id), at: 0)
         }
         return EntryID(rawValue: entry.id)
@@ -87,5 +93,26 @@ actor FakeEntryRepository: EntryRepository {
             }
         }
         throw EntryRepositoryError.entryNotFound
+    }
+
+    func spreadsheetImportRoom(listID: ListID) async throws -> Int {
+        spreadsheetImportRoom
+    }
+
+    func importEntries(_ drafts: [EntryDraft], to listID: ListID) async throws -> [EntryID] {
+        if let saveError {
+            throw saveError
+        }
+        guard drafts.count <= spreadsheetImportRoom else { throw EntryRepositoryError.entryCapReached }
+        var ids: [EntryID] = []
+        for draft in drafts {
+            ids.append(try await save(entry: draft, to: listID))
+        }
+        return ids
+    }
+
+    func undoImport(_ entryIDs: [EntryID], from listID: ListID) async throws {
+        entriesByListID[listID]?.removeAll { entryIDs.contains($0.id) }
+        recentEntryIDs.removeAll { entryIDs.contains($0) }
     }
 }

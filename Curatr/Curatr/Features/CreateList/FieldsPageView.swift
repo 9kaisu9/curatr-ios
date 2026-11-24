@@ -10,7 +10,8 @@ struct FieldsPageView: View {
     let onNext: () -> Void
 
     /// Every currently-expanded Field's id — a `Set`, not a single optional, so more than one
-    /// card can be open at once; collapsing one never forces another shut.
+    /// card can be open at once; collapsing one never forces another shut. Adding a Field is the
+    /// exception: it collapses the rest so only the new card is open.
     @State private var expandedFieldIDs: Set<FieldDraft.ID> = []
 
     var body: some View {

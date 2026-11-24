@@ -30,4 +30,18 @@ protocol EntryRepository: Sendable {
     /// Soft-deletes an Entry: it leaves every view, but its row is kept. Throws
     /// `EntryRepositoryError.entryNotFound` for an Entry this Account can't reach.
     func delete(entryID: EntryID) async throws
+
+    /// How many more Entries the List's owner may hold before the Entry ceiling, for Spreadsheet
+    /// Import to refuse a file that won't fit before saving anything. Throws
+    /// `EntryRepositoryError.spreadsheetImportNotAllowed` unless this Account owns the List and has
+    /// Curatr Pro.
+    func spreadsheetImportRoom(listID: ListID) async throws -> Int
+
+    /// Spreadsheet Import's save: every draft as a new Entry, all or nothing, returning their ids.
+    /// A file past the Entry ceiling is refused whole with `EntryRepositoryError.entryCapReached`;
+    /// one this Account may not import, with `.spreadsheetImportNotAllowed`.
+    func importEntries(_ drafts: [EntryDraft], to listID: ListID) async throws -> [EntryID]
+
+    /// Undo Import: removes exactly `entryIDs` from the List, and nothing else. The owner's alone.
+    func undoImport(_ entryIDs: [EntryID], from listID: ListID) async throws
 }

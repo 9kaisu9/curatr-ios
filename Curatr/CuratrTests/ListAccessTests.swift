@@ -27,4 +27,13 @@ final class ListAccessTests: XCTestCase {
         XCTAssertEqual(ListAccess.watching(.edit, invited: true).listActions, [.depart(.leave)])
         XCTAssertEqual(ListAccess.watching(.view, invited: false).listActions, [.depart(.stopWatching)])
     }
+
+    /// Spreadsheet Export and Import are the owner's alone (#250): a viewer exporting and importing
+    /// again would be the independent copy that Watch replaced.
+    func testOnlyTheOwnerIsOfferedSpreadsheets() {
+        XCTAssertTrue(ListAccess.owner.offersSpreadsheets)
+        XCTAssertFalse(ListAccess.watching(.edit, invited: true).offersSpreadsheets)
+        XCTAssertFalse(ListAccess.watching(.view, invited: true).offersSpreadsheets)
+        XCTAssertFalse(ListAccess.watching(.view, invited: false).offersSpreadsheets)
+    }
 }

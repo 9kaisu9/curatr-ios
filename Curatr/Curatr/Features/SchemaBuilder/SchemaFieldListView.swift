@@ -77,7 +77,8 @@ struct SchemaFieldListView: View {
 
     private func addField() {
         let id = draft.addField(type: .text)
-        expandedFieldIDs.insert(id)
+        // Adding a Field collapses every other card, so the new one is the only one open.
+        expandedFieldIDs = [id]
     }
 
     private func moveField(from sourceIndex: Int, to destinationIndex: Int) {
