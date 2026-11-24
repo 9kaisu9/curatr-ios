@@ -102,6 +102,18 @@ final class ListColorPairTests: XCTestCase {
         XCTAssertEqual(page.statusBar, .ground)
     }
 
+    /// Near-white text is outlined in black; coloured and dark text isn't.
+    func testOnlyNearWhiteTextIsOutlined() {
+        XCTAssertTrue(ListColorPair(card: .blue, font: .white).page.outlinesText)
+        XCTAssertTrue(ListColorPair(card: .black, font: ListColor(hex: "#F2F2F2")!).page.outlinesText)
+        // An untouched font on a dark card is drawn white, so it's outlined too.
+        XCTAssertTrue(ListColorPair(card: .black, font: .defaultFont).page.outlinesText)
+        for color in [ListColor.yellow, .teal, .green, .orange, .pink, .red, .blue, .purple, .black] {
+            XCTAssertFalse(ListColorPair(card: .blue, font: color).page.outlinesText, color.hex)
+        }
+        XCTAssertFalse(ListColorPair(card: .defaultCard, font: .defaultFont).page.outlinesText)
+    }
+
     private func hex(_ color: Color, _ traits: UITraitCollection? = nil) -> UInt32 {
         var uiColor = UIColor(color)
         if let traits { uiColor = uiColor.resolvedColor(with: traits) }

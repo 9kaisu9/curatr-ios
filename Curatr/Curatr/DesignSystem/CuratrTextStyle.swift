@@ -115,7 +115,11 @@ private struct CuratrTextColorModifier: ViewModifier {
     @Environment(\.curatrPage) private var page
 
     func body(content: Content) -> some View {
-        content.foregroundStyle(color ?? style.color(on: page))
+        if page.outlinesText {
+            content.foregroundStyle(color ?? style.color(on: page)).curatrTextOutline()
+        } else {
+            content.foregroundStyle(color ?? style.color(on: page))
+        }
     }
 }
 

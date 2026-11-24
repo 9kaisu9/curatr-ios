@@ -111,9 +111,10 @@ struct ListColorPair: Hashable, Sendable {
     var page: CuratrPage {
         let theme = CuratrTheme.neobrutalism
         if cardFollows(theme) {
-            return fontIsDefault ? .standard : CuratrPage(background: theme.background, ink: font.color, statusBar: .ground)
+            return fontIsDefault ? .standard : CuratrPage(background: theme.background, ink: font, statusBar: .ground)
         }
-        return CuratrPage(background: card.color, ink: drawnFont, statusBar: .over(luminance: card.luminance))
+        let ink = fontIsDefault ? (StatusBarColor.over(luminance: card.luminance) == .white ? ListColor.white : .black) : font
+        return CuratrPage(background: card.color, ink: ink, statusBar: .over(luminance: card.luminance))
     }
 
     /// A colour worked out in Curatr's look.
