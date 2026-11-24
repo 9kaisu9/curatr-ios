@@ -53,6 +53,10 @@ struct CuratrPage: Equatable {
     /// point, enough to show without crowding the letters' own shapes.
     static let textOutlineWidth: CGFloat = 2.0 / 3
 
+    /// The outline on a List's card, whose text is far smaller than a screen's (down to 9pt on a
+    /// photo card): one pixel, so it sets the letters off without filling them in.
+    static let cardTextOutlineWidth: CGFloat = 1.0 / 3
+
     private init(background: Color, text: Color, secondaryText: Color, faint: Color, statusBar: StatusBarColor, outlinesText: Bool) {
         self.background = background
         self.text = text
@@ -68,14 +72,14 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// A thin black outline round this text, `textOutlineWidth` each way: four hard shadows, each
-    /// laid over the last, so the diagonals fill in too.
-    func curatrTextOutline() -> some View {
-        let width = CuratrPage.textOutlineWidth
-        return shadow(color: .black, radius: 0, x: width, y: 0)
-            .shadow(color: .black, radius: 0, x: -width, y: 0)
-            .shadow(color: .black, radius: 0, x: 0, y: width)
-            .shadow(color: .black, radius: 0, x: 0, y: -width)
+    /// A thin black outline round this text, `width` each way, while `isOn`: four hard shadows,
+    /// each laid over the last, so the diagonals fill in too.
+    func curatrTextOutline(width: CGFloat = CuratrPage.textOutlineWidth, isOn: Bool = true) -> some View {
+        let color: Color = isOn ? .black : .clear
+        return shadow(color: color, radius: 0, x: width, y: 0)
+            .shadow(color: color, radius: 0, x: -width, y: 0)
+            .shadow(color: color, radius: 0, x: 0, y: width)
+            .shadow(color: color, radius: 0, x: 0, y: -width)
     }
 
     /// Draws this screen's ground, and the text straight on it, in `page`'s colours.
