@@ -2,22 +2,12 @@ import SwiftUI
 import XCTest
 @testable import Curatr
 
-/// A List's colours as they draw, in every registered theme (#251): an owner's chosen colour stays
-/// as chosen, and one still on its default follows the viewer's theme as far as the List stays
-/// readable on that theme's surface.
+/// A List's colours as they draw (#251): an owner's chosen colour stays as chosen, and one still on
+/// its default takes Curatr's own surface and text as far as the List stays readable on that surface.
 final class ListColorPairTests: XCTestCase {
-    /// Every palette a viewer's device can draw in, with what to resolve it under.
+    /// Curatr's one look, and the traits to resolve a colour under.
     private var everyTheme: [(name: String, traits: UITraitCollection, palette: CuratrTheme)] {
-        ThemeChoice.all.flatMap { choice -> [(String, UITraitCollection, CuratrTheme)] in
-            let schemes: [ColorScheme] = choice.colorScheme.map { [$0] } ?? [.light, .dark]
-            return schemes.map { scheme in
-                let traits = UITraitCollection { traits in
-                    traits.userInterfaceStyle = scheme == .dark ? .dark : .light
-                    traits[CuratrThemeTrait.self] = choice.id
-                }
-                return ("\(choice.id) \(scheme)", traits, choice.palette(for: scheme))
-            }
-        }
+        [("neobrutalism", UITraitCollection(), .neobrutalism)]
     }
 
     /// A List left on white and black has no colours of its own to keep, so it follows the theme.

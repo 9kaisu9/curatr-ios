@@ -104,84 +104,6 @@ struct CuratrDrawing: Equatable {
             }
         }
     }
-
-    /// Curatr's look as it has always been, in light and dark alike.
-    static let today = CuratrDrawing(
-        card: .radius(25),
-        panel: .radius(21),
-        pill: .capsule,
-        field: .capsule,
-        iconButton: .circle,
-        checkbox: .radius(6),
-        image: .radius(14),
-        indicator: .capsule,
-        sheetRadius: 25,
-        // A 1pt stroke on the shape's edge, half of it clipped away, as most borders always were.
-        borderWidth: 0.5,
-        // As much inside the shape as the thick borders of chosen things always showed there.
-        selectedBorderWidth: 1.5,
-        shadow: nil,
-        press: CuratrPress(scale: 0.96)
-    )
-}
-
-#if DEBUG
-extension CuratrDrawing {
-    /// Nothing like today: square corners, a thick border and a hard shadow, so a control that
-    /// ignores the theme stands out. Launch with `-curatrStressTheme YES` to draw the whole app in
-    /// it. DEBUG only; the real themes are `ThemeChoice`'s.
-    static let stress = CuratrDrawing(
-        card: .radius(0),
-        panel: .radius(0),
-        pill: .radius(0),
-        field: .radius(0),
-        iconButton: .radius(0),
-        checkbox: .radius(0),
-        image: .radius(0),
-        indicator: .radius(0),
-        sheetRadius: 0,
-        borderWidth: 3,
-        selectedBorderWidth: 5,
-        shadow: CuratrShadow(color: .red, radius: 0, x: 4, y: 4),
-        press: CuratrPress(scale: 1, offset: CGSize(width: 3, height: 3), animation: .linear(duration: 0.04))
-    )
-}
-
-/// Draws the app in `CuratrDrawing.stress` when launched with `-curatrStressTheme YES`.
-struct CuratrStressThemeModifier: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.curatrThemeChoice) private var choice
-
-    func body(content: Content) -> some View {
-        if UserDefaults.standard.bool(forKey: "curatrStressTheme") {
-            content.environment(
-                \.curatrThemeOverride,
-                CuratrTheme.resolved(for: colorScheme, choice: choice, override: nil).drawn(.stress)
-            )
-        } else {
-            content
-        }
-    }
-}
-#endif
-
-// MARK: Drawing in the theme
-
-extension EnvironmentValues {
-    /// A theme for a view and everything under it, in place of the one for its appearance.
-    @Entry var curatrThemeOverride: CuratrTheme? = nil
-}
-
-/// The theme a view is drawn in, so the view redraws the moment its appearance or its theme changes.
-@propertyWrapper
-struct CuratrThemed: DynamicProperty {
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.curatrThemeChoice) private var choice
-    @Environment(\.curatrThemeOverride) private var override
-
-    var wrappedValue: CuratrTheme {
-        .resolved(for: colorScheme, choice: choice, override: override)
-    }
 }
 
 /// A role's shape, as the theme corners it.
@@ -278,7 +200,7 @@ private struct CuratrShapeModifier: ViewModifier {
     let weight: CuratrBorderWeight
     let dash: [CGFloat]
 
-    @CuratrThemed private var theme
+    private let theme = CuratrTheme.neobrutalism
 
     func body(content: Content) -> some View {
         let shape = CuratrRoleShape(corner: theme.drawing.corner(for: role))
@@ -298,7 +220,7 @@ private struct CuratrBorderModifier: ViewModifier {
     let color: Color
     let weight: CuratrBorderWeight
 
-    @CuratrThemed private var theme
+    private let theme = CuratrTheme.neobrutalism
 
     func body(content: Content) -> some View {
         content.overlay {
@@ -316,7 +238,7 @@ private struct CuratrLiteralBorderModifier<S: InsettableShape>: ViewModifier {
     let color: Color
     let weight: CuratrBorderWeight
 
-    @CuratrThemed private var theme
+    private let theme = CuratrTheme.neobrutalism
 
     func body(content: Content) -> some View {
         content.overlay {
@@ -345,7 +267,7 @@ private struct CuratrBorderStroke<S: InsettableShape>: View {
 private struct CuratrElevationModifier: ViewModifier {
     let elevation: CuratrElevation
 
-    @CuratrThemed private var theme
+    private let theme = CuratrTheme.neobrutalism
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.curatrIsPressed) private var isPressed
 
@@ -384,7 +306,7 @@ private struct CuratrElevationModifier: ViewModifier {
 }
 
 private struct CuratrShadowRoomModifier: ViewModifier {
-    @CuratrThemed private var theme
+    private let theme = CuratrTheme.neobrutalism
 
     func body(content: Content) -> some View {
         let shadow = theme.drawing.shadow ?? .none
@@ -433,7 +355,7 @@ extension EnvironmentValues {
 private struct CuratrContentShapeModifier: ViewModifier {
     let role: CuratrShapeRole
 
-    @CuratrThemed private var theme
+    private let theme = CuratrTheme.neobrutalism
 
     func body(content: Content) -> some View {
         content.contentShape(CuratrRoleShape(corner: theme.drawing.corner(for: role)))

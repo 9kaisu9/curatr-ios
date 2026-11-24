@@ -33,12 +33,4 @@ final class ThemeDrawingTests: XCTestCase {
         XCTAssertEqual(drawing.press.shrinkScale, 0.96)
         XCTAssertEqual(drawing.press.opacity, 1)
     }
-
-    /// A theme with no deeper shadow of its own floats things on its one shadow, and today's look
-    /// keeps its shadowless, springy press.
-    func testOtherDrawingsKeepTheirOwnPress() {
-        XCTAssertNil(CuratrDrawing.today.floatingShadow)
-        XCTAssertFalse(CuratrDrawing.today.press.sinksIntoShadow)
-        XCTAssertFalse(CuratrDrawing.today.press.popsOut)
-    }
 }

@@ -13,7 +13,7 @@ struct CuratrButtonStyle: ButtonStyle {
     private struct PressedLabel: View {
         let configuration: Configuration
 
-        @CuratrThemed private var theme
+        private let theme = CuratrTheme.neobrutalism
         /// Whether the label casts a shadow when pressed, which a press that pops out lifts it onto.
         @State private var castsShadow = false
 

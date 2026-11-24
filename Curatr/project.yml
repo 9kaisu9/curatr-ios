@@ -73,7 +73,10 @@ targets:
         # SwiftUI's own animations above 60 Hz on ProMotion (#171).
         CADisableMinimumFrameDurationOnPhone: true
         UILaunchScreen: {}
-        # Every theme's font (`ThemeChoice`), each with its licence beside it in DesignSystem/Fonts.
+        # Curatr has one look, Neobrutalism, which is light: what the system draws (date pickers,
+        # the keyboard) matches it whatever the phone is set to.
+        UIUserInterfaceStyle: Light
+        # Curatr's font (`ThemeFont`), with its licence beside it in DesignSystem/Fonts.
         UIAppFonts:
           # Variable: its Regular and Bold are named instances, which `UIFont(name:)` finds.
           - HankenGrotesk-Variable.ttf

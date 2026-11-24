@@ -65,11 +65,10 @@ struct ListColor: Hashable, Sendable {
     ]
 }
 
-/// A List's two colours, as they draw. A colour its owner chose stays as chosen, in every theme.
-/// One still on its default, white for the card and black for the font, has nothing of its own to
-/// keep, so it follows the viewer's theme as far as the List stays readable on that theme's surface
-/// (#251); a white or black chosen on purpose can't be told from an untouched one, so it does too.
-/// The theme belongs to the viewer's device, so the same List can draw differently on two.
+/// A List's two colours, as they draw. A colour its owner chose stays as chosen. One still on its
+/// default, white for the card and black for the font, has nothing of its own to keep, so it takes
+/// Curatr's own surface and text as far as the List stays readable on that surface (#251); a white
+/// or black chosen on purpose can't be told from an untouched one, so it does too.
 struct ListColorPair: Hashable, Sendable {
     let card: ListColor
     let font: ListColor
@@ -106,8 +105,8 @@ struct ListColorPair: Hashable, Sendable {
         cardFollows(theme) ? .ground : .over(luminance: card.luminance)
     }
 
-    /// A colour that's worked out again in whichever theme it's drawn in, as a `CuratrColor` is.
-    private func inTheme(_ color: @escaping @Sendable (CuratrTheme) -> Color) -> Color {
-        Color(uiColor: UIColor { traits in UIColor(color(CuratrTheme.inUse(traits))) })
+    /// A colour worked out in Curatr's look.
+    private func inTheme(_ color: (CuratrTheme) -> Color) -> Color {
+        color(.neobrutalism)
     }
 }

@@ -34,7 +34,7 @@ struct ListHeader: View {
 
     /// What reads best over the photo's top strip, once the photo has shown and been measured.
     @State private var overPhoto: StatusBarColor?
-    @CuratrThemed private var theme
+    private let theme = CuratrTheme.neobrutalism
 
     /// How much of a symbol's band shows below the nav bar.
     static let bandHeightBelowBar: CGFloat = 160

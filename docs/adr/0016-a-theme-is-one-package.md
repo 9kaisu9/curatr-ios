@@ -1,5 +1,7 @@
 # A Theme is one package: colours, font and how controls are drawn
 
+_Superseded by ADR-0017: Curatr has one look, and no Themes._
+
 Curatr Pro's paid **Themes** (#251) each set every colour, the font for every type role, and how every control is drawn — corners, borders, shadows and press — as one package, the way an editor's colour theme does. There's nothing to mix: no font picker, no colour picker, no style picker. Light, Dark and Follow System are the free Themes, Curatr's own look in Muli. A Theme never changes spacing, the order of a screen or what's on it.
 
 A Theme is defined once, in a single registry (`ThemeChoice.all`), and nothing else names a specific one. The picker, the paywall's reason and the checks that every Theme is readable all read from it, so adding a Theme is one new entry and its font files, never a change to a screen. Each has a stable ID, which is what a device stores, so one can be renamed or restyled safely.

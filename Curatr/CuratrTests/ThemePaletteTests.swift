@@ -2,8 +2,7 @@ import SwiftUI
 import XCTest
 @testable import Curatr
 
-/// Every registered theme's colours read on what they sit on, so a theme added to the registry is
-/// checked with no new test code. Ratios are WCAG's: 4.5 for text, 3 for supporting text, the
+/// Curatr's colours read on what they sit on. Ratios are WCAG's: 4.5 for text, 3 for supporting text, the
 /// label on a filled action, and what's drawn on a Rating (WCAG's bar for large text and icons, and
 /// `ListColorPair`'s). 
 final class ThemePaletteTests: XCTestCase {
@@ -48,8 +47,8 @@ final class ThemePaletteTests: XCTestCase {
 
     /// Neobrutalism's colours, after neobrutalism.com's light palette, so a slip in a hex code
     /// shows here.
-    func testNeobrutalismsColours() throws {
-        let palette = try XCTUnwrap(ThemeChoice.all.first?.palettes.first)
+    func testNeobrutalismsColours() {
+        let palette = CuratrTheme.neobrutalism
         let roles: [KeyPath<CuratrTheme, Color>] = [
             \.background, \.surface, \.atRest, \.tintedSurface, \.text, \.secondaryText, \.faint, \.border,
             \.mainAction, \.onMainAction, \.selected, \.error, \.onError, \.rating, \.onRating, \.scrim,
@@ -63,9 +62,7 @@ final class ThemePaletteTests: XCTestCase {
     // MARK: - Helpers
 
     private var palettes: [(String, CuratrTheme)] {
-        ThemeChoice.all.flatMap { choice in
-            choice.palettes.enumerated().map { ("\(choice.id) #\($0.offset)", $0.element) }
-        }
+        [("neobrutalism", .neobrutalism)]
     }
 
     private func assertContrast(

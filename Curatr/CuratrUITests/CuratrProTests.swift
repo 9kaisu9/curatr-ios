@@ -59,7 +59,7 @@ final class CuratrProTests: XCTestCase {
         app.buttons["Your Profile"].tap()
         let status = app.staticTexts["curatr-pro-status"]
         scrollTo(status)
-        XCTAssertEqual(status.label, "No List limit. 100 Voice Entries every month. Themes. Export and import spreadsheets.")
+        XCTAssertEqual(status.label, "No List limit. 100 Voice Entries every month. Export and import spreadsheets.")
         CuratrUITour.screenshot("profile-curatr-pro-unsubscribed")
 
         app.buttons["Subscribe"].tap()

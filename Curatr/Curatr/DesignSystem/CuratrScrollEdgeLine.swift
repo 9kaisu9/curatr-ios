@@ -21,7 +21,7 @@ private struct CuratrScrollEdgeLine: ViewModifier {
     let isEnabled: Bool
     let atBottom: Bool
 
-    @CuratrThemed private var theme
+    private let theme = CuratrTheme.neobrutalism
     @State private var isScrolled = false
     @State private var hasMoreBelow = false
 

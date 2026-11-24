@@ -85,8 +85,6 @@ struct HomeView<EntriesDestination: View>: View {
                     RecentEntriesView(schemaRepository: repository, entryRepository: entryRepository)
                 case .ownProfile:
                     OwnProfileView(onSaved: { ownProfile = $0 })
-                case .theme:
-                    ThemePickerView()
                 }
             }
             .navigationDestination(for: ProfileRoute.self) { route in
@@ -273,8 +271,6 @@ enum HomeRoute: Hashable {
     case allLists
     case recentEntries
     case ownProfile
-    /// The theme picker, from the Account's own Profile.
-    case theme
 }
 
 /// A section title that is also the way into everything behind it — "Lists ›" — the App Store's
