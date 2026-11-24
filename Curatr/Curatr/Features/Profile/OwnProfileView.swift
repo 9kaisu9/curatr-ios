@@ -20,7 +20,7 @@ import SwiftUI
 /// easily as it was given; a copy of the Account's data; a complaint about how it's used; the
 /// privacy policy; and deleting the Account. "Sign Out" sits under it.
 ///
-/// A Theme row opens the theme picker (#251). A Curatr Pro row sits above them (#249): a way to subscribe without first meeting a limit, and,
+/// A Curatr Pro row sits above them (#249): a way to subscribe without first meeting a limit, and,
 /// for a subscriber, that it's on and how many Voice Entries are left this month.
 struct OwnProfileView: View {
     /// After a save, so home's profile button shows the new picture.
@@ -52,7 +52,6 @@ struct OwnProfileView: View {
     /// until it loads, or if it can't, when the row still offers to subscribe.
     @State private var voiceEntryAllowance: VoiceEntryAllowance?
     @State private var isPresentingPaywall = false
-    @Environment(ThemeStore.self) private var themes
 
     var body: some View {
         content
@@ -183,12 +182,10 @@ struct OwnProfileView: View {
                     .curatrText(.caption, color: remaining < 0 ? CuratrColor.error : CuratrColor.secondaryText)
                     .accessibilityLabel("\(remaining) characters left")
             }
-            CuratrCard {
-                TextField("A line or two about you", text: edit.bio, axis: .vertical)
-                    .curatrText(.body)
-                    .tint(CuratrColor.text)
-                    .lineLimit(3...6)
-            }
+            TextField("A line or two about you", text: edit.bio, axis: .vertical)
+                .curatrText(.body)
+                .lineLimit(3...6)
+                .curatrTextArea()
         }
     }
 
@@ -223,7 +220,7 @@ struct OwnProfileView: View {
                             .curatrText(.button)
                             .padding(.horizontal, CuratrSpacing.large)
                             .frame(minHeight: 44)
-                            .curatrShape(.pill, fill: CuratrColor.atRest, raised: true)
+                            .curatrShape(.pill, fill: CuratrColor.atRest, elevation: .pressable)
                     }
                     .buttonStyle(.curatr)
                     NavigationLink(value: ProfileRoute(handle: handle)) {
@@ -231,7 +228,7 @@ struct OwnProfileView: View {
                             .curatrText(.button, color: CuratrColor.onMainAction)
                             .padding(.horizontal, CuratrSpacing.large)
                             .frame(minHeight: 44)
-                            .curatrShape(.pill, fill: CuratrColor.mainAction, raised: true)
+                            .curatrShape(.pill, fill: CuratrColor.mainAction, elevation: .pressable)
                     }
                     .buttonStyle(.curatr)
                 }
@@ -243,7 +240,6 @@ struct OwnProfileView: View {
     private var accountSection: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.section) {
             curatrProSection
-            themeRow
             yourDataSection
             CuratrPillButton(title: isSigningOut ? "Signing Out…" : "Sign Out", filled: false) {
                 isSigningOut = true
@@ -254,28 +250,6 @@ struct OwnProfileView: View {
             .frame(maxWidth: .infinity)
         }
         .padding(.top, CuratrSpacing.section)
-    }
-
-    /// The theme in use, and the way to the picker (#251).
-    private var themeRow: some View {
-        NavigationLink(value: HomeRoute.theme) {
-            HStack(spacing: CuratrSpacing.small) {
-                Text("Theme")
-                    .curatrText(.rowTitle)
-                Spacer(minLength: CuratrSpacing.small)
-                Text(themes.drawn(for: curatrPro.accountID).name)
-                    .curatrText(.secondary)
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(CuratrColor.secondaryText)
-                    .accessibilityHidden(true)
-            }
-            .padding(CuratrSpacing.cardPadding)
-            .frame(minHeight: 50)
-            .curatrShape(.card, fill: CuratrColor.atRest, raised: true)
-            .curatrContentShape(.card)
-        }
-        .buttonStyle(.curatr)
-        .accessibilityIdentifier("theme-row")
     }
 
     private var yourDataSection: some View {
@@ -429,9 +403,6 @@ struct OwnProfileView: View {
 
     private func loadCuratrPro() async {
         voiceEntryAllowance = try? await curatrPro.voiceEntryAllowance()
-        if let voiceEntryAllowance {
-            themes.record(hasCuratrPro: voiceEntryAllowance.hasCuratrPro, for: curatrPro.accountID)
-        }
     }
 
     private func save() {

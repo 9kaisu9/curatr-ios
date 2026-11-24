@@ -5,16 +5,15 @@ import UIKit
 // which itself mirrors the shipped app's constants/styleGuide.ts. Curatr's one visual language —
 // every screen builds on these tokens rather than inventing its own.
 
-/// One look for Curatr: a colour for each job a colour does (ADR-0013), and how its controls are
-/// drawn (`CuratrDrawing`). Adding a look means adding a value here, not touching a screen. A List's
-/// own colours aren't part of it, except one still on its default (`ListColorPair`).
+/// Curatr's look: a colour for each job a colour does (ADR-0013), and how its controls are drawn
+/// (`CuratrDrawing`). There's one, `neobrutalism`. A List's own colours aren't part of it, except
+/// one still on its default (`ListColorPair`).
 struct CuratrTheme {
     /// Behind everything on a screen.
     let background: Color
     /// A card or a field, sitting on the background.
     let surface: Color
-    /// A control at rest. Its own role, since a look without borders would lose a button on a card
-    /// of the same colour; today it's `surface`.
+    /// A control at rest. Its own role, apart from `surface`, though today they're the same white.
     let atRest: Color
     /// A surface that's set apart without being a button: a moderation notice, the current page's dot.
     let tintedSurface: Color
@@ -37,80 +36,11 @@ struct CuratrTheme {
     let onRating: Color
     /// The dim behind a dialog, which darkens whatever the look.
     let scrim: Color
-    var drawing: CuratrDrawing
-
-    /// The theme a view is drawn in: `override` when one is set on it, otherwise the colours the
-    /// theme in use (`choice`, a `ThemeChoice` ID) has for its appearance.
-    static func resolved(
-        for colorScheme: ColorScheme,
-        choice: String = ThemeChoice.followSystemID,
-        override: CuratrTheme?
-    ) -> CuratrTheme {
-        override ?? ThemeChoice.inUse(choice).palette(for: colorScheme)
-    }
-
-    /// The theme in use where a colour is resolved: the one its traits carry (`CuratrThemeTrait`), in
-    /// their appearance.
-    static func inUse(_ traits: UITraitCollection) -> CuratrTheme {
-        let scheme: ColorScheme = traits.userInterfaceStyle == .dark ? .dark : .light
-        return ThemeChoice.inUse(traits[CuratrThemeTrait.self]).palette(for: scheme)
-    }
-
-    /// This theme's colours, drawn another way.
-    func drawn(_ drawing: CuratrDrawing) -> CuratrTheme {
-        var theme = self
-        theme.drawing = drawing
-        return theme
-    }
-
-    static let light = CuratrTheme(
-        background: Color(hex: 0xF5F3ED),
-        surface: .white,
-        atRest: .white,
-        tintedSurface: Color(hex: 0xEFE9DE),
-        text: .black,
-        secondaryText: Color(hex: 0x666666),
-        faint: Color(hex: 0xD9D9D9),
-        border: .black,
-        mainAction: .black,
-        onMainAction: .white,
-        selected: Color(hex: 0xDCD0B9),
-        error: Color(hex: 0xDC2626),
-        onError: .white,
-        rating: Color(hex: 0xF7B15B),
-        onRating: .black,
-        scrim: .black,
-        drawing: .today
-    )
-
-    /// Espresso, which replaced #240's Charcoal. The main action is the light fill here, and the amber and what's on it stay
-    /// as they are.
-    static let dark = CuratrTheme(
-        background: Color(hex: 0x1B1814),
-        surface: Color(hex: 0x27231D),
-        atRest: Color(hex: 0x27231D),
-        tintedSurface: Color(hex: 0x2F2A23),
-        text: Color(hex: 0xF5F3ED),
-        secondaryText: Color(hex: 0xAFA89C),
-        faint: Color(hex: 0x4A443A),
-        border: Color(hex: 0xF5F3ED),
-        mainAction: Color(hex: 0xF5F3ED),
-        onMainAction: Color(hex: 0x1B1814),
-        selected: Color(hex: 0x5C4F3A),
-        error: Color(hex: 0xF87171),
-        onError: Color(hex: 0x1B1814),
-        rating: Color(hex: 0xF7B15B),
-        onRating: .black,
-        scrim: .black,
-        drawing: .today
-    )
+    let drawing: CuratrDrawing
 }
 
-/// The colours every screen draws with. Each takes its value from the theme in use
-/// (`CuratrThemeTrait`) and the appearance it's drawn in, so a screen follows a change of theme
-/// without knowing about it. The fade over a
-/// hero photo, the photo viewer's black and what's on it, and the debug badge stay literal `Color`s:
-/// they look the same whatever the look.
+/// The colours every screen draws with, each Neobrutalism's colour for its role. The fade over a
+/// hero photo, the photo viewer's black and what's on it stay literal `Color`s.
 enum CuratrColor {
     static let background = role(\.background)
     static let surface = role(\.surface)
@@ -129,8 +59,8 @@ enum CuratrColor {
     static let onRating = role(\.onRating)
     static let scrim = role(\.scrim)
 
-    private static func role(_ color: KeyPath<CuratrTheme, Color> & Sendable) -> Color {
-        Color(uiColor: UIColor { traits in UIColor(CuratrTheme.inUse(traits)[keyPath: color]) })
+    private static func role(_ color: KeyPath<CuratrTheme, Color>) -> Color {
+        CuratrTheme.neobrutalism[keyPath: color]
     }
 }
 
@@ -153,7 +83,7 @@ enum CuratrSpacing {
     static let cardPadding: CGFloat = 14
     static let screenHorizontal: CGFloat = 24
     /// Bottom clearance a scrollable page must reserve so its last item never sits behind a
-    /// floating control bar (e.g. `CreateListFlowView`'s page dots + Back/Next), which overlays
+    /// floating control bar (e.g. a shared List preview's Watch button), which overlays
     /// content rather than taking its own layout row. Matches the RN reference's page padding.
     static let floatingControlsClearance: CGFloat = 120
 }
@@ -168,8 +98,8 @@ extension Color {
     }
 }
 
-/// A white, bordered card — Curatr's one container shape, standing on its own on the page, so
-/// raised (`curatrShape`). Border defaults to `CuratrColor.border`; pass a different color for a
+/// A white, bordered card — Curatr's one container shape, standing on its own on the page. It
+/// only holds things, so it's flat: the controls in it cast the shadows (`CuratrElevation`). Border defaults to `CuratrColor.border`; pass a different color for a
 /// section that needs its own accent (e.g. Rating's amber border, distinguishing it from a Field
 /// card).
 struct CuratrCard<Content: View>: View {
@@ -179,16 +109,16 @@ struct CuratrCard<Content: View>: View {
     var body: some View {
         content
             .padding(CuratrSpacing.cardPadding)
-            .curatrShape(.card, fill: CuratrColor.surface, border: borderColor, raised: true)
+            .curatrShape(.card, fill: CuratrColor.surface, border: borderColor)
     }
 }
 
 /// The bordered pill outline every pill/chip in the app shares — a Field-Type pill, an Option's
-/// chip, and the Rating on/off toggle all clip to this shape. Raised, since nearly every pill is a
-/// control; a label in a pill's shape (a Rating) passes `raised: false`.
+/// chip, and the Rating on/off toggle all clip to this shape. Pressable, since nearly every pill is
+/// a control; a label in a pill's shape (a Rating) passes `.flat`.
 extension View {
-    func curatrPillShape(raised: Bool = true) -> some View {
-        curatrShape(.pill, raised: raised)
+    func curatrPillShape(elevation: CuratrElevation = .pressable) -> some View {
+        curatrShape(.pill, elevation: elevation)
     }
 }
 
@@ -218,7 +148,7 @@ struct CuratrPillButton: View {
                 .padding(.horizontal, compact ? CuratrSpacing.medium : CuratrSpacing.large)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
                 .frame(minHeight: compact ? CuratrIconFace.size : 44)
-                .curatrShape(.pill, fill: filled ? CuratrColor.mainAction : CuratrColor.atRest, raised: true)
+                .curatrShape(.pill, fill: filled ? CuratrColor.mainAction : CuratrColor.atRest, elevation: .pressable)
                 // Disabled reads as disabled in every theme, a borderless, shadowless one included.
                 .opacity(isEnabled ? 1 : 0.4)
         }
@@ -276,6 +206,14 @@ extension View {
     func curatrFieldPill() -> some View {
         padding(.horizontal, CuratrSpacing.medium)
             .frame(minHeight: 50)
-            .curatrShape(.field, fill: CuratrColor.atRest, raised: true)
+            .curatrShape(.field, fill: CuratrColor.atRest, elevation: .pressable)
+    }
+
+    /// A field for a few lines of text (a List's description, a bio): the same shape, colour and
+    /// shadow as `curatrFieldPill`, so it reads as somewhere to type rather than a card.
+    func curatrTextArea() -> some View {
+        tint(CuratrColor.text)
+            .padding(CuratrSpacing.cardPadding)
+            .curatrShape(.field, fill: CuratrColor.atRest, elevation: .pressable)
     }
 }

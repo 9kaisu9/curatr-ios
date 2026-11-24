@@ -76,7 +76,7 @@ struct SpreadsheetExportView: View {
                 .curatrText(.button)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 44)
-                .curatrShape(.pill, fill: CuratrColor.atRest, raised: true)
+                .curatrShape(.pill, fill: CuratrColor.atRest, elevation: .pressable)
         }
         .buttonStyle(.curatr)
     }

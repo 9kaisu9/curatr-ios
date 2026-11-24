@@ -37,7 +37,7 @@ struct IconPickerCompactView: View {
                 ListIconView(icon: icon, cardColor: cardColor, fontColor: fontColor)
                     .frame(width: 70, height: 50)
                     // The List's card in miniature, so a card's corners.
-                    .curatrShape(.card, raised: true)
+                    .curatrShape(.card, elevation: .pressable)
             }
             .buttonStyle(.curatr)
         }

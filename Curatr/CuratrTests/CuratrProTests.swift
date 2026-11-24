@@ -77,17 +77,17 @@ final class CuratrProTests: XCTestCase {
     // MARK: What Curatr Pro includes
 
     func testIncludesNoListLimitAndTheServersMonthlyVoiceEntries() {
-        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: 150), ["No List limit", "150 Voice Entries every month", "Themes", "Export and import spreadsheets"])
+        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: 150), ["No List limit", "150 Voice Entries every month", "Export and import spreadsheets"])
     }
 
     func testIncludesVoiceEntriesWithoutANumberWhenTheServerHasntSaid() {
-        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: nil), ["No List limit", "Voice Entries every month", "Themes", "Export and import spreadsheets"])
+        XCTAssertEqual(CuratrPro.includes(monthlyVoiceEntries: nil), ["No List limit", "Voice Entries every month", "Export and import spreadsheets"])
     }
 
-    /// Only paid features that have shipped. Fonts come with a theme, never on their own (#251).
+    /// Only paid features that have shipped: Curatr has one look, so no themes or fonts.
     func testPromisesNothingThatHasntShipped() {
         let everything = CuratrPro.includes(monthlyVoiceEntries: 100).joined(separator: " ").lowercased()
-        for unshipped in ["font", "excel import"] {
+        for unshipped in ["theme", "font", "excel import"] {
             XCTAssertFalse(everything.contains(unshipped), "promises \(unshipped)")
         }
     }
@@ -108,19 +108,4 @@ final class CuratrProTests: XCTestCase {
         XCTAssertEqual(PaywallReason.spreadsheetImport.message, "Typing an Entry is always free.")
     }
 
-    // MARK: Themes (#251)
-
-    /// Keep on a previewed theme opens the paywall saying which, and that the free looks stay free.
-    func testAThemesReasonNamesIt() {
-        XCTAssertEqual(PaywallReason.theme("Flat").headline, "Flat comes with Curatr Pro")
-        XCTAssertEqual(PaywallReason.theme("Flat").message, "Curatr's own look, light or dark, is always free.")
-    }
-
-    /// The paywall says "themes", and never how many.
-    func testNothingSaysHowManyThemesThereAre() {
-        let lines = CuratrPro.includes(monthlyVoiceEntries: 100) + [PaywallReason.theme("Flat").headline]
-        for line in lines where line.lowercased().contains("theme") {
-            XCTAssertNil(line.rangeOfCharacter(from: .decimalDigits), line)
-        }
-    }
 }

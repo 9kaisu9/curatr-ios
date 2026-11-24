@@ -38,7 +38,7 @@ struct AddPhotoTile: View {
                 .foregroundStyle(CuratrColor.text)
                 .frame(width: width, height: height)
                 // A picture's corners, as the Photo it adds will have, but raised: it's a button.
-                .curatrShape(.image, fill: CuratrColor.atRest, raised: true)
+                .curatrShape(.image, fill: CuratrColor.atRest, elevation: .pressable)
         }
         .buttonStyle(.curatr)
         .accessibilityLabel("Add photo")

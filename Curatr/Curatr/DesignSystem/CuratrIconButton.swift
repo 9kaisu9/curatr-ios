@@ -41,7 +41,7 @@ struct CuratrIconFace: View {
             .rotationEffect(iconRotation)
             .foregroundStyle(CuratrColor.text)
             .frame(width: Self.size, height: Self.size)
-            .curatrShape(.iconButton, fill: isOn ? CuratrColor.selected : CuratrColor.atRest, raised: true)
+            .curatrShape(.iconButton, fill: isOn ? CuratrColor.selected : CuratrColor.atRest, elevation: .pressable)
             .curatrContentShape(.iconButton)
     }
 }

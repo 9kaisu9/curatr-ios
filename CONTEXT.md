@@ -207,13 +207,11 @@ An Account's *own* Profile, opened from the profile button at the top right of t
 
 _Avoid:_ "public account" — every Account has a Profile, but it's public only while the Account owns a Public List. "Avatar" — it's the **profile picture**.
 
-## Theme
+## Look
 
-The whole look the app draws in: its colours, its font, and how its controls are drawn (their corners, borders, shadows and what a press does), never what's on a screen or where. A Theme is one package, never mixed: there's no separate font or colour choice. Follow System, Light and Dark are free to every Account and draw Curatr's own look in Muli; Follow System until chosen otherwise. The rest come with **Curatr Pro**, and each is one look, day and night, which also decides whether what the system draws is light or dark. More ship in later releases of the app.
+The one way the app draws: Neobrutalism (ADR-0017). A cream page, white cards with a 2pt black border and slightly rounded corners, a yellow main action, a blue for what's chosen, a pink **Rating**, set in Hanken Grotesk. Nothing casts a shadow at rest but a context menu; a control pops out onto its shadow while it's pressed. It's the same for every **Account**, light whatever the phone is set to, and nothing about it is chosen or sold. A List's own colours stay as their owner chose. The Share Link pages keep their own look, in Muli.
 
-Chosen in one picker, from an Account's own **Profile**. It belongs to the device, not the Account, so it isn't synced and survives signing out. Without Curatr Pro, choosing a paid Theme only previews it: the whole app draws in it until the picker is left or the app quits, and keeping it means subscribing. A paid Theme only draws while the signed-in Account has Curatr Pro; otherwise — lapsed, signed out, or another Account — the app draws the last free choice, and the paid Theme comes back when Curatr Pro does. A List's own colours stay as their owner chose whatever the Theme, and the Theme is the viewer's, never the owner's. The Share Link pages stay light, in Muli, whatever it is.
-
-_Avoid:_ "skin" or "style" for it. "Appearance" — Light, Dark or Follow System are the free Themes, not a choice of their own.
+_Avoid:_ "Theme" — Curatr has no Themes to choose between (they were taken out with ADR-0017). "Skin" or "style" for it.
 
 ## Account
 
@@ -227,7 +225,7 @@ _Avoid:_ "user" when you mean the identity record.
 
 What an **Account** is currently allowed to do: how many **Voice Entries** it may make this month, how many **Lists** it may own, how many **Entries** it may hold, and whether **Curatr Pro** is active. Authoritative on the server, never on the device.
 
-Curatr Pro buys more than Voice Entry: a monthly Voice Entry allowance, no List limit, the paid **Themes**, and **Spreadsheet Export** and **Spreadsheet Import**. An Account without it has no monthly allowance at all — only its **Trial Grant** — and may own a limited number of Lists. Every List it owns counts, Private or Public; Lists it Watches or holds a grant on don't, and a deleted List stops counting. The List limit only ever stops an Account creating a List: nothing it owns is deleted or locked, whether Curatr Pro lapses or the number is lowered (ADR-0014). The Entry ceiling is the same for every Account, with Curatr Pro or without; it exists to bound stored photos, not to sell anything, and is set high enough that ordinary use never meets it.
+Curatr Pro buys more than Voice Entry: a monthly Voice Entry allowance, no List limit, and **Spreadsheet Export** and **Spreadsheet Import**. An Account without it has no monthly allowance at all — only its **Trial Grant** — and may own a limited number of Lists. Every List it owns counts, Private or Public; Lists it Watches or holds a grant on don't, and a deleted List stops counting. The List limit only ever stops an Account creating a List: nothing it owns is deleted or locked, whether Curatr Pro lapses or the number is lowered (ADR-0014). The Entry ceiling is the same for every Account, with Curatr Pro or without; it exists to bound stored photos, not to sell anything, and is set high enough that ordinary use never meets it.
 
 Each dimension is charged to a different party. Voice Entry is charged to whoever speaks it — the Account invoking extraction, always, on any List it can edit. The List limit is charged to the Account creating the List, which always owns it. The Entry ceiling is charged to whichever Account owns the List, never to whoever adds the Entry — an edit grant-holder's writes count against the owner's Entitlement, not their own, and stop landing once the owner is at the ceiling, with no exemption for the grant-holder.
 
@@ -237,7 +235,7 @@ _Avoid:_ "subscription" (that's the payment relationship), "tier", "plan", "quot
 
 ## Curatr Pro
 
-The one subscription, bought through the App Store, monthly or yearly. While it is active — Apple's billing grace period included — an **Account** has no List limit, a monthly **Voice Entry** allowance, the paid **Themes**, and **Spreadsheet Export** and **Spreadsheet Import** on the Lists it owns. There are no levels and no add-ons: an Account has Curatr Pro or it doesn't.
+The one subscription, bought through the App Store, monthly or yearly. While it is active — Apple's billing grace period included — an **Account** has no List limit, a monthly **Voice Entry** allowance, and **Spreadsheet Export** and **Spreadsheet Import** on the Lists it owns. There are no levels and no add-ons: an Account has Curatr Pro or it doesn't.
 
 Curatr Pro never sells access to the Account's own data. Typing an Entry is free, every List already made stays open, and every Account can get all of its data without it.
 

@@ -233,6 +233,8 @@ private struct EntryPin: View {
     var body: some View {
         Button(action: action) {
             pin
+                // A button, so it casts the pressable shadow, in the pin's own outline.
+                .curatrElevation(.pressable)
                 // Grown from the nose's tip, so a selected pill still points at its Place.
                 .scaleEffect(isSelected ? 1.15 : 1, anchor: showsLabel ? .bottom : .center)
                 // A bigger target than a dot itself.
@@ -384,7 +386,7 @@ private struct EntryMapCard: View {
             }
             .padding(CuratrSpacing.cardPadding)
         }
-        .curatrShape(.card, fill: CuratrColor.surface, raised: true)
+        .curatrShape(.card, fill: CuratrColor.surface, elevation: .floating)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("EntryMapCardContainer")
     }

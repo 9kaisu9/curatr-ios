@@ -2,42 +2,31 @@ import UIKit
 import XCTest
 @testable import Curatr
 
-/// A font that isn't bundled, or a name that doesn't match the file's own, falls back to the
-/// system font with no error, so every registered theme's fonts are loaded here by name.
+/// A font that isn't bundled, or a name that doesn't match, falls back to the system font with no
+/// error, so Curatr's faces are loaded here by name.
 final class ThemeFontTests: XCTestCase {
-    func testEveryThemesRegularAndBoldLoad() {
-        for choice in ThemeChoice.all {
-            for name in [choice.font.regular, choice.font.bold] {
-                let font = UIFont(name: name, size: 16)
-                XCTAssertNotNil(font, "\(choice.id): \(name)")
-                XCTAssertEqual(font?.fontName, name, choice.id)
-            }
-            XCTAssertNotEqual(choice.font.regular, choice.font.bold, choice.id)
-        }
+    private let font = ThemeFont.neobrutalism
+
+    /// Hanken Grotesk is a variable font, whose Regular and Bold are named instances: each must load
+    /// as Hanken Grotesk, at its own weight.
+    func testBothFacesLoad() throws {
+        let regular = try XCTUnwrap(UIFont(name: font.regular, size: 16), font.regular)
+        let bold = try XCTUnwrap(UIFont(name: font.bold, size: 16), font.bold)
+        XCTAssertEqual(regular.familyName, "Hanken Grotesk")
+        XCTAssertEqual(bold.familyName, "Hanken Grotesk")
+        XCTAssertGreaterThan(weight(of: bold), weight(of: regular))
     }
 
-    /// Each font is under the SIL Open Font License, which has to ship with it.
-    func testEveryThemesFontLicenceShipsWithTheApp() throws {
-        for choice in ThemeChoice.all {
-            let url = try XCTUnwrap(
-                Bundle.main.url(forResource: choice.font.licence, withExtension: "txt"),
-                "\(choice.id): \(choice.font.licence)"
-            )
-            let text = try String(contentsOf: url, encoding: .utf8)
-            XCTAssertTrue(text.contains("SIL OPEN FONT LICENSE Version 1.1"), choice.id)
-        }
+    /// The font is under the SIL Open Font License, which has to ship with it.
+    func testTheLicenceShipsWithTheApp() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: font.licence, withExtension: "txt"), font.licence)
+        let text = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(text.contains("SIL OPEN FONT LICENSE Version 1.1"))
     }
 
-    /// The sizes chosen from the prototype, where each font's own size reads like Muli's.
-    func testSizeFactors() {
-        XCTAssertEqual(ThemeChoice.all.map(\.font.sizeFactor), [1, 1, 1, 0.92, 0.94, 1])
-    }
-
-    /// Light, Dark and Follow System stay today's look, in Muli.
-    func testTheFreeChoicesKeepMuli() {
-        for choice in ThemeChoice.all where !choice.isPaid {
-            XCTAssertEqual(choice.font.regular, "Muli-Regular", choice.id)
-            XCTAssertEqual(choice.font.bold, "Muli-Bold", choice.id)
-        }
+    private func weight(of font: UIFont) -> Double {
+        let variation = CTFontCopyVariation(font as CTFont) as? [NSNumber: Double] ?? [:]
+        // 'wght', the weight axis.
+        return variation[NSNumber(value: 0x7767_6874)] ?? 0
     }
 }

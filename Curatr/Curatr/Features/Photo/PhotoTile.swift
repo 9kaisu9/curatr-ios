@@ -25,7 +25,7 @@ struct PhotoTile: View {
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(CuratrColor.text)
                         .frame(width: 22, height: 22)
-                        .curatrShape(.iconButton, fill: CuratrColor.atRest, raised: true)
+                        .curatrShape(.iconButton, fill: CuratrColor.atRest, elevation: .pressable)
                 }
                 .buttonStyle(.curatr)
                 .offset(x: 6, y: -6)

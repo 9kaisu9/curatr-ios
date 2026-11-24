@@ -90,7 +90,7 @@ struct AddEntryView: View {
     var body: some View {
         VStack(spacing: 0) {
             CuratrModalHeader(title: "Add Entry", onClose: { dismiss() })
-            ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.large) {
                         nameAndMainPhotoRow
@@ -111,9 +111,9 @@ struct AddEntryView: View {
                     }
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.top, CuratrSpacing.section)
-                    .padding(.bottom, CuratrSpacing.floatingControlsClearance)
+                    .padding(.bottom, CuratrSpacing.section)
                 }
-                .curatrScrollEdgeLine()
+                .curatrScrollEdgeLine(atBottom: true)
                 .background(CuratrColor.background)
                 CreateListPageActions(
                     primaryTitle: isSaving ? "Saving…" : "Save",
@@ -124,6 +124,8 @@ struct AddEntryView: View {
                         micButton
                     }
                 }
+                // A bar of its own below the form, which ends at its top.
+                .background(CuratrColor.background)
             }
         }
         .background(CuratrColor.background)
@@ -263,7 +265,7 @@ struct AddEntryView: View {
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(CuratrColor.text)
                 .frame(width: 44, height: 44)
-                .curatrShape(.iconButton, fill: CuratrColor.atRest, raised: true)
+                .curatrShape(.iconButton, fill: CuratrColor.atRest, elevation: .pressable)
         }
         .buttonStyle(.curatr)
         .accessibilityLabel("Record a Voice Entry")

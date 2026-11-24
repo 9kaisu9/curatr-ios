@@ -37,7 +37,7 @@ struct RatingBadge: View {
             .padding(.horizontal, CuratrSpacing.medium)
             .frame(minHeight: 32)
             .background(rating == nil ? CuratrColor.surface : CuratrColor.rating)
-            // A label, not a control, so it isn't raised.
-            .curatrPillShape(raised: false)
+            // A label, not a control, so it casts no shadow (`CuratrElevation`).
+            .curatrPillShape(elevation: .flat)
     }
 }

@@ -67,6 +67,8 @@ struct ListColorSheet: View {
                             diameter: 44,
                             isSelected: selection == preset.color
                         )
+                        // A button here, so it casts the pressable shadow; the swatch alone is a dot.
+                        .curatrElevation(.pressable)
                     }
                     .buttonStyle(.curatr)
                     .accessibilityLabel(preset.name.capitalized)

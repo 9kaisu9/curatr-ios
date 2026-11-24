@@ -22,6 +22,7 @@ struct MultiSelectFieldValueControl: View {
                     pill(for: option)
                 }
             }
+            .curatrShadowRoom()
         }
     }
 

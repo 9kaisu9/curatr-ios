@@ -4,9 +4,9 @@ import SwiftUI
 /// Visibility — presented as a sheet (a modal that pushes up from the bottom, iOS's default
 /// sheet behaviour). Per the RN reference, only the page-dot indicator is a shared, fixed
 /// overlay; each page carries its own `CreateListPageActions` (Back/Next/Create List) so that
-/// row swipes with the page instead of staying put while content moves underneath it. Each page
-/// reserves `CuratrSpacing.floatingControlsClearance` at its own bottom so nothing ends up
-/// hidden under its own floating row. Ends in one `SchemaRepository.create` call, made here on
+/// row swipes with the page instead of staying put while content moves underneath it. That row
+/// sits in a bar below the page's scroll view (`listFlowBar`), with room in it for the dots, and a
+/// line along its top while there's more to scroll to. Ends in one `SchemaRepository.create` call, made here on
 /// the last page — no individual page ever talks to the repository.
 ///
 /// Opened from a Starter (#179), it starts with that Starter's Name, icon and Schema, every bit of it

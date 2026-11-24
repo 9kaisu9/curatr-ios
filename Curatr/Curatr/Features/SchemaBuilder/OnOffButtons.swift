@@ -23,7 +23,7 @@ struct OnOffButtons: View {
                     .card,
                     fill: isSelected ? CuratrColor.selected : CuratrColor.atRest,
                     border: isSelected ? CuratrColor.text : CuratrColor.border,
-                    raised: true
+                    elevation: .pressable
                 )
         }
         .buttonStyle(.curatr)

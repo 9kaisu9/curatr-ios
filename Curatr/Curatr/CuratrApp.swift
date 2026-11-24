@@ -73,13 +73,6 @@ struct CuratrApp: App {
                     openedProfile = link
                 }
             }
-            #if DEBUG
-            .modifier(CuratrStressThemeModifier())
-            #endif
-            .modifier(ThemeModifier(
-                account: authSessionStore.accountSession?.accountID,
-                hasRestored: authSessionStore.hasRestored
-            ))
             // So a screen can set the status bar's colour over its own picture (a List's photo).
             .onAppear { StatusBarHost.install() }
             .progressViewStyle(.curatr)
@@ -276,7 +269,7 @@ private struct SignedInRootView: View {
         // the brand-new Account, whose first run says what's free. A fake purchase lasts the run.
         // `-fakeListLimit <n>` lowers the List limit, so a UI test meets it without making 5 Lists.
         let fakeListLimit = UserDefaults.standard.integer(forKey: "fakeListLimit")
-        // `-fakeCuratrPro YES` starts subscribed, so a UI test can draw a paid theme (#251).
+        // `-fakeCuratrPro YES` starts subscribed, so a UI test can reach what Curatr Pro unlocks.
         let entitlement = FakeEntitlement(
             isSubscribed: UserDefaults.standard.bool(forKey: "fakeCuratrPro"),
             trialGrantRemaining: startsEmpty ? FakeEntitlement.trialGrant : 0,
@@ -378,19 +371,11 @@ private struct SignedInRootView: View {
                 await drainQueuedTranscripts()
             }
         }
-        .task { await refreshCuratrPro() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task { await drainQueuedTranscripts() }
-                Task { await refreshCuratrPro() }
             }
         }
-    }
-
-    /// Asks the server whether the Account has Curatr Pro, at launch and on coming back to the
-    /// foreground, for whether a paid theme draws. Offline, the last answer stands.
-    private func refreshCuratrPro() async {
-        await ThemeStore.shared.refreshCuratrPro(for: accountSession.accountID) { try await allowanceStore.allowance() }
     }
 
     private func drainQueuedTranscripts() async {

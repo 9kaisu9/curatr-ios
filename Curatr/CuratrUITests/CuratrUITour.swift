@@ -7,22 +7,8 @@ import XCTest
 /// `supabase start` stack (`DebugTestAccount`), so that has to be running.
 ///
 /// Screenshots are attached to the test result, and also written as PNGs to `SCREENSHOT_DIR` when
-/// it's set — pass it as `TEST_RUNNER_SCREENSHOT_DIR=<dir> xcodebuild test …`. Add
-/// `TEST_RUNNER_THEME=<id>` to run the whole tour in any registered theme by its ID (`dark`,
-/// `brutalist`, `flat`, `smooth`, …), and `TEST_RUNNER_STRESS_THEME=1` to run it in the stress theme.
+/// it's set — pass it as `TEST_RUNNER_SCREENSHOT_DIR=<dir> xcodebuild test …`.
 enum CuratrUITour {
-    /// The theme every launch is drawn in for this run, by its ID, if any: a paid one draws without
-    /// Curatr Pro, so the tour sees every screen in it (#251).
-    static var theme: String? {
-        ProcessInfo.processInfo.environment["THEME"].flatMap { $0.isEmpty ? nil : $0 }
-    }
-
-    /// Whether this run draws the app in `CuratrDrawing.stress` (square corners, a thick border, a
-    /// hard shadow), to see every control follow the theme (#262).
-    static var isStressTheme: Bool {
-        ProcessInfo.processInfo.environment["STRESS_THEME"] == "1"
-    }
-
     /// `largestText` launches at the largest accessibility text size, for what Dynamic Type does
     /// to a screen.
     ///
@@ -42,12 +28,6 @@ enum CuratrUITour {
         }
         let app = XCUIApplication()
         app.launchArguments += arguments
-        if let theme {
-            app.launchArguments += ["-curatrTourTheme", theme]
-        }
-        if isStressTheme {
-            app.launchArguments += ["-curatrStressTheme", "YES"]
-        }
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }

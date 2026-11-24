@@ -196,7 +196,7 @@ private struct CuratrMenuOverlay: View {
             ScrollView { rows }
                 .frame(maxHeight: maxHeight)
         }
-        .curatrShape(.card, fill: CuratrColor.surface, raised: true)
+        .curatrShape(.card, fill: CuratrColor.surface, elevation: .menu)
         .accessibilityElement(children: .contain)
     }
 
