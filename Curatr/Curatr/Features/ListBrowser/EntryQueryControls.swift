@@ -181,7 +181,8 @@ struct EntrySortFilterSheet: View {
         }
         .padding(.horizontal, CuratrSpacing.cardPadding)
         .padding(.vertical, CuratrSpacing.small)
-        .curatrShape(.card, fill: CuratrColor.surface, raised: true)
+        // Only holds its controls, so flat (`CuratrElevation`).
+        .curatrShape(.card, fill: CuratrColor.surface)
     }
 
     /// The pill a "+ Sort By" or "+ Add Filter" menu opens from, matching an outline `CuratrPillButton`.
@@ -200,7 +201,7 @@ struct EntrySortFilterSheet: View {
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(CuratrColor.text)
                 .frame(width: 32, height: 32)
-                .curatrShape(.iconButton, fill: CuratrColor.atRest, raised: true)
+                .curatrShape(.iconButton, fill: CuratrColor.atRest, elevation: .pressable)
         }
         .buttonStyle(.curatr)
         .accessibilityLabel(accessibilityLabel)
@@ -453,6 +454,7 @@ struct EntrySortFilterSheet: View {
                     }
                 }
             }
+            .curatrShadowRoom()
         }
     }
 

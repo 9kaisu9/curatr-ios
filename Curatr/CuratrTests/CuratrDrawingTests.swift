@@ -44,8 +44,9 @@ final class CuratrDrawingTests: XCTestCase {
     }
 
     func testAViewDrawsInTheThemeForItsAppearance() {
-        XCTAssertEqual(CuratrTheme.resolved(for: .light, override: nil).background, CuratrTheme.light.background)
-        XCTAssertEqual(CuratrTheme.resolved(for: .dark, override: nil).background, CuratrTheme.dark.background)
+        // Neobrutalism is one look, light or dark.
+        XCTAssertEqual(CuratrTheme.resolved(for: .light, override: nil).background, CuratrTheme.neobrutalism.background)
+        XCTAssertEqual(CuratrTheme.resolved(for: .dark, override: nil).background, CuratrTheme.neobrutalism.background)
     }
 
     /// How #251 will switch themes live: one set on a view reaches everything under it.

@@ -104,7 +104,7 @@ struct IconPickerModalView: View {
                     fill: ListColorPair(card: cardColor, font: fontColor).drawnCard,
                     border: isSelected ? CuratrColor.text : CuratrColor.border,
                     weight: isSelected ? .selected : .regular,
-                    raised: true
+                    elevation: .pressable
                 )
         }
         .buttonStyle(.curatr)

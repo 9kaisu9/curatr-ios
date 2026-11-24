@@ -63,7 +63,7 @@ struct SchemaFieldListView: View {
                 .curatrText(.button, color: CuratrColor.secondaryText)
                 .frame(maxWidth: .infinity)
                 .padding(CuratrSpacing.cardPadding)
-                .curatrShape(.card, fill: CuratrColor.atRest, raised: true)
+                .curatrShape(.card, fill: CuratrColor.atRest, elevation: .pressable)
         }
         .buttonStyle(.curatr)
     }

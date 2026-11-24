@@ -164,8 +164,8 @@ struct PinDropView: View {
                 }
                 .frame(maxHeight: 260)
                 .padding(.horizontal, CuratrSpacing.cardPadding)
-                // Raised like a menu: the search's suggestions, over the map.
-                .curatrShape(.card, fill: CuratrColor.surface, raised: true)
+                // Floating like a menu: the search's suggestions, over the map.
+                .curatrShape(.card, fill: CuratrColor.surface, elevation: .floating)
             }
         }
         .padding(.horizontal, CuratrSpacing.large)

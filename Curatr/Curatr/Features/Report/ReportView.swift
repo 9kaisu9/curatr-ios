@@ -185,7 +185,7 @@ struct ReportView: View {
                 Spacer(minLength: 0)
             }
             .padding(CuratrSpacing.cardPadding)
-            .curatrShape(.panel, fill: CuratrColor.atRest, raised: true)
+            .curatrShape(.panel, fill: CuratrColor.atRest, elevation: .pressable)
             .contentShape(Rectangle())
         }
         .buttonStyle(.curatr)

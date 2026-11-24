@@ -18,7 +18,7 @@ struct CuratrCheckbox: View {
                     }
                 }
                 .frame(width: 22, height: 22)
-                .curatrShape(.checkbox, fill: isOn ? CuratrColor.selected : CuratrColor.atRest, raised: true)
+                .curatrShape(.checkbox, fill: isOn ? CuratrColor.selected : CuratrColor.atRest, elevation: .pressable)
                 Text(title)
                     .curatrText(.body)
             }

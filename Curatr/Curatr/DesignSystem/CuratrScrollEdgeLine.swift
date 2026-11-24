@@ -4,7 +4,7 @@ import SwiftUI
 /// `CuratrModalHeader`, home's header row, or a search field pinned above a sheet's list.
 ///
 /// At rest, with nothing beneath the header, there is no line and the header sits on the screen's
-/// own ground. Once the content has scrolled up under it, a 1pt line in Curatr's border black
+/// own ground. Once the content has scrolled up under it, a line in Curatr's border black, as wide as a sheet's border,
 /// appears along the scroll view's top edge, so the content is seen to slide under the header
 /// rather than be cut off flat. Drawn by Curatr itself, never the system's scroll-edge effect
 /// (ADR-0012).
@@ -14,10 +14,16 @@ import SwiftUI
 /// fixed row sits between them. Pulling to refresh never shows it. `isEnabled: false` keeps it
 /// off — an Entry while its buttons float over it, where the content runs to the top of the
 /// screen.
+///
+/// `atBottom` draws the same line along the bottom edge, for a fixed bar below the scroll view
+/// (a List flow's Back/Next), while there's content still to scroll up from under it.
 private struct CuratrScrollEdgeLine: ViewModifier {
     let isEnabled: Bool
+    let atBottom: Bool
 
+    @CuratrThemed private var theme
     @State private var isScrolled = false
+    @State private var hasMoreBelow = false
 
     func body(content: Content) -> some View {
         content
@@ -26,23 +32,34 @@ private struct CuratrScrollEdgeLine: ViewModifier {
             } action: { _, isScrolled in
                 self.isScrolled = isScrolled
             }
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(CuratrColor.border)
-                    .frame(height: 1)
-                    .opacity(isEnabled && isScrolled ? 1 : 0)
-                    .animation(.easeOut(duration: 0.15), value: isScrolled)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentSize.height + geometry.contentInsets.bottom
+                    - (geometry.contentOffset.y + geometry.containerSize.height) > 0.5
+            } action: { _, hasMoreBelow in
+                self.hasMoreBelow = hasMoreBelow
             }
+            .overlay(alignment: .top) { line(isShown: isEnabled && isScrolled) }
+            .overlay(alignment: .bottom) { line(isShown: isEnabled && atBottom && hasMoreBelow) }
+    }
+
+    private func line(isShown: Bool) -> some View {
+        Rectangle()
+            .fill(CuratrColor.border)
+            // A sheet's border's width, so the line reads as the same edge; a hairline in a theme
+            // without borders.
+            .frame(height: max(1, CuratrBorderWeight.regular.width(in: theme.drawing)))
+            .opacity(isShown ? 1 : 0)
+            .animation(.easeOut(duration: 0.15), value: isShown)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
 extension View {
     /// Shows the scroll-edge line along this scroll view's top edge once its content has scrolled
-    /// up under the header above it.
-    func curatrScrollEdgeLine(isEnabled: Bool = true) -> some View {
-        modifier(CuratrScrollEdgeLine(isEnabled: isEnabled))
+    /// up under the header above it, and, `atBottom`, along its bottom edge while there's more below.
+    func curatrScrollEdgeLine(isEnabled: Bool = true, atBottom: Bool = false) -> some View {
+        modifier(CuratrScrollEdgeLine(isEnabled: isEnabled, atBottom: atBottom))
     }
 }
 

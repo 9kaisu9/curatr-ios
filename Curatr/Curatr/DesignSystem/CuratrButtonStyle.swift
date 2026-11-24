@@ -14,14 +14,22 @@ struct CuratrButtonStyle: ButtonStyle {
         let configuration: Configuration
 
         @CuratrThemed private var theme
+        /// Whether the label casts a shadow when pressed, which a press that pops out lifts it onto.
+        @State private var castsShadow = false
 
         var body: some View {
             let press = theme.drawing.press
             let isPressed = configuration.isPressed
+            // A press that pops out lifts only what has a shadow to show; anything else shrinks.
+            let shrinks = press.popsOut && !castsShadow
             configuration.label
-                .scaleEffect(isPressed ? press.scale : 1)
-                .offset(isPressed ? press.offset : .zero)
+                .onPreferenceChange(CuratrCastsPressShadowKey.self) { castsShadow = $0 }
+                .scaleEffect(isPressed ? (shrinks ? press.shrinkScale : press.scale) : 1)
+                .offset(isPressed && !shrinks ? press.offset : .zero)
                 .opacity(isPressed ? press.opacity : 1)
+                .environment(\.curatrIsPressed, isPressed)
+                // This button's own: a button around it has a shadow only if its own shape does.
+                .transformPreference(CuratrCastsPressShadowKey.self) { $0 = false }
                 .animation(press.animation, value: isPressed)
                 .onChange(of: isPressed) { _, isPressed in
                     guard isPressed else { return }

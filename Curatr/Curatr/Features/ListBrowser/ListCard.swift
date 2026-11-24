@@ -222,7 +222,7 @@ struct ListCardFace: View {
                 badgeImage(badge)
             }
         }
-        .curatrShape(.card, fill: background, raised: true)
+        .curatrShape(.card, fill: background, elevation: .pressable)
         .curatrContentShape(.card)
     }
 

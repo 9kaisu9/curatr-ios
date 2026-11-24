@@ -1,35 +1,24 @@
 import XCTest
 @testable import Curatr
 
+/// Neobrutalism is Curatr's one theme while it's tried: free, light day and night.
 final class ThemeRegistryTests: XCTestCase {
-    /// The picker's order: the free choices first, then the paid themes.
-    func testTheChoicesReadInTheOrderTheyreOffered() {
-        XCTAssertEqual(
-            ThemeChoice.all.map(\.name),
-            ["Follow System", "Light", "Dark", "Brutalist", "Flat", "Smooth"]
-        )
-        XCTAssertEqual(ThemeChoice.all.map(\.isPaid), [false, false, false, true, true, true])
+    func testNeobrutalismIsTheOneTheme() {
+        XCTAssertEqual(ThemeChoice.all.map(\.name), ["Neobrutalism"])
+        XCTAssertEqual(ThemeChoice.all.map(\.isPaid), [false])
+        XCTAssertEqual(ThemeChoice.all.map(\.colorScheme), [.light])
     }
 
-    /// What a device stores is the ID, which outlives any rename, so these spellings can't change.
-    /// The free three are the spellings the Appearance stored before themes, so an existing
-    /// device's choice carries over.
-    func testStoredIDs() {
-        XCTAssertEqual(ThemeChoice.all.map(\.id), ["system", "light", "dark", "brutalist", "flat", "smooth"])
-        for stored in ["light", "dark", "system"] {
-            XCTAssertEqual(ThemeChoice.withID(stored)?.isPaid, false, stored)
+    /// It takes Follow System's ID, the default a fresh device has, so it draws with nothing stored.
+    func testItsTheDefault() {
+        XCTAssertEqual(ThemeChoice.all.map(\.id), [ThemeChoice.followSystemID])
+        XCTAssertEqual(ThemeChoice.drawn(stored: nil, lastFree: nil, hasCuratrPro: false).name, "Neobrutalism")
+    }
+
+    /// A device that stored one of the themes taken out draws Neobrutalism, with or without Curatr Pro.
+    func testAStoredThemeThatsGoneDrawsNeobrutalism() {
+        for stored in ["light", "dark", "brutalist", "flat", "smooth"] {
+            XCTAssertEqual(ThemeChoice.drawn(stored: stored, lastFree: "dark", hasCuratrPro: true).name, "Neobrutalism", stored)
         }
-        XCTAssertEqual(ThemeChoice.storageKey, "appearance")
-        XCTAssertEqual(ThemeChoice.lastFreeStorageKey, "lastFreeTheme")
-    }
-
-    func testIDsAreUnique() {
-        XCTAssertEqual(Set(ThemeChoice.all.map(\.id)).count, ThemeChoice.all.count)
-    }
-
-    /// A paid theme is one look day and night, so it fixes what system-drawn parts look like.
-    func testEachChoiceSaysWhatTheSystemDraws() {
-        let schemes = ThemeChoice.all.map(\.colorScheme)
-        XCTAssertEqual(schemes, [nil, .light, .dark, .light, .dark, .light])
     }
 }

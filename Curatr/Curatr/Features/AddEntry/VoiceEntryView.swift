@@ -484,7 +484,7 @@ private struct RoundRecordButton: View {
                 .font(.system(size: 30, weight: .semibold))
                 .foregroundStyle(CuratrColor.onMainAction)
                 .frame(width: 80, height: 80)
-                .curatrShape(.iconButton, fill: CuratrColor.mainAction, border: nil, raised: true)
+                .curatrShape(.iconButton, fill: CuratrColor.mainAction, elevation: .pressable)
         }
         .buttonStyle(.curatr)
         .accessibilityLabel(accessibilityLabel)

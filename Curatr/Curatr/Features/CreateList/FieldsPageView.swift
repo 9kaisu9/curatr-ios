@@ -14,7 +14,7 @@ struct FieldsPageView: View {
     @State private var expandedFieldIDs: Set<FieldDraft.ID> = []
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: CuratrSpacing.large) {
                     Text("Custom Fields")
@@ -25,11 +25,12 @@ struct FieldsPageView: View {
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.top, CuratrSpacing.section)
-                .padding(.bottom, CuratrSpacing.floatingControlsClearance)
+                .padding(.bottom, CuratrSpacing.section)
             }
-            .curatrScrollEdgeLine()
+            .curatrScrollEdgeLine(atBottom: true)
             .background(CuratrColor.background)
             CreateListPageActions(onBack: onBack, primaryTitle: "Next", primaryAction: onNext)
+                .listFlowBar()
         }
     }
 }

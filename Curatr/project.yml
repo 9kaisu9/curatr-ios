@@ -75,14 +75,8 @@ targets:
         UILaunchScreen: {}
         # Every theme's font (`ThemeChoice`), each with its licence beside it in DesignSystem/Fonts.
         UIAppFonts:
-          - Muli-Regular.ttf
-          - Muli-Bold.ttf
-          - SpaceMono-Regular.ttf
-          - SpaceMono-Bold.ttf
-          - Poppins-Regular.ttf
-          - Poppins-Bold.ttf
-          - MPLUSRounded1c-Regular.ttf
-          - MPLUSRounded1c-Bold.ttf
+          # Variable: its Regular and Bold are named instances, which `UIFont(name:)` finds.
+          - HankenGrotesk-Variable.ttf
         NSCameraUsageDescription: "Curatr uses your camera to take photos of your Entries and for a List's icon."
         NSMicrophoneUsageDescription: "Curatr uses your microphone to record a Voice Entry."
         NSSpeechRecognitionUsageDescription: "Curatr uses speech recognition to transcribe a Voice Entry."

@@ -153,7 +153,7 @@ enum CuratrSpacing {
     static let cardPadding: CGFloat = 14
     static let screenHorizontal: CGFloat = 24
     /// Bottom clearance a scrollable page must reserve so its last item never sits behind a
-    /// floating control bar (e.g. `CreateListFlowView`'s page dots + Back/Next), which overlays
+    /// floating control bar (e.g. a shared List preview's Watch button), which overlays
     /// content rather than taking its own layout row. Matches the RN reference's page padding.
     static let floatingControlsClearance: CGFloat = 120
 }
@@ -168,8 +168,8 @@ extension Color {
     }
 }
 
-/// A white, bordered card — Curatr's one container shape, standing on its own on the page, so
-/// raised (`curatrShape`). Border defaults to `CuratrColor.border`; pass a different color for a
+/// A white, bordered card — Curatr's one container shape, standing on its own on the page. It
+/// only holds things, so it's flat: the controls in it cast the shadows (`CuratrElevation`). Border defaults to `CuratrColor.border`; pass a different color for a
 /// section that needs its own accent (e.g. Rating's amber border, distinguishing it from a Field
 /// card).
 struct CuratrCard<Content: View>: View {
@@ -179,16 +179,16 @@ struct CuratrCard<Content: View>: View {
     var body: some View {
         content
             .padding(CuratrSpacing.cardPadding)
-            .curatrShape(.card, fill: CuratrColor.surface, border: borderColor, raised: true)
+            .curatrShape(.card, fill: CuratrColor.surface, border: borderColor)
     }
 }
 
 /// The bordered pill outline every pill/chip in the app shares — a Field-Type pill, an Option's
-/// chip, and the Rating on/off toggle all clip to this shape. Raised, since nearly every pill is a
-/// control; a label in a pill's shape (a Rating) passes `raised: false`.
+/// chip, and the Rating on/off toggle all clip to this shape. Pressable, since nearly every pill is
+/// a control; a label in a pill's shape (a Rating) passes `.flat`.
 extension View {
-    func curatrPillShape(raised: Bool = true) -> some View {
-        curatrShape(.pill, raised: raised)
+    func curatrPillShape(elevation: CuratrElevation = .pressable) -> some View {
+        curatrShape(.pill, elevation: elevation)
     }
 }
 
@@ -218,7 +218,7 @@ struct CuratrPillButton: View {
                 .padding(.horizontal, compact ? CuratrSpacing.medium : CuratrSpacing.large)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
                 .frame(minHeight: compact ? CuratrIconFace.size : 44)
-                .curatrShape(.pill, fill: filled ? CuratrColor.mainAction : CuratrColor.atRest, raised: true)
+                .curatrShape(.pill, fill: filled ? CuratrColor.mainAction : CuratrColor.atRest, elevation: .pressable)
                 // Disabled reads as disabled in every theme, a borderless, shadowless one included.
                 .opacity(isEnabled ? 1 : 0.4)
         }
@@ -276,6 +276,14 @@ extension View {
     func curatrFieldPill() -> some View {
         padding(.horizontal, CuratrSpacing.medium)
             .frame(minHeight: 50)
-            .curatrShape(.field, fill: CuratrColor.atRest, raised: true)
+            .curatrShape(.field, fill: CuratrColor.atRest, elevation: .pressable)
+    }
+
+    /// A field for a few lines of text (a List's description, a bio): the same shape, colour and
+    /// shadow as `curatrFieldPill`, so it reads as somewhere to type rather than a card.
+    func curatrTextArea() -> some View {
+        tint(CuratrColor.text)
+            .padding(CuratrSpacing.cardPadding)
+            .curatrShape(.field, fill: CuratrColor.atRest, elevation: .pressable)
     }
 }

@@ -43,24 +43,10 @@ struct ThemeChoice: Identifiable, Sendable {
     /// before themes, so an existing device's Light, Dark or Follow System carries over.
     static let storageKey = "appearance"
 
-    /// Every theme, in the order the picker offers them.
+    /// Every theme, in the order the picker offers them. Neobrutalism alone for now: one look,
+    /// light day and night, that the other themes were taken out for while it's tried.
     static let all: [ThemeChoice] = [
-        ThemeChoice(id: "system", name: "Follow System", isPaid: false, look: .followsSystem(light: .light, dark: .dark), font: .muli),
-        ThemeChoice(id: "light", name: "Light", isPaid: false, look: .fixed(.light, .light), font: .muli),
-        ThemeChoice(id: "dark", name: "Dark", isPaid: false, look: .fixed(.dark, .dark), font: .muli),
-        ThemeChoice(
-            id: "brutalist", name: "Brutalist", isPaid: true, look: .fixed(.light, .brutalist),
-            font: ThemeFont(regular: "SpaceMono-Regular", bold: "SpaceMono-Bold", sizeFactor: 0.92, licence: "SpaceMono-OFL")
-        ),
-        ThemeChoice(
-            id: "flat", name: "Flat", isPaid: true, look: .fixed(.dark, .flat),
-            font: ThemeFont(regular: "Poppins-Regular", bold: "Poppins-Bold", sizeFactor: 0.94, licence: "Poppins-OFL")
-        ),
-        // Its PostScript names aren't its file names, which is what `UIFont(name:)` needs.
-        ThemeChoice(
-            id: "smooth", name: "Smooth", isPaid: true, look: .fixed(.light, .smooth),
-            font: ThemeFont(regular: "RoundedMplus1c-Regular", bold: "RoundedMplus1c-Bold", sizeFactor: 1, licence: "MPLUSRounded1c-OFL")
-        ),
+        ThemeChoice(id: "system", name: "Neobrutalism", isPaid: false, look: .fixed(.light, .neobrutalism), font: .neobrutalism),
     ]
 
     static func withID(_ id: String) -> ThemeChoice? {
@@ -138,131 +124,75 @@ struct ThemeFont: Sendable {
     /// system font silently, so `ThemeFontTests` loads each.
     let regular: String
     let bold: String
-    /// Scales every role's size, so a font that runs large reads about as big as Muli does.
+    /// The face a title role (`CuratrTextStyle.isTitle`) is set in, at its own size factor; `nil`
+    /// sets titles in `bold`.
+    var heading: String? = nil
+    var headingSizeFactor: CGFloat = 1
+    /// Scales every role's size, so a font that runs large reads about as big as the scale's sizes mean.
     let sizeFactor: CGFloat
     /// The licence's file name in the app bundle, without its `.txt`.
     let licence: String
 
-    static let muli = ThemeFont(regular: "Muli-Regular", bold: "Muli-Bold", sizeFactor: 1, licence: "Muli-OFL")
+    /// One grotesk for everything, titles in its Bold, after Gumroad's ABC Favorit (paid, so not
+    /// bundled): Hanken Grotesk, under the OFL. A variable font, so iOS names its Bold instance after
+    /// its default, Regular.
+    static let neobrutalism = ThemeFont(
+        regular: "HankenGrotesk-Regular", bold: "HankenGrotesk-Regular_Bold",
+        sizeFactor: 1, licence: "HankenGrotesk-OFL"
+    )
 }
 
-/// The paid themes' colours and drawing, as chosen from the prototype (#251). Light's and Dark's
-/// stay in `Theme.swift`. A borderless theme has an at-rest fill of its own, or a button would vanish
-/// on a card of the same colour.
+/// Neobrutalism's colours, after neobrutalism.com's light palette: a warm cream page, white cards,
+/// black ink and borders, its yellow for the one main action, a blue for what's chosen, and a hot
+/// pink for a Rating, cool enough to stand out from the cream where an orange blended in.
 extension CuratrTheme {
-    static let brutalist = CuratrTheme(
-        background: Color(hex: 0xFFE14D),
+    static let neobrutalism = CuratrTheme(
+        background: Color(hex: 0xFFF7E8),
         surface: .white,
         atRest: .white,
-        tintedSurface: Color(hex: 0xFFF0A0),
+        tintedSurface: Color(hex: 0xFFE7A3),
         text: .black,
-        secondaryText: Color(hex: 0x333333),
-        faint: .black,
+        secondaryText: Color(hex: 0x6B6355),
+        faint: Color(hex: 0xEFE7D6),
         border: .black,
-        mainAction: .black,
-        onMainAction: .white,
-        selected: Color(hex: 0xFF7AA8),
-        error: Color(hex: 0xD40000),
+        mainAction: Color(hex: 0xFFDC58),
+        onMainAction: .black,
+        selected: Color(hex: 0x74B9FF),
+        error: Color(hex: 0xE63946),
         onError: .white,
-        rating: Color(hex: 0x00D1B2),
+        rating: Color(hex: 0xFF90E8),
         onRating: .black,
         scrim: .black,
-        drawing: .brutalist
-    )
-
-    static let flat = CuratrTheme(
-        background: Color(hex: 0x10141C),
-        surface: Color(hex: 0x1C222E),
-        atRest: Color(hex: 0x2A3242),
-        tintedSurface: Color(hex: 0x2A3242),
-        text: Color(hex: 0xF1F4F9),
-        secondaryText: Color(hex: 0x9AA5B8),
-        faint: Color(hex: 0x323B4C),
-        border: Color(hex: 0x323B4C),
-        mainAction: Color(hex: 0x5B8CFF),
-        onMainAction: Color(hex: 0x0B0F17),
-        selected: Color(hex: 0x2C4478),
-        error: Color(hex: 0xF87171),
-        onError: Color(hex: 0x10141C),
-        rating: Color(hex: 0xFBBF24),
-        onRating: Color(hex: 0x10141C),
-        scrim: .black,
-        drawing: .flat
-    )
-
-    static let smooth = CuratrTheme(
-        background: Color(hex: 0xF6F1F8),
-        surface: .white,
-        atRest: .white,
-        tintedSurface: Color(hex: 0xEFE8F6),
-        text: Color(hex: 0x2B2533),
-        secondaryText: Color(hex: 0x776E85),
-        faint: Color(hex: 0xE5DDEC),
-        border: Color(hex: 0xE5DDEC),
-        mainAction: Color(hex: 0x7C5CFC),
-        onMainAction: .white,
-        selected: Color(hex: 0xE0D6FF),
-        error: Color(hex: 0xD9385E),
-        onError: .white,
-        rating: Color(hex: 0xFFB86B),
-        onRating: Color(hex: 0x2B2533),
-        scrim: .black,
-        drawing: .smooth
+        drawing: .neobrutalism
     )
 }
 
-/// How the paid themes draw their controls (#251). Today's is `CuratrDrawing.today`.
 extension CuratrDrawing {
-    /// Square everywhere, images and checkboxes included; a thick black border and a hard black
-    /// shadow; a press that sinks into the shadow with no spring.
-    static let brutalist = CuratrDrawing(
-        card: .radius(0),
-        panel: .radius(0),
-        pill: .radius(0),
-        field: .radius(0),
-        iconButton: .radius(0),
-        checkbox: .radius(0),
-        image: .radius(0),
-        indicator: .radius(0),
-        sheetRadius: 0,
-        borderWidth: 2.5,
-        selectedBorderWidth: 4,
+    /// Square, a 2pt black border, and hard black shadows with no blur (`CuratrElevation` says what
+    /// gets one). A press sinks a control into its shadow, which goes while it's down.
+    /// Gumroad's corners: 4pt on what's on the page, 8pt on a sheet. Nothing casts a shadow at
+    /// rest but a context menu; a pressed control pops out of the page, up and to the left, onto
+    /// its shadow, and one with no shadow shrinks.
+    static let neobrutalism = CuratrDrawing(
+        card: .radius(4),
+        panel: .radius(4),
+        pill: .radius(4),
+        field: .radius(4),
+        iconButton: .radius(4),
+        checkbox: .radius(4),
+        image: .radius(4),
+        indicator: .radius(2),
+        sheetRadius: 8,
+        borderWidth: 2,
+        selectedBorderWidth: 3.5,
         shadow: CuratrShadow(color: .black, radius: 0, x: 4, y: 4),
-        press: CuratrPress(scale: 1, offset: CGSize(width: 3, height: 3), animation: .linear(duration: 0.04))
-    )
-
-    /// No borders and no shadows: solid blocks of colour, small corners, and a press that fades.
-    /// Only where a drag will land keeps a border, the one mark it has.
-    static let flat = CuratrDrawing(
-        card: .radius(10),
-        panel: .radius(8),
-        pill: .radius(8),
-        field: .radius(8),
-        iconButton: .radius(8),
-        checkbox: .radius(8),
-        image: .radius(10),
-        indicator: .capsule,
-        sheetRadius: 10,
-        borderWidth: 0,
-        selectedBorderWidth: 2,
-        shadow: nil,
-        press: CuratrPress(scale: 1, opacity: 0.6)
-    )
-
-    /// Very round, a soft shadow in place of borders, and a press that shrinks on a slow spring.
-    static let smooth = CuratrDrawing(
-        card: .radius(32),
-        panel: .radius(26),
-        pill: .capsule,
-        field: .radius(26),
-        iconButton: .circle,
-        checkbox: .radius(6),
-        image: .radius(18),
-        indicator: .capsule,
-        sheetRadius: 32,
-        borderWidth: 0,
-        selectedBorderWidth: 2,
-        shadow: CuratrShadow(color: Color(hex: 0x4B2E83).opacity(0.14), radius: 12, x: 0, y: 5),
-        press: CuratrPress(scale: 0.94, animation: .spring(response: 0.45, dampingFraction: 0.8))
+        floatingShadow: CuratrShadow(color: .black, radius: 0, x: 4, y: 4),
+        press: CuratrPress(
+            scale: 1,
+            offset: CGSize(width: -4, height: -4),
+            popsOut: true,
+            shrinkScale: 0.96,
+            animation: .spring(response: 0.18, dampingFraction: 0.7)
+        )
     )
 }

@@ -64,6 +64,9 @@ struct HomeView<EntriesDestination: View>: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
+                // A row above, not an inset, so nothing scrolls on up behind it: the content
+                // ends at its bottom, with the scroll-edge line once something's beneath it.
+                header
                 if let accountNotice {
                     ModerationBanner(notice: accountNotice)
                         .padding(.horizontal, CuratrSpacing.screenHorizontal)
@@ -71,9 +74,6 @@ struct HomeView<EntriesDestination: View>: View {
                 }
                 content
             }
-            // An inset rather than a row above: the header's buttons float over home, which
-            // scrolls on up beneath them to the top of the screen, as an Entry does.
-            .safeAreaInset(edge: .top, spacing: 0) { header }
             .background(CuratrColor.background)
             .toolbar(.hidden, for: .navigationBar)
             .task(id: refreshID) { await load() }
@@ -149,19 +149,22 @@ struct HomeView<EntriesDestination: View>: View {
         .environment(\.addEntryToList) { path.append(ListRoute(list: $0, opening: .addingEntry)) }
     }
 
-    /// No title: home is where the app opens, so naming it tells no one anything. Signing out is
-    /// the Profile's business.
+    /// The wordmark rather than a title: home is where the app opens, so naming the screen tells no
+    /// one anything. Signing out is the Profile's business.
     private var header: some View {
         HStack {
-            #if DEBUG
-            BackendBadgeView()
-            #endif
+            Image("Wordmark")
+                .resizable()
+                .scaledToFit()
+                .frame(height: 32)
+                .accessibilityLabel("Curatr")
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             NewListButton(newList: $newList)
             NavigationLink(value: HomeRoute.ownProfile) {
                 ProfilePictureView(picture: ownProfile?.picture, size: 40)
                     // Still the picture's circle, but raised: here it's a button.
-                    .curatrRaised()
+                    .curatrElevation(.pressable)
             }
             .buttonStyle(.curatr)
             .accessibilityLabel("Your Profile")
@@ -180,8 +183,8 @@ struct HomeView<EntriesDestination: View>: View {
                         .padding(.horizontal, CuratrSpacing.screenHorizontal)
                         .padding(.vertical, CuratrSpacing.large)
                 }
-                // Up past the top of the screen, beneath the floating header, not cut off at the status bar.
-                .scrollClipDisabled()
+                // Under the header, with a line once something's beneath it, as on every other screen.
+                .curatrScrollEdgeLine()
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: CuratrSpacing.section) {
@@ -219,8 +222,8 @@ struct HomeView<EntriesDestination: View>: View {
                     .padding(.horizontal, CuratrSpacing.screenHorizontal)
                     .padding(.vertical, CuratrSpacing.large)
                 }
-                // Up past the top of the screen, beneath the floating header, not cut off at the status bar.
-                .scrollClipDisabled()
+                // Under the header, with a line once something's beneath it, as on every other screen.
+                .curatrScrollEdgeLine()
                 .refreshable { await load() }
             }
         } else if let loadErrorMessage {

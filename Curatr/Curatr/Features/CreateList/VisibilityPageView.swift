@@ -31,7 +31,7 @@ struct VisibilityPageView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: CuratrSpacing.large) {
                     Text("Privacy Settings")
@@ -71,9 +71,9 @@ struct VisibilityPageView: View {
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.top, CuratrSpacing.section)
-                .padding(.bottom, CuratrSpacing.floatingControlsClearance)
+                .padding(.bottom, CuratrSpacing.section)
             }
-            .curatrScrollEdgeLine()
+            .curatrScrollEdgeLine(atBottom: true)
             .background(CuratrColor.background)
             CreateListPageActions(
                 onBack: onBack,
@@ -81,6 +81,7 @@ struct VisibilityPageView: View {
                 primaryAction: onSubmit,
                 primaryDisabled: !canSubmit
             )
+                .listFlowBar()
         }
     }
 
@@ -139,7 +140,7 @@ struct VisibilityPageView: View {
                 .card,
                 fill: isSelected ? CuratrColor.selected : CuratrColor.atRest,
                 border: isSelected ? CuratrColor.text : CuratrColor.border,
-                raised: true
+                elevation: .pressable
             )
         }
         .buttonStyle(.curatr)

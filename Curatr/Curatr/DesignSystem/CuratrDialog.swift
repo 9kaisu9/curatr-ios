@@ -215,7 +215,7 @@ private struct CuratrDialogCard: View {
                 content
                 ScrollView { content }
             }
-            .curatrShape(.card, fill: CuratrColor.surface, raised: true)
+            .curatrShape(.card, fill: CuratrColor.surface, elevation: .floating)
             .padding(.horizontal, CuratrSpacing.section)
             .padding(.vertical, CuratrSpacing.section)
             .scaleEffect(isShown ? 1 : 0.92)
@@ -273,7 +273,7 @@ private struct CuratrActionSheetCard: View {
                     choices
                     ScrollView { choices }
                 }
-                .curatrShape(.card, fill: CuratrColor.surface, raised: true)
+                .curatrShape(.card, fill: CuratrColor.surface, elevation: .floating)
                     CuratrDialogPill(action: layout.cancel, destructiveStyle: .text) { choose(layout.cancel) }
                     .padding(.top, CuratrSpacing.xs)
             }
@@ -338,7 +338,7 @@ private struct CuratrDialogPill: View {
                 .padding(.horizontal, CuratrSpacing.large)
                 .padding(.vertical, CuratrSpacing.small)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .curatrShape(.pill, fill: background, border: border, raised: true)
+                .curatrShape(.pill, fill: background, border: border, elevation: .pressable)
         }
         .buttonStyle(.curatr)
         // Tells a dialog's "Delete Entry" from the page's own, behind it.

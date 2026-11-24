@@ -24,7 +24,10 @@ struct PlaceAddressPill: View {
                 .padding(.horizontal, CuratrSpacing.medium)
                 .frame(minHeight: 32)
                 .background(CuratrColor.atRest)
-                .curatrPillShape()
+                // Flat, though it opens Maps: it sits beside the Rating, a label, and a shadow on
+                // one of the two looked wrong. Its pin says it goes somewhere. The one exception to
+                // `CuratrElevation`'s rule.
+                .curatrPillShape(elevation: .flat)
         }
         .buttonStyle(.curatr)
         .accessibilityHint("Opens in Maps")
@@ -48,7 +51,7 @@ struct PlaceMap: View {
             }
             .frame(height: 180)
             // A card's corners, and raised, since the map is a button into Apple Maps.
-            .curatrShape(.card, raised: true)
+            .curatrShape(.card, elevation: .pressable)
             .allowsHitTesting(false)
             .curatrContentShape(.card)
         }

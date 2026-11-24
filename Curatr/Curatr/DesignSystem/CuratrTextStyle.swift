@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// Curatr's type scale (#110): every piece of text in the app is one of these roles, each a size +
-/// weight + default color, set in the theme's font (`ThemeFont`; Muli for the free choices), that scales with Dynamic Type via the system text style it sits
+/// weight + default color, set in the theme's font (`ThemeFont`; titles in its heading face, if it has one), that scales with Dynamic Type via the system text style it sits
 /// nearest. Views set text with `.curatrText(_:)` rather than picking a size, so "a section title"
 /// or "a row title" looks like itself on every screen. The Share Link pages
 /// (`worker/src/render.ts`) mirror the same hierarchy.
 ///
-/// | Role           | Muli         | Used for                                                      |
+/// | Role           | Size         | Used for                                                      |
 /// |----------------|--------------|---------------------------------------------------------------|
 /// | `heroTitle`    | 30 bold      | a screen's name set large under its picture: a List            |
 /// | `screenTitle`  | 22 bold      | a screen's own name: an Entry, a Profile                       |
@@ -58,6 +58,15 @@ enum CuratrTextStyle: CaseIterable {
         }
     }
 
+    /// A screen's, a sheet's or a section's title, which a theme with a heading face
+    /// (`ThemeFont.heading`) sets in it.
+    var isTitle: Bool {
+        switch self {
+        case .heroTitle, .screenTitle, .modalTitle, .sectionTitle: true
+        default: false
+        }
+    }
+
     /// The system text style whose Dynamic Type scaling this role follows.
     var relativeTo: Font.TextStyle {
         switch self {
@@ -74,11 +83,16 @@ enum CuratrTextStyle: CaseIterable {
     /// The role's size in `theme`'s font, which runs a little smaller where the font itself runs
     /// large.
     func size(in theme: ThemeChoice) -> CGFloat {
-        size * theme.font.sizeFactor
+        size * (heading(in: theme) == nil ? theme.font.sizeFactor : theme.font.headingSizeFactor)
     }
 
     func fontName(in theme: ThemeChoice) -> String {
-        bold ? theme.font.bold : theme.font.regular
+        heading(in: theme) ?? (bold ? theme.font.bold : theme.font.regular)
+    }
+
+    /// The heading face this role is set in, if it's a title and the theme has one.
+    private func heading(in theme: ThemeChoice) -> String? {
+        isTitle ? theme.font.heading : nil
     }
 
     /// The role's type in `theme`'s font, at a fraction of its size for text that has to step down

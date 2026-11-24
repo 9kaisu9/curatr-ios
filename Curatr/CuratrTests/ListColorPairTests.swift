@@ -51,20 +51,14 @@ final class ListColorPairTests: XCTestCase {
         }
     }
 
-    /// Navy text can't be read on a dark theme's card, so there that List keeps the white card it
-    /// was made with; on a light theme's it reads, so the card follows.
-    func testAnUntouchedCardStaysWhiteUnderAFontTooDarkForTheThemesCard() throws {
+    /// Navy text can't be read on a dark theme's card, where that List would keep the white card it
+    /// was made with; Neobrutalism's card is light, so there it reads and the card follows.
+    func testAnUntouchedCardFollowsALightThemeUnderADarkFont() {
         let navy = ListColor(hex: "#1B2A49")!
         let pair = ListColorPair(card: .defaultCard, font: navy)
-        for id in ["dark", "flat"] {
-            let theme = try XCTUnwrap(everyTheme.first { $0.name.hasPrefix(id) })
-            XCTAssertEqual(hex(pair.drawnCard, theme.traits), 0xFFFFFF, id)
-            XCTAssertEqual(pair.statusBar(in: theme.palette), .black, id)
-        }
-        for id in ["light", "brutalist", "smooth"] {
-            let theme = try XCTUnwrap(everyTheme.first { $0.name.hasPrefix(id) })
-            XCTAssertEqual(hex(pair.drawnCard, theme.traits), hex(theme.palette.surface), id)
-            XCTAssertEqual(pair.statusBar(in: theme.palette), .ground, id)
+        for theme in everyTheme {
+            XCTAssertEqual(hex(pair.drawnCard, theme.traits), hex(theme.palette.surface), theme.name)
+            XCTAssertEqual(pair.statusBar(in: theme.palette), .ground, theme.name)
         }
         for theme in everyTheme {
             XCTAssertEqual(hex(pair.drawnFont, theme.traits), 0x1B2A49, theme.name)

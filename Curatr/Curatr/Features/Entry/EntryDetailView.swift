@@ -113,40 +113,45 @@ struct EntryDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-                if draft == nil {
-                    EntryHeader(
-                        entry: entry,
-                        schema: schema,
-                        barBottom: barBottom,
-                        statusBarHeight: statusBarHeight,
-                        isNameUnderBar: $isNameUnderBar,
-                        showOnListMap: showOnListMapAction,
-                        onOpenPhoto: { viewedPhoto = $0 }
-                    )
-                    // Out of the Fields' margins, so the photo runs edge to edge.
-                    .padding(.horizontal, -CuratrSpacing.screenHorizontal)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: CuratrSpacing.large) {
+                    if draft == nil {
+                        EntryHeader(
+                            entry: entry,
+                            schema: schema,
+                            barBottom: barBottom,
+                            statusBarHeight: statusBarHeight,
+                            isNameUnderBar: $isNameUnderBar,
+                            showOnListMap: showOnListMapAction,
+                            onOpenPhoto: { viewedPhoto = $0 }
+                        )
+                        // Out of the Fields' margins, so the photo runs edge to edge.
+                        .padding(.horizontal, -CuratrSpacing.screenHorizontal)
+                    }
+                    if entry.isHeld {
+                        heldBanner
+                    }
+                    if draft != nil {
+                        editingContent
+                    } else {
+                        viewingContent
+                    }
                 }
-                if entry.isHeld {
-                    heldBanner
-                }
-                if draft != nil {
-                    editingContent
-                } else {
-                    viewingContent
-                }
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                .padding(.top, draft == nil ? 0 : CuratrSpacing.large)
+                .padding(.bottom, CuratrSpacing.large)
             }
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.top, draft == nil ? 0 : CuratrSpacing.large)
-            .padding(.bottom, CuratrSpacing.large)
+            .curatrScrollEdgeLine(isEnabled: draft != nil, atBottom: true)
+            // While viewing, up under the floating bar and the status bar, which draw over the photo;
+            // the bar draws its own line once revealed.
+            .ignoresSafeArea(edges: draft == nil ? .top : [])
+            .background(CuratrColor.background)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barBottom = $0 }
+            if draft != nil {
+                editingBar
+            }
         }
-        .curatrScrollEdgeLine(isEnabled: draft != nil)
-        // While viewing, up under the floating bar and the status bar, which draw over the photo;
-        // the bar draws its own line once revealed.
-        .ignoresSafeArea(edges: draft == nil ? .top : [])
-        .background(CuratrColor.background)
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barBottom = $0 }
         .curatrNavBar(
             draft == nil ? entry.name : "Edit Entry",
             isFloating: draft == nil,
@@ -173,24 +178,35 @@ struct EntryDetailView: View {
 
     @ViewBuilder
     private var navBarLeading: some View {
-        if let draft {
-            CuratrPillButton(title: "Cancel", filled: false, compact: true) {
-                // Photos taken during this edit, never saved with it.
-                photoUploads.discard(draft.photoIDs.filter { !entry.photoIDs.contains($0) })
-                endEditing()
-            }
-            .disabled(isSaving)
-        } else {
+        if draft == nil {
             CuratrBackButton()
+        }
+    }
+
+    /// Mid-edit, Cancel and Save, in a bar below the form as on Add Entry rather than up in the
+    /// nav bar.
+    @ViewBuilder
+    private var editingBar: some View {
+        if let draft {
+            CreateListPageActions(
+                primaryTitle: isSaving ? "Saving…" : "Save",
+                primaryAction: save,
+                primaryDisabled: isSaving || !draft.validate(against: schema).isEmpty
+            ) {
+                CuratrPillButton(title: "Cancel", filled: false, fillWidth: true) {
+                    // Photos taken during this edit, never saved with it.
+                    photoUploads.discard(draft.photoIDs.filter { !entry.photoIDs.contains($0) })
+                    endEditing()
+                }
+                .disabled(isSaving)
+            }
+            .background(CuratrColor.background)
         }
     }
 
     @ViewBuilder
     private var navBarTrailing: some View {
-        if let draft {
-            CuratrPillButton(title: isSaving ? "Saving…" : "Save", compact: true, action: save)
-                .disabled(isSaving || !draft.validate(against: schema).isEmpty)
-        } else {
+        if draft == nil {
             if canEdit {
                 FavoriteToggle(isFavorite: Binding(get: { entry.isFavorite }, set: setFavorite))
                     .disabled(isDeleting)

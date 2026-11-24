@@ -17,7 +17,7 @@ struct NameDetailsPageView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: CuratrSpacing.large) {
                     Text("Basic Information")
@@ -38,11 +38,12 @@ struct NameDetailsPageView: View {
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.top, CuratrSpacing.section)
-                .padding(.bottom, CuratrSpacing.floatingControlsClearance)
+                .padding(.bottom, CuratrSpacing.section)
             }
-            .curatrScrollEdgeLine()
+            .curatrScrollEdgeLine(atBottom: true)
             .background(CuratrColor.background)
             CreateListPageActions(onBack: nil, primaryTitle: "Next", primaryAction: onNext)
+                .listFlowBar()
         }
     }
 
@@ -71,11 +72,10 @@ struct NameDetailsPageView: View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
             Text("Description (Optional)")
                 .curatrText(.rowTitle)
-            CuratrCard {
-                TextField("What is this list for?", text: $description, axis: .vertical)
-                    .curatrText(.body)
-                    .lineLimit(3...6)
-            }
+            TextField("What is this list for?", text: $description, axis: .vertical)
+                .curatrText(.body)
+                .lineLimit(3...6)
+                .curatrTextArea()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

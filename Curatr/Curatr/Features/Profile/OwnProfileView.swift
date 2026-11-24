@@ -183,12 +183,10 @@ struct OwnProfileView: View {
                     .curatrText(.caption, color: remaining < 0 ? CuratrColor.error : CuratrColor.secondaryText)
                     .accessibilityLabel("\(remaining) characters left")
             }
-            CuratrCard {
-                TextField("A line or two about you", text: edit.bio, axis: .vertical)
-                    .curatrText(.body)
-                    .tint(CuratrColor.text)
-                    .lineLimit(3...6)
-            }
+            TextField("A line or two about you", text: edit.bio, axis: .vertical)
+                .curatrText(.body)
+                .lineLimit(3...6)
+                .curatrTextArea()
         }
     }
 
@@ -223,7 +221,7 @@ struct OwnProfileView: View {
                             .curatrText(.button)
                             .padding(.horizontal, CuratrSpacing.large)
                             .frame(minHeight: 44)
-                            .curatrShape(.pill, fill: CuratrColor.atRest, raised: true)
+                            .curatrShape(.pill, fill: CuratrColor.atRest, elevation: .pressable)
                     }
                     .buttonStyle(.curatr)
                     NavigationLink(value: ProfileRoute(handle: handle)) {
@@ -231,7 +229,7 @@ struct OwnProfileView: View {
                             .curatrText(.button, color: CuratrColor.onMainAction)
                             .padding(.horizontal, CuratrSpacing.large)
                             .frame(minHeight: 44)
-                            .curatrShape(.pill, fill: CuratrColor.mainAction, raised: true)
+                            .curatrShape(.pill, fill: CuratrColor.mainAction, elevation: .pressable)
                     }
                     .buttonStyle(.curatr)
                 }
@@ -243,7 +241,10 @@ struct OwnProfileView: View {
     private var accountSection: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.section) {
             curatrProSection
-            themeRow
+            // Nothing to pick while Curatr has one theme.
+            if ThemeChoice.all.count > 1 {
+                themeRow
+            }
             yourDataSection
             CuratrPillButton(title: isSigningOut ? "Signing Out…" : "Sign Out", filled: false) {
                 isSigningOut = true
@@ -271,7 +272,7 @@ struct OwnProfileView: View {
             }
             .padding(CuratrSpacing.cardPadding)
             .frame(minHeight: 50)
-            .curatrShape(.card, fill: CuratrColor.atRest, raised: true)
+            .curatrShape(.card, fill: CuratrColor.atRest, elevation: .pressable)
             .curatrContentShape(.card)
         }
         .buttonStyle(.curatr)

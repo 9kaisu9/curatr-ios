@@ -237,6 +237,7 @@ struct FieldCardView: View {
                     typePill(for: type)
                 }
             }
+            .curatrShadowRoom()
         }
     }
 
@@ -278,7 +279,7 @@ struct FieldCardView: View {
             .padding(.horizontal, CuratrSpacing.medium)
             .padding(.vertical, CuratrSpacing.small)
             .background(isActive ? CuratrColor.selected : CuratrColor.atRest)
-            .curatrPillShape(raised: isRaised)
+            .curatrPillShape(elevation: isRaised ? .pressable : .flat)
     }
 
     // MARK: Number bounds
@@ -363,7 +364,7 @@ struct FieldCardView: View {
                 .frame(width: boundFieldWidth)
                 .frame(minHeight: 36)
                 // A field like every other, at its own smaller size.
-                .curatrShape(.field, fill: CuratrColor.atRest, raised: true)
+                .curatrShape(.field, fill: CuratrColor.atRest, elevation: .pressable)
         }
     }
 
