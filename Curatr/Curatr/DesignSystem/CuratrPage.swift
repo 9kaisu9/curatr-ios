@@ -14,8 +14,8 @@ struct CuratrPage: Equatable {
     let faint: Color
     /// The status bar's colour over this ground.
     let statusBar: StatusBarColor
-    /// Whether text on it is drawn with a thin black outline: near-white ink, which a black line sets
-    /// off the ground in Curatr's bold-bordered way. Coloured or dark ink never is.
+    /// Whether text on it is drawn with a thin black outline, which sets it off the ground in
+    /// Curatr's bold-bordered way: on a List's own colours, whatever the ink; never on Curatr's.
     let outlinesText: Bool
 
     static let standard = CuratrPage(
@@ -27,24 +27,19 @@ struct CuratrPage: Equatable {
         outlinesText: false
     )
 
-    /// A ground of `background` with `ink` on it; its supporting text and marks are the ink, fainter.
-    /// Near-white ink (`outlinedInk`) is outlined, and its supporting text is then as solid as the
-    /// rest: an outline shows through translucent text and muddies it.
+    /// A List's ground of `background` with `ink` on it, its text outlined. Its supporting text is
+    /// as solid as the rest, since an outline shows through translucent text and muddies it; only
+    /// its faint marks (a divider) are the ink, fainter.
     init(background: Color, ink: ListColor, statusBar: StatusBarColor) {
-        let outlines = ink.luminance >= Self.outlinedInk
         self.init(
             background: background,
             text: ink.color,
-            secondaryText: outlines ? ink.color : ink.color.opacity(0.7),
+            secondaryText: ink.color,
             faint: ink.color.opacity(0.25),
             statusBar: statusBar,
-            outlinesText: outlines
+            outlinesText: true
         )
     }
-
-    /// How light ink must be to be outlined, as relative luminance (0 black, 1 white): white and
-    /// the palest tints, while every coloured preset (yellow, the brightest, is about 0.5) isn't.
-    static let outlinedInk = 0.75
 
     private init(background: Color, text: Color, secondaryText: Color, faint: Color, statusBar: StatusBarColor, outlinesText: Bool) {
         self.background = background

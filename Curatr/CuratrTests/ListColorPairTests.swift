@@ -102,15 +102,14 @@ final class ListColorPairTests: XCTestCase {
         XCTAssertEqual(page.statusBar, .ground)
     }
 
-    /// Near-white text is outlined in black; coloured and dark text isn't.
-    func testOnlyNearWhiteTextIsOutlined() {
-        XCTAssertTrue(ListColorPair(card: .blue, font: .white).page.outlinesText)
-        XCTAssertTrue(ListColorPair(card: .black, font: ListColor(hex: "#F2F2F2")!).page.outlinesText)
-        // An untouched font on a dark card is drawn white, so it's outlined too.
-        XCTAssertTrue(ListColorPair(card: .black, font: .defaultFont).page.outlinesText)
-        for color in [ListColor.yellow, .teal, .green, .orange, .pink, .red, .blue, .purple, .black] {
-            XCTAssertFalse(ListColorPair(card: .blue, font: color).page.outlinesText, color.hex)
+    /// Text on a List's own colours is outlined in black, whatever its colour; a List left on
+    /// Curatr's own colours isn't.
+    func testTextOnAListsOwnColoursIsOutlined() {
+        for color in [ListColor.white, .yellow, .red, .blue, .black] {
+            XCTAssertTrue(ListColorPair(card: .teal, font: color).page.outlinesText, color.hex)
         }
+        XCTAssertTrue(ListColorPair(card: .black, font: .defaultFont).page.outlinesText)
+        XCTAssertTrue(ListColorPair(card: .defaultCard, font: .red).page.outlinesText)
         XCTAssertFalse(ListColorPair(card: .defaultCard, font: .defaultFont).page.outlinesText)
     }
 
