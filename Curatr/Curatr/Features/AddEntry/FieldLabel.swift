@@ -11,6 +11,8 @@ struct FieldLabel: View {
     var isRequired: Bool = false
     var isVoiceFilled: Bool = false
 
+    @Environment(\.curatrPage) private var page
+
     var body: some View {
         HStack(spacing: CuratrSpacing.xs) {
             Text(text)
@@ -22,7 +24,7 @@ struct FieldLabel: View {
             if isVoiceFilled {
                 Image(systemName: "mic.fill")
                     .font(.caption2)
-                    .foregroundStyle(CuratrColor.secondaryText)
+                    .foregroundStyle(page.secondaryText)
                     .accessibilityLabel("Filled by Voice Entry")
             }
         }

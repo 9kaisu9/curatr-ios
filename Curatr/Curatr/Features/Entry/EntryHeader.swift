@@ -9,7 +9,8 @@ import SwiftUI
 /// `isNameUnderBar` turns true, and the bar takes its title, ground and line back.
 ///
 /// The status bar's clock and battery take whichever of black or white reads best over the
-/// photo's top strip; the ground's once the bar's ground is back, or with no photo.
+/// photo's top strip; the screen's ground's (`CuratrPage`) once the bar's ground is back, or with no
+/// photo.
 struct EntryHeader: View {
     let entry: Entry
     let schema: SchemaDraft
@@ -24,6 +25,7 @@ struct EntryHeader: View {
     let onOpenPhoto: (PhotoID) -> Void
 
     @State private var overPhoto: StatusBarColor?
+    @Environment(\.curatrPage) private var page
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -38,7 +40,7 @@ struct EntryHeader: View {
             }
             titleBlock
         }
-        .curatrStatusBar(isNameUnderBar || entry.mainPhoto == nil ? .ground : overPhoto ?? .ground)
+        .curatrStatusBar(isNameUnderBar || entry.mainPhoto == nil ? page.statusBar : overPhoto ?? page.statusBar)
     }
 
     private var titleBlock: some View {

@@ -151,7 +151,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(CuratrColor.background)
+            .background(page.background)
             .onChange(of: query) { queryStore.save(query, for: list.id) }
             // Initial too, so a List opened straight onto its map (`ListOpening.onMap`) is remembered as one.
             .onChange(of: mode, initial: true) { queryStore.save(mode, for: list.id) }
@@ -250,7 +250,12 @@ struct ListEntriesView<AddEntryContent: View>: View {
             // Outside every sheet and destination here, so Add Entry and Edit Entry's Place picker
             // can say a Place on this List is seen by everyone who sees the List (#197).
             .environment(\.isOnPublicList, list.details.visibility == .public)
+            // Outside the nav bar, so its ground is the List's too.
+            .curatrPage(page)
     }
+
+    /// The List's card colour behind its screen, its font colour on it (`ListColorPair.page`).
+    private var page: CuratrPage { list.details.colorPair.page }
 
     @ViewBuilder
     private func entryScreen(_ entry: Entry, startsEditing: Bool = false) -> some View {
@@ -269,6 +274,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
                 },
                 startsEditing: startsEditing
             )
+            .curatrPage(page)
         }
     }
 
@@ -314,6 +320,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     .overlay(alignment: .top) {
                         Rectangle().fill(CuratrColor.border).frame(height: 1)
                     }
+                    // Under the nav bar's ground, with no header of its own to say.
+                    .curatrStatusBar(page.statusBar)
                 } else {
                     entryList(loaded)
                 }
@@ -338,6 +346,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .padding(.horizontal, CuratrSpacing.section)
         } else {
             ProgressView()
+                .tint(page.text)
         }
     }
 
@@ -555,6 +564,8 @@ struct ListRoute: Hashable {
 private struct DistanceSortNotice: View {
     let location: PhoneLocation
 
+    @Environment(\.curatrPage) private var page
+
     var body: some View {
         HStack(alignment: .center, spacing: CuratrSpacing.medium) {
             switch location.access {
@@ -573,6 +584,7 @@ private struct DistanceSortNotice: View {
                         .curatrText(.caption)
                 } else {
                     ProgressView()
+                        .tint(page.text)
                     Text("Finding your location to sort by distance…")
                         .curatrText(.caption)
                 }

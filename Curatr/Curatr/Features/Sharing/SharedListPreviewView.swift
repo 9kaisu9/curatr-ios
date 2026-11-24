@@ -50,6 +50,7 @@ struct SharedListPreviewView: View {
                         canEdit: false,
                         canReport: false
                     )
+                    .curatrPage(preview.details.colorPair.page)
                 }
             }
         }

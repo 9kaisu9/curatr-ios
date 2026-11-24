@@ -75,6 +75,33 @@ final class ListColorPairTests: XCTestCase {
         }
     }
 
+    /// A List's screen takes its card colour behind everything and its font colour on it.
+    func testAChosenCardIsTheScreensGroundWithTheFontOnIt() {
+        let page = ListColorPair(card: .black, font: .yellow).page
+        XCTAssertEqual(hex(page.background), 0x000000)
+        XCTAssertEqual(hex(page.text), 0x94CC5C)
+        XCTAssertEqual(page.statusBar, .white)
+    }
+
+    /// An untouched font on a chosen card is whichever of black or white reads there, as on the card.
+    func testAnUntouchedFontOnAChosenCardsScreenReadsThere() {
+        let page = ListColorPair(card: .black, font: .defaultFont).page
+        XCTAssertEqual(hex(page.text), 0xFFFFFF)
+    }
+
+    /// Left on white and black, the screen is Curatr's own: cream, not the white of a card.
+    func testTheDefaultPairLeavesTheScreenAsCuratrsOwn() {
+        XCTAssertEqual(ListColorPair(card: .defaultCard, font: .defaultFont).page, .standard)
+    }
+
+    /// A chosen font on an untouched card colours the text on Curatr's own ground.
+    func testAChosenFontOnAnUntouchedCardKeepsCuratrsGround() {
+        let page = ListColorPair(card: .defaultCard, font: .red).page
+        XCTAssertEqual(hex(page.background), hex(CuratrTheme.neobrutalism.background))
+        XCTAssertEqual(hex(page.text), 0xCC5C5C)
+        XCTAssertEqual(page.statusBar, .ground)
+    }
+
     private func hex(_ color: Color, _ traits: UITraitCollection? = nil) -> UInt32 {
         var uiColor = UIColor(color)
         if let traits { uiColor = uiColor.resolvedColor(with: traits) }

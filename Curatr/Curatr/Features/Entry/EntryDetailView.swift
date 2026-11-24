@@ -47,6 +47,8 @@ struct EntryDetailView: View {
     private let startsEditing: Bool
 
     @Environment(\.dismiss) private var dismiss
+    /// The List's colours, from the screen that opened this one (`ListColorPair.page`).
+    @Environment(\.curatrPage) private var page
     @Environment(PhotoUploads.self) private var photoUploads
 
     @State private var entry: Entry
@@ -146,7 +148,7 @@ struct EntryDetailView: View {
             // While viewing, up under the floating bar and the status bar, which draw over the photo;
             // the bar draws its own line once revealed.
             .ignoresSafeArea(edges: draft == nil ? .top : [])
-            .background(CuratrColor.background)
+            .background(page.background)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { barBottom = $0 }
             if draft != nil {
                 editingBar
@@ -200,7 +202,9 @@ struct EntryDetailView: View {
                 }
                 .disabled(isSaving)
             }
-            .background(CuratrColor.background)
+            .background(page.background)
+            // Editing has no header to say, and the bar's ground is the page's.
+            .curatrStatusBar(page.statusBar)
         }
     }
 
@@ -251,7 +255,7 @@ struct EntryDetailView: View {
                     // name/value pair reads as one unit rather than a run of alternating lines.
                     if field.id != schema.fields.first?.id {
                         Rectangle()
-                            .fill(CuratrColor.faint)
+                            .fill(page.faint)
                             .frame(height: 1)
                     }
                     VStack(alignment: .leading, spacing: CuratrSpacing.xs) {

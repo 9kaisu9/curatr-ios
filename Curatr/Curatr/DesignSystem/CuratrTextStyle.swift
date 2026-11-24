@@ -51,10 +51,13 @@ enum CuratrTextStyle: CaseIterable {
 
     /// The color the role takes unless its context says otherwise (white on a filled button,
     /// red for a destructive action).
-    var color: Color {
+    var color: Color { color(on: .standard) }
+
+    /// The role's colour straight on `page`'s ground.
+    func color(on page: CuratrPage) -> Color {
         switch self {
-        case .secondary, .caption: CuratrColor.secondaryText
-        default: CuratrColor.text
+        case .secondary, .caption: page.secondaryText
+        default: page.text
         }
     }
 
@@ -92,15 +95,27 @@ extension View {
     /// Sets this text in one of Curatr's type roles. `color` overrides the role's default for a
     /// context that needs its own (white on black, red for destructive). `scale` shrinks it, only
     /// where a fixed space leaves no other way to fit.
+    /// Without one, it takes the role's colour on the screen's ground (`CuratrPage`).
     func curatrText(_ style: CuratrTextStyle, color: Color? = nil, scale: CGFloat = 1) -> some View {
         curatrFont(style, scale: scale)
-            .foregroundStyle(color ?? style.color)
+            .modifier(CuratrTextColorModifier(style: style, color: color))
     }
 
     /// A role's type without its color, for a label whose color belongs to its control — a
     /// toolbar button's tint, which dims itself when the button is disabled.
     func curatrFont(_ style: CuratrTextStyle, scale: CGFloat = 1) -> some View {
         modifier(CuratrFontModifier(style: style, scale: scale))
+    }
+}
+
+private struct CuratrTextColorModifier: ViewModifier {
+    let style: CuratrTextStyle
+    let color: Color?
+
+    @Environment(\.curatrPage) private var page
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(color ?? style.color(on: page))
     }
 }
 

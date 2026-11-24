@@ -146,6 +146,9 @@ struct RecentEntryDestination: View {
     var showOnListMap: (Entry) -> Void = { _ in }
 
     @State private var schema: SchemaDraft?
+    /// The List's colours, for the Entry's screen. Curatr's own until they've loaded, or if they
+    /// can't: they're only how the screen looks.
+    @State private var page = CuratrPage.standard
     @State private var loadErrorMessage: String?
 
     var body: some View {
@@ -160,6 +163,7 @@ struct RecentEntryDestination: View {
                     showOnListMap: schema.placesEnabled ? showOnListMap : nil,
                     startsEditing: startsEditing
                 )
+                .curatrPage(page)
             } else {
                 Group {
                     if let loadErrorMessage {
@@ -179,8 +183,10 @@ struct RecentEntryDestination: View {
 
     private func load() async {
         guard schema == nil else { return }
+        async let details = try? schemaRepository.loadListDetails(listID: recent.listID)
         do {
             schema = try await schemaRepository.load(listID: recent.listID)
+            if let details = await details { page = details.colorPair.page }
             loadErrorMessage = nil
         } catch {
             if let message = error.loadFailureMessage { loadErrorMessage = message }
