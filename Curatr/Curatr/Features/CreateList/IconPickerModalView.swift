@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// The full icon-picker sheet, mirroring the RN reference's `IconPicker` modal: a header with a
-/// close button, a search field, and a grid of icon options. Curatr renders SF Symbols where the
-/// RN app renders Ionicons — the icon set is a curated equivalent, not a literal port, since the
-/// two platforms don't share a symbol library. Every symbol is drawn in the List's own colours,
-/// picked under its Name; tapping one picks it and closes the sheet.
+/// The full icon-picker sheet: a header with a close button, a search field, and the symbols a List
+/// can take (`ListSymbolCatalog`), grouped under a heading per theme, or as one run of matches while
+/// searching. Each is drawn as the sticker it'll be (`ListSymbolStickerView`) in the List's own
+/// colours, picked under its Name; tapping one picks it and closes the sheet.
 struct IconPickerModalView: View {
     @Binding var selection: ListIcon?
     var cardColor: ListColor = .defaultCard
@@ -13,26 +12,8 @@ struct IconPickerModalView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var searchQuery = ""
 
-    /// A curated set of SF Symbols covering the same categories as the RN reference's
-    /// `ICON_OPTIONS` (food, travel, entertainment, sports, home, nature, work, and so on) —
-    /// not a 1:1 port, since Ionicons and SF Symbols aren't the same library.
-    static let options: [String] = [
-        "list.bullet", "fork.knife", "cup.and.saucer", "wineglass", "birthday.cake",
-        "airplane", "car.fill", "bicycle", "fuelpump", "map", "location", "globe",
-        "film", "tv", "gamecontroller", "headphones", "music.note", "theatermasks",
-        "figure.run", "sportscourt", "trophy", "medal", "basketball", "football",
-        "tennisball", "dumbbell",
-        "house", "bed.double", "sofa", "lamp.desk",
-        "book", "graduationcap", "pencil", "doc.text",
-        "leaf", "flame", "drop", "snowflake", "sun.max", "moon", "cloud",
-        "cart", "bag", "creditcard", "gift",
-        "laptopcomputer", "desktopcomputer", "camera", "phone", "wifi",
-        "heart", "star", "flag", "person.2",
-        "briefcase", "building.2",
-        "pawprint", "toilet", "square.grid.3x3.fill", "figure.pool.swim", "mountain.2", "dice",
-        "takeoutbag.and.cup.and.straw", "sun.horizon", "figure.play", "building.columns",
-        "bookmark", "paintbrush", "hammer", "wrench.and.screwdriver", "key", "lightbulb",
-    ]
+    /// The sticker inside each 70-point cell, leaving room round its border and shadow.
+    private static let stickerSide: CGFloat = 54
 
     private let columns = [GridItem(.adaptive(minimum: 70), spacing: CuratrSpacing.medium)]
 
@@ -79,9 +60,20 @@ struct IconPickerModalView: View {
 
     private var iconGrid: some View {
         ScrollView {
-            LazyVGrid(columns: columns, spacing: CuratrSpacing.medium) {
-                ForEach(filteredOptions, id: \.self) { icon in
-                    iconButton(for: icon)
+            LazyVGrid(columns: columns, alignment: .leading, spacing: CuratrSpacing.medium) {
+                if searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
+                    ForEach(ListSymbolCatalog.sections, id: \.title) { section in
+                        Section {
+                            ForEach(section.symbols, id: \.name, content: iconButton)
+                        } header: {
+                            Text(section.title)
+                                .curatrText(.sectionTitle)
+                                .accessibilityAddTraits(.isHeader)
+                                .padding(.top, CuratrSpacing.small)
+                        }
+                    }
+                } else {
+                    ForEach(filteredOptions, id: \.name, content: iconButton)
                 }
             }
             .padding(CuratrSpacing.screenHorizontal)
@@ -89,31 +81,32 @@ struct IconPickerModalView: View {
         .curatrScrollEdgeLine()
     }
 
-    private func iconButton(for icon: String) -> some View {
-        let isSelected = selectedSymbolName == icon
+    private func iconButton(for symbol: ListSymbolCatalog.Symbol) -> some View {
+        let colorPair = ListColorPair(card: cardColor, font: fontColor)
+        let isSelected = selectedSymbolName == symbol.name
         return Button {
-            selection = .symbol(name: icon)
+            selection = .symbol(name: symbol.name)
             dismiss()
         } label: {
-            Image(systemName: icon)
-                .font(.system(size: 28))
-                .foregroundStyle(ListColorPair(card: cardColor, font: fontColor).drawnFont)
+            ListSymbolStickerView(symbol: symbol.name, colorPair: colorPair, side: Self.stickerSide)
                 .frame(width: 70, height: 70)
                 .curatrShape(
                     .card,
-                    fill: ListColorPair(card: cardColor, font: fontColor).drawnCard,
+                    fill: colorPair.drawnCard,
                     border: isSelected ? CuratrColor.text : CuratrColor.border,
                     weight: isSelected ? .selected : .regular,
                     elevation: .pressable
                 )
         }
         .buttonStyle(.curatr)
+        .accessibilityLabel(symbol.label)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// The currently-selected symbol's name, or `nil` if nothing's selected yet or the current
-    /// selection is a photo instead of a symbol.
+    /// The picker's symbol for the current selection — an older List's `car.fill` shows as `car` —
+    /// or `nil` if nothing's selected yet or the selection is a photo instead of a symbol.
     private var selectedSymbolName: String? {
-        if case let .symbol(name) = selection { return name }
+        if case let .symbol(name) = selection { return ListSymbolCatalog.canonical(name) }
         return nil
     }
 
@@ -129,8 +122,7 @@ struct IconPickerModalView: View {
         }
     }
 
-    private var filteredOptions: [String] {
-        guard !searchQuery.isEmpty else { return Self.options }
-        return Self.options.filter { $0.localizedCaseInsensitiveContains(searchQuery) }
+    private var filteredOptions: [ListSymbolCatalog.Symbol] {
+        ListSymbolCatalog.search(searchQuery)
     }
 }
