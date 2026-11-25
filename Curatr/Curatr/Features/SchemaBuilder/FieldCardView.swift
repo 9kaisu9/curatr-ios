@@ -237,7 +237,6 @@ struct FieldCardView: View {
                     typePill(for: type)
                 }
             }
-            .curatrShadowRoom()
         }
     }
 

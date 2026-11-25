@@ -209,7 +209,7 @@ _Avoid:_ "public account" — every Account has a Profile, but it's public only 
 
 ## Look
 
-The one way the app draws: Neobrutalism (ADR-0017). A cream page, white cards with a 2pt black border and slightly rounded corners, a yellow main action, a blue for what's chosen, a pink **Rating**, set in Hanken Grotesk. Nothing casts a shadow at rest but a context menu; a control pops out onto its shadow while it's pressed. It's the same for every **Account**, light whatever the phone is set to, and nothing about it is chosen or sold. A List's own colours stay as their owner chose. The Share Link pages keep their own look, in Muli.
+The one way the app draws: Neobrutalism (ADR-0017). A cream page, white cards with a 2pt black border and slightly rounded corners, a yellow main action, a blue for what's chosen, a pink **Rating**, set in Hanken Grotesk. Only a context menu casts a shadow; a control shrinks a little while it's pressed. It's the same for every **Account**, light whatever the phone is set to, and nothing about it is chosen or sold. A List's own colours stay as their owner chose. The Share Link pages keep their own look, in Muli.
 
 _Avoid:_ "Theme" — Curatr has no Themes to choose between (they were taken out with ADR-0017). "Skin" or "style" for it.
 

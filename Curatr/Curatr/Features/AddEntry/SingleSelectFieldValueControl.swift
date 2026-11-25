@@ -19,7 +19,6 @@ struct SingleSelectFieldValueControl: View {
                     pill(for: option)
                 }
             }
-            .curatrShadowRoom()
         }
     }
 

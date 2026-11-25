@@ -454,7 +454,6 @@ struct EntrySortFilterSheet: View {
                     }
                 }
             }
-            .curatrShadowRoom()
         }
     }
 

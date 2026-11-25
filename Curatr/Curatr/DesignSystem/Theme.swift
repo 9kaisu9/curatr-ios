@@ -99,7 +99,7 @@ extension Color {
 }
 
 /// A white, bordered card — Curatr's one container shape, standing on its own on the page. It
-/// only holds things, so it's flat: the controls in it cast the shadows (`CuratrElevation`). Border defaults to `CuratrColor.border`; pass a different color for a
+/// only holds things, so it's flat (`CuratrElevation`). Border defaults to `CuratrColor.border`; pass a different color for a
 /// section that needs its own accent (e.g. Rating's amber border, distinguishing it from a Field
 /// card).
 struct CuratrCard<Content: View>: View {
@@ -209,8 +209,8 @@ extension View {
             .curatrShape(.field, fill: CuratrColor.atRest, elevation: .pressable)
     }
 
-    /// A field for a few lines of text (a List's description, a bio): the same shape, colour and
-    /// shadow as `curatrFieldPill`, so it reads as somewhere to type rather than a card.
+    /// A field for a few lines of text (a List's description, a bio): the same shape and colour
+    /// as `curatrFieldPill`, so it reads as somewhere to type rather than a card.
     func curatrTextArea() -> some View {
         tint(CuratrColor.text)
             .padding(CuratrSpacing.cardPadding)

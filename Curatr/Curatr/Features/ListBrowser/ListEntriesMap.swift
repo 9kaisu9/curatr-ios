@@ -236,7 +236,7 @@ private struct EntryPin: View {
     var body: some View {
         Button(action: action) {
             pin
-                // A button, so it casts the pressable shadow, in the pin's own outline.
+                // A button, so pressable (`CuratrElevation`).
                 .curatrElevation(.pressable)
                 // Grown from the nose's tip, so a selected pill still points at its Place.
                 .scaleEffect(isSelected ? 1.15 : 1, anchor: showsLabel ? .bottom : .center)
