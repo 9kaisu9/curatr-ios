@@ -80,7 +80,7 @@ final class StarterTests: XCTestCase {
             guard case let .symbol(name) = starter.icon else {
                 return XCTFail("\(starter.name) needs a symbol icon")
             }
-            XCTAssertTrue(IconPickerModalView.options.contains(name), "\(starter.name): \(name)")
+            XCTAssertEqual(ListSymbolCatalog.canonical(name), name, "\(starter.name): \(name)")
             XCTAssertNotNil(UIImage(systemName: name), "\(starter.name): no symbol named \(name)")
         }
     }

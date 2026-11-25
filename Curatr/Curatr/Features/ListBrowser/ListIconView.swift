@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A List's icon, filling whatever frame it's given: the symbol in the List's font colour on its
-/// card colour, the photo cropped to fill (fetched as any Photo is, through `PhotoImage`), or —
+/// A List's icon, filling whatever frame it's given: the symbol as a sticker (`ListSymbolStickerView`)
+/// on its card colour, the photo cropped to fill (fetched as any Photo is, through `PhotoImage`), or —
 /// unset, or a photo with no bytes to show — the plain "+" placeholder CONTEXT.md asks for. Shared
 /// by the List's card, the shared-List preview, the icon picker and Create/Edit List so a List looks
 /// the same in each; the List's own screen draws its symbol on a dotted band instead (`ListHeader`).
@@ -14,9 +14,7 @@ struct ListIconView: View {
     var body: some View {
         switch icon {
         case let .symbol(name):
-            Image(systemName: name)
-                .font(.system(size: symbolSize))
-                .foregroundStyle(ListColorPair(card: cardColor, font: fontColor).drawnFont)
+            ListSymbolStickerView(symbol: name, colorPair: ListColorPair(card: cardColor, font: fontColor), side: symbolSize * 1.8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(ListColorPair(card: cardColor, font: fontColor).drawnCard)
         case let .photo(photoID):

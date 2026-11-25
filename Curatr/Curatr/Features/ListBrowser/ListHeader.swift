@@ -41,7 +41,7 @@ struct ListHeader: View {
     static let bandHeightBelowBar: CGFloat = 160
 
     /// How large the symbol stands on its band.
-    static let bandSymbolSize: CGFloat = 72
+    static let bandSymbolSide: CGFloat = 112
 
     /// The dots on a symbol's band: about 3.5pt across, on a 10pt square (#275).
     static let bandDots = DotGrid(diameter: 3.5, spacing: 10)
@@ -76,7 +76,7 @@ struct ListHeader: View {
     }
 
     /// The card colour, dotted in the font colour (`DotGrid`) so the band reads as a picture against
-    /// the page below, which is the card colour too; the symbol on top, outlined as the text is.
+    /// the page below, which is the card colour too; the symbol on top as a sticker (#274).
     private func band(_ symbol: String) -> some View {
         Rectangle()
             .fill(details.colorPair.drawnCard)
@@ -84,10 +84,7 @@ struct ListHeader: View {
                 Self.bandDots.fill(details.colorPair.drawnFont.opacity(Self.bandDotOpacity))
             }
             .overlay {
-                Image(systemName: symbol)
-                    .font(.system(size: Self.bandSymbolSize))
-                    .foregroundStyle(details.colorPair.drawnFont)
-                    .curatrTextOutline(isOn: page.outlinesText)
+                ListSymbolStickerView(symbol: symbol, colorPair: details.colorPair, side: Self.bandSymbolSide)
                     .padding(.top, barBottom)
             }
             .heroPicture(height: barBottom + Self.bandHeightBelowBar, refreshInset: refreshHold.inset)

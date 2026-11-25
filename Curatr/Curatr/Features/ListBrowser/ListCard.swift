@@ -230,10 +230,7 @@ struct ListCardFace: View {
     private var symbolLayout: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             if case let .symbol(name) = details.icon {
-                Image(systemName: name)
-                    .font(.system(size: 30))
-                    .foregroundStyle(foreground)
-                    .frame(height: 40)
+                ListSymbolStickerView(symbol: name, colorPair: details.colorPair, side: 48)
             }
             Spacer(minLength: CuratrSpacing.medium)
             labels()
