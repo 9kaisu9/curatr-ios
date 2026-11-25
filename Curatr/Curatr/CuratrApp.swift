@@ -38,7 +38,8 @@ struct CuratrApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let accountSession = authSessionStore.accountSession {
+                if let accountSession = Optional(authSessionStore.accountSession
+                    ?? AccountSession(accountID: AccountID(rawValue: SeededEntryFixtures.ownerAccountID), fixedAccessToken: "prototype")) {
                     SignedInRootView(
                         accountSession: accountSession,
                         openedLink: $openedLink,
@@ -74,6 +75,7 @@ struct CuratrApp: App {
                 }
             }
             // So a screen can set the status bar's colour over its own picture (a List's photo).
+            .onAppear { PrototypeIconSwitcherWindow.install() }
             .onAppear { StatusBarHost.install() }
             .progressViewStyle(.curatr)
         }
@@ -184,6 +186,7 @@ private struct SignedInRootView: View {
             }
         }
         let placesListID = ListID()
+        let dinnerID = ListID(), filmsID = ListID(), tripsID = ListID()
         // One Main Photo among the map's Entries, so its card shows both shapes (#265).
         let kaffeinePhotoID = PhotoID()
         var placesSchema = SchemaDraft(placesEnabled: true)
@@ -193,10 +196,15 @@ private struct SignedInRootView: View {
             placesSchema.updateField(visited)
         }
         let fakeSchemaRepository = startsEmpty ? FakeSchemaRepository() : FakeSchemaRepository(
-            schemasByListID: [fixtureListID: fixtureSchema, placesListID: placesSchema],
+            schemasByListID: [fixtureListID: fixtureSchema, placesListID: placesSchema,
+                              dinnerID: SchemaDraft(), filmsID: SchemaDraft(), tripsID: SchemaDraft()],
             listDetailsByListID: [
                 fixtureListID: EditListFixtures.editingExistingListDetails,
-                placesListID: ListDetails(name: "Coffee Spots", description: "Flat whites worth the detour."),
+                placesListID: ListDetails(name: "Coffee Spots", description: "Flat whites worth the detour.", icon: .symbol(name: "cup.and.saucer")),
+                // PROTOTYPE (#274): a light card, a dark card and the default colours.
+                dinnerID: ListDetails(name: "Dinner Spots", icon: .symbol(name: "fork.knife"), cardColor: .teal, fontColor: .black),
+                filmsID: ListDetails(name: "Films", icon: .symbol(name: "film"), cardColor: .blue, fontColor: .white),
+                tripsID: ListDetails(name: "Trips", icon: .symbol(name: "airplane")),
             ]
         )
         let fakeEntryRepository = startsEmpty ? FakeEntryRepository() : FakeEntryRepository(

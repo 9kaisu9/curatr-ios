@@ -230,10 +230,8 @@ struct ListCardFace: View {
     private var symbolLayout: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             if case let .symbol(name) = details.icon {
-                Image(systemName: name)
-                    .font(.system(size: 30))
-                    .foregroundStyle(foreground)
-                    .frame(height: 40)
+                PrototypeListGlyph(name: name, box: 44, card: background, font: foreground, place: .card)
+                    .frame(height: 44)
             }
             Spacer(minLength: CuratrSpacing.medium)
             labels()

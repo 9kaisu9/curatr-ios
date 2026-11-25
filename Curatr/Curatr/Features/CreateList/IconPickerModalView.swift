@@ -95,9 +95,12 @@ struct IconPickerModalView: View {
             selection = .symbol(name: icon)
             dismiss()
         } label: {
-            Image(systemName: icon)
-                .font(.system(size: 28))
-                .foregroundStyle(ListColorPair(card: cardColor, font: fontColor).drawnFont)
+            PrototypeListGlyph(
+                name: icon, box: 54,
+                card: ListColorPair(card: cardColor, font: fontColor).drawnCard,
+                font: ListColorPair(card: cardColor, font: fontColor).drawnFont,
+                place: .picker
+            )
                 .frame(width: 70, height: 70)
                 .curatrShape(
                     .card,

@@ -66,11 +66,13 @@ struct ListHeader: View {
     }
 
     private var band: some View {
-        Rectangle()
-            .fill(details.colorPair.drawnCard)
+        PrototypeDottedBand(card: details.colorPair.drawnCard, font: details.colorPair.drawnFont)
             .overlay {
-                ListIconView(icon: details.icon, cardColor: details.cardColor, fontColor: details.fontColor, symbolSize: 72)
-                    .padding(.top, barBottom)
+                if case let .symbol(name) = details.icon {
+                    PrototypeListGlyph(name: name, box: 108, card: details.colorPair.drawnCard, font: details.colorPair.drawnFont)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(.top, barBottom)
+                }
             }
             .heroPicture(height: barBottom + Self.bandHeightBelowBar, refreshInset: refreshHold.inset)
             .accessibilityHidden(true)
