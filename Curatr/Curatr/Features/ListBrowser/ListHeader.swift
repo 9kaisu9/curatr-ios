@@ -6,8 +6,9 @@ import SwiftUI
 ///
 /// The picture is the List's icon at full width:
 /// - **a photo** (`HeroPhoto`), 340pt tall. A tap opens it whole.
-/// - **a symbol**: a band of the List's card colour, the symbol large in its font colour, centred
-///   in what shows below the nav bar.
+/// - **a symbol**: a band of the List's card colour dotted in its font colour, the symbol large in
+///   its font colour on top, centred in what shows below the nav bar. The dots set the band off the
+///   page, which is the card colour too (#275).
 /// - **no icon**: nothing, and the Name leads, just below the nav bar.
 ///
 /// The nav bar's buttons float over it (`isFloating`). The picture scrolls up at a little over half
@@ -39,13 +40,22 @@ struct ListHeader: View {
     /// How much of a symbol's band shows below the nav bar.
     static let bandHeightBelowBar: CGFloat = 160
 
+    /// How large the symbol stands on its band.
+    static let bandSymbolSize: CGFloat = 72
+
+    /// The dots on a symbol's band: about 3.5pt across, on a 10pt square (#275).
+    static let bandDots = DotGrid(diameter: 3.5, spacing: 10)
+
+    /// How strongly the band's dots show the font colour.
+    static let bandDotOpacity: Double = 0.5
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             switch details.icon {
             case let .photo(photoID):
                 photo(photoID)
-            case .symbol:
-                band
+            case let .symbol(symbol):
+                band(symbol)
             case nil:
                 EmptyView()
             }
@@ -65,11 +75,19 @@ struct ListHeader: View {
         ) { onOpenPhoto(photoID) }
     }
 
-    private var band: some View {
+    /// The card colour, dotted in the font colour (`DotGrid`) so the band reads as a picture against
+    /// the page below, which is the card colour too; the symbol on top, outlined as the text is.
+    private func band(_ symbol: String) -> some View {
         Rectangle()
             .fill(details.colorPair.drawnCard)
             .overlay {
-                ListIconView(icon: details.icon, cardColor: details.cardColor, fontColor: details.fontColor, symbolSize: 72)
+                Self.bandDots.fill(details.colorPair.drawnFont.opacity(Self.bandDotOpacity))
+            }
+            .overlay {
+                Image(systemName: symbol)
+                    .font(.system(size: Self.bandSymbolSize))
+                    .foregroundStyle(details.colorPair.drawnFont)
+                    .curatrTextOutline(isOn: page.outlinesText)
                     .padding(.top, barBottom)
             }
             .heroPicture(height: barBottom + Self.bandHeightBelowBar, refreshInset: refreshHold.inset)
