@@ -18,8 +18,8 @@ final class CuratrDrawingTests: XCTestCase {
         sheetRadius: 8,
         borderWidth: 3,
         selectedBorderWidth: 5,
-        shadow: CuratrShadow(color: .black, radius: 0, x: 4, y: 4),
-        press: CuratrPress(scale: 1, offset: CGSize(width: 3, height: 3))
+        menuShadow: CuratrShadow(color: .black, radius: 0, x: 4, y: 4),
+        press: CuratrPress(scale: 1)
     )
 
     func testEachRoleGivesTheThemesCorner() {

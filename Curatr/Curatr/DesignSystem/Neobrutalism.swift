@@ -53,9 +53,8 @@ extension CuratrTheme {
 
 extension CuratrDrawing {
     /// Gumroad's corners: 4pt on what's on the page, 8pt on a sheet, and a 2pt black border.
-    /// Nothing casts a shadow at rest but a context menu; a pressed control pops out of the page,
-    /// up and to the left, onto a hard black shadow with no blur, and one with no shadow
-    /// (`CuratrElevation`) shrinks.
+    /// Only a context menu casts a shadow, hard and black with no blur (`CuratrElevation`); a
+    /// pressed control shrinks a little in place.
     static let neobrutalism = CuratrDrawing(
         card: .radius(4),
         panel: .radius(4),
@@ -68,13 +67,9 @@ extension CuratrDrawing {
         sheetRadius: 8,
         borderWidth: 2,
         selectedBorderWidth: 3.5,
-        shadow: CuratrShadow(color: .black, radius: 0, x: 4, y: 4),
-        floatingShadow: CuratrShadow(color: .black, radius: 0, x: 4, y: 4),
+        menuShadow: CuratrShadow(color: .black, radius: 0, x: 4, y: 4),
         press: CuratrPress(
-            scale: 1,
-            offset: CGSize(width: -4, height: -4),
-            popsOut: true,
-            shrinkScale: 0.96,
+            scale: 0.96,
             animation: .spring(response: 0.18, dampingFraction: 0.7)
         )
     )

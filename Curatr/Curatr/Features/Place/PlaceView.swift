@@ -24,9 +24,8 @@ struct PlaceAddressPill: View {
                 .padding(.horizontal, CuratrSpacing.medium)
                 .frame(minHeight: 32)
                 .background(CuratrColor.atRest)
-                // Flat, though it opens Maps: it sits beside the Rating, a label, and a shadow on
-                // one of the two looked wrong. Its pin says it goes somewhere. The one exception to
-                // `CuratrElevation`'s rule.
+                // Flat, though it opens Maps: it sits beside the Rating, a label, and reads as one.
+                // Its pin says it goes somewhere.
                 .curatrPillShape(elevation: .flat)
         }
         .buttonStyle(.curatr)
