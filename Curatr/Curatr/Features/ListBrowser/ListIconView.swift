@@ -141,8 +141,8 @@ struct PrototypeListGlyph: View {
     }
 }
 
-/// The sticker: the glyph solid in the font colour, on a pad of card colour round it, the pad's edge
-/// outlined and a hard offset shadow under it, both in the font colour. The pad is
+/// The sticker: the glyph solid in the font colour, a small gap of card colour, a thick solid ring in
+/// the font colour following the glyph's shape, and a hard shadow down and to the right. The pad is
 /// a dilation, drawn as copies of the glyph round rings.
 struct PrototypeSticker<Glyph: View>: View {
     let size: CGFloat
@@ -152,7 +152,7 @@ struct PrototypeSticker<Glyph: View>: View {
 
     var body: some View {
         let pad = size * StickerRatio.pad
-        let lineWidth = max(1.5, size * StickerRatio.line)
+        let lineWidth = max(2.5, size * StickerRatio.line)
         let shadow = max(2, size * StickerRatio.shadow)
         let side = size * StickerRatio.growth + 4
         Canvas { ctx, canvas in
@@ -193,9 +193,12 @@ struct PrototypeSticker<Glyph: View>: View {
 }
 
 enum StickerRatio {
-    static let pad: CGFloat = 0.16
-    static let line: CGFloat = 0.045
-    static let shadow: CGFloat = 0.07
+    /// The card-colour gap between the glyph and its ring.
+    static let pad: CGFloat = 0.07
+    /// The ring: thick and solid, in the font colour.
+    static let line: CGFloat = 0.09
+    /// The hard shadow, down and to the right.
+    static let shadow: CGFloat = 0.08
     /// How much bigger than the glyph the whole sticker is.
     static var growth: CGFloat { 1 + 2 * (pad + line) + shadow }
 }
