@@ -202,6 +202,8 @@ struct ListCardFace: View {
     static let height: CGFloat = 140
     /// The band of card colour around a photo, matting it like a print in a frame.
     private static let matWidth: CGFloat = 8
+    /// A symbol's sticker in the card's top corner.
+    private static let stickerSide: CGFloat = 48
     /// A photo's height, the same on every card whatever the text under it. The text shrinks to
     /// fit what's left (`fittedLabels`), so the photo never has to.
     private static let photoHeight: CGFloat = 80
@@ -230,7 +232,9 @@ struct ListCardFace: View {
     private var symbolLayout: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             if case let .symbol(name) = details.icon {
-                ListSymbolStickerView(symbol: name, colorPair: details.colorPair, side: 48)
+                ListSymbolStickerView(symbol: name, colorPair: details.colorPair, side: Self.stickerSide)
+                    // Purely decorative (CONTEXT.md): the card already reads as the List's name.
+                    .accessibilityHidden(true)
             }
             Spacer(minLength: CuratrSpacing.medium)
             labels()

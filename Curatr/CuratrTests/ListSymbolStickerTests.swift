@@ -13,7 +13,7 @@ final class ListSymbolStickerTests: XCTestCase {
     func testTheGlyphIsInTheFontColourWithABlackBorderHuggingIt() throws {
         let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
         let pixels = Pixels(sticker)
-        let centre = pixels.glyphCentre(of: red)
+        let centre = pixels.glyphCentre()
 
         XCTAssertEqual(pixels[centre], .red)
         let edge = pixels.lastPixel(of: .red, rightFrom: centre)
@@ -26,7 +26,7 @@ final class ListSymbolStickerTests: XCTestCase {
     func testTheShadowFallsDownAndToTheRightOnly() throws {
         let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
         let pixels = Pixels(sticker)
-        let centre = pixels.glyphCentre(of: red)
+        let centre = pixels.glyphCentre()
 
         let downRight = pixels.reach(from: centre, stepping: CGPoint(x: 1, y: 1))
         let upLeft = pixels.reach(from: centre, stepping: CGPoint(x: -1, y: -1))
@@ -42,7 +42,8 @@ final class ListSymbolStickerTests: XCTestCase {
     func testADarkGlyphKeepsAGapOfCardColourFromItsBorder() throws {
         let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: .black, card: blue, gapsGlyph: true))
         let pixels = Pixels(sticker)
-        let centre = CGPoint(x: sticker.size.width / 2 - ListSymbolSticker.Metrics(side: side).shadow / 2, y: sticker.size.height / 2 - ListSymbolSticker.Metrics(side: side).shadow / 2)
+        let shadow = ListSymbolSticker.Metrics(side: side).shadow
+        let centre = CGPoint(x: (sticker.size.width - shadow) / 2, y: (sticker.size.height - shadow) / 2)
 
         let row = pixels.run(rightFrom: centre)
         XCTAssertEqual(row, [.black, .blue, .black, .clear], "glyph, gap, border, then nothing")
@@ -52,13 +53,20 @@ final class ListSymbolStickerTests: XCTestCase {
         let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
         let pixels = Pixels(sticker)
 
-        XCTAssertEqual(pixels.run(rightFrom: pixels.glyphCentre(of: red)), [.red, .black, .clear])
+        XCTAssertEqual(pixels.run(rightFrom: pixels.glyphCentre()), [.red, .black, .clear])
     }
 
     func testASymbolIsDrawnFromItsFilledVersionWhereThereIsOne() {
         XCTAssertEqual(ListSymbolSticker.drawnName("house"), "house.fill")
         XCTAssertEqual(ListSymbolSticker.drawnName("car.fill"), "car.fill")
         XCTAssertEqual(ListSymbolSticker.drawnName("fork.knife"), "fork.knife", "no fork.knife.fill exists")
+    }
+
+    /// Every symbol the picker offers draws from a name SF Symbols has, filled or not.
+    func testEverySymbolInThePickerDrawsFromARealSymbol() {
+        for symbol in ListSymbolCatalog.all {
+            XCTAssertNotNil(UIImage(systemName: ListSymbolSticker.drawnName(symbol.name)), symbol.name)
+        }
     }
 
     func testANameWithNoSymbolDrawsNothing() {
@@ -101,8 +109,8 @@ private struct Pixels {
         }
     }
 
-    /// The middle of the pixels in `ink`'s colour: the glyph's centre.
-    func glyphCentre(of _: UIColor) -> CGPoint {
+    /// The middle of the red pixels: the glyph's centre, in the tests that draw it red.
+    func glyphCentre() -> CGPoint {
         var xs: [Int] = [], ys: [Int] = []
         for y in 0 ..< height {
             for x in 0 ..< width where self[CGPoint(x: CGFloat(x), y: CGFloat(y))] == .red {
@@ -118,15 +126,6 @@ private struct Pixels {
         var x = Int(start.x)
         while self[CGPoint(x: CGFloat(x + 1), y: start.y)] == ink { x += 1 }
         return CGPoint(x: CGFloat(x), y: start.y)
-    }
-
-    /// The last pixel of `ink` going from `start` along `direction` (a unit step in x and y).
-    func lastPixel(of ink: Ink, from start: CGPoint, stepping direction: CGPoint) -> CGPoint {
-        var point = start
-        while self[CGPoint(x: point.x + direction.x, y: point.y + direction.y)] == ink {
-            point = CGPoint(x: point.x + direction.x, y: point.y + direction.y)
-        }
-        return point
     }
 
     /// How many steps along `direction` from `start` until the sticker ends (the first clear pixel).

@@ -40,7 +40,14 @@ enum ListSymbolCatalog {
         return names.contains(unfilled) ? unfilled : nil
     }
 
+    /// What `name` shows, in plain words: its label in the picker (through `canonical(_:)`), or the
+    /// bare name for one the picker doesn't offer.
+    static func label(for name: String) -> String {
+        canonical(name).flatMap { labels[$0] } ?? name
+    }
+
     private static let names = Set(all.map(\.name))
+    private static let labels = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0.label) })
 
     private static func s(_ name: String, _ label: String, _ keywords: String = "") -> Symbol {
         Symbol(name: name, label: label, keywords: keywords.split(separator: " ").map(String.init))
@@ -93,6 +100,7 @@ enum ListSymbolCatalog {
             s("location", "Location", "places nearby"),
             s("signpost.right", "Signpost", "directions route"),
             s("tent", "Tent", "camping outdoors"),
+            s("mappin.and.ellipse", "Map Pin", "place spot location"),
             s("beach.umbrella", "Beach", "holiday sun summer"),
             s("binoculars", "Binoculars", "sights birdwatching"),
             s("ticket", "Ticket", "event show admission"),
@@ -115,6 +123,7 @@ enum ListSymbolCatalog {
             s("toilet", "Toilet", "bathroom loo restroom"),
             s("door.left.hand.open", "Door", "entrance"),
             s("key", "Key", "home lock"),
+            s("storefront", "Shop", "store market"),
         ]),
         Section(title: "Entertainment", symbols: [
             s("film", "Film", "movie cinema"),
@@ -125,7 +134,11 @@ enum ListSymbolCatalog {
             s("music.mic", "Microphone", "karaoke singing podcast"),
             s("guitars", "Guitars", "music band"),
             s("pianokeys", "Piano", "music keys"),
+            s("music.quarternote.3", "Song", "music tune"),
+            s("radio", "Radio", "music station"),
+            s("hifispeaker", "Speaker", "music sound"),
             s("theatermasks", "Theatre", "drama play show"),
+            s("theatermask.and.paintbrush", "Arts", "theatre art culture"),
             s("camera", "Camera", "photo photography"),
             s("photo", "Photo", "picture image"),
             s("puzzlepiece", "Puzzle", "game jigsaw"),
@@ -237,6 +250,8 @@ enum ListSymbolCatalog {
             s("person.2", "Two People", "friends couple people"),
             s("person.3", "Group", "friends people team"),
             s("figure.2.and.child.holdinghands", "Family", "kids children people"),
+            s("figure.and.child.holdinghands", "Parent and Child", "kids children family"),
+            s("stroller", "Baby", "pram kids family"),
             s("party.popper", "Party", "celebration event"),
             s("balloon", "Balloon", "party birthday"),
             s("balloon.2", "Balloons", "party birthday"),

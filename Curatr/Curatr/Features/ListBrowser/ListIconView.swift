@@ -11,12 +11,18 @@ struct ListIconView: View {
     var fontColor: ListColor = .defaultFont
     var symbolSize: CGFloat = 22
 
+    /// A sticker's square against `symbolSize`, the size a bare glyph took: room for its border
+    /// and shadow round a glyph about as big as before.
+    private static let stickerScale: CGFloat = 1.8
+
+    private var colorPair: ListColorPair { ListColorPair(card: cardColor, font: fontColor) }
+
     var body: some View {
         switch icon {
         case let .symbol(name):
-            ListSymbolStickerView(symbol: name, colorPair: ListColorPair(card: cardColor, font: fontColor), side: symbolSize * 1.8)
+            ListSymbolStickerView(symbol: name, colorPair: colorPair, side: symbolSize * Self.stickerScale)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(ListColorPair(card: cardColor, font: fontColor).drawnCard)
+                .background(colorPair.drawnCard)
         case let .photo(photoID):
             PhotoImage(photoID: photoID) { placeholder }
         case .none:

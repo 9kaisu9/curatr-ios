@@ -50,6 +50,12 @@ final class ListSymbolCatalogTests: XCTestCase {
         XCTAssertNil(ListSymbolCatalog.canonical("not.a.symbol"))
     }
 
+    func testALabelIsThePlainNameThePickerGivesIt() {
+        XCTAssertEqual(ListSymbolCatalog.label(for: "fork.knife"), "Restaurant")
+        XCTAssertEqual(ListSymbolCatalog.label(for: "cup.and.saucer.fill"), "Coffee")
+        XCTAssertEqual(ListSymbolCatalog.label(for: "not.a.symbol"), "not.a.symbol")
+    }
+
     func testAnEmptySearchFindsEverySymbolInPickerOrder() {
         XCTAssertEqual(ListSymbolCatalog.search("  "), ListSymbolCatalog.all)
     }

@@ -1,9 +1,10 @@
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import SwiftUI
 import UIKit
 
 /// A List's symbol icon drawn as a sticker (#274): the glyph solid in the List's font colour, a
-/// solid black border hugging its shape, and a hard black shadow down and to the right. A glyph
+/// solid border in the look's border colour (`CuratrColor.border`, black) hugging its shape, and a hard black shadow down and to the right. A glyph
 /// dark enough to vanish into that black (`gapsGlyph`) keeps a thin gap of card colour between it
 /// and the border, or the two would merge into one blob.
 ///
@@ -67,10 +68,11 @@ enum ListSymbolSticker {
         let canvas = CGRect(x: 0, y: 0, width: pixels(metrics.side), height: pixels(metrics.side))
 
         let outline = grown(silhouette, by: pixels(metrics.border + (gapsGlyph ? metrics.gap : 0)))
-        let shadow = filled(outline, with: .black)
+        let ink = UIColor(CuratrColor.border)
+        let shadow = filled(outline, with: ink)
             // Core Image counts y upwards: down the screen is negative.
             .transformed(by: CGAffineTransform(translationX: pixels(metrics.shadow), y: -pixels(metrics.shadow)))
-        var sticker = filled(outline, with: .black).composited(over: shadow)
+        var sticker = filled(outline, with: ink).composited(over: shadow)
         if gapsGlyph {
             sticker = filled(grown(silhouette, by: pixels(metrics.gap)), with: card).composited(over: sticker)
         }
@@ -116,8 +118,6 @@ enum ListSymbolSticker {
     }
 }
 
-import SwiftUI
-
 /// A List's symbol as a sticker (`ListSymbolSticker`) in a `side`-point square, in the List's
 /// colours. Its glyph keeps a gap from the border when the font colour is too dark for the black
 /// to show against it: the same line `CuratrPage.outlinesText` draws for a List's text.
@@ -150,8 +150,5 @@ struct ListSymbolStickerView: View {
 
     /// What the symbol shows, in plain words: its name in the picker, or the bare symbol name for
     /// one the picker doesn't offer.
-    private var label: String {
-        ListSymbolCatalog.canonical(symbol)
-            .flatMap { name in ListSymbolCatalog.all.first { $0.name == name }?.label } ?? symbol
-    }
+    private var label: String { ListSymbolCatalog.label(for: symbol) }
 }
