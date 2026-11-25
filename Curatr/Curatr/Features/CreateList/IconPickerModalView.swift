@@ -96,7 +96,7 @@ struct IconPickerModalView: View {
             dismiss()
         } label: {
             PrototypeListGlyph(
-                name: icon, box: 54,
+                name: icon, box: 48,
                 card: ListColorPair(card: cardColor, font: fontColor).drawnCard,
                 font: ListColorPair(card: cardColor, font: fontColor).drawnFont,
                 place: .picker

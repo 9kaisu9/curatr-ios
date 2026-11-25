@@ -101,7 +101,7 @@ struct PrototypeListGlyph: View {
             case "A":
                 if wantsSticker {
                     PrototypeSticker(size: box / StickerRatio.growth, fill: card, line: font) { s in
-                        Image(systemName: PrototypeIconSource.filled(name)).font(.system(size: s * 0.82, weight: .bold))
+                        Image(systemName: PrototypeIconSource.filled(name)).resizable().scaledToFit().frame(width: s, height: s)
                     }
                 } else {
                     plainSF(size: box * 0.75)
@@ -141,8 +141,8 @@ struct PrototypeListGlyph: View {
     }
 }
 
-/// The sticker: the glyph padded and filled in the card colour, its padded edge outlined, a thin
-/// line round the glyph itself, and a hard offset shadow, all lines in the font colour. The pad is
+/// The sticker: the glyph solid in the font colour, on a pad of card colour round it, the pad's edge
+/// outlined and a hard offset shadow under it, both in the font colour. The pad is
 /// a dilation, drawn as copies of the glyph round rings.
 struct PrototypeSticker<Glyph: View>: View {
     let size: CGFloat
@@ -162,13 +162,13 @@ struct PrototypeSticker<Glyph: View>: View {
                 // Copies round rings, then a small blur cut back at half strength, so the edge is smooth.
                 ctx.drawLayer { layer in
                     layer.addFilter(.alphaThreshold(min: 0.5, color: color))
-                    layer.addFilter(.blur(radius: max(1, radius * 0.25)))
+                    layer.addFilter(.blur(radius: max(1.2, radius * 0.4)))
                     stamp(glyph, by: radius, shift: shift, into: &layer)
                 }
             }
             func stamp(_ glyph: GraphicsContext.ResolvedSymbol, by radius: CGFloat, shift: CGFloat, into ctx: inout GraphicsContext) {
                 let rings = max(1, Int((radius / 2).rounded(.up)))
-                let steps = max(16, Int(radius * 3))
+                let steps = max(32, Int(radius * 8))
                 ctx.draw(glyph, at: CGPoint(x: centre.x + shift, y: centre.y + shift))
                 for ring in 1 ... rings {
                     let r = radius * CGFloat(ring) / CGFloat(rings)
@@ -181,8 +181,8 @@ struct PrototypeSticker<Glyph: View>: View {
             dilate(lineGlyph, by: pad + lineWidth, shift: shadow, color: line)
             dilate(lineGlyph, by: pad + lineWidth, color: line)
             dilate(fillGlyph, by: pad, color: fill)
-            dilate(lineGlyph, by: lineWidth * 0.7, color: line)
-            ctx.draw(fillGlyph, at: centre)
+            // The glyph itself, solid in the font colour: a border round it, not a negative of it.
+            ctx.draw(lineGlyph, at: centre)
         } symbols: {
             glyph(size).foregroundStyle(line).tag(0)
             glyph(size).foregroundStyle(fill).tag(1)
