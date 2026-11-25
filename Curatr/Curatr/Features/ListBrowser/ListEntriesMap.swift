@@ -138,6 +138,9 @@ struct ListEntriesMap: View {
         }
         // Initial too: coming from the list, this map is new by the time it's asked.
         .onChange(of: focus, initial: true) { applyFocus() }
+        // The map is its own ground, not the List's colours: a coloured List's outlined text
+        // (`CuratrPage.outlinesText`) would smear the pins' and notice's small labels.
+        .curatrPage(.standard)
     }
 
     /// Centred on the Place the Entry's screen had, so an edit there that this map's pins haven't
