@@ -5,7 +5,7 @@ Curatr draws in one look, Neobrutalism, for every Account, and Curatr Pro no lon
 - a cream page (`#FFF7E8`), white cards, black text, a yellow main action (`#FFDC58`), a blue for what's chosen (`#74B9FF`) and a pink Rating (`#FF90E8`);
 - Hanken Grotesk for every type role, a free stand-in for Gumroad's ABC Favorit, with titles in its Bold;
 - a 2pt black border with Gumroad's corners: 4pt on what's on the page and 8pt on a sheet;
-- no shadow, except on a context menu and on a List's symbol icon, drawn as a sticker with a black border and a hard black shadow down and to the right (#274): it's an illustration, not a control, and the icons are where the look's character goes. While pressed, every control shrinks slightly in place (#276; it first lifted 4pt up and to the left onto a shadow, which felt like a desktop hover under a finger);
+- no shadow, except on a context menu and on a List's symbol icon, drawn as a sticker lifted off its card on a solid black extrusion down and to the right (#274): it's an illustration, not a control, and the icons are where the look's character goes. While pressed, every control shrinks slightly in place (#276; it first lifted 4pt up and to the left onto a shadow, which felt like a desktop hover under a finger);
 - light whatever the phone is set to (`UIUserInterfaceStyle`), so what the system draws matches.
 
 It's still defined in one place (`DesignSystem/Neobrutalism.swift`), and screens still ask for roles, never values: colour roles (ADR-0013), shape roles and `CuratrElevation`. Changing the look is still one file.
