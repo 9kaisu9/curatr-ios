@@ -141,8 +141,8 @@ struct PrototypeListGlyph: View {
     }
 }
 
-/// The sticker: the glyph solid in the font colour, a small gap of card colour, a thick solid ring in
-/// the font colour following the glyph's shape, and a hard shadow down and to the right. The pad is
+/// The sticker: the glyph solid in the font colour, a thick solid black border hugging it (with a thin
+/// card-colour gap only when the glyph is itself dark), and a hard black shadow down and to the right. The pad is
 /// a dilation, drawn as copies of the glyph round rings.
 struct PrototypeSticker<Glyph: View>: View {
     let size: CGFloat
@@ -178,10 +178,13 @@ struct PrototypeSticker<Glyph: View>: View {
                     }
                 }
             }
-            dilate(lineGlyph, by: pad + lineWidth, shift: shadow, color: line)
-            dilate(lineGlyph, by: pad + lineWidth, color: line)
-            dilate(fillGlyph, by: pad, color: fill)
-            // The glyph itself, solid in the font colour: a border round it, not a negative of it.
+            // The border hugs the glyph, except a black glyph, which a black border would swallow: that
+            // one keeps a thin gap of card colour between the two.
+            let gap = Self.isDark(line) ? pad : 0
+            dilate(lineGlyph, by: gap + lineWidth, shift: shadow, color: .black)
+            dilate(lineGlyph, by: gap + lineWidth, color: .black)
+            if gap > 0 { dilate(fillGlyph, by: gap, color: fill) }
+            // The glyph itself, solid in the font colour.
             ctx.draw(lineGlyph, at: centre)
         } symbols: {
             glyph(size).foregroundStyle(line).tag(0)
@@ -189,6 +192,12 @@ struct PrototypeSticker<Glyph: View>: View {
         }
         .frame(width: side, height: side)
         .drawingGroup()
+    }
+
+    static func isDark(_ color: Color) -> Bool {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.25
     }
 }
 
@@ -268,5 +277,99 @@ enum PrototypeIconSwitcherWindow {
         bar.rootViewController = host
         bar.isHidden = false
         window = bar
+    }
+}
+
+// PROTOTYPE (#274): a page showing how the sticker is built, step by step. Launch with -howItsBuilt YES.
+private let protoTeal = Color(red: 0x5C/255, green: 0xCC/255, blue: 0xCC/255)
+private let protoBlue = Color(red: 0x5C/255, green: 0x78/255, blue: 0xCC/255)
+
+struct ProtoLayers: OptionSet { let rawValue: Int
+  static let shadow = ProtoLayers(rawValue: 1), border = ProtoLayers(rawValue: 2), gap = ProtoLayers(rawValue: 4), glyph = ProtoLayers(rawValue: 8) }
+
+struct ProtoStepSticker: View {
+  var name = "fork.knife"
+  var glyphColor: Color
+  var card: Color
+  var layers: ProtoLayers
+  var gap: CGFloat = 0
+  func glyph(_ c: Color) -> some View { Image(systemName: PrototypeIconSource.filled(name)).resizable().scaledToFit().frame(width: 70, height: 70).foregroundStyle(c) }
+  func offsets(_ r: CGFloat) -> [CGSize] {
+    var o: [CGSize] = [.zero]
+    for ring in stride(from: r/3, through: r, by: r/3) { for k in 0..<48 { let a = Double(k)/48 * 2 * .pi; o.append(CGSize(width: cos(a)*ring, height: sin(a)*ring)) } }
+    return o
+  }
+  func fat(_ c: Color, _ r: CGFloat) -> some View {
+    ZStack { ForEach(Array(offsets(r).enumerated()), id: \.offset) { _, d in glyph(c).offset(d) } }
+  }
+  var body: some View {
+    let ring: CGFloat = 7, shadow: CGFloat = 7
+    ZStack {
+      if layers.contains(.shadow) { fat(.black, gap + ring).offset(x: shadow, y: shadow) }
+      if layers.contains(.border) { fat(.black, gap + ring) }
+      if layers.contains(.gap) && gap > 0 { fat(card, gap) }
+      if layers.contains(.glyph) { glyph(glyphColor) }
+    }
+    .offset(x: -3, y: -3)
+    .frame(width: 130, height: 130)
+  }
+}
+
+struct ProtoTile<V: View>: View {
+  let title: String; let card: Color; @ViewBuilder let v: V
+  var body: some View {
+    VStack(spacing: 6) {
+      v.frame(width: 150, height: 150).background(card).overlay(Rectangle().stroke(.black, lineWidth: 2))
+      Text(title).font(.system(size: 19, weight: .semibold)).multilineTextAlignment(.center).frame(width: 156, height: 52, alignment: .top)
+    }
+  }
+}
+
+struct ProtoArrow: View { var body: some View { Text("→").font(.system(size: 22, weight: .bold)).frame(height: 150) } }
+
+struct PrototypeHowItsBuilt: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: 18) {
+      Text("1  How it's built: white glyph on blue").font(.system(size: 26, weight: .bold))
+      HStack(alignment: .top, spacing: 2) {
+        ProtoTile(title: "① The SF Symbol,\nin the font colour", card: protoBlue) { ProtoStepSticker(glyphColor: .white, card: protoBlue, layers: [.glyph]) }
+        ProtoArrow()
+        ProtoTile(title: "② A fattened copy,\nin black", card: protoBlue) { ProtoStepSticker(glyphColor: .white, card: protoBlue, layers: [.border]) }
+        ProtoArrow()
+        ProtoTile(title: "③ Another, shifted\ndown-right: the shadow", card: protoBlue) { ProtoStepSticker(glyphColor: .white, card: protoBlue, layers: [.shadow, .border]) }
+        ProtoArrow()
+        ProtoTile(title: "④ The symbol on top:\nblack border + shadow", card: protoBlue) { ProtoStepSticker(glyphColor: .white, card: protoBlue, layers: [.shadow, .border, .glyph]) }
+      }
+      Text("2  Same steps, black glyph on teal").font(.system(size: 26, weight: .bold))
+      HStack(alignment: .top, spacing: 2) {
+        ProtoTile(title: "① The SF Symbol,\nin black", card: protoTeal) { ProtoStepSticker(glyphColor: .black, card: protoTeal, layers: [.glyph]) }
+        ProtoArrow()
+        ProtoTile(title: "② A fattened copy,\nin black", card: protoTeal) { ProtoStepSticker(glyphColor: .black, card: protoTeal, layers: [.border]) }
+        ProtoArrow()
+        ProtoTile(title: "③ + the shadow", card: protoTeal) { ProtoStepSticker(glyphColor: .black, card: protoTeal, layers: [.shadow, .border]) }
+        ProtoArrow()
+        ProtoTile(title: "④ Black on black:\nno border, just a blob", card: protoTeal) { ProtoStepSticker(glyphColor: .black, card: protoTeal, layers: [.shadow, .border, .glyph]) }
+      }
+      Text("3  The options for a black glyph").font(.system(size: 26, weight: .bold))
+      HStack(alignment: .top, spacing: 26) {
+        ProtoTile(title: "(a) Accept it:\njust bolder + shadow", card: protoTeal) { ProtoStepSticker(glyphColor: .black, card: protoTeal, layers: [.shadow, .border, .glyph]) }
+        ProtoTile(title: "(b) A card-colour gap\nbetween glyph and border", card: protoTeal) { ProtoStepSticker(glyphColor: .black, card: protoTeal, layers: [.shadow, .border, .gap, .glyph], gap: 4) }
+        ProtoTile(title: "(c) Always a white glyph\nwith a black border", card: protoTeal) { ProtoStepSticker(glyphColor: .white, card: protoTeal, layers: [.shadow, .border, .glyph]) }
+      }
+    }
+    .padding(24).background(Color(red: 1, green: 0.97, blue: 0.91)).foregroundStyle(.black)
+  }
+}
+
+
+enum PrototypeHowItsBuiltExport {
+    /// Renders the page to Documents/how-the-sticker-is-built.png, for pulling off the Simulator.
+    @MainActor static func run() {
+        guard UserDefaults.standard.bool(forKey: "howItsBuilt") else { return }
+        let renderer = ImageRenderer(content: PrototypeHowItsBuilt())
+        renderer.scale = 2
+        guard let data = renderer.uiImage?.pngData(),
+              let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        try? data.write(to: dir.appendingPathComponent("how-the-sticker-is-built.png"))
     }
 }

@@ -75,6 +75,12 @@ struct CuratrApp: App {
                 }
             }
             // So a screen can set the status bar's colour over its own picture (a List's photo).
+            .overlay {
+                if UserDefaults.standard.bool(forKey: "howItsBuilt") {
+                    Color(red: 1, green: 0.97, blue: 0.91).ignoresSafeArea()
+                        .overlay { PrototypeHowItsBuilt().fixedSize().scaleEffect(0.5) }
+                }
+            }
             .onAppear { PrototypeIconSwitcherWindow.install() }
             .onAppear { StatusBarHost.install() }
             .progressViewStyle(.curatr)
