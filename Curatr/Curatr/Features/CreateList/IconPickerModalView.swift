@@ -16,22 +16,33 @@ struct IconPickerModalView: View {
     /// A curated set of SF Symbols covering the same categories as the RN reference's
     /// `ICON_OPTIONS` (food, travel, entertainment, sports, home, nature, work, and so on) —
     /// not a 1:1 port, since Ionicons and SF Symbols aren't the same library.
+    // PROTOTYPE (#274): about 190 subjects, grouped by theme. Every name the old list had is kept.
     static let options: [String] = [
-        "list.bullet", "fork.knife", "cup.and.saucer", "wineglass", "birthday.cake",
-        "airplane", "car.fill", "bicycle", "fuelpump", "map", "location", "globe",
-        "film", "tv", "gamecontroller", "headphones", "music.note", "theatermasks",
-        "figure.run", "sportscourt", "trophy", "medal", "basketball", "football",
-        "tennisball", "dumbbell",
-        "house", "bed.double", "sofa", "lamp.desk",
-        "book", "graduationcap", "pencil", "doc.text",
-        "leaf", "flame", "drop", "snowflake", "sun.max", "moon", "cloud",
-        "cart", "bag", "creditcard", "gift",
-        "laptopcomputer", "desktopcomputer", "camera", "phone", "wifi",
-        "heart", "star", "flag", "person.2",
-        "briefcase", "building.2",
-        "pawprint", "toilet", "square.grid.3x3.fill", "figure.pool.swim", "mountain.2", "dice",
-        "takeoutbag.and.cup.and.straw", "sun.horizon", "figure.play", "building.columns",
-        "bookmark", "paintbrush", "hammer", "wrench.and.screwdriver", "key", "lightbulb",
+        "list.bullet", "star", "heart", "bookmark", "flag", "tag", "pin", "crown", "sparkles", "fork.knife",
+        "cup.and.saucer", "mug", "wineglass", "birthday.cake", "takeoutbag.and.cup.and.straw", "carrot",
+        "fish", "frying.pan", "stove", "refrigerator", "popcorn", "waterbottle", "cup.and.heat.waves",
+        "airplane", "car", "bus", "tram", "bicycle", "scooter", "sailboat", "ferry", "train.side.front.car",
+        "fuelpump", "suitcase", "suitcase.rolling", "map", "globe", "location", "signpost.right", "tent",
+        "beach.umbrella", "binoculars", "ticket", "house", "building.2", "building.columns", "building",
+        "tent.2", "bed.double", "sofa", "lamp.desk", "lamp.floor", "chair.lounge", "shower", "bathtub",
+        "washer", "toilet", "key", "door.left.hand.open", "fireplace", "film", "tv", "gamecontroller",
+        "headphones", "music.note", "music.mic", "guitars", "pianokeys", "theatermasks", "camera", "photo",
+        "puzzlepiece", "dice", "paintpalette", "paintbrush", "book", "books.vertical", "newspaper",
+        "magazine", "figure.run", "figure.walk", "figure.hiking", "figure.yoga", "figure.pool.swim",
+        "figure.skiing.downhill", "figure.climbing", "figure.surfing", "figure.golf", "figure.dance",
+        "sportscourt", "trophy", "medal", "basketball", "football", "soccerball", "tennisball", "baseball",
+        "volleyball", "dumbbell", "skateboard", "leaf", "tree", "flame", "drop", "snowflake", "sun.max",
+        "moon", "cloud", "cloud.rain", "bolt", "mountain.2", "water.waves", "camera.macro", "sun.horizon",
+        "rainbow", "wind", "pawprint", "dog", "cat", "bird", "lizard", "tortoise", "hare", "ant", "ladybug",
+        "cart", "bag", "basket", "gift", "creditcard", "banknote", "giftcard", "handbag", "tshirt", "shoe",
+        "eyeglasses", "laptopcomputer", "desktopcomputer", "iphone", "phone", "wifi", "keyboard", "printer",
+        "camera.aperture", "briefcase", "graduationcap", "pencil", "doc.text", "folder", "calendar", "clock",
+        "alarm", "envelope", "paperplane", "studentdesk", "backpack", "cross.case", "pills", "stethoscope",
+        "bandage", "heart.text.square", "brain.head.profile", "lungs", "person", "person.2", "person.3",
+        "figure.2.and.child.holdinghands", "figure.and.child.holdinghands", "party.popper", "balloon",
+        "balloon.2", "hammer", "wrench.and.screwdriver", "screwdriver", "paintbrush.pointed", "scissors",
+        "lightbulb", "paperclip", "ruler", "leaf.circle", "camera.filters", "theatermask.and.paintbrush",
+        "music.quarternote.3", "radio", "hifispeaker", "car.fill", "square.grid.3x3.fill", "figure.play",
     ]
 
     private let columns = [GridItem(.adaptive(minimum: 70), spacing: CuratrSpacing.medium)]
