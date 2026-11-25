@@ -3,32 +3,35 @@ import CoreImage.CIFilterBuiltins
 import SwiftUI
 import UIKit
 
-/// A List's symbol icon drawn as a sticker (#274): the glyph solid in the List's font colour, a
-/// solid border in the look's border colour (`CuratrColor.border`, black) hugging its shape, and a hard black shadow down and to the right. A glyph
-/// dark enough to vanish into that black (`gapsGlyph`) keeps a thin gap of card colour between it
-/// and the border, or the two would merge into one blob.
+/// A List's symbol icon drawn as a sticker (#274), lifted off its card: the glyph solid in the
+/// List's font colour, a solid border in the look's border colour (`CuratrColor.border`, black)
+/// hugging its shape, and under it a solid extrusion in that black reaching down and to the right,
+/// so the sticker looks pulled up off the card. A glyph dark enough to vanish into that black
+/// (`gapsGlyph`) drops the border: a halo of card colour sets it off from its extrusion instead,
+/// which shows past the halo as a thin rim, like a die-cut edge.
 ///
 /// SF Symbols are images, not paths, so the border can't be a stroke: it's the glyph's silhouette
 /// grown outwards by a circle (Core Image's morphology filter), which hugs every part of the glyph,
 /// thin or separate ones too. Drawn once per symbol, size and colours, then kept (`cache`).
 enum ListSymbolSticker {
-    /// How a sticker of `side` points shares its square: the border and gap around the glyph, the
-    /// shadow's offset, and what's left for the glyph itself.
+    /// How a sticker of `side` points shares its square: the border or halo around the glyph, the
+    /// extrusion's depth, and what's left for the glyph itself.
     struct Metrics {
         let side: CGFloat
 
         /// The border's width, in points.
         var border: CGFloat { max(2, side * 0.055) }
-        /// The card-colour gap a dark glyph keeps from its border, in points. Kept clear for every
-        /// glyph, so a symbol is the same size whatever its colours.
+        /// The halo of card colour round a dark glyph, in points. Narrower than the border, so the
+        /// extrusion's rim shows past it. Kept clear for every glyph, so a symbol is the same size
+        /// whatever its colours.
         var gap: CGFloat { max(1.5, side * 0.04) }
-        /// How far the shadow sits down and to the right, in points.
-        var shadow: CGFloat { max(2, side * 0.06) }
+        /// How far the extrusion reaches down and to the right, in points.
+        var depth: CGFloat { max(2.5, side * 0.07) }
 
-        /// The square the glyph is fitted into, inside the gap and border, clear of the shadow.
+        /// The square the glyph is fitted into, inside the gap and border, clear of the extrusion.
         var glyphRect: CGRect {
             let margin = border + gap
-            let glyphSide = side - 2 * margin - shadow
+            let glyphSide = side - 2 * margin - depth
             return CGRect(x: margin, y: margin, width: glyphSide, height: glyphSide)
         }
     }
@@ -67,12 +70,8 @@ enum ListSymbolSticker {
         let pixels = { (points: CGFloat) in points * scale }
         let canvas = CGRect(x: 0, y: 0, width: pixels(metrics.side), height: pixels(metrics.side))
 
-        let outline = grown(silhouette, by: pixels(metrics.border + (gapsGlyph ? metrics.gap : 0)))
-        let ink = UIColor(CuratrColor.border)
-        let shadow = filled(outline, with: ink)
-            // Core Image counts y upwards: down the screen is negative.
-            .transformed(by: CGAffineTransform(translationX: pixels(metrics.shadow), y: -pixels(metrics.shadow)))
-        var sticker = filled(outline, with: ink).composited(over: shadow)
+        let outline = grown(silhouette, by: pixels(metrics.border))
+        var sticker = filled(extruded(outline, by: pixels(metrics.depth)), with: UIColor(CuratrColor.border))
         if gapsGlyph {
             sticker = filled(grown(silhouette, by: pixels(metrics.gap)), with: card).composited(over: sticker)
         }
@@ -105,6 +104,20 @@ enum ListSymbolSticker {
         filter.inputImage = image
         filter.radius = Float(radius)
         return filter.outputImage ?? image
+    }
+
+    /// `shape` with its sides run solid `depth` pixels down and to the right, as if pulled up off the
+    /// page. Each pass doubles how far it reaches, so a deep extrusion takes a handful of steps.
+    private static func extruded(_ shape: CIImage, by depth: CGFloat) -> CIImage {
+        var extrusion = shape
+        var reached: CGFloat = 0
+        while reached < depth {
+            let step = min(reached + 1, depth - reached)
+            // Core Image counts y upwards: down the screen is negative.
+            extrusion = extrusion.transformed(by: CGAffineTransform(translationX: step, y: -step)).composited(over: extrusion)
+            reached += step
+        }
+        return extrusion
     }
 
     /// `shape`'s silhouette, solid in `color`.

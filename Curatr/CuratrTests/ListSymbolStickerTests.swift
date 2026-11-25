@@ -2,9 +2,9 @@ import UIKit
 import XCTest
 @testable import Curatr
 
-/// A List's symbol drawn as a sticker (#274): the glyph in the font colour, a solid black border
-/// hugging it, and a black shadow down and to the right — read back pixel by pixel from a filled
-/// circle, whose edge is easy to find.
+/// A List's symbol drawn as a sticker (#274): the glyph in the font colour with a solid black border
+/// hugging it, lifted on a black extrusion down and to the right — read back pixel by pixel from a
+/// filled circle, whose edge is easy to find. A dark glyph drops the border for a halo of card colour.
 final class ListSymbolStickerTests: XCTestCase {
     private let side: CGFloat = 120
     private let red = UIColor(red: 1, green: 0, blue: 0, alpha: 1)
@@ -23,30 +23,33 @@ final class ListSymbolStickerTests: XCTestCase {
         XCTAssertEqual(pixels[CGPoint(x: edge.x + border - 1, y: edge.y)], .black, "the border is solid all the way across")
     }
 
-    func testTheShadowFallsDownAndToTheRightOnly() throws {
+    func testTheExtrusionFallsDownAndToTheRightOnly() throws {
         let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
         let pixels = Pixels(sticker)
         let centre = pixels.glyphCentre()
 
         let downRight = pixels.reach(from: centre, stepping: CGPoint(x: 1, y: 1))
         let upLeft = pixels.reach(from: centre, stepping: CGPoint(x: -1, y: -1))
-        let shadow = ListSymbolSticker.Metrics(side: side).shadow
-        XCTAssertGreaterThanOrEqual(downRight - upLeft, Int(shadow) - 2, "the shadow adds its offset down and to the right")
+        let depth = ListSymbolSticker.Metrics(side: side).depth
+        XCTAssertGreaterThanOrEqual(downRight - upLeft, Int(depth) - 2, "the extrusion adds its depth down and to the right")
         let downLeft = pixels.reach(from: centre, stepping: CGPoint(x: -1, y: 1))
         let upRight = pixels.reach(from: centre, stepping: CGPoint(x: 1, y: -1))
         XCTAssertLessThanOrEqual(abs(downLeft - upLeft), 2, "nothing extra up or to the left")
         XCTAssertLessThanOrEqual(abs(upRight - upLeft), 2, "nothing extra up or to the left")
     }
 
-    /// A black glyph against its black border would be one blob: a gap of card colour parts them.
-    func testADarkGlyphKeepsAGapOfCardColourFromItsBorder() throws {
+    /// A black glyph against a black border would be one blob: it drops the border, and a halo of
+    /// card colour sets it off from its extrusion, which shows past the halo only as a thin rim.
+    func testADarkGlyphHasAHaloOfCardColourInsteadOfABorder() throws {
         let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: .black, card: blue, gapsGlyph: true))
         let pixels = Pixels(sticker)
-        let shadow = ListSymbolSticker.Metrics(side: side).shadow
-        let centre = CGPoint(x: (sticker.size.width - shadow) / 2, y: (sticker.size.height - shadow) / 2)
+        let metrics = ListSymbolSticker.Metrics(side: side)
+        let centre = CGPoint(x: (sticker.size.width - metrics.depth) / 2, y: (sticker.size.height - metrics.depth) / 2)
 
-        let row = pixels.run(rightFrom: centre)
-        XCTAssertEqual(row, [.black, .blue, .black, .clear], "glyph, gap, border, then nothing")
+        XCTAssertEqual(pixels.run(rightFrom: centre), [.black, .blue, .black, .clear], "glyph, halo, extrusion, then nothing")
+        let leftward = pixels.widths(leftFrom: centre)
+        XCTAssertEqual(leftward.map { $0.ink }, [.black, .blue, .black, .clear], "glyph, halo, rim, then nothing")
+        XCTAssertLessThanOrEqual(leftward[2].width, Int(metrics.border - metrics.gap) + 1, "only a thin rim, not a border, up and to the left")
     }
 
     func testAGlyphThatShowsAgainstBlackHasNoGap() throws {
@@ -135,6 +138,18 @@ private struct Pixels {
             steps += 1
         }
         return steps
+    }
+
+    /// The runs of each ink going left from `start` to the image's edge, anti-aliased pixels skipped.
+    func widths(leftFrom start: CGPoint) -> [(ink: Ink, width: Int)] {
+        var runs: [(ink: Ink, width: Int)] = []
+        for x in stride(from: Int(start.x), through: 0, by: -1) {
+            let ink = self[CGPoint(x: CGFloat(x), y: start.y)]
+            guard ink != .other else { continue }
+            if ink == runs.last?.ink { runs[runs.count - 1].width += 1 } else { runs.append((ink, 1)) }
+        }
+        if runs.last?.ink != .clear { runs.append((.clear, 0)) }
+        return runs
     }
 
     /// The inks met going right from `start` to the image's edge, each run of one ink listed once,
