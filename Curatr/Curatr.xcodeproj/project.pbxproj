@@ -266,6 +266,7 @@
 		BA64393AAFD649BF603A5162 /* PhotoSourcePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4C2DEEEBF95324D39F1815 /* PhotoSourcePicker.swift */; };
 		BAE08120741BC6CA8E18EA58 /* HankenGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2F82C39D662F532E508A0421 /* HankenGrotesk-OFL.txt */; };
 		BC321B7EDFEF603A7F26B665 /* ListID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 711AC813C37FF84972BE8FA5 /* ListID.swift */; };
+		BDCCB516CBB4938BA1C9627F /* EntryContentPrototype.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C2D0256F8C6FB3E182F7D09 /* EntryContentPrototype.swift */; };
 		BDCFDB4D12634080F6D0C2A0 /* ListAllowance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 991F21E311DE85CE22C78AD4 /* ListAllowance.swift */; };
 		BEDEB2466D3EB5819816F7D8 /* ListCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D6B767A8CB076B978F3EB3A /* ListCard.swift */; };
 		BEDF9D176DF540CEB938CBE6 /* CameraCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2B8300DB9410C667A07270F /* CameraCaptureView.swift */; };
@@ -430,6 +431,7 @@
 		19495EB60C7F63D401267E35 /* RatingFieldControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingFieldControl.swift; sourceTree = "<group>"; };
 		1ABEC35A494FE460484E7B22 /* HandleChoiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandleChoiceTests.swift; sourceTree = "<group>"; };
 		1B20B04FA8ADB40BC09EBE46 /* AppleSignInNonceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignInNonceTests.swift; sourceTree = "<group>"; };
+		1C2D0256F8C6FB3E182F7D09 /* EntryContentPrototype.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryContentPrototype.swift; sourceTree = "<group>"; };
 		1C7872714DB45773372BD22C /* CuratrTextStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrTextStyle.swift; sourceTree = "<group>"; };
 		1CF1150633FB3BF953825F5C /* NumberFieldValueControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumberFieldValueControl.swift; sourceTree = "<group>"; };
 		1D3C4D13F5AA09C518194417 /* IntegrationTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrationTestSupport.swift; sourceTree = "<group>"; };
@@ -1025,6 +1027,7 @@
 			isa = PBXGroup;
 			children = (
 				2785360D896280358E8CCB33 /* EntryBadges.swift */,
+				1C2D0256F8C6FB3E182F7D09 /* EntryContentPrototype.swift */,
 				4CB07821270EDEC8A6596BB3 /* EntryDetailView.swift */,
 				0F67B4C4C2034F8649E442C1 /* EntryHeader.swift */,
 				CDBA1B744EAEFA870B5E4530 /* FavoriteMark.swift */,
@@ -1517,6 +1520,7 @@
 				061CD38581288D1D629CFDD2 /* EditListFlowView.swift in Sources */,
 				8A3811A867662766D08E6FC3 /* Entry.swift in Sources */,
 				697C320DDCB690F9B3A6119F /* EntryBadges.swift in Sources */,
+				BDCCB516CBB4938BA1C9627F /* EntryContentPrototype.swift in Sources */,
 				A9C014264313F7EA8E61A992 /* EntryDetailView.swift in Sources */,
 				766D3EB420904ACDB5B12B29 /* EntryDraft.swift in Sources */,
 				CAF1DC98BDEA0D4DE785D8B8 /* EntryDraftIssue.swift in Sources */,

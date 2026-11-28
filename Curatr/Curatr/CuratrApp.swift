@@ -192,6 +192,30 @@ private struct SignedInRootView: View {
             visited.name = "Visited"
             placesSchema.updateField(visited)
         }
+        // PROTOTYPE: a Field of every kind, all filled on Kaffeine, for the Entry content variants.
+        func protoField(_ type: FieldType, _ name: String, options: [String] = []) -> FieldDraft {
+            let id = placesSchema.addField(type: type)
+            var field = placesSchema.field(id)!
+            field.name = name
+            field.options = options.map { FieldOptionDraft(name: $0, inUse: true) }
+            placesSchema.updateField(field)
+            return placesSchema.field(id)!
+        }
+        let roast = protoField(.singleSelect, "Roast", options: ["Light", "Medium", "Dark"])
+        let price = protoField(.number, "Flat White £")
+        let wouldReturn = protoField(.boolean, "Would Return")
+        let goodFor = protoField(.multiSelect, "Good For", options: ["Laptop work", "Pastries", "Dogs welcome", "Quiet"])
+        let notes = protoField(.text, "Notes")
+        let menuPhotos = protoField(.photo, "Menu Photos")
+        let protoValues: [FieldDraft.ID: FieldValue] = [
+            visitedID: .date(Date(timeIntervalSince1970: 1_790_000_000)),
+            roast.id: .singleSelect(roast.options[1].id),
+            price.id: .number(3.6),
+            wouldReturn.id: .boolean(true),
+            goodFor.id: .multiSelect([goodFor.options[0].id, goodFor.options[1].id, goodFor.options[3].id]),
+            notes.id: .text("Antipodean-style flat white, properly silky. Gets packed after 10 — grab the window bench before then. Banana bread is worth the extra quid."),
+            menuPhotos.id: .photo([kaffeinePhotoID]),
+        ]
         var coffeeSpotsDetails = ListDetails(name: "Coffee Spots", description: "Flat whites worth the detour.")
         // `-fakeSymbolListColors <card>/<font>` (preset names, as "teal/black") gives it a symbol icon
         // in those colours, so a UI test can show the symbol's dotted band (#275); "default/default"
@@ -238,7 +262,7 @@ private struct SignedInRootView: View {
                         rating: 8,
                         mainPhoto: kaffeinePhotoID,
                         place: Place(latitude: 51.5186, longitude: -0.1381, name: "Kaffeine", address: "66 Great Titchfield St, London"),
-                        fieldValues: [:]
+                        fieldValues: protoValues
                     ),
                     Entry(
                         id: EntryID(),
