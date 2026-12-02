@@ -232,7 +232,27 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
 
         XCTAssertEqual(payload.listIcon, .symbol(name: "fork.knife"))
         XCTAssertEqual(payload.fontColor, .white)
-        XCTAssertEqual(payload.cardColor, .orange)
+        XCTAssertEqual(payload.cardColor.hex, "#CCB05C")
+    }
+
+    /// Editing a List without touching its colours writes back exactly what was stored, a font
+    /// colour nothing draws any more included.
+    func testSavingWritesUntouchedColoursBackAsTheyWereStored() throws {
+        for (card, font) in [("orange", "white"), ("#94cc5c", "#f2e8cf"), ("white", "red")] {
+            let row = try JSONDecoder().decode(ListDetailsRow.self, from: Data("""
+            {"name": "Food", "description": "", "visibility": "private",
+             "icon": {"kind": "symbol", "name": "fork.knife", "icon_color": "\(font)", "background_color": "\(card)"}}
+            """.utf8))
+
+            let saved = ListIconPayload(details: row.listDetails)
+
+            XCTAssertEqual(saved?.backgroundColor, card)
+            XCTAssertEqual(saved?.iconColor, font)
+        }
+    }
+
+    func testAChosenPresetIsStoredAsItsHex() {
+        XCTAssertEqual(ListIconPayload(details: ListDetails(name: "Food", cardColor: .orange))?.backgroundColor, "#FFA64D")
     }
 
     func testReadsAPhotoIconSavedBeforeColoursAsAWhiteCardWithBlackText() throws {

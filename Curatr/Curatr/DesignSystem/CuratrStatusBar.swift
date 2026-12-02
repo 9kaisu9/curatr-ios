@@ -88,8 +88,7 @@ enum StatusBarColor: Equatable {
 extension ListColor {
     /// Its relative luminance (WCAG), 0 for black to 1 for white.
     var luminance: Double {
-        let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
-        return StatusBarColor.luminance(
+        StatusBarColor.luminance(
             red: Double((value >> 16) & 0xFF) / 255,
             green: Double((value >> 8) & 0xFF) / 255,
             blue: Double(value & 0xFF) / 255

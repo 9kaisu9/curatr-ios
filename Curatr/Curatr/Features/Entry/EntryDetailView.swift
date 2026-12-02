@@ -47,7 +47,7 @@ struct EntryDetailView: View {
     private let startsEditing: Bool
 
     @Environment(\.dismiss) private var dismiss
-    /// The List's colours, from the screen that opened this one (`ListColorPair.page`).
+    /// The List's colours, from the screen that opened this one (`ListPalette.page`).
     @Environment(\.curatrPage) private var page
     @Environment(PhotoUploads.self) private var photoUploads
 

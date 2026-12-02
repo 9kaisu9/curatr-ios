@@ -2,10 +2,10 @@ import Foundation
 
 /// A List's image, per CONTEXT.md's List entry: either a curated symbol or a photo the owner took
 /// or picked instead. Either way it's purely decorative — identifying the List at a glance — and
-/// carries no other meaning. Its colours are the List's own (`ListDetails.cardColor` and
-/// `fontColor`), not the icon's.
+/// carries no other meaning. Its colours are the List's own (`ListDetails.palette`),
+/// not the icon's.
 enum ListIcon: Hashable, Sendable {
-    /// An SF Symbol name, picked from `IconPickerModalView.options`, drawn in the List's font colour
+    /// An SF Symbol name, picked from `IconPickerModalView.options`, drawn in the List's ink
     /// on its card colour.
     case symbol(name: String)
     /// A photo taken with the camera or picked from the library, downscaled exactly as a Photo is

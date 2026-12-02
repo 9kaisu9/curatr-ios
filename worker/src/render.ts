@@ -523,7 +523,9 @@ ${
         : `<p class="description">Is it an intimate image of you, or of someone you act for, shared without consent? <a href="${
           escapeHtml(page.intimateImagePath)
         }">Report an intimate image instead</a>, and we'll hide it while we look.</p>\n`
-    }${errorLine(page.error)}<form method="post" action="${escapeHtml(page.action)}">
+    }${errorLine(page.error)}<form method="post" action="${
+      escapeHtml(page.action)
+    }">
 <input type="hidden" name="form_token" value="${escapeHtml(page.formToken)}">
 <fieldset><legend>What's the problem?</legend>
 ${choices.join("\n")}
@@ -539,7 +541,9 @@ ${choices.join("\n")}
 
 /** A form's error, announced to screen readers the moment it appears. */
 function errorLine(error: string | null): string {
-  return error === null ? "" : `<p class="error" role="alert">${escapeHtml(error)}</p>\n`;
+  return error === null
+    ? ""
+    : `<p class="error" role="alert">${escapeHtml(error)}</p>\n`;
 }
 
 export interface IntimateImageFormPage {
@@ -561,7 +565,9 @@ export interface IntimateImageFormPage {
 /** An intimate image Report (CONTEXT.md, Report; OSA s.20A): who the reporter is to the person
  * shown, an address to reach them at, and the declarations. Everything a valid one needs and nothing
  * more -- an account of the problem is optional. */
-export function renderIntimateImageFormPage(page: IntimateImageFormPage): string {
+export function renderIntimateImageFormPage(
+  page: IntimateImageFormPage,
+): string {
   const role = (value: string, label: string) =>
     `<label class="choice"><input type="radio" name="subject_role" value="${value}"${
       page.subjectRole === value ? " checked" : ""
@@ -720,42 +726,60 @@ function ownerLine(owner: ProfileSummary | null): string {
 `;
 }
 
-/** `ListColor`'s presets, as the app draws them: white and black, then eight hues 45° apart at
- * one fixed saturation (0.55) and brightness (0.8). Lists saved before free colours store these
- * names; newer ones store "#RRGGBB". */
-const ICON_COLOR_HUES: Record<string, number> = {
-  red: 0,
-  orange: 45,
-  yellow: 90,
-  green: 135,
-  teal: 180,
-  blue: 225,
-  purple: 270,
-  pink: 315,
-};
+/** The List presets from before ADR-0018, as Lists stored them: a name, or the hex it stood for then. */
+const OLD_PRESET_NAMES: ReadonlyMap<string, string> = new Map([
+  ["white", "#ffffff"],
+  ["black", "#000000"],
+  ["red", "#cc5c5c"],
+  ["orange", "#ccb05c"],
+  ["yellow", "#94cc5c"],
+  ["green", "#5ccc78"],
+  ["teal", "#5ccccc"],
+  ["blue", "#5c78cc"],
+  ["purple", "#945ccc"],
+  ["pink", "#cc5cb0"],
+]);
 
-function iconColorHex(name: unknown): string | null {
-  if (typeof name === "string" && /^#[0-9a-f]{6}$/i.test(name)) {
-    return name.toLowerCase();
-  }
-  if (name === "white") return "#ffffff";
-  if (name === "black") return "#000000";
-  const hue = typeof name === "string" ? ICON_COLOR_HUES[name] : undefined;
-  if (hue === undefined) return null;
-  const [saturation, brightness] = [0.55, 0.8];
-  const channel = (n: number) => {
-    const k = (n + hue / 60) % 6;
-    const value = brightness -
-      brightness * saturation * Math.max(0, Math.min(k, 4 - k, 1));
-    return Math.round(value * 255).toString(16).padStart(2, "0");
-  };
-  return `#${channel(5)}${channel(3)}${channel(1)}`;
+/** What each old preset draws as: the new one closest by eye, as the app's `ListColor` has it. */
+const OLD_PRESET_DRAWS_AS: ReadonlyMap<string, string> = new Map([
+  ["#cc5c5c", "#ff7a70"],
+  ["#ccb05c", "#ffdc58"],
+  ["#94cc5c", "#7edc8b"],
+  ["#5ccc78", "#7edc8b"],
+  ["#5ccccc", "#5fd9d0"],
+  ["#5c78cc", "#74b9ff"],
+  ["#945ccc", "#b79cff"],
+  ["#cc5cb0", "#ff90e8"],
+]);
+
+/** The colour a List's stored card colour draws as, or null for one that can't be read. */
+function cardHex(stored: unknown): string | null {
+  if (typeof stored !== "string") return null;
+  const hex = /^#[0-9a-f]{6}$/i.test(stored)
+    ? stored.toLowerCase()
+    : OLD_PRESET_NAMES.get(stored);
+  if (hex === undefined) return null;
+  return OLD_PRESET_DRAWS_AS.get(hex) ?? hex;
+}
+
+/** Black or white, whichever contrasts more with `hex` (WCAG's ratio), as the app's `ListColor.ink`. */
+function inkOn(hex: string): string {
+  const [red, green, blue] = [1, 3, 5].map((at) => {
+    const channel = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return channel <= 0.03928
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  return 1.05 / (luminance + 0.05) > (luminance + 0.05) / 0.05
+    ? "#ffffff"
+    : "#000000";
 }
 
 type CardIcon = {
   /** The photo icon's object, if the image is a photo. */
   photoId: string | null;
-  /** The card's colours -- `background_color` and `icon_color` -- when both read. */
+  /** The card's colour -- `background_color`, when it reads -- and the ink on it. */
   colors: { foreground: string; background: string } | null;
 };
 
@@ -764,15 +788,14 @@ type CardIcon = {
  * -- the card's background and its text's, as the app's `ListCard` colours itself. */
 function cardIcon(icon: unknown): CardIcon | null {
   if (typeof icon !== "object" || icon === null) return null;
-  const { kind, icon_color, background_color, photo_id } = icon as Record<
+  const { kind, background_color, photo_id } = icon as Record<
     string,
     unknown
   >;
-  const foreground = iconColorHex(icon_color);
-  const background = iconColorHex(background_color);
+  const background = cardHex(background_color);
   return {
     photoId: kind === "photo" && typeof photo_id === "string" ? photo_id : null,
-    colors: foreground && background ? { foreground, background } : null,
+    colors: background ? { foreground: inkOn(background), background } : null,
   };
 }
 

@@ -1,49 +1,73 @@
 import SwiftUI
-import UIKit
 
-/// A colour a List's card or its text takes (CONTEXT.md's List entry): any colour its owner picks,
-/// held as "#RRGGBB". The presets are offered first — white and black, then eight hues 45° apart
-/// at one saturation and brightness — and their names are how Lists saved before free colours
-/// stored them.
-struct ListColor: Hashable, Sendable {
+/// The colour a List's card takes (CONTEXT.md's List entry): one of the presets its owner picks from,
+/// or any "#RRGGBB" a List was given while those could be typed. Every other colour a List draws in
+/// is worked out from it (`ListPalette`).
+struct ListColor: Sendable {
     /// "#" and six uppercase hex digits, always.
     let hex: String
+    /// As the List stores it: a hex in the case it was saved in, or an old preset's name. Written back as it was
+    /// read, so editing a List leaves a colour nobody touched alone.
+    let stored: String
 
     /// Reads "#RRGGBB" or "RRGGBB" in any case, ignoring surrounding spaces; anything else is `nil`.
     init?(hex: String) {
+        guard let hex = Self.normalized(hex) else { return nil }
+        self.init(hex: hex, stored: hex)
+    }
+
+    /// A colour as a List holds it: a hex, or the name of a preset as it was when names were stored
+    /// ("orange"). Anything else is `nil`.
+    init?(stored: String) {
+        if let hex = Self.normalized(stored) {
+            self.init(hex: hex, stored: stored)
+        } else if let hex = Self.oldPresets.first(where: { $0.name == stored })?.hex {
+            self.init(hex: hex, stored: stored)
+        } else {
+            return nil
+        }
+    }
+
+    private init(hex: String, stored: String) {
+        self.hex = hex
+        self.stored = stored
+    }
+
+    private static func normalized(_ hex: String) -> String? {
         var digits = hex.trimmingCharacters(in: .whitespaces).uppercased()
         if digits.hasPrefix("#") { digits.removeFirst() }
         guard digits.count == 6, digits.allSatisfy(\.isHexDigit) else { return nil }
-        self.hex = "#" + digits
+        return "#" + digits
     }
 
-    /// A preset by its stored name ("orange"), as Lists saved before free colours hold it.
-    init?(presetName: String) {
-        guard let preset = Self.presets.first(where: { $0.name == presetName }) else { return nil }
-        self = preset.color
+    var color: Color { Color(hex: value) }
+
+    /// Its six hex digits as a number.
+    var value: UInt32 { UInt32(hex.dropFirst(), radix: 16) ?? 0 }
+
+    /// The colour it draws as: an old preset as the new one that looks closest, anything else itself.
+    var drawn: ListColor {
+        Self.oldPresets.first { $0.hex == hex }?.drawsAs ?? self
     }
 
-    var color: Color {
-        Color(hex: UInt32(hex.dropFirst(), radix: 16) ?? 0)
-    }
-
-    /// What VoiceOver says for it: a preset's name, or a free colour's hex.
+    /// What the picker and VoiceOver call it: the name of the preset it draws as, or its hex.
     var accessibilityName: String {
-        Self.presets.first(where: { $0.color == self })?.name.capitalized ?? hex
+        Self.presets.first { $0.color == drawn }?.name.capitalized ?? hex
     }
 
     static let white = ListColor(hex: "#FFFFFF")!
     static let black = ListColor(hex: "#000000")!
-    static let red = ListColor(hex: "#CC5C5C")!
-    static let orange = ListColor(hex: "#CCB05C")!
-    static let yellow = ListColor(hex: "#94CC5C")!
-    static let green = ListColor(hex: "#5CCC78")!
-    static let teal = ListColor(hex: "#5CCCCC")!
-    static let blue = ListColor(hex: "#5C78CC")!
-    static let purple = ListColor(hex: "#945CCC")!
-    static let pink = ListColor(hex: "#CC5CB0")!
+    static let red = ListColor(hex: "#FF7A70")!
+    static let orange = ListColor(hex: "#FFA64D")!
+    static let yellow = ListColor(hex: "#FFDC58")!
+    static let green = ListColor(hex: "#7EDC8B")!
+    static let teal = ListColor(hex: "#5FD9D0")!
+    static let blue = ListColor(hex: "#74B9FF")!
+    static let purple = ListColor(hex: "#B79CFF")!
+    static let pink = ListColor(hex: "#FF90E8")!
 
     static let defaultCard = white
+    /// Nothing draws a font colour any more (ADR-0018); a new List still stores one, as it always has.
     static let defaultFont = black
 
     struct Preset: Sendable {
@@ -51,6 +75,7 @@ struct ListColor: Hashable, Sendable {
         let color: ListColor
     }
 
+    /// One family with Curatr's own yellow, blue and pink.
     static let presets: [Preset] = [
         Preset(name: "white", color: .white),
         Preset(name: "black", color: .black),
@@ -63,62 +88,25 @@ struct ListColor: Hashable, Sendable {
         Preset(name: "purple", color: .purple),
         Preset(name: "pink", color: .pink),
     ]
+
+    /// The presets before ADR-0018, by the name or hex Lists stored, and the new one closest to each
+    /// by eye: "yellow" was a lime and "orange" a mustard. The worker has the same table (`render.ts`).
+    private static let oldPresets: [(name: String, hex: String, drawsAs: ListColor)] = [
+        ("white", "#FFFFFF", .white),
+        ("black", "#000000", .black),
+        ("red", "#CC5C5C", .red),
+        ("orange", "#CCB05C", .yellow),
+        ("yellow", "#94CC5C", .green),
+        ("green", "#5CCC78", .green),
+        ("teal", "#5CCCCC", .teal),
+        ("blue", "#5C78CC", .blue),
+        ("purple", "#945CCC", .purple),
+        ("pink", "#CC5CB0", .pink),
+    ]
 }
 
-/// A List's two colours, as they draw. A colour its owner chose stays as chosen. One still on its
-/// default, white for the card and black for the font, has nothing of its own to keep, so it takes
-/// Curatr's own surface and text as far as the List stays readable on that surface (#251); a white
-/// or black chosen on purpose can't be told from an untouched one, so it does too.
-struct ListColorPair: Hashable, Sendable {
-    let card: ListColor
-    let font: ListColor
-
-    /// Text needs this much contrast to read on a card (WCAG's ratio for large text and icons).
-    private static let readableContrast = 3.0
-
-    var cardIsDefault: Bool { card == .defaultCard }
-    var fontIsDefault: Bool { font == .defaultFont }
-
-    /// An untouched card follows `theme`, unless its chosen font couldn't be read on that theme's card.
-    private func cardFollows(_ theme: CuratrTheme) -> Bool {
-        guard cardIsDefault else { return false }
-        let contrast = StatusBarColor.contrast(font.luminance, StatusBarColor.luminance(of: theme.surface))
-        return fontIsDefault || contrast >= Self.readableContrast
-    }
-
-    var drawnCard: Color {
-        inTheme { theme in cardFollows(theme) ? theme.surface : card.color }
-    }
-
-    /// An untouched font follows the theme on a card that does. On a chosen card the theme's colour
-    /// could vanish, so it's whichever of black or white reads there.
-    var drawnFont: Color {
-        inTheme { theme in
-            guard fontIsDefault else { return font.color }
-            if cardFollows(theme) { return theme.text }
-            return StatusBarColor.over(luminance: card.luminance) == .white ? ListColor.white.color : ListColor.black.color
-        }
-    }
-
-    /// The status bar's colour over the card, running up behind it, in `theme`.
-    func statusBar(in theme: CuratrTheme) -> StatusBarColor {
-        cardFollows(theme) ? .ground : .over(luminance: card.luminance)
-    }
-
-    /// The ground of the List's own screen and its Entries', and the text on it: the card colour
-    /// with the font colour on it. An untouched card leaves Curatr's ground as it is, with a chosen
-    /// font on it.
-    var page: CuratrPage {
-        let theme = CuratrTheme.neobrutalism
-        if cardFollows(theme) {
-            return fontIsDefault ? .standard : CuratrPage(background: theme.background, ink: font, statusBar: .ground)
-        }
-        let ink = fontIsDefault ? (StatusBarColor.over(luminance: card.luminance) == .white ? ListColor.white : .black) : font
-        return CuratrPage(background: card.color, ink: ink, statusBar: .over(luminance: card.luminance))
-    }
-
-    /// A colour worked out in Curatr's look.
-    private func inTheme(_ color: (CuratrTheme) -> Color) -> Color {
-        color(.neobrutalism)
-    }
+/// The same colour however it's stored.
+extension ListColor: Hashable {
+    static func == (lhs: ListColor, rhs: ListColor) -> Bool { lhs.hex == rhs.hex }
+    func hash(into hasher: inout Hasher) { hasher.combine(hex) }
 }

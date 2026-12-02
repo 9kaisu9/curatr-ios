@@ -19,7 +19,9 @@ text, and at rest is a dark fill with a light icon, the + included:
 
 `tintedSurface` (the light beige), `secondaryText` and `faint` (the greys) aren't button colours.
 `tintedSurface` is for surfaces (a moderation notice, a List that's no longer available, the
-current page's dot); the other two are for secondary text, placeholders, dividers and the sheet
+current page's dot), and for label areas on a List left on its default colour; a coloured List has its
+own tint for those, and an accent for values shown as chips, neither of them ever a button's colour
+(ADR-0018). The other two are for secondary text, placeholders, dividers and the sheet
 grabber. A destructive dialog action stays `error` (red), the one exception.
 
 Two pairs of buttons both stay at rest on purpose, as equal choices: Allow Voice Entry / Not Now,

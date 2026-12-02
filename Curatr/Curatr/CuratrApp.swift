@@ -193,14 +193,12 @@ private struct SignedInRootView: View {
             placesSchema.updateField(visited)
         }
         var coffeeSpotsDetails = ListDetails(name: "Coffee Spots", description: "Flat whites worth the detour.")
-        // `-fakeSymbolListColors <card>/<font>` (preset names, as "teal/black") gives it a symbol icon
-        // in those colours, so a UI test can show the symbol's dotted band (#275); "default/default"
-        // leaves the colours untouched.
-        if let colors = UserDefaults.standard.string(forKey: "fakeSymbolListColors") {
-            let names = colors.split(separator: "/").map(String.init)
+        // `-fakeSymbolListColor <colour>` (as a List stores it: "#5FD9D0", or an old preset's name) gives
+        // it a symbol icon on that card, so a UI test can show a List's palette (#283) and its
+        // symbol's dotted band (#275); "default" leaves the colour untouched.
+        if let color = UserDefaults.standard.string(forKey: "fakeSymbolListColor") {
             coffeeSpotsDetails.icon = .symbol(name: "cup.and.saucer.fill")
-            if let card = names.first.flatMap(ListColor.init(presetName:)) { coffeeSpotsDetails.cardColor = card }
-            if let font = names.last.flatMap(ListColor.init(presetName:)) { coffeeSpotsDetails.fontColor = font }
+            if let card = ListColor(stored: color) { coffeeSpotsDetails.cardColor = card }
         }
         let fakeSchemaRepository = startsEmpty ? FakeSchemaRepository() : FakeSchemaRepository(
             schemasByListID: [fixtureListID: fixtureSchema, placesListID: placesSchema],

@@ -10,9 +10,7 @@ import Foundation
 struct Starter: Identifiable, Sendable {
     let name: String
     let icon: ListIcon
-    /// A coloured card with white text, as every Starter has.
     let cardColor: ListColor
-    let fontColor = ListColor.white
     private let makeSchema: @Sendable () -> SchemaDraft
 
     var id: String { name }

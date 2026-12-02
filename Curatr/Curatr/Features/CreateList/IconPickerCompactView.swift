@@ -14,9 +14,8 @@ import UIKit
 /// flow holding this picker uploads it once the List saves (#105).
 struct IconPickerCompactView: View {
     @Binding var icon: ListIcon?
-    /// The List's colours, which a symbol shows in here and in the icon picker.
+    /// The List's card colour, which a symbol shows on here and in the icon picker.
     var cardColor: ListColor = .defaultCard
-    var fontColor: ListColor = .defaultFont
 
     @Environment(PhotoUploads.self) private var uploads
 
@@ -34,7 +33,7 @@ struct IconPickerCompactView: View {
             Button {
                 isChoiceDialogPresented = true
             } label: {
-                ListIconView(icon: icon, cardColor: cardColor, fontColor: fontColor)
+                ListIconView(icon: icon, cardColor: cardColor)
                     .frame(width: 70, height: 50)
                     // The List's card in miniature, so a card's corners.
                     .curatrShape(.card, elevation: .pressable)
@@ -78,7 +77,7 @@ struct IconPickerCompactView: View {
             .ignoresSafeArea()
         }
         .curatrSheet(isPresented: $isSymbolPickerPresented) {
-            IconPickerModalView(selection: $icon, cardColor: cardColor, fontColor: fontColor)
+            IconPickerModalView(selection: $icon, cardColor: cardColor)
         }
         .curatrErrorDialog("Couldn't load photo", message: $photoLoadErrorMessage)
     }

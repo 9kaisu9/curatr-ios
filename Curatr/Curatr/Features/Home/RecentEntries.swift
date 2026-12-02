@@ -186,7 +186,7 @@ struct RecentEntryDestination: View {
         async let details = try? schemaRepository.loadListDetails(listID: recent.listID)
         do {
             schema = try await schemaRepository.load(listID: recent.listID)
-            if let details = await details { page = details.colorPair.page }
+            if let details = await details { page = details.palette.page }
             loadErrorMessage = nil
         } catch {
             if let message = error.loadFailureMessage { loadErrorMessage = message }

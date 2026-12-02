@@ -50,7 +50,7 @@ struct SharedListPreviewView: View {
                         canEdit: false,
                         canReport: false
                     )
-                    .curatrPage(preview.details.colorPair.page)
+                    .curatrPage(preview.details.palette.page)
                 }
             }
         }
@@ -118,7 +118,6 @@ struct SharedListPreviewView: View {
             ListIconView(
                 icon: preview.details.icon,
                 cardColor: preview.details.cardColor,
-                fontColor: preview.details.fontColor,
                 symbolSize: 32
             )
                 .frame(width: 80, height: 80)

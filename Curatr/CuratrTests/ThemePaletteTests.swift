@@ -3,8 +3,8 @@ import XCTest
 @testable import Curatr
 
 /// Curatr's colours read on what they sit on. Ratios are WCAG's: 4.5 for text, 3 for supporting text, the
-/// label on a filled action, and what's drawn on a Rating (WCAG's bar for large text and icons, and
-/// `ListColorPair`'s). 
+/// label on a filled action, and what's drawn on a Rating (WCAG's bar for large text and icons). A List's
+/// own colours are `ListPaletteTests`'.
 final class ThemePaletteTests: XCTestCase {
     private let text = 4.5
     private let supporting = 3.0

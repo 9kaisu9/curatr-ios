@@ -7,7 +7,6 @@ import SwiftUI
 struct IconPickerModalView: View {
     @Binding var selection: ListIcon?
     var cardColor: ListColor = .defaultCard
-    var fontColor: ListColor = .defaultFont
 
     @Environment(\.dismiss) private var dismiss
     @State private var searchQuery = ""
@@ -82,17 +81,17 @@ struct IconPickerModalView: View {
     }
 
     private func iconButton(for symbol: ListSymbolCatalog.Symbol) -> some View {
-        let colorPair = ListColorPair(card: cardColor, font: fontColor)
+        let palette = ListPalette(card: cardColor)
         let isSelected = selectedSymbolName == symbol.name
         return Button {
             selection = .symbol(name: symbol.name)
             dismiss()
         } label: {
-            ListSymbolStickerView(symbol: symbol.name, colorPair: colorPair, side: Self.stickerSide)
+            ListSymbolStickerView(symbol: symbol.name, palette: palette, side: Self.stickerSide)
                 .frame(width: 70, height: 70)
                 .curatrShape(
                     .card,
-                    fill: colorPair.drawnCard,
+                    fill: palette.card.color,
                     border: isSelected ? CuratrColor.text : CuratrColor.border,
                     weight: isSelected ? .selected : .regular,
                     elevation: .pressable

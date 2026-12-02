@@ -22,6 +22,7 @@ struct EditListFlowView: View {
     @State private var name = ""
     @State private var icon: ListIcon?
     @State private var cardColor = ListColor.defaultCard
+    /// Not drawn or edited, only saved back as it was (ADR-0018).
     @State private var fontColor = ListColor.defaultFont
     @State private var description = ""
     @State private var draft = SchemaDraft()
@@ -102,7 +103,6 @@ struct EditListFlowView: View {
                     name: $name,
                     icon: $icon,
                     cardColor: $cardColor,
-                    fontColor: $fontColor,
                     description: $description,
                     draft: $draft,
                     onNext: goNext

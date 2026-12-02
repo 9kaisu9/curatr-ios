@@ -511,14 +511,14 @@ private struct UpdatedListIDRow: Decodable, Sendable {
 
 // MARK: - Icon
 
-/// `list.icon`'s jsonb shape: the List's image and its two colours, in one object so every RPC
+/// `list.icon`'s jsonb shape: the List's image and its colours, in one object so every RPC
 /// that already carries `icon` carries the colours too. `kind` is "symbol", "photo", or "none" for
-/// a List with colours but no image; a List with neither stores null. A colour is "#RRGGBB", or a
-/// preset's name as Lists saved before free colours hold it.
+/// a List with colours but no image; a List with neither stores null. A colour is "#RRGGBB", or an
+/// old preset's name, and is written back as it was read (`ListColor.stored`).
 struct ListIconPayload: Codable, Sendable, Equatable {
     let kind: String
     let name: String?
-    /// The font colour — named for the symbol it first coloured, which it still does.
+    /// The font colour, named for the symbol it first coloured. Kept but not drawn (ADR-0018).
     let iconColor: String?
     /// The card colour.
     let backgroundColor: String?
@@ -552,8 +552,8 @@ struct ListIconPayload: Codable, Sendable, Equatable {
             name = nil
             photoID = nil
         }
-        iconColor = details.fontColor.hex
-        backgroundColor = details.cardColor.hex
+        iconColor = details.fontColor.stored
+        backgroundColor = details.cardColor.stored
     }
 
     var listIcon: ListIcon? {
@@ -575,7 +575,7 @@ struct ListIconPayload: Codable, Sendable, Equatable {
     var fontColor: ListColor { Self.color(iconColor) ?? .defaultFont }
 
     private static func color(_ stored: String?) -> ListColor? {
-        stored.flatMap { ListColor(hex: $0) ?? ListColor(presetName: $0) }
+        stored.flatMap(ListColor.init(stored:))
     }
 }
 
