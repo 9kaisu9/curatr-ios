@@ -103,7 +103,8 @@ export interface ProfileList {
     name: string;
     description: string | null;
     /** As `list.icon` holds it: `{kind: "symbol", name, icon_color, background_color}`,
-     * `{kind: "photo", photo_id}`, or null. */
+     * `{kind: "photo", photo_id}`, or null. `icon_color` is a font colour, kept but not drawn
+     * (ADR-0018). */
     icon: unknown;
   };
   /** Who owns it, when it's a List the Account holds an edit grant on; null for its own. */

@@ -1236,63 +1236,92 @@ Deno.test("a List the Account can edit but doesn't own says whose it is", async 
   );
 });
 
-Deno.test("a List's card takes its colours from its symbol icon, as the app's card does", async () => {
-  const deps = fakeDeps(undefined, {}, {
+/** A Profile page showing one List with this icon. */
+async function profileHtmlWithIcon(icon: unknown): Promise<string> {
+  return await profileHtml(fakeDeps(undefined, {}, {
     kaisu: profile({
       lists: [profileList({
-        details: {
-          name: "Burgers of Berlin",
-          description: null,
-          icon: {
-            kind: "symbol",
-            name: "fork.knife",
-            icon_color: "white",
-            background_color: "orange",
-          },
-        },
+        details: { name: "Burgers of Berlin", description: null, icon },
       })],
     }),
-  });
-  // ListIconColor.orange: hue 45°, saturation 0.55, brightness 0.8. White is CuratrColor.white.
+  }));
+}
+
+Deno.test("a List's card takes its colour and the ink that reads on it, as the app's card does", async () => {
+  for (
+    const [stored, style] of [
+      ["#FF7A70", "background:#ff7a70;color:#000000"],
+      ["#B79CFF", "background:#b79cff;color:#000000"],
+      ["#000000", "background:#000000;color:#ffffff"],
+      ["#FFFFFF", "background:#ffffff;color:#000000"],
+      // A hex from when any could be typed keeps its colour.
+      ["#3A1F5D", "background:#3a1f5d;color:#ffffff"],
+      ["#DFF5E1", "background:#dff5e1;color:#000000"],
+    ]
+  ) {
+    assertStringIncludes(
+      await profileHtmlWithIcon({ kind: "none", background_color: stored }),
+      `style="${style}"`,
+    );
+  }
+});
+
+Deno.test("a List's card softens its supporting text only where that reads", async () => {
   assertStringIncludes(
-    await profileHtml(deps),
-    `style="background:#ccb05c;color:#ffffff"`,
+    await profileHtmlWithIcon({ kind: "none", background_color: "#777777" }),
+    `style="background:#777777;color:#000000;--line-opacity:1"`,
+  );
+  assertStringIncludes(
+    await profileHtmlWithIcon({ kind: "none", background_color: "#FF7A70" }),
+    `style="background:#ff7a70;color:#000000"`,
   );
 });
 
-Deno.test("a List's card takes any hex colours, with or without an image", async () => {
-  const deps = fakeDeps(undefined, {}, {
-    kaisu: profile({
-      lists: [
-        profileList({
-          details: {
-            name: "Wine",
-            description: null,
-            icon: {
-              kind: "none",
-              icon_color: "#F2E8CF",
-              background_color: "#3A1F5D",
-            },
-          },
-        }),
-        profileList({
-          details: {
-            name: "Hikes",
-            description: null,
-            icon: {
-              kind: "photo",
-              photo_id: crypto.randomUUID(),
-              icon_color: "#000000",
-              background_color: "#5CCC78",
-            },
-          },
-        }),
-      ],
+Deno.test("a stored font colour isn't drawn", async () => {
+  assertStringIncludes(
+    await profileHtmlWithIcon({
+      kind: "symbol",
+      name: "fork.knife",
+      icon_color: "#F2E8CF",
+      background_color: "#5FD9D0",
     }),
-  });
-  const html = await profileHtml(deps);
-  assertStringIncludes(html, `style="background:#3a1f5d;color:#f2e8cf"`);
-  assertStringIncludes(html, `style="background:#5ccc78;color:#000000"`);
+    `style="background:#5fd9d0;color:#000000"`,
+  );
+});
+
+Deno.test("an old preset draws as the nearest new one, by name or hex", async () => {
+  for (
+    const [name, hex, drawn] of [
+      ["red", "#CC5C5C", "#ff7a70"],
+      ["orange", "#CCB05C", "#ffdc58"],
+      ["yellow", "#94CC5C", "#7edc8b"],
+      ["green", "#5CCC78", "#7edc8b"],
+      ["teal", "#5CCCCC", "#5fd9d0"],
+      ["blue", "#5C78CC", "#74b9ff"],
+      ["purple", "#945CCC", "#b79cff"],
+      ["pink", "#CC5CB0", "#ff90e8"],
+      ["white", "#FFFFFF", "#ffffff"],
+      ["black", "#000000", "#000000"],
+    ]
+  ) {
+    for (const stored of [name, hex, hex.toLowerCase()]) {
+      assertStringIncludes(
+        await profileHtmlWithIcon({ kind: "none", background_color: stored }),
+        `style="background:${drawn};`,
+      );
+    }
+  }
+});
+
+Deno.test("a List with no readable colour keeps the page's own card", async () => {
+  for (const stored of [undefined, "hologram", "#FFF", "toString"]) {
+    const html = await profileHtmlWithIcon({
+      kind: "symbol",
+      name: "fork.knife",
+      background_color: stored,
+    });
+    assertEquals(html.includes('style="background:'), false);
+  }
 });
 
 Deno.test("a List with a photo icon shows it, signing only the Lists' icons", async () => {

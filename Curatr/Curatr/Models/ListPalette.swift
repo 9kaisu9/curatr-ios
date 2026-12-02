@@ -1,0 +1,83 @@
+import SwiftUI
+import UIKit
+
+/// Every colour a List draws in, worked out from its card colour alone (ADR-0018), so they always go
+/// together and their text always reads.
+struct ListPalette: Hashable, Sendable {
+    /// Behind its card, and behind its own screen and its Entries' unless it's the default.
+    let card: ListColor
+    /// A light step of the card, for label areas.
+    let tint: ListColor
+    /// A step between the card and the tint, for values shown as chips.
+    let accent: ListColor
+    /// Text and symbols on the card: black or white, whichever reads.
+    var ink: ListColor { card.ink }
+
+    /// How far towards white the tint and the accent are mixed.
+    private static let tintMix = 0.72
+    private static let accentMix = 0.35
+    /// A card at least this luminous is its own tint and accent: mixed any lighter, they'd vanish
+    /// into the white beside them. Lighter than every coloured preset.
+    private static let lightestMixed = 0.8
+
+    init(card chosen: ListColor) {
+        card = chosen.drawn
+        if card == .defaultCard || card.ink == .white {
+            // The default, and any dark card, whose own light steps come out grey.
+            tint = Self.defaultTint
+            accent = Self.defaultAccent
+        } else if card.luminance >= Self.lightestMixed {
+            tint = card
+            accent = card
+        } else {
+            tint = card.mixed(with: .white, Self.tintMix)
+            accent = card.mixed(with: .white, Self.accentMix)
+        }
+    }
+
+    private static let defaultTint = ListColor(CuratrTheme.neobrutalism.tintedSurface)
+    private static let defaultAccent = ListColor(CuratrTheme.neobrutalism.selected)
+
+    /// How strongly the ink shows for supporting text: softened, unless that wouldn't read on this
+    /// card, as on a mid grey.
+    var supportingInkOpacity: Double {
+        let softened = card.mixed(with: ink, Self.supportingMix)
+        return StatusBarColor.contrast(softened.luminance, card.luminance) >= 4.5 ? Self.supportingMix : 1
+    }
+
+    private static let supportingMix = 0.75
+
+    /// The ground of the List's own screen and its Entries', and what's drawn on it: Curatr's own for
+    /// a List left on the default.
+    var page: CuratrPage {
+        card == .defaultCard ? .standard : CuratrPage(list: self)
+    }
+}
+
+extension ListColor {
+    /// Black or white, whichever contrasts more with it: at least 4.58:1 on any colour.
+    var ink: ListColor {
+        StatusBarColor.over(luminance: luminance) == .white ? .white : .black
+    }
+
+    /// This colour moved `amount` of the way to `other`.
+    fileprivate func mixed(with other: ListColor, _ amount: Double) -> ListColor {
+        func channel(_ shift: UInt32) -> Double {
+            let (from, to) = (Double((value >> shift) & 0xFF), Double((other.value >> shift) & 0xFF))
+            return (from + (to - from) * amount).rounded()
+        }
+        return ListColor(red: channel(16), green: channel(8), blue: channel(0))
+    }
+
+    /// One of the look's colours.
+    fileprivate init(_ color: Color) {
+        var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        self.init(red: red * 255, green: green * 255, blue: blue * 255)
+    }
+
+    private init(red: Double, green: Double, blue: Double) {
+        let channels = [red, green, blue].map { String(format: "%02X", Int($0.rounded())) }
+        self.init(hex: channels.joined())!
+    }
+}

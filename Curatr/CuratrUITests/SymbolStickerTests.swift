@@ -1,6 +1,6 @@
 import XCTest
 
-/// A List's symbol icon is drawn as a sticker (#274): the glyph in the font colour, a solid black
+/// A List's symbol icon is drawn as a sticker (#274): the glyph in its ink, a solid black
 /// border hugging it and a black shadow down and to the right. Shown on the List's card at home and
 /// in the icon picker, whose symbols are grouped by theme and found by plain words. The List's own
 /// screen is shown by `SymbolBandTests`.
@@ -10,19 +10,19 @@ final class SymbolStickerTests: XCTestCase {
     }
 
     func testTheListCardShowsTheSymbolAsASticker() {
-        let app = CuratrUITour.launchSignedIn(arguments: ["-fakeSymbolListColors", "teal/black"])
+        let app = CuratrUITour.launchSignedIn(arguments: ["-fakeSymbolListColor", "#5FD9D0"])
         XCTAssertTrue(app.listCard("Coffee Spots").waitForExistence(timeout: 5))
-        CuratrUITour.screenshot("symbol-sticker-card-teal-black")
+        CuratrUITour.screenshot("symbol-sticker-card-teal")
     }
 
     func testThePickerGroupsItsSymbolsAndFindsThemByPlainWords() {
-        let app = CuratrUITour.launchSignedIn(arguments: ["-fakeSymbolListColors", "blue/white"])
+        let app = CuratrUITour.launchSignedIn(arguments: ["-fakeSymbolListColor", "#1B2A49"])
         openIconPicker(in: app)
         XCTAssertTrue(app.staticTexts["Food and Drink"].exists, "the picker's symbols aren't grouped")
         // The List stores `cup.and.saucer.fill`; the picker offers it as `cup.and.saucer`, picked.
         let picked = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == true", "Coffee")).firstMatch
         XCTAssertTrue(picked.exists, "the List's own symbol isn't shown as picked")
-        CuratrUITour.screenshot("symbol-sticker-picker-blue-white")
+        CuratrUITour.screenshot("symbol-sticker-picker-navy")
 
         let search = app.textFields["Search icons..."]
         search.tap()

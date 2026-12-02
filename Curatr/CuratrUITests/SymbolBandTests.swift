@@ -1,6 +1,6 @@
 import XCTest
 
-/// A List with a symbol icon opens on a band dotted in its font colour (#275), so the band reads as
+/// A List with a symbol icon opens on a band dotted in its ink (#275), so the band reads as
 /// a picture against the page below, which takes the card colour too. Shown on a light card, a dark
 /// one and the default colours.
 final class SymbolBandTests: XCTestCase {
@@ -9,19 +9,19 @@ final class SymbolBandTests: XCTestCase {
     }
 
     func testALightCardsBandIsDotted() {
-        showBand(colors: "teal/black", screenshot: "symbol-band-teal-black")
+        showBand(color: "#5FD9D0", screenshot: "symbol-band-teal")
     }
 
     func testADarkCardsBandIsDotted() {
-        showBand(colors: "blue/white", screenshot: "symbol-band-blue-white")
+        showBand(color: "#1B2A49", screenshot: "symbol-band-navy")
     }
 
     func testTheDefaultColoursBandIsDotted() {
-        showBand(colors: "default/default", screenshot: "symbol-band-default")
+        showBand(color: "default", screenshot: "symbol-band-default")
     }
 
-    private func showBand(colors: String, screenshot: String) {
-        let app = CuratrUITour.launchSignedIn(arguments: ["-fakeSymbolListColors", colors])
+    private func showBand(color: String, screenshot: String) {
+        let app = CuratrUITour.launchSignedIn(arguments: ["-fakeSymbolListColor", color])
         app.openList("Coffee Spots")
         XCTAssertTrue(app.staticTexts["Flat whites worth the detour."].waitForExistence(timeout: 5))
         CuratrUITour.screenshot(screenshot)

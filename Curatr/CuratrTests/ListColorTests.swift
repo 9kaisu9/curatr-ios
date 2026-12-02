@@ -14,10 +14,17 @@ final class ListColorTests: XCTestCase {
         XCTAssertNil(ListColor(hex: ""))
     }
 
-    func testEveryPresetNameReadsAsItsColour() {
-        for preset in ListColor.presets {
-            XCTAssertEqual(ListColor(presetName: preset.name), preset.color)
-        }
-        XCTAssertNil(ListColor(presetName: "hologram"))
+    /// A bare name always means the preset as it was when names were stored.
+    func testAStoredNameReadsAsTheOldPresetItNamed() {
+        XCTAssertEqual(ListColor(stored: "yellow")?.hex, "#94CC5C")
+        XCTAssertEqual(ListColor(stored: "white"), .white)
+        XCTAssertNil(ListColor(stored: "hologram"))
+    }
+
+    /// The picker marks the preset a stored colour draws as, and names it.
+    func testAnOldPresetIsNamedAfterTheOneItDrawsAs() {
+        XCTAssertEqual(ListColor(stored: "orange")?.displayName, "Yellow")
+        XCTAssertEqual(ListColor.orange.displayName, "Orange")
+        XCTAssertEqual(ListColor(stored: "#1B2A49")?.displayName, "#1B2A49")
     }
 }

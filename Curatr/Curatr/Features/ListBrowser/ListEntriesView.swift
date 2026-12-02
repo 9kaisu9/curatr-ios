@@ -254,8 +254,8 @@ struct ListEntriesView<AddEntryContent: View>: View {
             .curatrPage(page)
     }
 
-    /// The List's card colour behind its screen, its font colour on it (`ListColorPair.page`).
-    private var page: CuratrPage { list.details.colorPair.page }
+    /// The List's card colour behind its screen, its ink on it (`ListPalette.page`).
+    private var page: CuratrPage { list.details.palette.page }
 
     @ViewBuilder
     private func entryScreen(_ entry: Entry, startsEditing: Bool = false) -> some View {

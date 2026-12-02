@@ -12,13 +12,14 @@ struct ListDetails: Hashable, Sendable {
     /// Optional — a List needs no icon to be created; unset renders as a plain "+" placeholder
     /// wherever it's shown.
     var icon: ListIcon?
-    /// The colour of its card, behind a symbol and around a photo.
+    /// The colour of its card, which every other colour it draws in follows from (`palette`).
     var cardColor: ListColor = .defaultCard
-    /// The colour of its text on the card, and of a symbol icon.
+    /// A font colour it may have been given. Nothing draws it any more (ADR-0018): it's only kept,
+    /// so saving the List doesn't lose it.
     var fontColor: ListColor = .defaultFont
 
-    /// Its two colours, as they draw.
-    var colorPair: ListColorPair { ListColorPair(card: cardColor, font: fontColor) }
+    /// Every colour it draws in.
+    var palette: ListPalette { ListPalette(card: cardColor) }
 
     /// The most a Name may hold, counted as the backend counts it (`char_length`): in Unicode
     /// scalars rather than the characters a person sees, so an emoji with a skin tone counts as two.

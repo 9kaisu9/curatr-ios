@@ -168,10 +168,9 @@ private extension ListCard {
 }
 
 /// What a List's card looks like wherever it appears — home, the List browser, a Profile — in the
-/// List's own card and font colours, so each List reads at a glance as itself: a symbol sits in
-/// the font colour at the top, and a photo fills most of the card, matted in the card colour.
-/// The theme's colours unless its owner picked otherwise (`ListColorPair`). What tapping it does is
-/// the caller's.
+/// List's own colours (`ListPalette`), so each List reads at a glance as itself: a symbol sits in
+/// the ink at the top, and a photo fills most of the card, matted in the card colour. What tapping
+/// it does is the caller's.
 struct ListCardFace: View {
     /// A line under the name saying whose List it is, on a Profile.
     struct Caption {
@@ -232,7 +231,7 @@ struct ListCardFace: View {
     private var symbolLayout: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             if case let .symbol(name) = details.icon {
-                ListSymbolStickerView(symbol: name, colorPair: details.colorPair, side: Self.stickerSide)
+                ListSymbolStickerView(symbol: name, palette: details.palette, side: Self.stickerSide)
                     // Purely decorative (CONTEXT.md): the card already reads as the List's name.
                     .accessibilityHidden(true)
             }
@@ -277,12 +276,10 @@ struct ListCardFace: View {
                 .curatrText(.rowTitle, color: foreground, scale: scale)
                 .lineLimit(nameLineLimit)
                 .multilineTextAlignment(.leading)
-                .curatrTextOutline(width: CuratrPage.cardTextOutlineWidth, isOn: outlinesText)
             if !details.description.isEmpty {
                 Text(details.description)
                     .curatrText(.caption, color: supportingForeground, scale: scale)
                     .lineLimit(1)
-                    .curatrTextOutline(width: CuratrPage.cardTextOutlineWidth, isOn: outlinesText)
             }
             if let caption {
                 Group {
@@ -294,7 +291,6 @@ struct ListCardFace: View {
                 }
                 .curatrText(.caption, color: supportingForeground, scale: scale)
                 .lineLimit(1)
-                .curatrTextOutline(width: CuratrPage.cardTextOutlineWidth, isOn: outlinesText)
             }
         }
     }
@@ -315,14 +311,10 @@ struct ListCardFace: View {
             .accessibilityLabel(badge.accessibilityLabel)
     }
 
-    private var foreground: Color { details.colorPair.drawnFont }
+    private var foreground: Color { details.palette.ink.color }
 
-    /// Outlined as the List's own screen outlines it (`CuratrPage.outlinesText`), more thinly.
-    private var outlinesText: Bool { details.colorPair.page.outlinesText }
+    /// The description and caption: the ink, softened where that reads.
+    private var supportingForeground: Color { foreground.opacity(details.palette.supportingInkOpacity) }
 
-    /// The description and caption: the font colour, softened, unless outlined, which would show
-    /// through softened text and muddy it.
-    private var supportingForeground: Color { outlinesText ? foreground : foreground.opacity(0.75) }
-
-    private var background: Color { details.colorPair.drawnCard }
+    private var background: Color { details.palette.card.color }
 }

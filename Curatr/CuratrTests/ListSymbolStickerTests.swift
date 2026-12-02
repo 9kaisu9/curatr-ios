@@ -2,7 +2,7 @@ import UIKit
 import XCTest
 @testable import Curatr
 
-/// A List's symbol drawn as a sticker (#274): the glyph in the font colour with a solid black border
+/// A List's symbol drawn as a sticker (#274): the glyph in its ink with a solid black border
 /// hugging it, lifted on a black extrusion down and to the right — read back pixel by pixel from a
 /// filled circle, whose edge is easy to find. A dark glyph drops the border for a halo of card colour.
 final class ListSymbolStickerTests: XCTestCase {
@@ -10,7 +10,7 @@ final class ListSymbolStickerTests: XCTestCase {
     private let red = UIColor(red: 1, green: 0, blue: 0, alpha: 1)
     private let blue = UIColor(red: 0, green: 0, blue: 1, alpha: 1)
 
-    func testTheGlyphIsInTheFontColourWithABlackBorderHuggingIt() throws {
+    func testTheGlyphIsInTheInkWithABlackBorderHuggingIt() throws {
         let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
         let pixels = Pixels(sticker)
         let centre = pixels.glyphCentre()

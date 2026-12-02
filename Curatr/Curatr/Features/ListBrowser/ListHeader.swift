@@ -6,8 +6,8 @@ import SwiftUI
 ///
 /// The picture is the List's icon at full width:
 /// - **a photo** (`HeroPhoto`), 340pt tall. A tap opens it whole.
-/// - **a symbol**: a band of the List's card colour dotted in its font colour, the symbol large in
-///   its font colour on top, centred in what shows below the nav bar. The dots set the band off the
+/// - **a symbol**: a band of the List's card colour dotted in its ink, the symbol large in its
+///   ink on top, centred in what shows below the nav bar. The dots set the band off the
 ///   page, which is the card colour too (#275).
 /// - **no icon**: nothing, and the Name leads, just below the nav bar.
 ///
@@ -46,7 +46,7 @@ struct ListHeader: View {
     /// The dots on a symbol's band: about 3.5pt across, on a 10pt square (#275).
     static let bandDots = DotGrid(diameter: 3.5, spacing: 10)
 
-    /// How strongly the band's dots show the font colour.
+    /// How strongly the band's dots show the ink.
     static let bandDotOpacity: Double = 0.5
 
     var body: some View {
@@ -75,16 +75,16 @@ struct ListHeader: View {
         ) { onOpenPhoto(photoID) }
     }
 
-    /// The card colour, dotted in the font colour (`DotGrid`) so the band reads as a picture against
+    /// The card colour, dotted in the ink (`DotGrid`) so the band reads as a picture against
     /// the page below, which is the card colour too; the symbol on top as a sticker (#274).
     private func band(_ symbol: String) -> some View {
         Rectangle()
-            .fill(details.colorPair.drawnCard)
+            .fill(details.palette.card.color)
             .overlay {
-                Self.bandDots.fill(details.colorPair.drawnFont.opacity(Self.bandDotOpacity))
+                Self.bandDots.fill(details.palette.ink.color.opacity(Self.bandDotOpacity))
             }
             .overlay {
-                ListSymbolStickerView(symbol: symbol, colorPair: details.colorPair, side: Self.bandSymbolSide)
+                ListSymbolStickerView(symbol: symbol, palette: details.palette, side: Self.bandSymbolSide)
                     .padding(.top, barBottom)
             }
             .heroPicture(height: barBottom + Self.bandHeightBelowBar, refreshInset: refreshHold.inset)

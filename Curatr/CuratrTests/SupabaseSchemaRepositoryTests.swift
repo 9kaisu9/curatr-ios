@@ -225,14 +225,34 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
 
     func testReadsASymbolSavedWithPresetNamesAsItsColours() throws {
         // Before free colours, a symbol's colours were preset names: the symbol's own colour is
-        // the List's font colour now, and its background the card's.
+        // the List's font colour, and its background the card's.
         let payload = try JSONDecoder().decode(ListIconPayload.self, from: Data("""
         {"kind": "symbol", "name": "fork.knife", "icon_color": "white", "background_color": "orange"}
         """.utf8))
 
         XCTAssertEqual(payload.listIcon, .symbol(name: "fork.knife"))
         XCTAssertEqual(payload.fontColor, .white)
-        XCTAssertEqual(payload.cardColor, .orange)
+        XCTAssertEqual(payload.cardColor.hex, "#CCB05C")
+    }
+
+    /// Editing a List without touching its colours writes back exactly what was stored, a font
+    /// colour nothing draws any more included.
+    func testSavingWritesUntouchedColoursBackAsTheyWereStored() throws {
+        for (card, font) in [("orange", "white"), ("#94cc5c", "#f2e8cf"), ("white", "red")] {
+            let row = try JSONDecoder().decode(ListDetailsRow.self, from: Data("""
+            {"name": "Food", "description": "", "visibility": "private",
+             "icon": {"kind": "symbol", "name": "fork.knife", "icon_color": "\(font)", "background_color": "\(card)"}}
+            """.utf8))
+
+            let saved = ListIconPayload(details: row.listDetails)
+
+            XCTAssertEqual(saved?.backgroundColor, card)
+            XCTAssertEqual(saved?.iconColor, font)
+        }
+    }
+
+    func testAChosenPresetIsStoredAsItsHex() {
+        XCTAssertEqual(ListIconPayload(details: ListDetails(name: "Food", cardColor: .orange))?.backgroundColor, "#FFA64D")
     }
 
     func testReadsAPhotoIconSavedBeforeColoursAsAWhiteCardWithBlackText() throws {

@@ -306,7 +306,7 @@ dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .card-icon { width: 44px; height: 44px; border: 1px solid #000; border-radius: 50%; overflow: hidden; margin-bottom: auto; }
 .card-icon img { width: 100%; height: 100%; object-fit: cover; }
 .card-name { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.card-line { font-size: 12px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-line { font-size: 12px; opacity: var(--line-opacity, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .footer { color: #666; font-size: 14px; margin: 32px 0 0; padding-top: 16px; border-top: 1px solid #D9D9D9; }
 .footer a { color: inherit; }
 fieldset { border: 0; margin: 0 0 20px; padding: 0; }
@@ -720,42 +720,72 @@ function ownerLine(owner: ProfileSummary | null): string {
 `;
 }
 
-/** `ListColor`'s presets, as the app draws them: white and black, then eight hues 45° apart at
- * one fixed saturation (0.55) and brightness (0.8). Lists saved before free colours store these
- * names; newer ones store "#RRGGBB". */
-const ICON_COLOR_HUES: Record<string, number> = {
-  red: 0,
-  orange: 45,
-  yellow: 90,
-  green: 135,
-  teal: 180,
-  blue: 225,
-  purple: 270,
-  pink: 315,
-};
+/** The List presets from before ADR-0018: each one's hex by the name Lists stored, and the new preset
+ * it draws as, the closest by eye. `ListColor.oldPresets` is the app's copy. */
+const OLD_PRESETS: { name: string; hex: string; drawsAs: string }[] = [
+  { name: "white", hex: "#ffffff", drawsAs: "#ffffff" },
+  { name: "black", hex: "#000000", drawsAs: "#000000" },
+  { name: "red", hex: "#cc5c5c", drawsAs: "#ff7a70" },
+  { name: "orange", hex: "#ccb05c", drawsAs: "#ffdc58" },
+  { name: "yellow", hex: "#94cc5c", drawsAs: "#7edc8b" },
+  { name: "green", hex: "#5ccc78", drawsAs: "#7edc8b" },
+  { name: "teal", hex: "#5ccccc", drawsAs: "#5fd9d0" },
+  { name: "blue", hex: "#5c78cc", drawsAs: "#74b9ff" },
+  { name: "purple", hex: "#945ccc", drawsAs: "#b79cff" },
+  { name: "pink", hex: "#cc5cb0", drawsAs: "#ff90e8" },
+];
 
-function iconColorHex(name: unknown): string | null {
-  if (typeof name === "string" && /^#[0-9a-f]{6}$/i.test(name)) {
-    return name.toLowerCase();
-  }
-  if (name === "white") return "#ffffff";
-  if (name === "black") return "#000000";
-  const hue = typeof name === "string" ? ICON_COLOR_HUES[name] : undefined;
-  if (hue === undefined) return null;
-  const [saturation, brightness] = [0.55, 0.8];
-  const channel = (n: number) => {
-    const k = (n + hue / 60) % 6;
-    const value = brightness -
-      brightness * saturation * Math.max(0, Math.min(k, 4 - k, 1));
-    return Math.round(value * 255).toString(16).padStart(2, "0");
-  };
-  return `#${channel(5)}${channel(3)}${channel(1)}`;
+/** The colour a List's stored card colour draws as, or null for one that can't be read. */
+function cardHex(stored: unknown): string | null {
+  if (typeof stored !== "string") return null;
+  const hex = stored.toLowerCase();
+  const old = OLD_PRESETS.find((preset) => preset.name === stored || preset.hex === hex);
+  if (old !== undefined) return old.drawsAs;
+  return /^#[0-9a-f]{6}$/.test(hex) ? hex : null;
+}
+
+/** The red, green and blue of a "#rrggbb", 0 to 255. */
+function channels(hex: string): number[] {
+  return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+}
+
+/** WCAG's relative luminance, 0 for black to 1 for white. */
+function luminance(rgb: number[]): number {
+  const [red, green, blue] = rgb.map((value) => {
+    const channel = value / 255;
+    return channel <= 0.03928
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/** WCAG's contrast ratio between two relative luminances. */
+function contrast(first: number, second: number): number {
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
+/** Black or white, whichever contrasts more with `hex`, as the app's `ListColor.ink`. */
+function inkOn(hex: string): string {
+  const ground = luminance(channels(hex));
+  return contrast(ground, 1) > contrast(ground, 0) ? "#ffffff" : "#000000";
+}
+
+/** Whether supporting text, the ink at `.card-line`'s 75%, still reads on `hex`, as the app's
+ * `ListPalette.supportingInkOpacity`. */
+function softInkReads(hex: string): boolean {
+  const ink = channels(inkOn(hex));
+  const card = channels(hex);
+  const softened = card.map((value, at) =>
+    Math.round(value + (ink[at] - value) * 0.75)
+  );
+  return contrast(luminance(softened), luminance(card)) >= 4.5;
 }
 
 type CardIcon = {
   /** The photo icon's object, if the image is a photo. */
   photoId: string | null;
-  /** The card's colours -- `background_color` and `icon_color` -- when both read. */
+  /** The card's colour -- `background_color`, when it reads -- and the ink on it. */
   colors: { foreground: string; background: string } | null;
 };
 
@@ -764,15 +794,14 @@ type CardIcon = {
  * -- the card's background and its text's, as the app's `ListCard` colours itself. */
 function cardIcon(icon: unknown): CardIcon | null {
   if (typeof icon !== "object" || icon === null) return null;
-  const { kind, icon_color, background_color, photo_id } = icon as Record<
+  const { kind, background_color, photo_id } = icon as Record<
     string,
     unknown
   >;
-  const foreground = iconColorHex(icon_color);
-  const background = iconColorHex(background_color);
+  const background = cardHex(background_color);
   return {
     photoId: kind === "photo" && typeof photo_id === "string" ? photo_id : null,
-    colors: foreground && background ? { foreground, background } : null,
+    colors: background ? { foreground: inkOn(background), background } : null,
   };
 }
 
@@ -804,7 +833,9 @@ function profilePicture(profile: Profile, photoUrls: PhotoUrls): string {
 function profileCard(list: ProfileList, photoUrls: PhotoUrls): string {
   const icon = cardIcon(list.details.icon);
   const style = icon?.colors
-    ? ` style="background:${icon.colors.background};color:${icon.colors.foreground}"`
+    ? ` style="background:${icon.colors.background};color:${icon.colors.foreground}${
+      softInkReads(icon.colors.background) ? "" : ";--line-opacity:1"
+    }"`
     : "";
   const photoUrl = icon?.photoId ? photoUrls[icon.photoId] : undefined;
   const iconHtml = photoUrl

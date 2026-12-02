@@ -21,3 +21,4 @@ It's still defined in one place (`DesignSystem/Neobrutalism.swift`), and screens
 - A device's stored theme choice (`appearance` and `lastFreeTheme` in `UserDefaults`) is no longer read. It is left in place, harmless.
 - There is no dark mode.
 - The Share Link pages keep their own look for now.
+- A List's own colours are made to go with these (ADR-0018): the brights are one family with the yellow, blue and pink.

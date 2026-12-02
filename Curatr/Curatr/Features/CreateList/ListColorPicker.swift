@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// One of a List's two colours in Create and Edit List, under its Name: a swatch and its hex. While
-/// this colour is still on its default, it says "Default" and shows the colour the List actually
-/// draws in (`ListColorPair`). Tapping it opens `ListColorSheet` from the bottom.
+/// A List's card colour in Create and Edit List, under its Name: a swatch of what it draws as, and
+/// its name. Tapping it opens `ListColorSheet` from the bottom.
 struct ListColorField: View {
     let title: String
     @Binding var selection: ListColor
-    /// What this colour draws as while it's on its default; otherwise nil.
-    var drawnAsDefault: Color?
 
     @State private var isPickerPresented = false
+
+    /// "Default" for a List left on white, otherwise the colour's own name.
+    private var name: String {
+        selection == .defaultCard ? "Default" : selection.displayName
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
@@ -19,15 +21,15 @@ struct ListColorField: View {
                 isPickerPresented = true
             } label: {
                 HStack(spacing: CuratrSpacing.small) {
-                    ListColorSwatch(fill: drawnAsDefault ?? selection.color, diameter: 28)
-                    Text(drawnAsDefault == nil ? selection.hex : "Default")
+                    ListColorSwatch(color: selection.drawn, diameter: 28)
+                    Text(name)
                         .curatrText(.body)
                     Spacer(minLength: 0)
                 }
                 .curatrFieldPill()
             }
             .buttonStyle(.curatr)
-            .accessibilityLabel("\(title), \(drawnAsDefault == nil ? selection.accessibilityName : "Default")")
+            .accessibilityLabel("\(title), \(name)")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .curatrSheet(isPresented: $isPickerPresented, detents: [.medium]) {
@@ -36,20 +38,13 @@ struct ListColorField: View {
     }
 }
 
-/// Picks a List colour: a preset swatch, or any colour typed as a hex code. Either takes effect
-/// at once; there's nothing to confirm.
+/// Picks a List's card colour from the presets, marking the one it draws as. It takes effect at once;
+/// there's nothing to confirm. A List's own hex, from when those could be typed, marks none.
 struct ListColorSheet: View {
     let title: String
     @Binding var selection: ListColor
 
     @Environment(\.dismiss) private var dismiss
-    @State private var hexText: String
-
-    init(title: String, selection: Binding<ListColor>) {
-        self.title = title
-        self._selection = selection
-        self._hexText = State(initialValue: String(selection.wrappedValue.hex.dropFirst()))
-    }
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: CuratrSpacing.medium), count: 5)
 
@@ -58,77 +53,38 @@ struct ListColorSheet: View {
             CuratrModalHeader(title: title, onClose: { dismiss() })
             LazyVGrid(columns: columns, spacing: CuratrSpacing.medium) {
                 ForEach(ListColor.presets, id: \.name) { preset in
+                    let isSelected = selection.drawn == preset.color
                     Button {
-                        selection = preset.color
-                        hexText = String(preset.color.hex.dropFirst())
+                        // Tapping the one it already draws as changes nothing, what's stored included.
+                        if !isSelected { selection = preset.color }
                     } label: {
-                        ListColorSwatch(
-                            color: preset.color,
-                            diameter: 44,
-                            isSelected: selection == preset.color
-                        )
-                        // A button here, so pressable (`CuratrElevation`); the swatch alone is a dot.
-                        .curatrElevation(.pressable)
+                        ListColorSwatch(color: preset.color, diameter: 44, isSelected: isSelected)
+                            // A button here, so pressable (`CuratrElevation`); the swatch alone is a dot.
+                            .curatrElevation(.pressable)
                     }
                     .buttonStyle(.curatr)
                     .accessibilityLabel(preset.name.capitalized)
-                    .accessibilityAddTraits(selection == preset.color ? .isSelected : [])
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
             .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            hexField
-                .padding(.horizontal, CuratrSpacing.screenHorizontal)
             Spacer(minLength: 0)
         }
         .padding(.top, CuratrSpacing.medium)
         .background(CuratrColor.background)
     }
-
-    private var hexField: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            Text("Hex")
-                .curatrText(.rowTitle)
-            HStack(spacing: CuratrSpacing.small) {
-                ListColorSwatch(color: selection, diameter: 28)
-                Text("#")
-                    .curatrText(.body, color: CuratrColor.secondaryText)
-                TextField("FFFFFF", text: $hexText)
-                    .curatrText(.body)
-                    .tint(CuratrColor.text)
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .onChange(of: hexText) { _, newValue in
-                        // Six hex digits and nothing else; the colour follows once they make one.
-                        let digits = String(newValue.uppercased().filter(\.isHexDigit).prefix(6))
-                        if digits != newValue { hexText = digits }
-                        if let color = ListColor(hex: digits) { selection = color }
-                    }
-            }
-            .curatrFieldPill()
-        }
-    }
 }
 
 /// A colour as a bordered circle; selected, its border thickens.
 struct ListColorSwatch: View {
-    let fill: Color
+    let color: ListColor
     var diameter: CGFloat
     var isSelected = false
-
-    init(color: ListColor, diameter: CGFloat, isSelected: Bool = false) {
-        self.init(fill: color.color, diameter: diameter, isSelected: isSelected)
-    }
-
-    init(fill: Color, diameter: CGFloat, isSelected: Bool = false) {
-        self.fill = fill
-        self.diameter = diameter
-        self.isSelected = isSelected
-    }
 
     var body: some View {
         // A dot of the colour whatever the look: it shows the colour, it isn't a control's shape.
         Circle()
-            .fill(fill)
+            .fill(color.color)
             .frame(width: diameter, height: diameter)
             .curatrBorder(literal: Circle(), weight: isSelected ? .selected : .regular)
     }
