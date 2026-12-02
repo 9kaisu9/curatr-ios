@@ -17,7 +17,10 @@ struct CuratrPage: Equatable {
     /// Whether text on it is drawn with a thin black outline, which sets it off the ground in
     /// Curatr's bold-bordered way: on a List's own colours, in ink the outline can be seen against
     /// (`outlinedInkContrast`); never on Curatr's.
-    let outlinesText: Bool
+    var outlinesText: Bool
+    /// PROTOTYPE: the List's complementary colours.
+    var tint = ListColor(hex: "#FFE7A3")!
+    var accent = ListColor(hex: "#74B9FF")!
 
     static let standard = CuratrPage(
         background: CuratrColor.background,

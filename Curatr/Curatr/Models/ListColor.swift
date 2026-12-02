@@ -86,13 +86,28 @@ struct ListColorPair: Hashable, Sendable {
         return fontIsDefault || contrast >= Self.readableContrast
     }
 
+    private var proto: ProtoSet? {
+        let scheme = ProtoPalette.shared.scheme
+        return scheme == .current || cardIsDefault ? nil : ProtoSet.make(scheme, card: card)
+    }
+
     var drawnCard: Color {
+        if let proto { return proto.card.color }
+        return protoTodayCard
+    }
+
+    private var protoTodayCard: Color {
         inTheme { theme in cardFollows(theme) ? theme.surface : card.color }
     }
 
     /// An untouched font follows the theme on a card that does. On a chosen card the theme's colour
     /// could vanish, so it's whichever of black or white reads there.
     var drawnFont: Color {
+        if let proto { return proto.card.protoInk(preferring: font).color }
+        return protoTodayFont
+    }
+
+    private var protoTodayFont: Color {
         inTheme { theme in
             guard fontIsDefault else { return font.color }
             if cardFollows(theme) { return theme.text }
@@ -102,13 +117,26 @@ struct ListColorPair: Hashable, Sendable {
 
     /// The status bar's colour over the card, running up behind it, in `theme`.
     func statusBar(in theme: CuratrTheme) -> StatusBarColor {
-        cardFollows(theme) ? .ground : .over(luminance: card.luminance)
+        if let proto { return .over(luminance: proto.ground.luminance) }
+        return cardFollows(theme) ? .ground : .over(luminance: card.luminance)
     }
 
     /// The ground of the List's own screen and its Entries', and the text on it: the card colour
     /// with the font colour on it. An untouched card leaves Curatr's ground as it is, with a chosen
     /// font on it.
     var page: CuratrPage {
+        let set = ProtoSet.make(ProtoPalette.shared.scheme, card: card)
+        var page = protoTodayPage
+        if let proto {
+            page = CuratrPage(background: proto.ground.color, ink: proto.ground.protoInk(preferring: font), statusBar: .over(luminance: proto.ground.luminance))
+            page.outlinesText = false
+        }
+        page.tint = set.tint
+        page.accent = set.accent
+        return page
+    }
+
+    private var protoTodayPage: CuratrPage {
         let theme = CuratrTheme.neobrutalism
         if cardFollows(theme) {
             return fontIsDefault ? .standard : CuratrPage(background: theme.background, ink: font, statusBar: .ground)

@@ -91,14 +91,14 @@ struct ProtoModel {
 
 private struct ProtoChip: View {
     let name: String
-    var fill: Color = CuratrColor.selected
+    var fill = ListColor(hex: "#74B9FF")!
 
     var body: some View {
         Text(name)
-            .curatrText(.control, color: CuratrColor.text)
+            .curatrText(.control, color: fill.protoInk.color)
             .padding(.horizontal, 10)
             .frame(minHeight: 30)
-            .curatrShape(.pill, fill: fill)
+            .curatrShape(.pill, fill: fill.color)
     }
 }
 
@@ -106,6 +106,7 @@ private struct ProtoChip: View {
 private struct ProtoValue: View {
     let row: ProtoRow
     var style: CuratrTextStyle = .body
+    var accent = ListColor(hex: "#74B9FF")!
     let onOpenPhoto: (PhotoID) -> Void
 
     var body: some View {
@@ -115,13 +116,13 @@ private struct ProtoValue: View {
         case let .photo(ids):
             PhotoFieldValueRow(photoIDs: ids, onOpen: onOpenPhoto)
         case .singleSelect, .multiSelect:
-            ChipFlowLayout { ForEach(row.optionNames, id: \.self) { ProtoChip(name: $0) } }
+            ChipFlowLayout { ForEach(row.optionNames, id: \.self) { ProtoChip(name: $0, fill: accent) } }
         case let .boolean(yes):
             Text(yes ? "Yes" : "No")
-                .curatrText(.button, color: CuratrColor.text)
+                .curatrText(.button, color: yes ? accent.protoInk.color : .black)
                 .padding(.horizontal, CuratrSpacing.medium)
                 .frame(minHeight: 32)
-                .curatrShape(.pill, fill: yes ? CuratrColor.mainAction : CuratrColor.surface)
+                .curatrShape(.pill, fill: yes ? accent.color : CuratrColor.surface)
         case let value?:
             Text(value.displayText(in: row.field) ?? "—")
                 .curatrText(style)
@@ -150,6 +151,7 @@ private struct ProtoMap: View {
 /// map as the sheet's last row.
 private struct SheetVariant: View {
     let model: ProtoModel
+    @Environment(\.curatrPage) private var page
 
     var body: some View {
         VStack(spacing: 0) {
@@ -157,13 +159,13 @@ private struct SheetVariant: View {
                 if index > 0 { rule }
                 HStack(alignment: .top, spacing: 0) {
                     Text(row.field.displayName)
-                        .curatrText(.control, color: CuratrColor.text)
-                        .frame(width: 104, alignment: .leading)
+                        .curatrText(.control, color: page.tint.protoInk.color)
+                        .frame(width: 92, alignment: .leading)
                         .padding(CuratrSpacing.medium)
                         .frame(maxHeight: .infinity, alignment: .topLeading)
-                        .background(CuratrColor.tintedSurface)
+                        .background(page.tint.color)
                     Rectangle().fill(CuratrColor.border).frame(width: 2)
-                    ProtoValue(row: row, onOpenPhoto: model.onOpenPhoto)
+                    ProtoValue(row: row, accent: page.accent, onOpenPhoto: model.onOpenPhoto)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(CuratrSpacing.medium)
                 }

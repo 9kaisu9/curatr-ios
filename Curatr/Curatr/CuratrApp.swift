@@ -76,6 +76,9 @@ struct CuratrApp: App {
             // So a screen can set the status bar's colour over its own picture (a List's photo).
             .onAppear { StatusBarHost.install() }
             .progressViewStyle(.curatr)
+            #if DEBUG
+            .overlay(alignment: .bottom) { ProtoPaletteSwitcher() }
+            #endif
         }
     }
 }
@@ -226,12 +229,34 @@ private struct SignedInRootView: View {
             if let card = names.first.flatMap(ListColor.init(presetName:)) { coffeeSpotsDetails.cardColor = card }
             if let font = names.last.flatMap(ListColor.init(presetName:)) { coffeeSpotsDetails.fontColor = font }
         }
+        // PROTOTYPE (#283): a List per card colour, each with the filled-in Entry.
+        var protoSchemas: [ListID: SchemaDraft] = [:]
+        var protoDetails: [ListID: ListDetails] = [:]
+        var protoEntries: [ListID: [Entry]] = [:]
+        let protoColors = ListColor.presets.dropFirst().map { ($0.name.capitalized, $0.color) }
+            + [("Navy hex", ListColor(hex: "#1B2A49")!), ("Mint hex", ListColor(hex: "#DFF5E1")!), ("Default", .white)]
+        for (name, color) in protoColors {
+            let id = ListID()
+            var details = ListDetails(name: name, description: "Flat whites")
+            details.icon = .symbol(name: "cup.and.saucer.fill")
+            details.cardColor = color
+            protoSchemas[id] = placesSchema
+            protoDetails[id] = details
+            protoEntries[id] = [
+                Entry(id: EntryID(), name: "Kaffeine \(name)", rating: 8, mainPhoto: kaffeinePhotoID,
+                      place: Place(latitude: 51.5186, longitude: -0.1381, name: "Kaffeine", address: "66 Great Titchfield St, London"),
+                      fieldValues: protoValues),
+                Entry(id: EntryID(), name: "Monmouth Coffee", rating: 9, fieldValues: protoValues),
+                Entry(id: EntryID(), name: "Unrated spot", rating: nil, fieldValues: [:]),
+            ]
+        }
+        ProtoSet.logContrasts()
         let fakeSchemaRepository = startsEmpty ? FakeSchemaRepository() : FakeSchemaRepository(
-            schemasByListID: [fixtureListID: fixtureSchema, placesListID: placesSchema],
+            schemasByListID: [fixtureListID: fixtureSchema, placesListID: placesSchema].merging(protoSchemas) { $1 },
             listDetailsByListID: [
                 fixtureListID: EditListFixtures.editingExistingListDetails,
                 placesListID: coffeeSpotsDetails,
-            ]
+            ].merging(protoDetails) { $1 }
         )
         let fakeEntryRepository = startsEmpty ? FakeEntryRepository() : FakeEntryRepository(
             entriesByListID: [
@@ -273,7 +298,7 @@ private struct SignedInRootView: View {
                     ),
                     Entry(id: EntryID(), name: "The cart by the canal", rating: 6, fieldValues: [:]),
                 ],
-            ]
+            ].merging(protoEntries) { $1 }
         )
         _schemaRepository = State(initialValue: fakeSchemaRepository)
         _entryRepository = State(initialValue: fakeEntryRepository)

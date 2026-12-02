@@ -70,7 +70,7 @@ struct EntryDetailView: View {
     /// Whether the Entry's Name has scrolled up under the nav bar, which then shows it instead.
     @State private var isNameUnderBar = false
     /// PROTOTYPE: which content-area variant shows (`EntryContentPrototype.swift`).
-    @AppStorage("protoEntryVariant") private var protoVariant: EntryContentVariant = .current
+    @AppStorage("protoSheetVariant") private var protoVariant: EntryContentVariant = .sheet
 
     init(
         entry: Entry,
@@ -150,11 +150,6 @@ struct EntryDetailView: View {
                 .padding(.top, draft == nil ? 0 : CuratrSpacing.large)
                 .padding(.bottom, CuratrSpacing.large + 64)
             }
-            #if DEBUG
-            .overlay(alignment: .bottom) {
-                if draft == nil { EntryContentVariantSwitcher(variant: $protoVariant) }
-            }
-            #endif
             .curatrScrollEdgeLine(isEnabled: draft != nil, atBottom: true)
             // While viewing, up under the floating bar and the status bar, which draw over the photo;
             // the bar draws its own line once revealed.
