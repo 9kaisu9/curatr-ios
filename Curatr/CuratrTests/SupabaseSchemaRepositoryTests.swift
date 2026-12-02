@@ -225,7 +225,7 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
 
     func testReadsASymbolSavedWithPresetNamesAsItsColours() throws {
         // Before free colours, a symbol's colours were preset names: the symbol's own colour is
-        // the List's font colour now, and its background the card's.
+        // the List's font colour, and its background the card's.
         let payload = try JSONDecoder().decode(ListIconPayload.self, from: Data("""
         {"kind": "symbol", "name": "fork.knife", "icon_color": "white", "background_color": "orange"}
         """.utf8))

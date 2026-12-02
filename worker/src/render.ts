@@ -306,7 +306,7 @@ dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .card-icon { width: 44px; height: 44px; border: 1px solid #000; border-radius: 50%; overflow: hidden; margin-bottom: auto; }
 .card-icon img { width: 100%; height: 100%; object-fit: cover; }
 .card-name { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.card-line { font-size: 12px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-line { font-size: 12px; opacity: var(--line-opacity, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .footer { color: #666; font-size: 14px; margin: 32px 0 0; padding-top: 16px; border-top: 1px solid #D9D9D9; }
 .footer a { color: inherit; }
 fieldset { border: 0; margin: 0 0 20px; padding: 0; }
@@ -523,9 +523,7 @@ ${
         : `<p class="description">Is it an intimate image of you, or of someone you act for, shared without consent? <a href="${
           escapeHtml(page.intimateImagePath)
         }">Report an intimate image instead</a>, and we'll hide it while we look.</p>\n`
-    }${errorLine(page.error)}<form method="post" action="${
-      escapeHtml(page.action)
-    }">
+    }${errorLine(page.error)}<form method="post" action="${escapeHtml(page.action)}">
 <input type="hidden" name="form_token" value="${escapeHtml(page.formToken)}">
 <fieldset><legend>What's the problem?</legend>
 ${choices.join("\n")}
@@ -541,9 +539,7 @@ ${choices.join("\n")}
 
 /** A form's error, announced to screen readers the moment it appears. */
 function errorLine(error: string | null): string {
-  return error === null
-    ? ""
-    : `<p class="error" role="alert">${escapeHtml(error)}</p>\n`;
+  return error === null ? "" : `<p class="error" role="alert">${escapeHtml(error)}</p>\n`;
 }
 
 export interface IntimateImageFormPage {
@@ -565,9 +561,7 @@ export interface IntimateImageFormPage {
 /** An intimate image Report (CONTEXT.md, Report; OSA s.20A): who the reporter is to the person
  * shown, an address to reach them at, and the declarations. Everything a valid one needs and nothing
  * more -- an account of the problem is optional. */
-export function renderIntimateImageFormPage(
-  page: IntimateImageFormPage,
-): string {
+export function renderIntimateImageFormPage(page: IntimateImageFormPage): string {
   const role = (value: string, label: string) =>
     `<label class="choice"><input type="radio" name="subject_role" value="${value}"${
       page.subjectRole === value ? " checked" : ""
@@ -726,54 +720,66 @@ function ownerLine(owner: ProfileSummary | null): string {
 `;
 }
 
-/** The List presets from before ADR-0018, as Lists stored them: a name, or the hex it stood for then. */
-const OLD_PRESET_NAMES: ReadonlyMap<string, string> = new Map([
-  ["white", "#ffffff"],
-  ["black", "#000000"],
-  ["red", "#cc5c5c"],
-  ["orange", "#ccb05c"],
-  ["yellow", "#94cc5c"],
-  ["green", "#5ccc78"],
-  ["teal", "#5ccccc"],
-  ["blue", "#5c78cc"],
-  ["purple", "#945ccc"],
-  ["pink", "#cc5cb0"],
-]);
-
-/** What each old preset draws as: the new one closest by eye, as the app's `ListColor` has it. */
-const OLD_PRESET_DRAWS_AS: ReadonlyMap<string, string> = new Map([
-  ["#cc5c5c", "#ff7a70"],
-  ["#ccb05c", "#ffdc58"],
-  ["#94cc5c", "#7edc8b"],
-  ["#5ccc78", "#7edc8b"],
-  ["#5ccccc", "#5fd9d0"],
-  ["#5c78cc", "#74b9ff"],
-  ["#945ccc", "#b79cff"],
-  ["#cc5cb0", "#ff90e8"],
-]);
+/** The List presets from before ADR-0018: each one's hex by the name Lists stored, and the new preset
+ * it draws as, the closest by eye. `ListColor.oldPresets` is the app's copy. */
+const OLD_PRESETS: { name: string; hex: string; drawsAs: string }[] = [
+  { name: "white", hex: "#ffffff", drawsAs: "#ffffff" },
+  { name: "black", hex: "#000000", drawsAs: "#000000" },
+  { name: "red", hex: "#cc5c5c", drawsAs: "#ff7a70" },
+  { name: "orange", hex: "#ccb05c", drawsAs: "#ffdc58" },
+  { name: "yellow", hex: "#94cc5c", drawsAs: "#7edc8b" },
+  { name: "green", hex: "#5ccc78", drawsAs: "#7edc8b" },
+  { name: "teal", hex: "#5ccccc", drawsAs: "#5fd9d0" },
+  { name: "blue", hex: "#5c78cc", drawsAs: "#74b9ff" },
+  { name: "purple", hex: "#945ccc", drawsAs: "#b79cff" },
+  { name: "pink", hex: "#cc5cb0", drawsAs: "#ff90e8" },
+];
 
 /** The colour a List's stored card colour draws as, or null for one that can't be read. */
 function cardHex(stored: unknown): string | null {
   if (typeof stored !== "string") return null;
-  const hex = /^#[0-9a-f]{6}$/i.test(stored)
-    ? stored.toLowerCase()
-    : OLD_PRESET_NAMES.get(stored);
-  if (hex === undefined) return null;
-  return OLD_PRESET_DRAWS_AS.get(hex) ?? hex;
+  const hex = stored.toLowerCase();
+  const old = OLD_PRESETS.find((preset) => preset.name === stored || preset.hex === hex);
+  if (old !== undefined) return old.drawsAs;
+  return /^#[0-9a-f]{6}$/.test(hex) ? hex : null;
 }
 
-/** Black or white, whichever contrasts more with `hex` (WCAG's ratio), as the app's `ListColor.ink`. */
-function inkOn(hex: string): string {
-  const [red, green, blue] = [1, 3, 5].map((at) => {
-    const channel = parseInt(hex.slice(at, at + 2), 16) / 255;
+/** The red, green and blue of a "#rrggbb", 0 to 255. */
+function channels(hex: string): number[] {
+  return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+}
+
+/** WCAG's relative luminance, 0 for black to 1 for white. */
+function luminance(rgb: number[]): number {
+  const [red, green, blue] = rgb.map((value) => {
+    const channel = value / 255;
     return channel <= 0.03928
       ? channel / 12.92
       : ((channel + 0.055) / 1.055) ** 2.4;
   });
-  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-  return 1.05 / (luminance + 0.05) > (luminance + 0.05) / 0.05
-    ? "#ffffff"
-    : "#000000";
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/** WCAG's contrast ratio between two relative luminances. */
+function contrast(first: number, second: number): number {
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
+/** Black or white, whichever contrasts more with `hex`, as the app's `ListColor.ink`. */
+function inkOn(hex: string): string {
+  const ground = luminance(channels(hex));
+  return contrast(ground, 1) > contrast(ground, 0) ? "#ffffff" : "#000000";
+}
+
+/** Whether supporting text, the ink at `.card-line`'s 75%, still reads on `hex`, as the app's
+ * `ListPalette.supportingInkOpacity`. */
+function softInkReads(hex: string): boolean {
+  const ink = channels(inkOn(hex));
+  const card = channels(hex);
+  const softened = card.map((value, at) =>
+    Math.round(value + (ink[at] - value) * 0.75)
+  );
+  return contrast(luminance(softened), luminance(card)) >= 4.5;
 }
 
 type CardIcon = {
@@ -827,7 +833,9 @@ function profilePicture(profile: Profile, photoUrls: PhotoUrls): string {
 function profileCard(list: ProfileList, photoUrls: PhotoUrls): string {
   const icon = cardIcon(list.details.icon);
   const style = icon?.colors
-    ? ` style="background:${icon.colors.background};color:${icon.colors.foreground}"`
+    ? ` style="background:${icon.colors.background};color:${icon.colors.foreground}${
+      softInkReads(icon.colors.background) ? "" : ";--line-opacity:1"
+    }"`
     : "";
   const photoUrl = icon?.photoId ? photoUrls[icon.photoId] : undefined;
   const iconHtml = photoUrl

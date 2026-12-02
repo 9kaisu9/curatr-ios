@@ -313,8 +313,8 @@ struct ListCardFace: View {
 
     private var foreground: Color { details.palette.ink.color }
 
-    /// The description and caption: the ink, softened.
-    private var supportingForeground: Color { foreground.opacity(0.75) }
+    /// The description and caption: the ink, softened where that reads.
+    private var supportingForeground: Color { foreground.opacity(details.palette.supportingInkOpacity) }
 
     private var background: Color { details.palette.card.color }
 }

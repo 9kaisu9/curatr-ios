@@ -6,8 +6,8 @@ import UIKit
 // every screen builds on these tokens rather than inventing its own.
 
 /// Curatr's look: a colour for each job a colour does (ADR-0013), and how its controls are drawn
-/// (`CuratrDrawing`). There's one, `neobrutalism`. A List's own colours aren't part of it, except
-/// one still on its default (`ListPalette`).
+/// (`CuratrDrawing`). There's one, `neobrutalism`. A List's own colours aren't part of it
+/// (`ListPalette`), except that one left on its default has Curatr's page.
 struct CuratrTheme {
     /// Behind everything on a screen.
     let background: Color

@@ -10,7 +10,7 @@ struct ListColorField: View {
 
     /// "Default" for a List left on white, otherwise the colour's own name.
     private var name: String {
-        selection == .defaultCard ? "Default" : selection.accessibilityName
+        selection == .defaultCard ? "Default" : selection.displayName
     }
 
     var body: some View {

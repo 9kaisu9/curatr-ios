@@ -37,6 +37,24 @@ final class ListPaletteTests: XCTestCase {
         }
     }
 
+    /// Supporting text is softened only where it still reads.
+    func testSupportingInkReadsOnEveryPresetAndAnyStoredHex() {
+        let hexes = ListColor.presets.map(\.color.hex) + ["#777777", "#1B2A49", "#DFF5E1", "#C0392B", "#3366FF"]
+        for hex in hexes {
+            let palette = ListPalette(card: ListColor(stored: hex)!)
+            let (ink, card) = (palette.ink.value, palette.card.value)
+            let blended = [16, 8, 0].map { shift -> Double in
+                let over = Double((ink >> UInt32(shift)) & 0xFF), under = Double((card >> UInt32(shift)) & 0xFF)
+                return (over * palette.supportingInkOpacity + under * (1 - palette.supportingInkOpacity)) / 255
+            }
+            let ratio = StatusBarColor.contrast(
+                StatusBarColor.luminance(red: blended[0], green: blended[1], blue: blended[2]), palette.card.luminance
+            )
+            XCTAssertGreaterThanOrEqual(ratio, 4.5, hex)
+        }
+        XCTAssertEqual(ListPalette(card: .teal).supportingInkOpacity, 0.75)
+    }
+
     func testInkIsBlackOnEveryPresetButBlack() {
         for preset in ListColor.presets {
             XCTAssertEqual(ListPalette(card: preset.color).ink, preset.name == "black" ? .white : .black, preset.name)

@@ -10,7 +10,7 @@ final class ListSymbolStickerTests: XCTestCase {
     private let red = UIColor(red: 1, green: 0, blue: 0, alpha: 1)
     private let blue = UIColor(red: 0, green: 0, blue: 1, alpha: 1)
 
-    func testTheGlyphIsInTheFontColourWithABlackBorderHuggingIt() throws {
+    func testTheGlyphIsInTheInkWithABlackBorderHuggingIt() throws {
         let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
         let pixels = Pixels(sticker)
         let centre = pixels.glyphCentre()

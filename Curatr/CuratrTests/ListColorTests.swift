@@ -23,8 +23,8 @@ final class ListColorTests: XCTestCase {
 
     /// The picker marks the preset a stored colour draws as, and names it.
     func testAnOldPresetIsNamedAfterTheOneItDrawsAs() {
-        XCTAssertEqual(ListColor(stored: "orange")?.accessibilityName, "Yellow")
-        XCTAssertEqual(ListColor.orange.accessibilityName, "Orange")
-        XCTAssertEqual(ListColor(stored: "#1B2A49")?.accessibilityName, "#1B2A49")
+        XCTAssertEqual(ListColor(stored: "orange")?.displayName, "Yellow")
+        XCTAssertEqual(ListColor.orange.displayName, "Orange")
+        XCTAssertEqual(ListColor(stored: "#1B2A49")?.displayName, "#1B2A49")
     }
 }

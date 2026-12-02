@@ -41,7 +41,7 @@ extension CuratrPage {
         self.init(
             background: palette.card.color,
             text: palette.ink.color,
-            secondaryText: palette.ink.color.opacity(0.7),
+            secondaryText: palette.ink.color.opacity(palette.supportingInkOpacity),
             faint: palette.ink.color.opacity(0.25),
             tint: palette.tint.color,
             onTint: palette.tint.ink.color,

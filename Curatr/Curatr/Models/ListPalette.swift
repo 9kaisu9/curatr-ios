@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Every colour a List draws in, worked out from its card colour alone (ADR-0018), so they always go
 /// together and their text always reads.
@@ -29,14 +30,22 @@ struct ListPalette: Hashable, Sendable {
             tint = card
             accent = card
         } else {
-            tint = card.mixedWithWhite(Self.tintMix)
-            accent = card.mixedWithWhite(Self.accentMix)
+            tint = card.mixed(with: .white, Self.tintMix)
+            accent = card.mixed(with: .white, Self.accentMix)
         }
     }
 
-    /// Curatr's tinted surface and selected blue, as `CuratrTheme.neobrutalism` has them.
-    private static let defaultTint = ListColor(hex: "#FFE7A3")!
-    private static let defaultAccent = ListColor(hex: "#74B9FF")!
+    private static let defaultTint = ListColor(CuratrTheme.neobrutalism.tintedSurface)
+    private static let defaultAccent = ListColor(CuratrTheme.neobrutalism.selected)
+
+    /// How strongly the ink shows for supporting text: softened, unless that wouldn't read on this
+    /// card, as on a mid grey.
+    var supportingInkOpacity: Double {
+        let softened = card.mixed(with: ink, Self.supportingMix)
+        return StatusBarColor.contrast(softened.luminance, card.luminance) >= 4.5 ? Self.supportingMix : 1
+    }
+
+    private static let supportingMix = 0.75
 
     /// The ground of the List's own screen and its Entries', and what's drawn on it: Curatr's own for
     /// a List left on the default.
@@ -51,11 +60,24 @@ extension ListColor {
         StatusBarColor.over(luminance: luminance) == .white ? .white : .black
     }
 
-    fileprivate func mixedWithWhite(_ amount: Double) -> ListColor {
-        let channels = [16, 8, 0].map { shift in
-            let channel = Double((value >> UInt32(shift)) & 0xFF)
-            return Int((channel + (255 - channel) * amount).rounded())
+    /// This colour moved `amount` of the way to `other`.
+    fileprivate func mixed(with other: ListColor, _ amount: Double) -> ListColor {
+        func channel(_ shift: UInt32) -> Double {
+            let (from, to) = (Double((value >> shift) & 0xFF), Double((other.value >> shift) & 0xFF))
+            return (from + (to - from) * amount).rounded()
         }
-        return ListColor(hex: String(format: "#%02X%02X%02X", channels[0], channels[1], channels[2])) ?? self
+        return ListColor(red: channel(16), green: channel(8), blue: channel(0))
+    }
+
+    /// One of the look's colours.
+    fileprivate init(_ color: Color) {
+        var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        self.init(red: red * 255, green: green * 255, blue: blue * 255)
+    }
+
+    private init(red: Double, green: Double, blue: Double) {
+        let channels = [red, green, blue].map { String(format: "%02X", Int($0.rounded())) }
+        self.init(hex: channels.joined())!
     }
 }

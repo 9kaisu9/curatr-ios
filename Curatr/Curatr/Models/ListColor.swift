@@ -50,8 +50,8 @@ struct ListColor: Sendable {
         Self.oldPresets.first { $0.hex == hex }?.drawsAs ?? self
     }
 
-    /// What the picker and VoiceOver call it: the name of the preset it draws as, or its hex.
-    var accessibilityName: String {
+    /// What the picker calls it: the name of the preset it draws as, or its hex.
+    var displayName: String {
         Self.presets.first { $0.color == drawn }?.name.capitalized ?? hex
     }
 
@@ -90,7 +90,7 @@ struct ListColor: Sendable {
     ]
 
     /// The presets before ADR-0018, by the name or hex Lists stored, and the new one closest to each
-    /// by eye: "yellow" was a lime and "orange" a mustard. The worker has the same table (`render.ts`).
+    /// by eye: "yellow" was a lime and "orange" a mustard. `OLD_PRESETS` in `render.ts` is the worker's copy.
     private static let oldPresets: [(name: String, hex: String, drawsAs: ListColor)] = [
         ("white", "#FFFFFF", .white),
         ("black", "#000000", .black),

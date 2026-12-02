@@ -3,7 +3,7 @@
 A List has one colour to choose, its card colour, and every other colour it draws in is worked out from that (#283). Before, an owner chose a card and a font colour freely, and nothing said what else went with them: most pairs couldn't be read without a black outline on the text, and anything else on a List's screen fell back on Curatr's yellow, whatever the List's colour.
 
 - **The presets** are ten: white, black and eight brights made to sit beside Curatr's own yellow, blue and pink. Nothing else can be chosen. White is the default, and its screens keep Curatr's cream page.
-- **Ink** is black or white, whichever contrasts more with what it's on, so it always reads at 4.5:1 or more.
+- **Ink** is black or white, whichever contrasts more with what it's on, so it always reads at 4.5:1 or more. Supporting text is the ink softened to 75%, or solid where that wouldn't reach 4.5:1 (a stored mid grey).
 - **The tint**, for label areas, and **the accent**, for values shown as chips, are the card mixed 72% and 35% towards white. A dark card, one whose ink is white, takes the default's light yellow and blue instead, since its own light steps come out grey. A card of 0.8 relative luminance or more is its own tint and accent, since anything lighter would vanish into white.
 - **Buttons, selected controls, a Rating, errors, surfaces and borders never follow the List** (ADR-0013). The accent is for values, not for what's chosen on a control.
 

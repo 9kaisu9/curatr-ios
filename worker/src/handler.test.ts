@@ -1266,6 +1266,17 @@ Deno.test("a List's card takes its colour and the ink that reads on it, as the a
   }
 });
 
+Deno.test("a List's card softens its supporting text only where that reads", async () => {
+  assertStringIncludes(
+    await profileHtmlWithIcon({ kind: "none", background_color: "#777777" }),
+    `style="background:#777777;color:#000000;--line-opacity:1"`,
+  );
+  assertStringIncludes(
+    await profileHtmlWithIcon({ kind: "none", background_color: "#FF7A70" }),
+    `style="background:#ff7a70;color:#000000"`,
+  );
+});
+
 Deno.test("a stored font colour isn't drawn", async () => {
   assertStringIncludes(
     await profileHtmlWithIcon({
@@ -2042,9 +2053,7 @@ Deno.test("a font this domain doesn't have is the uniform 404", async () => {
 const INTIMATE_PATH = `/intimate-image/${TOKEN}/${ROUTE_66_ID}`;
 
 function intimateDeps() {
-  return fakeDeps({
-    [TOKEN]: sharedList({ entries: [entry({ id: ROUTE_66_ID })] }),
-  });
+  return fakeDeps({ [TOKEN]: sharedList({ entries: [entry({ id: ROUTE_66_ID })] }) });
 }
 
 const COMPLETE_INTIMATE_REPORT = {
@@ -2056,40 +2065,26 @@ const COMPLETE_INTIMATE_REPORT = {
 
 Deno.test("an Entry's Report form points to the intimate image Report; a List's and a Profile's don't", async () => {
   const deps = intimateDeps();
-  const entryForm = await (await handleShareLinkRequest(
-    request(`/report/${TOKEN}/${ROUTE_66_ID}`),
-    deps,
-  )).text();
+  const entryForm = await (await handleShareLinkRequest(request(`/report/${TOKEN}/${ROUTE_66_ID}`), deps)).text();
   assertStringIncludes(entryForm, `href="${INTIMATE_PATH}"`);
-  const listForm =
-    await (await handleShareLinkRequest(request(`/report/${TOKEN}`), deps))
-      .text();
+  const listForm = await (await handleShareLinkRequest(request(`/report/${TOKEN}`), deps)).text();
   assert(!listForm.includes("/intimate-image/"));
 });
 
 Deno.test("the intimate image form asks who is shown, an address and the declarations, each labelled", async () => {
-  const html =
-    await (await handleShareLinkRequest(request(INTIMATE_PATH), intimateDeps()))
-      .text();
+  const html = await (await handleShareLinkRequest(request(INTIMATE_PATH), intimateDeps())).text();
   assertStringIncludes(html, "<legend>Who is in the image?</legend>");
   assertStringIncludes(html, 'name="subject_role" value="subject"');
   assertStringIncludes(html, 'name="subject_role" value="acting_for_subject"');
   assertStringIncludes(html, '<label class="label" for="email">');
-  assertStringIncludes(
-    html,
-    'id="email" value="" autocomplete="email" aria-describedby="email-hint" required',
-  );
+  assertStringIncludes(html, 'id="email" value="" autocomplete="email" aria-describedby="email-hint" required');
   assertStringIncludes(html, 'name="declared"');
   assertStringIncludes(html, "within 48 hours");
 });
 
 Deno.test("a complete intimate image Report is sent on with its declarations, and confirmed", async () => {
   const deps = intimateDeps();
-  const response = await sendReport(
-    deps,
-    INTIMATE_PATH,
-    COMPLETE_INTIMATE_REPORT,
-  );
+  const response = await sendReport(deps, INTIMATE_PATH, COMPLETE_INTIMATE_REPORT);
 
   assertEquals(response.status, 303);
   assertEquals(response.headers.get("location"), `${INTIMATE_PATH}/received`);
@@ -2102,29 +2097,17 @@ Deno.test("a complete intimate image Report is sent on with its declarations, an
     details: "",
     reporterIp: VISITOR_IP,
   }]);
-  const received = await (await handleShareLinkRequest(
-    request(`${INTIMATE_PATH}/received`),
-    deps,
-  )).text();
+  const received = await (await handleShareLinkRequest(request(`${INTIMATE_PATH}/received`), deps)).text();
   assertStringIncludes(received, "We've received your report");
 });
 
 Deno.test("an intimate image Report missing anything it needs is sent back to fix, with why", async () => {
   for (
     const [fields, error] of [
-      [
-        { ...COMPLETE_INTIMATE_REPORT, subject_role: "" },
-        "Say who is in the image.",
-      ],
+      [{ ...COMPLETE_INTIMATE_REPORT, subject_role: "" }, "Say who is in the image."],
       [{ ...COMPLETE_INTIMATE_REPORT, email: "  " }, "Give an email address"],
-      [
-        { subject_role: "subject", email: "me@example.com", details: "" },
-        "Confirm the statement",
-      ],
-      [
-        { ...COMPLETE_INTIMATE_REPORT, email: "nope" },
-        "doesn&#39;t look like an email address",
-      ],
+      [{ subject_role: "subject", email: "me@example.com", details: "" }, "Confirm the statement"],
+      [{ ...COMPLETE_INTIMATE_REPORT, email: "nope" }, "doesn&#39;t look like an email address"],
     ] as const
   ) {
     const deps = intimateDeps();
@@ -2140,10 +2123,7 @@ Deno.test("an intimate image Report missing anything it needs is sent back to fi
 Deno.test("an intimate image Report from a form never fetched is never dropped in silence", async () => {
   const deps = intimateDeps();
   const response = await handleShareLinkRequest(
-    postForm(INTIMATE_PATH, {
-      ...COMPLETE_INTIMATE_REPORT,
-      form_token: "forged",
-    }),
+    postForm(INTIMATE_PATH, { ...COMPLETE_INTIMATE_REPORT, form_token: "forged" }),
     deps,
   );
   assertEquals(response.status, 400);
@@ -2153,14 +2133,7 @@ Deno.test("an intimate image Report from a form never fetched is never dropped i
 
 Deno.test("an intimate image Report about an Entry its link doesn't reach is the one 404", async () => {
   const deps = intimateDeps();
-  for (
-    const path of [
-      `/intimate-image/${DEAD_TOKEN}/${ROUTE_66_ID}`,
-      `/intimate-image/${TOKEN}/${CURRY_ID}`,
-      `/intimate-image/${TOKEN}`,
-      `${INTIMATE_PATH}/extra`,
-    ]
-  ) {
+  for (const path of [`/intimate-image/${DEAD_TOKEN}/${ROUTE_66_ID}`, `/intimate-image/${TOKEN}/${CURRY_ID}`, `/intimate-image/${TOKEN}`, `${INTIMATE_PATH}/extra`]) {
     const response = await handleShareLinkRequest(request(path), deps);
     assertEquals(response.status, 404, path);
   }
@@ -2178,28 +2151,16 @@ Deno.test("an Entry's page rules a faint line between its Fields, leaving its Pl
     }),
     ROUTE_66_ID,
   );
-  const fields = html.slice(
-    html.indexOf('<dl class="fields">'),
-    html.indexOf("</dl>"),
-  );
+  const fields = html.slice(html.indexOf('<dl class="fields">'), html.indexOf("</dl>"));
   assertStringIncludes(fields, "<dt>Notes</dt>");
   assert(!fields.includes("<dt>Place</dt>"));
   assertStringIncludes(html, "<dl><dt>Place</dt>");
-  assertStringIncludes(
-    html,
-    ".fields dd + dt { margin-top: 16px; padding-top: 16px; border-top: 1px solid #D9D9D9; }",
-  );
+  assertStringIncludes(html, ".fields dd + dt { margin-top: 16px; padding-top: 16px; border-top: 1px solid #D9D9D9; }");
 });
 
 Deno.test("a Field's name, a legend and a form's label are bold headings in the page's text colour", async () => {
-  const html = await (await handleShareLinkRequest(
-    request(`/report/${TOKEN}`),
-    fakeDeps(),
-  )).text();
-  assertStringIncludes(
-    html,
-    "dt, legend, .label { font-size: 16px; font-weight: 700; }",
-  );
+  const html = await (await handleShareLinkRequest(request(`/report/${TOKEN}`), fakeDeps())).text();
+  assertStringIncludes(html, "dt, legend, .label { font-size: 16px; font-weight: 700; }");
   assert(!html.includes("text-transform"));
   assert(!html.includes("letter-spacing"));
 });
