@@ -235,6 +235,10 @@ private struct SignedInRootView: View {
             coffeeSpotsDetails.icon = .symbol(name: "cup.and.saucer.fill")
             if let card = ListColor(stored: color) { coffeeSpotsDetails.cardColor = card }
         }
+        // `-fakeSecondListColor <colour>` gives it that second colour (#286).
+        if let second = UserDefaults.standard.string(forKey: "fakeSecondListColor") {
+            coffeeSpotsDetails.secondColor = ListColor(stored: second)
+        }
         let fakeSchemaRepository = startsEmpty ? FakeSchemaRepository() : FakeSchemaRepository(
             schemasByListID: [fixtureListID: fixtureSchema, placesListID: placesSchema],
             listDetailsByListID: [

@@ -13,13 +13,21 @@ struct ListDetails: Hashable, Sendable {
     /// wherever it's shown.
     var icon: ListIcon?
     /// The colour of its card, which every other colour it draws in follows from (`palette`).
-    var cardColor: ListColor = .defaultCard
+    /// Changed to its second colour, the second colour goes back to automatic.
+    var cardColor: ListColor = .defaultCard {
+        didSet {
+            if ListPalette.second(secondColor, on: cardColor) == nil { secondColor = nil }
+        }
+    }
     /// A font colour it may have been given. Nothing draws it any more (ADR-0018): it's only kept,
     /// so saving the List doesn't lose it.
     var fontColor: ListColor = .defaultFont
+    /// The second colour its owner chose for its icon, label areas and chips, one of
+    /// `ListPalette.secondColors(for:)`; nil for automatic.
+    var secondColor: ListColor?
 
     /// Every colour it draws in.
-    var palette: ListPalette { ListPalette(card: cardColor) }
+    var palette: ListPalette { ListPalette(card: cardColor, second: secondColor) }
 
     /// The most a Name may hold, counted as the backend counts it (`char_length`): in Unicode
     /// scalars rather than the characters a person sees, so an emoji with a skin tone counts as two.

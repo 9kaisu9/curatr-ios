@@ -49,6 +49,24 @@ extension CuratrPage {
     }
 }
 
+extension CuratrPage {
+    /// Curatr's own page, for a List left on the default card, with its label areas and chips in
+    /// the List's colours: Curatr's own unless it has a second colour.
+    init(standardWith palette: ListPalette) {
+        let standard = CuratrPage.standard
+        self.init(
+            background: standard.background,
+            text: standard.text,
+            secondaryText: standard.secondaryText,
+            tint: palette.tint.color,
+            onTint: palette.tint.ink.color,
+            accent: palette.accent.color,
+            onAccent: palette.accent.ink.color,
+            statusBar: standard.statusBar
+        )
+    }
+}
+
 extension EnvironmentValues {
     @Entry var curatrPage: CuratrPage = .standard
 }

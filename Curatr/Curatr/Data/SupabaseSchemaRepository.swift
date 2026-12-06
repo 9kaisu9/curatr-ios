@@ -480,7 +480,8 @@ struct ListDetailsRow: Decodable, Sendable, Equatable {
             writingStyle: writingStyle.flatMap(WritingStyle.init(rawValue:)) ?? .justTheFacts,
             icon: icon?.listIcon,
             cardColor: icon?.cardColor ?? .defaultCard,
-            fontColor: icon?.fontColor ?? .defaultFont
+            fontColor: icon?.fontColor ?? .defaultFont,
+            secondColor: icon?.secondColor
         )
     }
 }
@@ -522,6 +523,8 @@ struct ListIconPayload: Codable, Sendable, Equatable {
     let iconColor: String?
     /// The card colour.
     let backgroundColor: String?
+    /// The second colour (ADR-0018), absent for automatic, so a List without one is stored as before.
+    let storedSecondColor: String?
     /// The photo icon's object in the `photo` Storage bucket — the bytes themselves live there, not
     /// in the row (#105).
     let photoID: String?
@@ -531,12 +534,14 @@ struct ListIconPayload: Codable, Sendable, Equatable {
         case name
         case iconColor = "icon_color"
         case backgroundColor = "background_color"
+        case storedSecondColor = "second_color"
         case photoID = "photo_id"
     }
 
     /// `nil` for a List with no image and the default colours, which stores null as before.
     init?(details: ListDetails) {
         let hasDefaultColors = details.cardColor == .defaultCard && details.fontColor == .defaultFont
+            && details.secondColor == nil
         switch details.icon {
         case let .symbol(name):
             kind = "symbol"
@@ -554,6 +559,7 @@ struct ListIconPayload: Codable, Sendable, Equatable {
         }
         iconColor = details.fontColor.stored
         backgroundColor = details.cardColor.stored
+        storedSecondColor = details.secondColor?.stored
     }
 
     var listIcon: ListIcon? {
@@ -573,6 +579,8 @@ struct ListIconPayload: Codable, Sendable, Equatable {
     /// icon saved before it had colours reads as the white card it had then.
     var cardColor: ListColor { Self.color(backgroundColor) ?? .defaultCard }
     var fontColor: ListColor { Self.color(iconColor) ?? .defaultFont }
+    /// nil, automatic, when it's missing or this build can't read it.
+    var secondColor: ListColor? { Self.color(storedSecondColor) }
 
     private static func color(_ stored: String?) -> ListColor? {
         stored.flatMap(ListColor.init(stored:))

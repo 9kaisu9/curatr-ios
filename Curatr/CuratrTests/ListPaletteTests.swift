@@ -61,6 +61,82 @@ final class ListPaletteTests: XCTestCase {
         }
     }
 
+    // MARK: - A second colour
+
+    /// Every preset but the card's own, in the presets' order.
+    func testASecondColourMayBeAnyPresetButTheCards() {
+        XCTAssertEqual(
+            ListPalette.secondColors(for: .red).map(\.hex),
+            ["#FFFFFF", "#000000", "#FFA64D", "#FFDC58", "#7EDC8B", "#5FD9D0", "#74B9FF", "#B79CFF", "#FF90E8"]
+        )
+        XCTAssertFalse(ListPalette.secondColors(for: .white).contains(.white))
+        // An old preset's card offers all but the one it draws as.
+        XCTAssertFalse(ListPalette.secondColors(for: ListColor(stored: "yellow")!).contains(.green))
+    }
+
+    /// The icon, the label areas and the chips all take it, and the text on them reads.
+    func testASecondColourColoursTheIconTheTintAndTheAccent() {
+        let palette = ListPalette(card: .red, second: .teal)
+        XCTAssertEqual(palette.glyph, .teal)
+        XCTAssertEqual(palette.tint, .teal)
+        XCTAssertEqual(palette.accent, .teal)
+        XCTAssertEqual(palette.card, .red)
+        XCTAssertEqual(palette.ink, .black)
+    }
+
+    /// WCAG's bar for text, on the label areas and chips of every card with every second colour.
+    func testTextReadsOnEverySecondColourOnEveryCard() {
+        for card in ListColor.presets.map(\.color) {
+            for second in ListPalette.secondColors(for: card) {
+                let palette = ListPalette(card: card, second: second)
+                assertReads(palette.tint.ink, on: palette.tint, "\(card.hex) + \(second.hex) tint")
+                assertReads(palette.accent.ink, on: palette.accent, "\(card.hex) + \(second.hex) accent")
+            }
+        }
+    }
+
+    /// Black takes white text on its label areas and chips.
+    func testBlackAsTheSecondColourTakesWhiteText() {
+        let palette = ListPalette(card: .yellow, second: .black)
+        XCTAssertEqual(palette.glyph, .black)
+        XCTAssertEqual(palette.tint, .black)
+        XCTAssertEqual(palette.tint.ink, .white)
+        XCTAssertEqual(palette.accent.ink, .white)
+    }
+
+    /// White is a pure white icon, but an off-white behind labels and chips, apart from the white
+    /// values beside them.
+    func testWhiteAsTheSecondColourIsAnOffWhiteBehindLabelsAndChips() {
+        let palette = ListPalette(card: .blue, second: .white)
+        XCTAssertEqual(palette.glyph, .white)
+        XCTAssertEqual(palette.tint.hex, "#EFEFEF")
+        XCTAssertEqual(palette.accent.hex, "#EFEFEF")
+        XCTAssertEqual(palette.tint.ink, .black)
+    }
+
+    /// Automatic, or the card's own colour, looks exactly as it did before there was a second colour.
+    func testAutomaticOrTheCardsOwnColourLooksAsBefore() {
+        for preset in ListColor.presets {
+            let before = ListPalette(card: preset.color)
+            for second in [nil, preset.color] {
+                let palette = ListPalette(card: preset.color, second: second)
+                XCTAssertEqual(palette, before, preset.name)
+                XCTAssertNil(palette.second, preset.name)
+                XCTAssertEqual(palette.glyph, before.ink, preset.name)
+            }
+        }
+    }
+
+    /// A white card keeps Curatr's own page, but its labels and chips take the second colour.
+    func testADefaultListsPageTakesTheSecondColourForLabelsAndChips() {
+        let page = ListPalette(card: .white, second: .pink).page
+        XCTAssertEqual(page.background, CuratrPage.standard.background)
+        XCTAssertEqual(hex(page.tint), 0xFF90E8)
+        XCTAssertEqual(hex(page.accent), 0xFF90E8)
+        XCTAssertEqual(hex(page.onTint), 0x000000)
+        XCTAssertEqual(ListPalette(card: .white).page, .standard)
+    }
+
     // MARK: - Colours Lists already have
 
     /// The presets before ADR-0018 draw as the new one that looks closest, whichever way they were stored.

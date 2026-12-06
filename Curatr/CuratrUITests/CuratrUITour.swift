@@ -126,6 +126,18 @@ extension XCUIApplication {
         buttons.containing(.staticText, identifier: name).firstMatch
     }
 
+    /// The button called `label` that's on screen, rather than a same-named one on the page beside
+    /// it in a paged flow. Waits a moment first, so a page turn has finished.
+    func tapOnScreen(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        Thread.sleep(forTimeInterval: 1)
+        let screen = windows.firstMatch.frame
+        let button = buttons.matching(identifier: label).allElementsBoundByIndex.first {
+            screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY))
+        }
+        XCTAssertNotNil(button, "no \(label) on screen", file: file, line: line)
+        button?.tap()
+    }
+
     /// The interactive pop: a drag in from the screen's left edge.
     func swipeBack() {
         let edge = coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))

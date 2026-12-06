@@ -7,6 +7,7 @@ import SwiftUI
 struct IconPickerModalView: View {
     @Binding var selection: ListIcon?
     var cardColor: ListColor = .defaultCard
+    var secondColor: ListColor?
 
     @Environment(\.dismiss) private var dismiss
     @State private var searchQuery = ""
@@ -81,7 +82,7 @@ struct IconPickerModalView: View {
     }
 
     private func iconButton(for symbol: ListSymbolCatalog.Symbol) -> some View {
-        let palette = ListPalette(card: cardColor)
+        let palette = ListPalette(card: cardColor, second: secondColor)
         let isSelected = selectedSymbolName == symbol.name
         return Button {
             selection = .symbol(name: symbol.name)

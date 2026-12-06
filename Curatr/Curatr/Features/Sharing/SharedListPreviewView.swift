@@ -118,6 +118,7 @@ struct SharedListPreviewView: View {
             ListIconView(
                 icon: preview.details.icon,
                 cardColor: preview.details.cardColor,
+                secondColor: preview.details.secondColor,
                 symbolSize: 32
             )
                 .frame(width: 80, height: 80)

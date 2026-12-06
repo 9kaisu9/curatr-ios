@@ -21,4 +21,27 @@ final class ListDetailsTests: XCTestCase {
 
         XCTAssertEqual(capped, String(repeating: "a", count: 39))
     }
+
+    // MARK: - Second colour
+
+    func testAListStartsWithAnAutomaticSecondColour() {
+        XCTAssertNil(ListDetails(name: "Food").secondColor)
+    }
+
+    func testTheSecondColourColoursThePalette() {
+        let details = ListDetails(name: "Food", cardColor: .red, secondColor: .teal)
+
+        XCTAssertEqual(details.palette.glyph, .teal)
+    }
+
+    /// The card can't be its own second colour: changing it to match goes back to automatic.
+    func testChangingTheCardToTheSecondColourMakesItAutomatic() {
+        var details = ListDetails(name: "Food", cardColor: .red, secondColor: .teal)
+
+        details.cardColor = .blue
+        XCTAssertEqual(details.secondColor, .teal)
+
+        details.cardColor = .teal
+        XCTAssertNil(details.secondColor)
+    }
 }
