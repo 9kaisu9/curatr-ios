@@ -29,6 +29,9 @@ struct CuratrTheme {
     let onMainAction: Color
     /// A control that's on, or chosen.
     let selected: Color
+    /// An icon button whose setting is on: sort and filter while one is in force. A neutral grey,
+    /// since it sits on a List's own colours, which a blue would clash with.
+    let switchedOn: Color
     let error: Color
     /// Text on a filled destructive action, whose fill is `error`.
     let onError: Color
@@ -53,6 +56,7 @@ enum CuratrColor {
     static let mainAction = role(\.mainAction)
     static let onMainAction = role(\.onMainAction)
     static let selected = role(\.selected)
+    static let switchedOn = role(\.switchedOn)
     static let error = role(\.error)
     static let onError = role(\.onError)
     static let rating = role(\.rating)

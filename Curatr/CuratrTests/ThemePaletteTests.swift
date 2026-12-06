@@ -51,11 +51,11 @@ final class ThemePaletteTests: XCTestCase {
         let palette = CuratrTheme.neobrutalism
         let roles: [KeyPath<CuratrTheme, Color>] = [
             \.background, \.surface, \.atRest, \.tintedSurface, \.text, \.secondaryText, \.faint, \.border,
-            \.mainAction, \.onMainAction, \.selected, \.error, \.onError, \.rating, \.onRating, \.scrim,
+            \.mainAction, \.onMainAction, \.selected, \.switchedOn, \.error, \.onError, \.rating, \.onRating, \.scrim,
         ]
         XCTAssertEqual(roles.map { hex(palette[keyPath: $0]) }, [
             0xFFF7E8, 0xFFFFFF, 0xFFFFFF, 0xFFE7A3, 0x000000, 0x6B6355, 0xEFE7D6, 0x000000,
-            0xFFDC58, 0x000000, 0x74B9FF, 0xE63946, 0xFFFFFF, 0xFF90E8, 0x000000, 0x000000,
+            0xFFDC58, 0x000000, 0x74B9FF, 0xC8C8C8, 0xE63946, 0xFFFFFF, 0xFF90E8, 0x000000, 0x000000,
         ])
     }
 

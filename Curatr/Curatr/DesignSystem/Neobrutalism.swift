@@ -42,6 +42,7 @@ extension CuratrTheme {
         mainAction: Color(hex: 0xFFDC58),
         onMainAction: .black,
         selected: Color(hex: 0x74B9FF),
+        switchedOn: Color(hex: 0xC8C8C8),
         error: Color(hex: 0xE63946),
         onError: .white,
         rating: Color(hex: 0xFF90E8),

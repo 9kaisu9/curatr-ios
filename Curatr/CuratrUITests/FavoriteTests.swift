@@ -48,6 +48,7 @@ final class FavoriteTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Kaffeine"].waitForNonExistence(timeout: 5), "the filter didn't narrow the List")
         XCTAssertTrue(app.staticTexts["Monmouth Coffee"].exists)
         XCTAssertEqual(app.buttons["Sort and Filter"].value as? String, "On")
+        CuratrUITour.screenshot("favorite-filter-on")
 
         // And the map follows it.
         app.buttons["Show as Map"].tap()
