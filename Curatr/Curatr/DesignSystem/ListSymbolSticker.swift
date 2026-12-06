@@ -58,6 +58,37 @@ enum ListSymbolSticker {
 
     private static let cache = NSCache<NSString, UIImage>()
 
+    /// How far in from its square's left edge the sticker's ink starts, in points: past the glyph's
+    /// own fitting, its border or halo. Lets a sticker line up with text beside or below it. `nil`
+    /// where `image` is.
+    static func leadingInset(symbol: String, side: CGFloat, scale: CGFloat, glyph: UIColor, card: UIColor, gapsGlyph: Bool) -> CGFloat? {
+        let key = "\(symbol)|\(side)|\(scale)|\(gapsGlyph)" as NSString
+        if let cached = insetCache.object(forKey: key) { return CGFloat(cached.doubleValue) }
+        guard let image = image(symbol: symbol, side: side, scale: scale, glyph: glyph, card: card, gapsGlyph: gapsGlyph),
+              let inset = firstInkedColumn(of: image) else { return nil }
+        insetCache.setObject(NSNumber(value: Double(inset)), forKey: key)
+        return inset
+    }
+
+    /// Keyed without colours: the ink's shape is the same whatever they are.
+    private static let insetCache = NSCache<NSString, NSNumber>()
+
+    /// The leftmost column holding any ink, in points.
+    private static func firstInkedColumn(of image: UIImage) -> CGFloat? {
+        guard let cgImage = image.cgImage else { return nil }
+        let (width, height) = (cgImage.width, cgImage.height)
+        var alpha = [UInt8](repeating: 0, count: width * height)
+        guard let context = CGContext(
+            data: &alpha, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue
+        ) else { return nil }
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        for column in 0..<width where (0..<height).contains(where: { alpha[$0 * width + column] > 127 }) {
+            return CGFloat(column) / image.scale
+        }
+        return nil
+    }
+
     private static func rgba(_ color: UIColor) -> String {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         color.getRed(&r, green: &g, blue: &b, alpha: &a)
@@ -138,6 +169,9 @@ struct ListSymbolStickerView: View {
     let symbol: String
     let palette: ListPalette
     let side: CGFloat
+    /// Shifts the sticker left so its ink, not its square, starts at its leading edge: for a sticker
+    /// above text that should line up with it.
+    var alignsInk = false
 
     @Environment(\.displayScale) private var displayScale
 
@@ -149,7 +183,7 @@ struct ListSymbolStickerView: View {
                 scale: displayScale,
                 glyph: UIColor(palette.glyph.color),
                 card: UIColor(palette.card.color),
-                gapsGlyph: palette.glyph.ink == .white
+                gapsGlyph: gapsGlyph
             ) {
                 Image(uiImage: image)
             } else {
@@ -157,8 +191,19 @@ struct ListSymbolStickerView: View {
             }
         }
         .frame(width: side, height: side)
+        .offset(x: alignsInk ? -inkInset : 0)
         .accessibilityElement()
         .accessibilityLabel(label)
+    }
+
+    private var gapsGlyph: Bool { palette.glyph.ink == .white }
+
+    /// How far in the ink starts (`ListSymbolSticker.leadingInset`).
+    private var inkInset: CGFloat {
+        ListSymbolSticker.leadingInset(
+            symbol: symbol, side: side, scale: displayScale,
+            glyph: UIColor(palette.glyph.color), card: UIColor(palette.card.color), gapsGlyph: gapsGlyph
+        ) ?? 0
     }
 
     /// What the symbol shows, in plain words: its name in the picker, or the bare symbol name for

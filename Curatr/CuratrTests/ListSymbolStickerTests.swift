@@ -59,6 +59,21 @@ final class ListSymbolStickerTests: XCTestCase {
         XCTAssertEqual(pixels.run(rightFrom: pixels.glyphCentre()), [.red, .black, .clear])
     }
 
+    /// Where the sticker's ink starts from its square's left edge, so a card can line its border up
+    /// with the text under it: the column where the border begins, with nothing to its left. A
+    /// narrower glyph starts further in.
+    func testTheLeadingInsetIsWhereTheStickersInkStarts() throws {
+        let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
+        let pixels = Pixels(sticker)
+        let centre = pixels.glyphCentre()
+        let circle = try XCTUnwrap(ListSymbolSticker.leadingInset(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
+        XCTAssertEqual(pixels[CGPoint(x: circle + 1, y: centre.y)], .black, "the border starts at the inset")
+        XCTAssertEqual(pixels[CGPoint(x: circle - 2, y: centre.y)], .clear, "there's ink left of the inset")
+
+        let narrow = try XCTUnwrap(ListSymbolSticker.leadingInset(symbol: "figure.stand", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
+        XCTAssertGreaterThan(narrow, circle + 10)
+    }
+
     func testASymbolIsDrawnFromItsFilledVersionWhereThereIsOne() {
         XCTAssertEqual(ListSymbolSticker.drawnName("house"), "house.fill")
         XCTAssertEqual(ListSymbolSticker.drawnName("car.fill"), "car.fill")
