@@ -4,7 +4,7 @@ import SwiftUI
 /// An Entry's Place on the Entry screen comes in two parts, each offering to open the Place in Apple
 /// Maps or Google Maps, or — from a List that can show it — on that List's own map (`OpenInMapsChoice`):
 /// `PlaceAddressPill`, a one-line pill beside the Rating in the header, and `PlaceMap`, a small map
-/// below every Field.
+/// as the last row of the Entry's sheet (`EntrySpecSheet`).
 
 /// The Place in one line — its address, or its name or "Dropped spot" when it has none — as a pill
 /// that sits beside the `RatingBadge`.
@@ -34,8 +34,8 @@ struct PlaceAddressPill: View {
     }
 }
 
-/// A small map of the Place with its pin. A picture of where, not something to pan — the tap is the
-/// way in to Apple Maps.
+/// A small map of the Place with its pin, the full width of the sheet it sits in, with no border of
+/// its own. A picture of where, not something to pan — the tap is the way in to Apple Maps.
 struct PlaceMap: View {
     let place: Place
     /// Shows the Entry on its List's map, when the screen behind can.
@@ -48,11 +48,9 @@ struct PlaceMap: View {
             Map(initialPosition: .region(region), interactionModes: []) {
                 Marker(place.title, coordinate: place.coordinate)
             }
-            .frame(height: 180)
-            // A card's corners, and raised, since the map is a button into Apple Maps.
-            .curatrShape(.card, elevation: .pressable)
+            .frame(height: 160)
             .allowsHitTesting(false)
-            .curatrContentShape(.card)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.curatr)
         .accessibilityLabel("Map of \(place.title)")

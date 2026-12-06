@@ -65,9 +65,6 @@ extension FieldValue {
     /// Options are looked up on the Field as loaded, retired ones included — an Entry holding a
     /// retired Option keeps showing it. `nil` for a Photo value, which has no text form.
     func displayText(in field: FieldDraft) -> String? {
-        func optionName(_ id: FieldOptionDraft.ID) -> String? {
-            field.options.first { $0.id == id }?.name
-        }
         switch self {
         case let .text(text):
             return text
@@ -77,13 +74,18 @@ extension FieldValue {
             return CalendarDay.formatted(date)
         case let .boolean(boolean):
             return boolean ? "Yes" : "No"
-        case let .singleSelect(id):
-            return optionName(id)
-        case let .multiSelect(ids):
-            let names = ids.compactMap(optionName)
+        case .singleSelect, .multiSelect:
+            let names = chosenOptions(in: field).map(\.name)
             return names.isEmpty ? nil : names.joined(separator: ", ")
         case .photo:
             return nil
         }
+    }
+
+    /// The Options a Single or Multi Select value holds, in the value's own order, looked up as
+    /// `displayText` does. Empty for any other value.
+    func chosenOptions(in field: FieldDraft) -> [FieldOptionDraft] {
+        let ids = singleSelectID.map { [$0] } ?? multiSelectIDs ?? []
+        return ids.compactMap { id in field.options.first { $0.id == id } }
     }
 }
