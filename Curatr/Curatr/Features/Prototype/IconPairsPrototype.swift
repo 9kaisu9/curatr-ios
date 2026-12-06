@@ -12,19 +12,22 @@
 //   pale  — name cells a pale tint of the second colour, chips the card's accent (as today)
 //   full  — name cells the second colour itself, chips the card's accent
 //   chips — name cells pale, chips the second colour itself
+//   kai   — Kai's pick: every other colour offered; name cells and chips both the second colour itself,
+//           with white drawn as an off-white so its name cells stand apart from the white values
 //
 // Rows marked "offered" are my proposed pairing table; "left out" rows are shown so it can be judged.
 
 import SwiftUI
 
 enum ProtoStrength: String, CaseIterable {
-    case pale, full, chips
+    case pale, full, chips, kai
 
     var label: String {
         switch self {
         case .pale: "Pale names"
         case .full: "Full names"
         case .chips: "Pale names, chips in it"
+        case .kai: "Names and chips in it"
         }
     }
 }
@@ -43,6 +46,17 @@ enum ProtoPairs {
         "purple": ["white", "black", "orange", "yellow", "green", "teal"],
         "pink": ["white", "black", "yellow", "green", "teal", "blue"],
     ]
+
+    /// Kai's pick offers every colour but the card's own.
+    static func isOffered(_ second: String, on card: String, _ strength: ProtoStrength) -> Bool {
+        strength == .kai ? second != card : offered[card]?.contains(second) ?? false
+    }
+
+    /// The second colour as name cells and chips draw it: white as an off-white, apart from the
+    /// sheet's white value cells.
+    static func solid(_ color: ListColor) -> ListColor {
+        color == .white ? ListColor(hex: "#EFEFEF")! : color
+    }
 
     static func color(_ name: String) -> ListColor {
         ListColor.presets.first { $0.name == name }!.color
@@ -93,15 +107,17 @@ private struct ProtoPairRow: View {
     var body: some View {
         let palette = ListPalette(card: card)
         let secondColor = second.map(ProtoPairs.color)
-        let isOffered = second.map { ProtoPairs.offered[cardName]?.contains($0) ?? false } ?? true
+        let isOffered = second.map { ProtoPairs.isOffered($0, on: cardName, strength) } ?? true
         let glyph = secondColor ?? palette.ink
         let tint: ListColor = switch (secondColor, strength) {
         case (nil, _): palette.tint
+        case let (s?, .kai): ProtoPairs.solid(s)
         case let (s?, .full): s
         case let (s?, _): ProtoPairs.mixed(s, toWhite: 0.72)
         }
         let accent: ListColor = switch (secondColor, strength) {
         case let (s?, .chips): s
+        case let (s?, .kai): ProtoPairs.solid(s)
         default: palette.accent
         }
         let page = CuratrPage(
@@ -151,7 +167,7 @@ struct ProtoPairsBoard: View {
 
     var body: some View {
         let others = ListColor.presets.map(\.name).filter { $0 != cardName }
-        let offered = ProtoPairs.offered[cardName] ?? []
+        let offered = others.filter { ProtoPairs.isOffered($0, on: cardName, strength) }
         VStack(spacing: 0) {
             Text("\(cardName.capitalized) card · \(strength.label)")
                 .curatrText(.screenTitle)
@@ -241,7 +257,7 @@ struct ProtoPairsRoot: View {
             HStack(spacing: 4) {
                 arrow("chevron.left", -1)
                 Button {
-                    strength = ProtoStrength.allCases[(ProtoStrength.allCases.firstIndex(of: strength)! + 1) % 3]
+                    strength = ProtoStrength.allCases[(ProtoStrength.allCases.firstIndex(of: strength)! + 1) % ProtoStrength.allCases.count]
                 } label: {
                     Text("\(cards[cardIndex]) · \(strength.rawValue)")
                         .font(.system(size: 14, weight: .semibold, design: .monospaced))
