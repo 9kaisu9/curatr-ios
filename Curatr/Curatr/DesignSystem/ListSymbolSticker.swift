@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 
 /// A List's symbol icon drawn as a sticker (#274), lifted off its card: the glyph solid in the
-/// List's ink, a solid border in the look's border colour (`CuratrColor.border`, black)
+/// List's second colour, or else its ink, a solid border in the look's border colour (`CuratrColor.border`, black)
 /// hugging its shape, and under it a solid extrusion in that black reaching down and to the right,
 /// so the sticker looks pulled up off the card. A glyph dark enough to vanish into that black
 /// (`gapsGlyph`) drops the border: a halo of card colour sets it off from its extrusion instead,
@@ -132,8 +132,8 @@ enum ListSymbolSticker {
 }
 
 /// A List's symbol as a sticker (`ListSymbolSticker`) in a `side`-point square, in the List's
-/// colours. Its glyph keeps a gap from the border when the ink is black, which the black border
-/// wouldn't show against.
+/// colours: its glyph in the second colour, or else the ink (`ListPalette.glyph`). A dark glyph keeps
+/// a gap from the border, which the black border wouldn't show against.
 struct ListSymbolStickerView: View {
     let symbol: String
     let palette: ListPalette
@@ -147,9 +147,9 @@ struct ListSymbolStickerView: View {
                 symbol: symbol,
                 side: side,
                 scale: displayScale,
-                glyph: UIColor(palette.ink.color),
+                glyph: UIColor(palette.glyph.color),
                 card: UIColor(palette.card.color),
-                gapsGlyph: palette.ink == .black
+                gapsGlyph: palette.glyph.ink == .white
             ) {
                 Image(uiImage: image)
             } else {

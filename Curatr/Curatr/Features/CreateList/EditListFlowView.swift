@@ -22,6 +22,7 @@ struct EditListFlowView: View {
     @State private var name = ""
     @State private var icon: ListIcon?
     @State private var cardColor = ListColor.defaultCard
+    @State private var secondColor: ListColor?
     /// Not drawn or edited, only saved back as it was (ADR-0018).
     @State private var fontColor = ListColor.defaultFont
     @State private var description = ""
@@ -103,6 +104,7 @@ struct EditListFlowView: View {
                     name: $name,
                     icon: $icon,
                     cardColor: $cardColor,
+                    secondColor: $secondColor,
                     description: $description,
                     draft: $draft,
                     onNext: goNext
@@ -171,6 +173,7 @@ struct EditListFlowView: View {
             name = details.name
             icon = details.icon
             cardColor = details.cardColor
+            secondColor = details.secondColor
             fontColor = details.fontColor
             description = details.description
             visibility = details.visibility
@@ -198,7 +201,8 @@ struct EditListFlowView: View {
                 writingStyle: writingStyle,
                 icon: icon,
                 cardColor: cardColor,
-                fontColor: fontColor
+                fontColor: fontColor,
+                secondColor: secondColor
             )
             var firstError: Error?
             do {

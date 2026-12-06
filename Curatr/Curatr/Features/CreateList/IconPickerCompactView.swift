@@ -16,6 +16,8 @@ struct IconPickerCompactView: View {
     @Binding var icon: ListIcon?
     /// The List's card colour, which a symbol shows on here and in the icon picker.
     var cardColor: ListColor = .defaultCard
+    /// Its second colour, which a symbol's glyph takes; nil for automatic.
+    var secondColor: ListColor?
 
     @Environment(PhotoUploads.self) private var uploads
 
@@ -33,7 +35,7 @@ struct IconPickerCompactView: View {
             Button {
                 isChoiceDialogPresented = true
             } label: {
-                ListIconView(icon: icon, cardColor: cardColor)
+                ListIconView(icon: icon, cardColor: cardColor, secondColor: secondColor)
                     .frame(width: 70, height: 50)
                     // The List's card in miniature, so a card's corners.
                     .curatrShape(.card, elevation: .pressable)
@@ -77,7 +79,7 @@ struct IconPickerCompactView: View {
             .ignoresSafeArea()
         }
         .curatrSheet(isPresented: $isSymbolPickerPresented) {
-            IconPickerModalView(selection: $icon, cardColor: cardColor)
+            IconPickerModalView(selection: $icon, cardColor: cardColor, secondColor: secondColor)
         }
         .curatrErrorDialog("Couldn't load photo", message: $photoLoadErrorMessage)
     }

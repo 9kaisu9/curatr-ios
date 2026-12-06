@@ -8,13 +8,15 @@ import SwiftUI
 struct ListIconView: View {
     let icon: ListIcon?
     var cardColor: ListColor = .defaultCard
+    /// Its second colour, which a symbol's glyph takes; nil for automatic.
+    var secondColor: ListColor?
     var symbolSize: CGFloat = 22
 
     /// A sticker's square against `symbolSize`, the size a bare glyph took: room for its border
     /// and shadow round a glyph about as big as before.
     private static let stickerScale: CGFloat = 1.8
 
-    private var palette: ListPalette { ListPalette(card: cardColor) }
+    private var palette: ListPalette { ListPalette(card: cardColor, second: secondColor) }
 
     var body: some View {
         switch icon {

@@ -251,6 +251,33 @@ final class SupabaseSchemaRepositoryTests: XCTestCase {
         }
     }
 
+    func testRoundTripsASecondColour() throws {
+        let details = ListDetails(name: "Food", icon: .symbol(name: "fork.knife"), cardColor: .red, secondColor: .teal)
+
+        XCTAssertEqual(try roundTripped(details).secondColor, .teal)
+        XCTAssertEqual(ListIconPayload(details: details)?.storedSecondColor, "#5FD9D0")
+    }
+
+    /// Automatic stores no key at all, so a List nobody gives one is stored exactly as before.
+    func testAnAutomaticSecondColourStoresNoKey() throws {
+        let details = ListDetails(name: "Food", icon: .symbol(name: "fork.knife"), cardColor: .red)
+
+        let encoded = try JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(ListIconPayload(details: details))
+        ) as! [String: Any]
+
+        XCTAssertFalse(encoded.keys.contains("second_color"))
+        XCTAssertNil(try roundTripped(details).secondColor)
+    }
+
+    /// A second colour alone, on a white card with no image, is still something to store.
+    func testASecondColourAloneIsStored() throws {
+        let details = ListDetails(name: "Food", secondColor: .pink)
+
+        XCTAssertEqual(ListIconPayload(details: details)?.kind, "none")
+        XCTAssertEqual(try roundTripped(details).secondColor, .pink)
+    }
+
     func testAChosenPresetIsStoredAsItsHex() {
         XCTAssertEqual(ListIconPayload(details: ListDetails(name: "Food", cardColor: .orange))?.backgroundColor, "#FFA64D")
     }

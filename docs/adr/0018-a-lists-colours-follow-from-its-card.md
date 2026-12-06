@@ -7,6 +7,12 @@ A List has one colour to choose, its card colour, and every other colour it draw
 - **The tint**, for label areas, and **the accent**, for values shown as chips, are the card mixed 72% and 35% towards white. A dark card, one whose ink is white, takes the default's light yellow and blue instead, since its own light steps come out grey. A card of 0.8 relative luminance or more is its own tint and accent, since anything lighter would vanish into white.
 - **Buttons, selected controls, a Rating, errors, surfaces and borders never follow the List** (ADR-0013). The accent is for values, not for what's chosen on a control.
 
+## A second colour
+
+Its owner may also pick a second colour (#286), so a List isn't left with a black icon on every bright card. It can be any preset but the card's own, and it's automatic until picked: automatic is everything above, unchanged. Once picked, it colours three things together: the symbol icon's glyph, the label areas, and the chips, each in the colour itself rather than a step of it. White draws as an off-white (#EFEFEF) in label areas and chips, apart from the white values beside them, and stays pure white on the icon. Text on them is black or white, whichever reads, as everywhere. Changing the card to the second colour puts the second colour back to automatic. The card still sets the page, the ink and supporting text. It's stored beside the card colour, and a List without one stores nothing new.
+
+The pale tint isn't used for a second colour: a colour picked on purpose should show as picked. That brings label areas back to full strength, which Clash (below) was rejected for, but by the owner's choice, and the default stays calm.
+
 The rules live in one place, `ListPalette`, and screens read them by role through `CuratrPage`. The worker, whose Profile pages draw the same cards, has its own copy of the card colours and ink.
 
 ## Colours Lists already have

@@ -28,6 +28,7 @@ struct CreateListFlowView: View {
     @State private var name = ""
     @State private var icon: ListIcon?
     @State private var cardColor = ListColor.defaultCard
+    @State private var secondColor: ListColor?
     @State private var description = ""
     @State private var draft = SchemaDraft()
     @State private var visibility: Visibility = .private
@@ -65,6 +66,7 @@ struct CreateListFlowView: View {
                         name: $name,
                         icon: $icon,
                         cardColor: $cardColor,
+                        secondColor: $secondColor,
                         description: $description,
                         draft: $draft,
                         onNext: goNext,
@@ -126,7 +128,7 @@ struct CreateListFlowView: View {
     /// Whether a Starter would overwrite something the user did — a description stays either way.
     private var hasAnythingFilledIn: Bool {
         !trimmedName.isEmpty || icon != nil || !draft.fields.isEmpty
-            || cardColor != .defaultCard
+            || cardColor != .defaultCard || secondColor != nil
     }
 
     /// The Starter is taken now, while the dialog is built: closing it clears `starterToConfirm`
@@ -147,6 +149,7 @@ struct CreateListFlowView: View {
         name = starter.name
         icon = starter.icon
         cardColor = starter.cardColor
+        secondColor = nil
         draft = starter.schema
     }
 
@@ -192,7 +195,8 @@ struct CreateListFlowView: View {
                     visibility: visibility,
                     writingStyle: writingStyle,
                     icon: icon,
-                    cardColor: cardColor
+                    cardColor: cardColor,
+                    secondColor: secondColor
                 )
                 let listID = try await repository.create(list: list, schema: draft)
                 didSave = true

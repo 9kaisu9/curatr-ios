@@ -1,17 +1,21 @@
 import SwiftUI
 import UIKit
 
-/// Every colour a List draws in, worked out from its card colour alone (ADR-0018), so they always go
-/// together and their text always reads.
+/// Every colour a List draws in, worked out from its card colour and, if its owner chose one, its
+/// second colour (ADR-0018), so they always go together and their text always reads.
 struct ListPalette: Hashable, Sendable {
     /// Behind its card, and behind its own screen and its Entries' unless it's the default.
     let card: ListColor
-    /// A light step of the card, for label areas.
+    /// The second colour its owner chose, or nil for automatic. Never the card's own colour.
+    let second: ListColor?
+    /// For label areas: the second colour, or else a light step of the card.
     let tint: ListColor
-    /// A step between the card and the tint, for values shown as chips.
+    /// For values shown as chips: the second colour, or else a step between the card and the tint.
     let accent: ListColor
-    /// Text and symbols on the card: black or white, whichever reads.
+    /// Text on the card: black or white, whichever reads.
     var ink: ListColor { card.ink }
+    /// A symbol icon's glyph: the second colour, or else the ink.
+    var glyph: ListColor { second ?? ink }
 
     /// How far towards white the tint and the accent are mixed.
     private static let tintMix = 0.72
@@ -20,9 +24,14 @@ struct ListPalette: Hashable, Sendable {
     /// into the white beside them. Lighter than every coloured preset.
     private static let lightestMixed = 0.8
 
-    init(card chosen: ListColor) {
+    init(card chosen: ListColor, second chosenSecond: ListColor? = nil) {
         card = chosen.drawn
-        if card == .defaultCard || card.ink == .white {
+        second = Self.second(chosenSecond, on: chosen)
+        if let second {
+            // White behind labels and chips would vanish into the white values beside them.
+            tint = second == .white ? Self.offWhite : second
+            accent = tint
+        } else if card == .defaultCard || card.ink == .white {
             // The default, and any dark card, whose own light steps come out grey.
             tint = Self.defaultTint
             accent = Self.defaultAccent
@@ -35,6 +44,18 @@ struct ListPalette: Hashable, Sendable {
         }
     }
 
+    /// `chosen` as the second colour on `card`, as it draws: nil, automatic, if it's the card's own.
+    /// The one home of that rule, for the palette, `ListDetails` and the picker alike.
+    static func second(_ chosen: ListColor?, on card: ListColor) -> ListColor? {
+        chosen.map(\.drawn).flatMap { $0 == card.drawn ? nil : $0 }
+    }
+
+    /// What an owner may pick as the second colour on `card`: every preset but the one it draws as.
+    static func secondColors(for card: ListColor) -> [ListColor] {
+        ListColor.presets.map(\.color).filter { $0 != card.drawn }
+    }
+
+    private static let offWhite = ListColor(hex: "#EFEFEF")!
     private static let defaultTint = ListColor(CuratrTheme.neobrutalism.tintedSurface)
     private static let defaultAccent = ListColor(CuratrTheme.neobrutalism.selected)
 
@@ -50,7 +71,7 @@ struct ListPalette: Hashable, Sendable {
     /// The ground of the List's own screen and its Entries', and what's drawn on it: Curatr's own for
     /// a List left on the default.
     var page: CuratrPage {
-        card == .defaultCard ? .standard : CuratrPage(list: self)
+        card == .defaultCard ? CuratrPage(standardWith: self) : CuratrPage(list: self)
     }
 }
 
