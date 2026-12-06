@@ -52,14 +52,18 @@ private struct CuratrScrollEdgeLine: ViewModifier {
 
 /// Curatr's one edge line, wherever one thing meets another across the screen: the scroll-edge
 /// line, a floating nav bar's once revealed, and the foot of a hero picture. In the border's black
-/// at a sheet's border's width, so every such line reads as the same edge.
+/// at a sheet's border's width, so every such line reads as the same edge. Also the rules between an
+/// Entry's Fields (`EntrySpecSheet`), which run down as well as across (`isVertical`).
 struct CuratrEdgeLine: View {
+    var isVertical = false
+
     private let theme = CuratrTheme.neobrutalism
 
     var body: some View {
+        let width = max(1, CuratrBorderWeight.regular.width(in: theme.drawing))
         Rectangle()
             .fill(CuratrColor.border)
-            .frame(height: max(1, CuratrBorderWeight.regular.width(in: theme.drawing)))
+            .frame(width: isVertical ? width : nil, height: isVertical ? nil : width)
             .accessibilityHidden(true)
     }
 }

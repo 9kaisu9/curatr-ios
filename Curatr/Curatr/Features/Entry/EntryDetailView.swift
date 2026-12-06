@@ -246,41 +246,10 @@ struct EntryDetailView: View {
 
     // MARK: Viewing
 
-    @ViewBuilder
+    /// The Fields and the Place's map, in one sheet (`EntrySpecSheet`).
     private var viewingContent: some View {
-        if !schema.fields.isEmpty {
-            VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-                ForEach(schema.fields) { field in
-                    // A name sits tight on its own value and a line parts it from the next, so each
-                    // name/value pair reads as one unit rather than a run of alternating lines.
-                    if field.id != schema.fields.first?.id {
-                        Rectangle()
-                            .fill(page.faint)
-                            .frame(height: 1)
-                    }
-                    VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
-                        Text(field.displayName)
-                            .curatrText(.rowTitle)
-                        if let photoIDs = entry.fieldValues[field.id]?.photoIDs {
-                            PhotoFieldValueRow(photoIDs: photoIDs) { viewedPhoto = $0 }
-                        } else {
-                            Text(entry.fieldValues[field.id].flatMap { $0.displayText(in: field) } ?? "—")
-                                .curatrText(.body)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
+        EntrySpecSheet(entry: entry, schema: schema, showOnListMap: showOnListMapAction) { viewedPhoto = $0 }
             .padding(.top, CuratrSpacing.small)
-        }
-        if let place = shownPlace {
-            PlaceMap(place: place, showOnListMap: showOnListMapAction)
-                .padding(.top, CuratrSpacing.small)
-        }
-    }
-
-    private var shownPlace: Place? {
-        entry.place(in: schema)
     }
 
     /// Hands back the Entry as this screen has it — an edit included — not as the List opened it.

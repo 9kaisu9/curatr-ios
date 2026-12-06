@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The colours a screen's own ground draws with: what's behind everything, and the text and quiet
-/// marks set straight on it. Curatr's own (`standard`) unless a screen says otherwise: a List's
+/// The colours a screen's own ground draws with: what's behind everything, and the text set
+/// straight on it. Curatr's own (`standard`) unless a screen says otherwise: a List's
 /// screen and its Entries' take the List's (`ListPalette.page`).
 ///
 /// Only what sits straight on the ground follows it. Whatever Curatr draws in a shape of its own —
@@ -12,7 +12,6 @@ struct CuratrPage: Equatable {
     let background: Color
     let text: Color
     let secondaryText: Color
-    let faint: Color
     /// Label areas, and the text on them.
     let tint: Color
     let onTint: Color
@@ -26,7 +25,6 @@ struct CuratrPage: Equatable {
         background: CuratrColor.background,
         text: CuratrColor.text,
         secondaryText: CuratrColor.secondaryText,
-        faint: CuratrColor.faint,
         tint: CuratrColor.tintedSurface,
         onTint: CuratrColor.text,
         accent: CuratrColor.selected,
@@ -42,7 +40,6 @@ extension CuratrPage {
             background: palette.card.color,
             text: palette.ink.color,
             secondaryText: palette.ink.color.opacity(palette.supportingInkOpacity),
-            faint: palette.ink.color.opacity(0.25),
             tint: palette.tint.color,
             onTint: palette.tint.ink.color,
             accent: palette.accent.color,

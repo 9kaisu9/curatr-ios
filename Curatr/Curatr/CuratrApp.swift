@@ -187,10 +187,45 @@ private struct SignedInRootView: View {
         // One Main Photo among the map's Entries, so its card shows both shapes (#265).
         let kaffeinePhotoID = PhotoID()
         var placesSchema = SchemaDraft(placesEnabled: true)
-        let visitedID = placesSchema.addField(type: .date)
-        if var visited = placesSchema.field(visitedID) {
-            visited.name = "Visited"
-            placesSchema.updateField(visited)
+        // `-fakeCoffeeSpotsFields <every|none>`: "every" gives it a Field of every type, all filled on
+        // Kaffeine and none on Monmouth Coffee, so a UI test can show the Entry screen's spec sheet
+        // (#282); "none" gives it no Fields at all. Left out, it has its one Date Field.
+        let coffeeSpotsFields = UserDefaults.standard.string(forKey: "fakeCoffeeSpotsFields")
+        func addPlacesField(_ type: FieldType, _ name: String, options: [FieldOptionDraft] = []) -> FieldDraft.ID {
+            let id = placesSchema.addField(type: type)
+            if var field = placesSchema.field(id) {
+                field.name = name
+                field.options = options
+                placesSchema.updateField(field)
+            }
+            return id
+        }
+        var prufrockValues: [FieldDraft.ID: FieldValue] = [:]
+        var kaffeineValues: [FieldDraft.ID: FieldValue] = [:]
+        let visited = FieldValue.date(Date(timeIntervalSince1970: 1_790_000_000))
+        if coffeeSpotsFields != "none" {
+            let visitedID = addPlacesField(.date, "Visited")
+            prufrockValues[visitedID] = visited
+            if coffeeSpotsFields == "every" { kaffeineValues[visitedID] = visited }
+        }
+        let menuPhotoIDs = [PhotoID(), PhotoID()]
+        if coffeeSpotsFields == "every" {
+            let roasts = ["Light", "Medium", "Dark"].map { FieldOptionDraft(name: $0) }
+            kaffeineValues[addPlacesField(.singleSelect, "Roast", options: roasts)] = .singleSelect(roasts[1].id)
+            kaffeineValues[addPlacesField(.number, "Flat White £")] = .number(3.6)
+            kaffeineValues[addPlacesField(.boolean, "Would Return")] = .boolean(true)
+            kaffeineValues[addPlacesField(.boolean, "Takes Bookings")] = .boolean(false)
+            let uses = [
+                FieldOptionDraft(name: "Laptop work"),
+                FieldOptionDraft(name: "Pastries"),
+                FieldOptionDraft(name: "Quiet", retired: true),
+            ]
+            kaffeineValues[addPlacesField(.multiSelect, "Good For", options: uses)] = .multiSelect(uses.map(\.id))
+            kaffeineValues[addPlacesField(.text, "Notes")] = .text(
+                "Antipodean-style flat white, properly silky. Gets packed after 10, so grab the window bench before then. Banana bread is worth the extra quid."
+            )
+            kaffeineValues[addPlacesField(.photo, "Menu Photos")] = .photo(menuPhotoIDs)
+            _ = addPlacesField(.text, "Wi-Fi Password")
         }
         var coffeeSpotsDetails = ListDetails(name: "Coffee Spots", description: "Flat whites worth the detour.")
         // `-fakeSymbolListColor <colour>` (as a List stores it: "#5FD9D0", or an old preset's name) gives
@@ -219,7 +254,7 @@ private struct SignedInRootView: View {
                             latitude: 51.5203, longitude: -0.1096,
                             name: "Prufrock Coffee", address: "23-25 Leather Ln, London"
                         ),
-                        fieldValues: [visitedID: .date(Date(timeIntervalSince1970: 1_790_000_000))]
+                        fieldValues: prufrockValues
                     ),
                     // A few more around London, and one without a Place, so a sort by distance (#156) and
                     // the List's map (#157) have Places to work with and an Entry without one.
@@ -236,7 +271,7 @@ private struct SignedInRootView: View {
                         rating: 8,
                         mainPhoto: kaffeinePhotoID,
                         place: Place(latitude: 51.5186, longitude: -0.1381, name: "Kaffeine", address: "66 Great Titchfield St, London"),
-                        fieldValues: [:]
+                        fieldValues: kaffeineValues
                     ),
                     Entry(
                         id: EntryID(),
@@ -254,7 +289,9 @@ private struct SignedInRootView: View {
         let fakePhotoStore = FakePhotoStore()
         let photoStore: PhotoStore = fakePhotoStore
         if !startsEmpty {
-            Task { await fakePhotoStore.seedFixturePhoto(kaffeinePhotoID) }
+            Task {
+                for photoID in [kaffeinePhotoID] + menuPhotoIDs { await fakePhotoStore.seedFixturePhoto(photoID) }
+            }
         }
         // A grant-link generated here opens to the owner's own List, Photos and all, so the
         // invitee's side can be seen on one Simulator.

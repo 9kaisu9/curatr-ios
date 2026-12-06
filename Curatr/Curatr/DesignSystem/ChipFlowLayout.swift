@@ -40,4 +40,12 @@ struct ChipFlowLayout: Layout {
             rowHeight = max(rowHeight, size.height)
         }
     }
+
+    /// The first chip's baseline, so a label beside the chips can sit on it.
+    func explicitAlignment(
+        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> CGFloat? {
+        guard guide == .firstTextBaseline, let first = subviews.first else { return nil }
+        return bounds.minY + first.dimensions(in: ProposedViewSize(width: bounds.width, height: nil))[guide]
+    }
 }
