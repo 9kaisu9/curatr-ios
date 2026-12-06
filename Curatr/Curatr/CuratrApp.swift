@@ -38,7 +38,10 @@ struct CuratrApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let accountSession = authSessionStore.accountSession {
+                // PROTOTYPE: the icon colour pairs board (`IconPairsPrototype.swift`).
+                if UserDefaults.standard.bool(forKey: "protoPairs") {
+                    ProtoPairsRoot()
+                } else if let accountSession = authSessionStore.accountSession {
                     SignedInRootView(
                         accountSession: accountSession,
                         openedLink: $openedLink,
