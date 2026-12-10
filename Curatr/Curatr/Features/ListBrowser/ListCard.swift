@@ -231,7 +231,8 @@ struct ListCardFace: View {
     private var symbolLayout: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             if case let .symbol(name) = details.icon {
-                ListSymbolStickerView(symbol: name, palette: details.palette, side: Self.stickerSide)
+                // Its border lines up with the name below it, whatever the glyph's shape.
+                ListSymbolStickerView(symbol: name, palette: details.palette, side: Self.stickerSide, alignsInk: true)
                     // Purely decorative (CONTEXT.md): the card already reads as the List's name.
                     .accessibilityHidden(true)
             }

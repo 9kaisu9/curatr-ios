@@ -12,9 +12,11 @@ text, and at rest is a dark fill with a light icon, the + included:
   other button. Outline pills (Cancel, Back, Clear All), and every icon button: the + that adds a
   List on home or an Entry on a List, back, ×, sort and filter, map, location, the ⋯ menu, the small
   × that removes a sort, a filter or a photo, and the chips that remove an Option.
-- **Selected (`selected`; the darker beige):** on, or chosen. A chosen chip or toggle, a checked
-  checkbox, the sort-and-filter button while a sort or filter is in force. A button sitting at rest
-  is never selected's colour.
+- **Selected (`selected`; blue):** on, or chosen. A chosen chip or toggle, a checked checkbox. A
+  button sitting at rest is never selected's colour.
+- **Switched on (`switchedOn`; a neutral grey):** an icon button whose setting is on, which today is
+  the sort-and-filter button while a sort or filter is in force. It sits on a List's own colours,
+  where blue clashed, so it's grey rather than selected's colour.
 - **Disabled:** the same button at 40% opacity.
 
 `tintedSurface` (the light beige), `secondaryText` and `faint` (the greys) aren't button colours.

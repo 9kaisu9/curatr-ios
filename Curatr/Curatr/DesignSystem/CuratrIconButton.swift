@@ -5,7 +5,8 @@ import SwiftUI
 /// chrome is this one shape (ADR-0012), never a native toolbar item or glass button.
 ///
 /// Its colour follows the same rule as `CuratrPillButton` (ADR-0013): white, the + that adds a List
-/// or an Entry included; `isOn` (the darker beige) while what it controls is switched on. There's no
+/// or an Entry included; `isOn` a neutral grey (`switchedOn`) while what it controls is switched on,
+/// since it sits on a List's own colours. There's no
 /// filled variant. `iconRotation` turns the symbol alone, for a map's compass pointing to north.
 /// `accessibilityLabel` is required, since an icon alone says nothing to VoiceOver.
 struct CuratrIconButton: View {
@@ -41,7 +42,7 @@ struct CuratrIconFace: View {
             .rotationEffect(iconRotation)
             .foregroundStyle(CuratrColor.text)
             .frame(width: Self.size, height: Self.size)
-            .curatrShape(.iconButton, fill: isOn ? CuratrColor.selected : CuratrColor.atRest, elevation: .pressable)
+            .curatrShape(.iconButton, fill: isOn ? CuratrColor.switchedOn : CuratrColor.atRest, elevation: .pressable)
             .curatrContentShape(.iconButton)
     }
 }
