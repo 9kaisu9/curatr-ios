@@ -1,5 +1,7 @@
 # Curatr has one look: Neobrutalism, with no Themes
 
+_Amended by ADR-0019: the look now comes in a light and a dark version, chosen as the Appearance. Its "light whatever the phone is set to" and "there is no dark mode" no longer hold._
+
 Curatr draws in one look, Neobrutalism, for every Account, and Curatr Pro no longer sells Themes. This replaces ADR-0016's registry of Themes. Trying Neobrutalism as the only look showed it was the one worth keeping, and keeping several looks working meant every screen had to read well in all of them. The look is:
 
 - a cream page (`#FFF7E8`), white cards, black text, a yellow main action (`#FFDC58`), a blue for what's chosen (`#74B9FF`) and a pink Rating (`#FF90E8`);

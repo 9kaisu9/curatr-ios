@@ -17,6 +17,9 @@ enum CuratrUITour {
     /// signs back out when done (`signOut()`), so the next Owner test signs in afresh.
     ///
     /// `arguments` are extra launch arguments, such as `-fakeListLimit 2`.
+    ///
+    /// Run with `TEST_RUNNER_CURATR_APPEARANCE=dark` (or `light`), every launch holds the app to that
+    /// Appearance, so a screen's tests run in dark as well (#289).
     static func launchSignedIn(as account: String = "Owner", largestText: Bool = false, arguments: [String] = []) -> XCUIApplication {
         // The picker is a system menu, which at the largest text pushes later Accounts off screen
         // where they can't be reached: sign in at the default size, then come back at the largest.
@@ -28,6 +31,9 @@ enum CuratrUITour {
         }
         let app = XCUIApplication()
         app.launchArguments += arguments
+        if let appearance {
+            app.launchArguments += ["-appearance", appearance]
+        }
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
@@ -45,6 +51,11 @@ enum CuratrUITour {
         }
         XCTAssertTrue(app.homeScreen.waitForExistence(timeout: 15), "never reached home")
         return app
+    }
+
+    /// The Appearance every launch is held to, from `CURATR_APPEARANCE`; nil leaves the app's own choice.
+    static var appearance: String? {
+        ProcessInfo.processInfo.environment["CURATR_APPEARANCE"]
     }
 
     /// The system's location prompt, over the app. It's drawn by iOS in the Simulator's own language,

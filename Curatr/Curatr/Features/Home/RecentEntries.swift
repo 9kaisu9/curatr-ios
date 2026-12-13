@@ -30,7 +30,10 @@ struct RecentEntryRow: View {
     var body: some View {
         NavigationLink(value: OpenedRecentEntry(recent: recent, list: list)) {
             HStack(spacing: CuratrSpacing.medium) {
+                // An Entry's picture and marks keep light mode's colours, as on its List; its name and
+                // List's name stay in the page's (#289).
                 MainPhotoThumbnail(photoID: recent.entry.mainPhoto)
+                    .curatrLightContent()
                 VStack(alignment: .leading, spacing: 2) {
                     Text(recent.entry.name)
                         .curatrText(.rowTitle)
@@ -45,6 +48,7 @@ struct RecentEntryRow: View {
                     showsRating: recent.entry.rating != nil,
                     rating: recent.entry.rating
                 )
+                .curatrLightContent()
             }
             .contentShape(Rectangle())
         }
@@ -146,9 +150,10 @@ struct RecentEntryDestination: View {
     var showOnListMap: (Entry) -> Void = { _ in }
 
     @State private var schema: SchemaDraft?
-    /// The List's colours, for the Entry's screen. Curatr's own until they've loaded, or if they
-    /// can't: they're only how the screen looks.
-    @State private var page = CuratrPage.standard
+    /// The List's own details, for its colours on the Entry's screen: Curatr's own until they've
+    /// loaded, or if they can't, as they're only how the screen looks.
+    @State private var details: ListDetails?
+    @Environment(\.curatrAppearance) private var appearance
     @State private var loadErrorMessage: String?
 
     var body: some View {
@@ -163,7 +168,7 @@ struct RecentEntryDestination: View {
                     showOnListMap: schema.placesEnabled ? showOnListMap : nil,
                     startsEditing: startsEditing
                 )
-                .curatrPage(page)
+                .curatrPage(details?.palette(in: appearance).page ?? .standard)
             } else {
                 Group {
                     if let loadErrorMessage {
@@ -186,7 +191,7 @@ struct RecentEntryDestination: View {
         async let details = try? schemaRepository.loadListDetails(listID: recent.listID)
         do {
             schema = try await schemaRepository.load(listID: recent.listID)
-            if let details = await details { page = details.palette.page }
+            if let details = await details { self.details = details }
             loadErrorMessage = nil
         } catch {
             if let message = error.loadFailureMessage { loadErrorMessage = message }

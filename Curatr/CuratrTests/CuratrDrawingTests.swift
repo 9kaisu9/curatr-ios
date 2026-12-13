@@ -45,6 +45,21 @@ final class CuratrDrawingTests: XCTestCase {
         XCTAssertEqual(stress.corner(for: .nested(in: .image, by: 8)), .radius(0))
     }
 
+    /// Dark draws a thinner border, and its one shadow, a context menu's, white (#289). Light is as it was.
+    func testEachAppearancesBordersAndMenuShadow() {
+        let light = CuratrDrawing.neobrutalism(for: .light)
+        XCTAssertEqual(light.borderWidth, 2)
+        XCTAssertEqual(light.selectedBorderWidth, 3.5)
+        XCTAssertEqual(light.menuShadow, CuratrShadow(color: .black, radius: 0, x: 4, y: 4))
+
+        let dark = CuratrDrawing.neobrutalism(for: .dark)
+        XCTAssertEqual(dark.borderWidth, 1.5)
+        XCTAssertEqual(dark.selectedBorderWidth, 3)
+        XCTAssertEqual(dark.menuShadow, CuratrShadow(color: .white, radius: 0, x: 4, y: 4))
+        XCTAssertEqual(dark.corner(for: .card), light.corner(for: .card))
+        XCTAssertNil(CuratrElevation.pressable.shadow(in: dark))
+    }
+
     func testANestedCornerInsideARoundEndStaysRound() {
         var round = stress
         round.card = .capsule

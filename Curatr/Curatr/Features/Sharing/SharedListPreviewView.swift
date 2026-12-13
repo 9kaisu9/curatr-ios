@@ -18,6 +18,7 @@ struct SharedListPreviewView: View {
     var onWatched: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.curatrAppearance) private var appearance
     @Environment(\.photoStore) private var fallbackPhotoStore
 
     /// Where this preview's Photos come from: signed by the link, since whoever is looking can't see
@@ -50,7 +51,7 @@ struct SharedListPreviewView: View {
                         canEdit: false,
                         canReport: false
                     )
-                    .curatrPage(preview.details.palette.page)
+                    .curatrPage(preview.details.palette(in: appearance).page)
                 }
             }
         }

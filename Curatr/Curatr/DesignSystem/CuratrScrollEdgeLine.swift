@@ -57,10 +57,11 @@ private struct CuratrScrollEdgeLine: ViewModifier {
 struct CuratrEdgeLine: View {
     var isVertical = false
 
-    private let theme = CuratrTheme.neobrutalism
+    @Environment(\.colorScheme) private var appearance
+    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
 
     var body: some View {
-        let width = max(1, CuratrBorderWeight.regular.width(in: theme.drawing))
+        let width = max(1, CuratrBorderWeight.regular.width(in: drawing))
         Rectangle()
             .fill(CuratrColor.border)
             .frame(width: isVertical ? width : nil, height: isVertical ? nil : width)

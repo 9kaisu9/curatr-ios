@@ -73,10 +73,10 @@ struct SpreadsheetExportView: View {
     private func shareButton(_ title: String, file: URL) -> some View {
         ShareLink(item: file) {
             Label(title, systemImage: "square.and.arrow.up")
-                .curatrText(.button)
+                .curatrText(.button, color: CuratrColor.onButton)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 44)
-                .curatrShape(.pill, fill: CuratrColor.atRest, elevation: .pressable)
+                .curatrShape(.pill, fill: CuratrColor.button, border: CuratrColor.buttonBorder, elevation: .pressable)
         }
         .buttonStyle(.curatr)
     }

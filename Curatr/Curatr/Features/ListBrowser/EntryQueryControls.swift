@@ -188,20 +188,19 @@ struct EntrySortFilterSheet: View {
     /// The pill a "+ Sort By" or "+ Add Filter" menu opens from, matching an outline `CuratrPillButton`.
     private func addMenuLabel(_ title: String) -> some View {
         Text(title)
-            .curatrText(.button)
+            .curatrText(.button, color: CuratrColor.onButton)
             .padding(.horizontal, CuratrSpacing.large)
             .frame(minHeight: 44)
-            .background(CuratrColor.atRest)
-            .curatrPillShape()
+            .curatrShape(.pill, fill: CuratrColor.button, border: CuratrColor.buttonBorder, elevation: .pressable)
     }
 
     private func removeButton(accessibilityLabel: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: "xmark")
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(CuratrColor.text)
+                .foregroundStyle(CuratrColor.onButton)
                 .frame(width: 32, height: 32)
-                .curatrShape(.iconButton, fill: CuratrColor.atRest, elevation: .pressable)
+                .curatrShape(.iconButton, fill: CuratrColor.button, border: CuratrColor.buttonBorder, elevation: .pressable)
         }
         .buttonStyle(.curatr)
         .accessibilityLabel(accessibilityLabel)

@@ -209,9 +209,15 @@ _Avoid:_ "public account" — every Account has a Profile, but it's public only 
 
 ## Look
 
-The one way the app draws: Neobrutalism (ADR-0017). A cream page, white cards with a 2pt black border and slightly rounded corners, a yellow main action, a blue for what's chosen, a pink **Rating**, set in Hanken Grotesk. Only a context menu casts a shadow; a control shrinks a little while it's pressed. It's the same for every **Account**, light whatever the phone is set to, and nothing about it is chosen or sold. A List's own colours follow from the card colour its owner chose. The Share Link pages keep their own look, in Muli.
+The one way the app draws: Neobrutalism (ADR-0017), in a light and a dark version (ADR-0019). Light is a cream page, white cards with a 2pt black border and slightly rounded corners, a yellow main action, a blue for what's chosen, a pink **Rating**, set in Hanken Grotesk. Dark is the same turned over: a black page, near-black cards with thinner grey borders, white text, and white buttons so the yellow still stands out. Only a context menu casts a shadow; a control shrinks a little while it's pressed. Which version draws is the **Appearance**; otherwise the look is the same for every **Account**, and nothing about it is sold. A List's own colours follow from the card colour its owner chose, and what sits on a List (its Entries' rows, an Entry's header and spec sheet) keeps light's colours in dark too, to go with them. The Share Link pages keep their own look, in Muli, and stay light.
 
 _Avoid:_ "Theme" — Curatr has no Themes to choose between (they were taken out with ADR-0017). "Skin" or "style" for it.
+
+## Appearance
+
+Whether Curatr draws its **Look** light, dark, or as the phone does: Light, Dark or Follow System, Follow System until chosen otherwise. Chosen on an Account's own **Profile**, free to every Account, and in force at once, what the system draws (the keyboard, date pickers) included. It belongs to the device, not the Account, so it isn't synced and survives signing out.
+
+_Avoid:_ "theme" or "dark theme" for this choice — Curatr has no Themes. "Dark mode" is fine for the Dark version in passing.
 
 ## Account
 

@@ -143,6 +143,9 @@ struct EntryDetailView: View {
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.top, draft == nil ? 0 : CuratrSpacing.large)
                 .padding(.bottom, CuratrSpacing.large)
+                // An Entry's content keeps light mode's colours in dark mode, as a List's does, its
+                // spec sheet and map included; its ground keeps the screen's page (#289).
+                .curatrLightContent()
             }
             .curatrScrollEdgeLine(isEnabled: draft != nil, atBottom: true)
             // While viewing, up under the floating bar and the status bar, which draw over the photo;

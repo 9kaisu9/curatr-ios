@@ -172,6 +172,10 @@ private extension ListCard {
 /// the ink at the top, and a photo fills most of the card, matted in the card colour. What tapping
 /// it does is the caller's.
 struct ListCardFace: View {
+    @Environment(\.curatrAppearance) private var appearance
+    /// Its colours, in the appearance it's drawn in.
+    private var palette: ListPalette { details.palette(in: appearance) }
+
     /// A line under the name saying whose List it is, on a Profile.
     struct Caption {
         let text: String
@@ -232,7 +236,7 @@ struct ListCardFace: View {
         VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
             if case let .symbol(name) = details.icon {
                 // Its border lines up with the name below it, whatever the glyph's shape.
-                ListSymbolStickerView(symbol: name, palette: details.palette, side: Self.stickerSide, alignsInk: true)
+                ListSymbolStickerView(symbol: name, palette: palette, side: Self.stickerSide, alignsInk: true)
                     // Purely decorative (CONTEXT.md): the card already reads as the List's name.
                     .accessibilityHidden(true)
             }
@@ -312,10 +316,10 @@ struct ListCardFace: View {
             .accessibilityLabel(badge.accessibilityLabel)
     }
 
-    private var foreground: Color { details.palette.ink.color }
+    private var foreground: Color { palette.ink.color }
 
     /// The description and caption: the ink, softened where that reads.
-    private var supportingForeground: Color { foreground.opacity(details.palette.supportingInkOpacity) }
+    private var supportingForeground: Color { foreground.opacity(palette.supportingInkOpacity) }
 
-    private var background: Color { details.palette.card.color }
+    private var background: Color { palette.card.color }
 }

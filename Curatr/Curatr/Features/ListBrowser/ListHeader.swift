@@ -36,6 +36,8 @@ struct ListHeader: View {
     /// What reads best over the photo's top strip, once the photo has shown and been measured.
     @State private var overPhoto: StatusBarColor?
     @Environment(\.curatrPage) private var page
+    @Environment(\.curatrAppearance) private var appearance
+    private var palette: ListPalette { details.palette(in: appearance) }
 
     /// How much of a symbol's band shows below the nav bar.
     static let bandHeightBelowBar: CGFloat = 160
@@ -79,12 +81,12 @@ struct ListHeader: View {
     /// the page below, which is the card colour too; the symbol on top as a sticker (#274).
     private func band(_ symbol: String) -> some View {
         Rectangle()
-            .fill(details.palette.card.color)
+            .fill(palette.card.color)
             .overlay {
-                Self.bandDots.fill(details.palette.ink.color.opacity(Self.bandDotOpacity))
+                Self.bandDots.fill(palette.ink.color.opacity(Self.bandDotOpacity))
             }
             .overlay {
-                ListSymbolStickerView(symbol: symbol, palette: details.palette, side: Self.bandSymbolSide)
+                ListSymbolStickerView(symbol: symbol, palette: palette, side: Self.bandSymbolSide)
                     .padding(.top, barBottom)
             }
             .heroPicture(height: barBottom + Self.bandHeightBelowBar, refreshInset: refreshHold.inset)

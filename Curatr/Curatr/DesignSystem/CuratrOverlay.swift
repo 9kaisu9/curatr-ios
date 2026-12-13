@@ -32,6 +32,8 @@ private struct CuratrOverlayModifier<Overlay: View>: ViewModifier {
             .fullScreenCover(isPresented: $isCoverShown, onDismiss: onDismiss) {
                 overlay()
                     .curatrPage(.standard)
+                    // Curatr's own, so dark in dark mode over a List's content too (`curatrLightContent()`).
+                    .curatrSurroundings()
                     .presentationBackground(.clear)
             }
             .onChange(of: isPresented, initial: true) { _, isPresented in

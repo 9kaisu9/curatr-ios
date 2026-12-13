@@ -217,10 +217,10 @@ struct OwnProfileView: View {
                 HStack(spacing: CuratrSpacing.small) {
                     ShareLink(item: ProfileLink(handle: handle).url) {
                         Label("Share Profile", systemImage: "square.and.arrow.up")
-                            .curatrText(.button)
+                            .curatrText(.button, color: CuratrColor.onButton)
                             .padding(.horizontal, CuratrSpacing.large)
                             .frame(minHeight: 44)
-                            .curatrShape(.pill, fill: CuratrColor.atRest, elevation: .pressable)
+                            .curatrShape(.pill, fill: CuratrColor.button, border: CuratrColor.buttonBorder, elevation: .pressable)
                     }
                     .buttonStyle(.curatr)
                     NavigationLink(value: ProfileRoute(handle: handle)) {
@@ -228,7 +228,7 @@ struct OwnProfileView: View {
                             .curatrText(.button, color: CuratrColor.onMainAction)
                             .padding(.horizontal, CuratrSpacing.large)
                             .frame(minHeight: 44)
-                            .curatrShape(.pill, fill: CuratrColor.mainAction, elevation: .pressable)
+                            .curatrShape(.pill, fill: CuratrColor.mainAction, border: CuratrColor.buttonBorder, elevation: .pressable)
                     }
                     .buttonStyle(.curatr)
                 }
@@ -239,6 +239,7 @@ struct OwnProfileView: View {
 
     private var accountSection: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.section) {
+            AppearancePicker()
             curatrProSection
             yourDataSection
             CuratrPillButton(title: isSigningOut ? "Signing Out…" : "Sign Out", filled: false) {

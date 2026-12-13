@@ -1,48 +1,58 @@
 import SwiftUI
 
-/// A List's colours in Create and Edit List, under its Name: its card colour, then its second
-/// colour, each a swatch of what it draws as and its name. Tapping either opens `ListColorSheet`
-/// from the bottom, which picks both.
+/// A List's colours in Create and Edit List, under its Name: one Color field holding its card colour,
+/// a thin rule, then its second colour, each a swatch of what it draws as and its name ("Default |
+/// Automatic" on the defaults). Tapping anywhere on it opens `ListColorSheet` from the bottom, which
+/// picks both.
 struct ListColorFields: View {
     @Binding var card: ListColor
     @Binding var second: ListColor?
 
     @State private var isPickerPresented = false
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: CuratrSpacing.large) {
-            field("Card Color", swatch: card.drawn, name: card == .defaultCard ? "Default" : card.displayName)
-            field("Second Color", swatch: second?.drawn, name: second?.displayName ?? "Automatic")
-        }
-        .curatrSheet(isPresented: $isPickerPresented, detents: [.medium, .large]) {
-            ListColorSheet(card: $card, second: $second)
-        }
-    }
+    private var cardName: String { card == .defaultCard ? "Default" : card.displayName }
+    private var secondName: String { second?.displayName ?? "Automatic" }
 
-    /// `swatch` nil shows automatic: no colour of its own.
-    private func field(_ title: String, swatch: ListColor?, name: String) -> some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-            Text(title)
+            Text("Color")
                 .curatrText(.rowTitle)
             Button {
                 isPickerPresented = true
             } label: {
-                HStack(spacing: CuratrSpacing.small) {
-                    if let swatch {
-                        ListColorSwatch(color: swatch, diameter: 28)
-                    } else {
-                        ListAutomaticSwatch(diameter: 28)
-                    }
-                    Text(name)
-                        .curatrText(.body)
+                HStack(spacing: CuratrSpacing.medium) {
+                    colour(swatch: card.drawn, isCard: true, name: cardName)
+                    Rectangle()
+                        .fill(CuratrColor.faint)
+                        .frame(width: 1.5, height: 26)
+                    colour(swatch: second?.drawn, name: secondName)
                     Spacer(minLength: 0)
                 }
                 .curatrFieldPill()
             }
             .buttonStyle(.curatr)
-            .accessibilityLabel("\(title), \(name)")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Color, card \(cardName), second \(secondName)")
+            .accessibilityAddTraits(.isButton)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .curatrSheet(isPresented: $isPickerPresented, detents: [.medium, .large]) {
+            ListColorSheet(card: $card, second: $second)
+        }
+    }
+
+    /// One colour in the field: its swatch and its name. `swatch` nil shows automatic: no colour of its own.
+    private func colour(swatch: ListColor?, isCard: Bool = false, name: String) -> some View {
+        HStack(spacing: CuratrSpacing.small) {
+            if let swatch {
+                ListColorSwatch(color: swatch, diameter: 28, isCard: isCard)
+            } else {
+                ListAutomaticSwatch(diameter: 28)
+            }
+            Text(name)
+                .curatrText(.body)
+                .lineLimit(1)
+        }
     }
 }
 
@@ -114,7 +124,7 @@ struct ListColorSheet: View {
         Button {
             if !isSelected { pick() }
         } label: {
-            ListColorSwatch(color: color, diameter: 44, isSelected: isSelected)
+            ListColorSwatch(color: color, diameter: 44, isSelected: isSelected, isCard: row == .card)
                 // A button here, so pressable (`CuratrElevation`); the swatch alone is a dot.
                 .curatrElevation(.pressable)
         }
@@ -145,16 +155,20 @@ struct ListAutomaticSwatch: View {
     }
 }
 
-/// A colour as a bordered circle; selected, its border thickens.
+/// A colour as a bordered circle; selected, its border thickens. A card colour (`isCard`) shows what
+/// the card draws as, so Default shows dark mode's card in dark.
 struct ListColorSwatch: View {
     let color: ListColor
     var diameter: CGFloat
     var isSelected = false
+    var isCard = false
+
+    @Environment(\.curatrAppearance) private var appearance
 
     var body: some View {
         // A dot of the colour whatever the look: it shows the colour, it isn't a control's shape.
         Circle()
-            .fill(color.color)
+            .fill(isCard ? ListPalette(card: color, in: appearance).card.color : color.color)
             .frame(width: diameter, height: diameter)
             .curatrBorder(literal: Circle(), weight: isSelected ? .selected : .regular)
     }

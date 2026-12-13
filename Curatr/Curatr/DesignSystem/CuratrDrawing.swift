@@ -179,10 +179,11 @@ private struct CuratrShapeModifier: ViewModifier {
     let weight: CuratrBorderWeight
     let dash: [CGFloat]
 
-    private let theme = CuratrTheme.neobrutalism
+    @Environment(\.colorScheme) private var appearance
+    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
 
     func body(content: Content) -> some View {
-        let shape = CuratrRoleShape(corner: theme.drawing.corner(for: role))
+        let shape = CuratrRoleShape(corner: drawing.corner(for: role))
         content
             // On its own surface, not the screen's ground (`CuratrPage`).
             .curatrPage(.standard)
@@ -190,7 +191,7 @@ private struct CuratrShapeModifier: ViewModifier {
             .clipShape(shape)
             .overlay {
                 if let border {
-                    CuratrBorderStroke(shape: shape, color: border, width: weight.width(in: theme.drawing), dash: dash)
+                    CuratrBorderStroke(shape: shape, color: border, width: weight.width(in: drawing), dash: dash)
                 }
             }
     }
@@ -201,14 +202,15 @@ private struct CuratrBorderModifier: ViewModifier {
     let color: Color
     let weight: CuratrBorderWeight
 
-    private let theme = CuratrTheme.neobrutalism
+    @Environment(\.colorScheme) private var appearance
+    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
 
     func body(content: Content) -> some View {
         content.overlay {
             CuratrBorderStroke(
-                shape: CuratrRoleShape(corner: theme.drawing.corner(for: role)),
+                shape: CuratrRoleShape(corner: drawing.corner(for: role)),
                 color: color,
-                width: weight.width(in: theme.drawing)
+                width: weight.width(in: drawing)
             )
         }
     }
@@ -219,11 +221,12 @@ private struct CuratrLiteralBorderModifier<S: InsettableShape>: ViewModifier {
     let color: Color
     let weight: CuratrBorderWeight
 
-    private let theme = CuratrTheme.neobrutalism
+    @Environment(\.colorScheme) private var appearance
+    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
 
     func body(content: Content) -> some View {
         content.overlay {
-            CuratrBorderStroke(shape: shape, color: color, width: weight.width(in: theme.drawing))
+            CuratrBorderStroke(shape: shape, color: color, width: weight.width(in: drawing))
         }
     }
 }
@@ -248,10 +251,11 @@ private struct CuratrBorderStroke<S: InsettableShape>: View {
 private struct CuratrElevationModifier: ViewModifier {
     let elevation: CuratrElevation
 
-    private let theme = CuratrTheme.neobrutalism
+    @Environment(\.colorScheme) private var appearance
+    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
 
     func body(content: Content) -> some View {
-        if let shadow = elevation.shadow(in: theme.drawing) {
+        if let shadow = elevation.shadow(in: drawing) {
             content
                 .compositingGroup()
                 .shadow(color: shadow.color, radius: shadow.radius, x: shadow.x, y: shadow.y)
@@ -285,9 +289,10 @@ enum CuratrElevation {
 private struct CuratrContentShapeModifier: ViewModifier {
     let role: CuratrShapeRole
 
-    private let theme = CuratrTheme.neobrutalism
+    @Environment(\.colorScheme) private var appearance
+    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
 
     func body(content: Content) -> some View {
-        content.contentShape(CuratrRoleShape(corner: theme.drawing.corner(for: role)))
+        content.contentShape(CuratrRoleShape(corner: drawing.corner(for: role)))
     }
 }

@@ -41,7 +41,8 @@ extension View {
 private struct CuratrSheetPresentation: ViewModifier {
     let detents: Set<PresentationDetent>
 
-    private let theme = CuratrTheme.neobrutalism
+    @Environment(\.colorScheme) private var appearance
+    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
 
     func body(content: Content) -> some View {
         // Above the content, in room of its own, so it never sits on a header's title or ×.
@@ -49,14 +50,16 @@ private struct CuratrSheetPresentation: ViewModifier {
             if CuratrSheetGrabber.shows(for: detents) { CuratrSheetGrabber() }
             content
         }
-        // On Curatr's own ground, whatever the screen it's over (`CuratrPage`).
+        // On Curatr's own ground, whatever the screen it's over (`CuratrPage`), and dark in dark mode
+        // over a List's content too, which stays light (`curatrLightContent()`).
         .curatrPage(.standard)
+        .curatrSurroundings()
         // Over the content rather than in the background, which the content's own cream would
         // cover.
-        .curatrBorder(literal: TopRoundedBorder(radius: theme.drawing.sheetRadius))
+        .curatrBorder(literal: TopRoundedBorder(radius: drawing.sheetRadius))
         .presentationDetents(detents)
         .presentationDragIndicator(.hidden)
-        .presentationCornerRadius(theme.drawing.sheetRadius)
+        .presentationCornerRadius(drawing.sheetRadius)
         .presentationBackground(CuratrColor.background)
     }
 }

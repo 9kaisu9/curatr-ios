@@ -360,13 +360,15 @@ private struct CuratrDialogPill: View {
     private var background: Color {
         switch action.role {
         case .primary: CuratrColor.mainAction
-        case .destructive: isFilledDestructive ? CuratrColor.error : CuratrColor.atRest
-        case .normal, .cancel: CuratrColor.atRest
+        // On the dialog's card rather than the page (`cardButton`): the page's black in dark.
+        case .destructive: isFilledDestructive ? CuratrColor.error : CuratrColor.cardButton
+        case .normal, .cancel: CuratrColor.cardButton
         }
     }
 
     private var border: Color {
-        isFilledDestructive ? CuratrColor.error : CuratrColor.border
+        if isFilledDestructive { return CuratrColor.error }
+        return action.role == .primary ? CuratrColor.buttonBorder : CuratrColor.border
     }
 }
 

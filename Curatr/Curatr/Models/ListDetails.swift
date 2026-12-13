@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// A List's identity — Name, description, Visibility, Writing Style, icon, colours — kept a separate concept from its
 /// Schema (ADR-0008), since none of these carry the Entry-safety hazards ADR-0002 governs.
@@ -26,8 +26,10 @@ struct ListDetails: Hashable, Sendable {
     /// `ListPalette.secondColors(for:)`; nil for automatic.
     var secondColor: ListColor?
 
-    /// Every colour it draws in.
-    var palette: ListPalette { ListPalette(card: cardColor, second: secondColor) }
+    /// Every colour it draws in, in `appearance`, which changes only a List left on the default card.
+    func palette(in appearance: ColorScheme) -> ListPalette {
+        ListPalette(card: cardColor, second: secondColor, in: appearance)
+    }
 
     /// The most a Name may hold, counted as the backend counts it (`char_length`): in Unicode
     /// scalars rather than the characters a person sees, so an emoji with a skin tone counts as two.

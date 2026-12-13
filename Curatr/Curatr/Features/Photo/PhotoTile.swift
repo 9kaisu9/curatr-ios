@@ -23,9 +23,9 @@ struct PhotoTile: View {
                 Button(action: onRemove) {
                     Image(systemName: "xmark")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(CuratrColor.text)
+                        .foregroundStyle(CuratrColor.onButton)
                         .frame(width: 22, height: 22)
-                        .curatrShape(.iconButton, fill: CuratrColor.atRest, elevation: .pressable)
+                        .curatrShape(.iconButton, fill: CuratrColor.button, border: CuratrColor.buttonBorder, elevation: .pressable)
                 }
                 .buttonStyle(.curatr)
                 .offset(x: 6, y: -6)

@@ -263,9 +263,9 @@ struct AddEntryView: View {
         Button { askForVoiceEntry() } label: {
             Image(systemName: "mic.fill")
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(CuratrColor.text)
+                .foregroundStyle(CuratrColor.onButton)
                 .frame(width: 44, height: 44)
-                .curatrShape(.iconButton, fill: CuratrColor.atRest, elevation: .pressable)
+                .curatrShape(.iconButton, fill: CuratrColor.button, border: CuratrColor.buttonBorder, elevation: .pressable)
         }
         .buttonStyle(.curatr)
         .accessibilityLabel("Record a Voice Entry")

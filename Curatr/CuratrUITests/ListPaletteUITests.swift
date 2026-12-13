@@ -30,7 +30,7 @@ final class ListPaletteUITests: XCTestCase {
         app.listCard("Coffee Spots").press(forDuration: 1)
         XCTAssertTrue(app.buttons["Edit List"].waitForExistence(timeout: 5))
         app.buttons["Edit List"].tap()
-        let field = app.buttons["Card Color, Green"]
+        let field = app.buttons["Color, card Green, second Automatic"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "the old lime \"yellow\" isn't called Green")
         XCTAssertFalse(app.staticTexts["Font Color"].exists)
         field.tap()
@@ -40,7 +40,7 @@ final class ListPaletteUITests: XCTestCase {
         CuratrUITour.screenshot("list-palette-picker")
         app.buttons["Card Purple"].tap()
         app.buttons["Close"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Card Color, Purple"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Color, card Purple, second Automatic"].waitForExistence(timeout: 5))
     }
 
     private func show(_ stored: String, as name: String, largestText: Bool = false) {
