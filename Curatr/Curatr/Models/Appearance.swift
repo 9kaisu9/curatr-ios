@@ -11,11 +11,6 @@ enum Appearance: String, CaseIterable, Identifiable {
     /// it, so a device that chose Light or Dark then keeps it.
     static let storageKey = "appearance"
 
-    /// The stored choice; Follow System for none, or for one that's no longer offered.
-    init(stored: String?) {
-        self = stored.flatMap(Self.init(rawValue:)) ?? .system
-    }
-
     var id: Self { self }
 
     var title: String {
@@ -23,15 +18,6 @@ enum Appearance: String, CaseIterable, Identifiable {
         case .light: "Light"
         case .dark: "Dark"
         case .system: "Follow System"
-        }
-    }
-
-    /// What to ask SwiftUI for; `nil` leaves it to the phone.
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .light: .light
-        case .dark: .dark
-        case .system: nil
         }
     }
 }

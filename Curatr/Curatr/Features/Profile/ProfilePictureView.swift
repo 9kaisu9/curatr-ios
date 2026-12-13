@@ -41,10 +41,9 @@ struct ProfilePictureView: View {
     private var defaultIcon: some View {
         Image(systemName: "person.fill")
             .font(.system(size: size * 0.5))
-            .foregroundStyle(Self.light.secondaryText)
+            .foregroundStyle(CuratrColor.secondaryText)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Self.light.surface)
+            .background(CuratrColor.surface)
+            .curatrLightContent()
     }
-
-    private static let light = CuratrTheme.neobrutalism(for: .light)
 }

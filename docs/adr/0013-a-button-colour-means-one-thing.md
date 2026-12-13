@@ -1,5 +1,7 @@
 # A button's colour means one thing
 
+_Amended by ADR-0019: a button on the page that isn't the main action now has a role of its own, `button` (white with black ink, `onButton`, and a black `buttonBorder`, in both appearances), apart from `atRest`, which fields, chips and options keep. A dialog's plain buttons are `cardButton`. The dark look below is #240's, since replaced: dark's buttons are white, not a dark fill._
+
 Every tappable control in Curatr takes its colour from what it does, not from the screen it's on.
 Each of these is a role that a look (`CuratrTheme`) fills in, so the rule holds on any look; the
 colours in brackets are the light look's. On the dark look the main action is a light fill with dark

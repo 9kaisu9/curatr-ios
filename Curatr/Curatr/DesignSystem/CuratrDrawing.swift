@@ -179,8 +179,7 @@ private struct CuratrShapeModifier: ViewModifier {
     let weight: CuratrBorderWeight
     let dash: [CGFloat]
 
-    @Environment(\.colorScheme) private var appearance
-    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
+    @Environment(\.curatrDrawing) private var drawing
 
     func body(content: Content) -> some View {
         let shape = CuratrRoleShape(corner: drawing.corner(for: role))
@@ -202,8 +201,7 @@ private struct CuratrBorderModifier: ViewModifier {
     let color: Color
     let weight: CuratrBorderWeight
 
-    @Environment(\.colorScheme) private var appearance
-    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
+    @Environment(\.curatrDrawing) private var drawing
 
     func body(content: Content) -> some View {
         content.overlay {
@@ -221,8 +219,7 @@ private struct CuratrLiteralBorderModifier<S: InsettableShape>: ViewModifier {
     let color: Color
     let weight: CuratrBorderWeight
 
-    @Environment(\.colorScheme) private var appearance
-    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
+    @Environment(\.curatrDrawing) private var drawing
 
     func body(content: Content) -> some View {
         content.overlay {
@@ -251,8 +248,7 @@ private struct CuratrBorderStroke<S: InsettableShape>: View {
 private struct CuratrElevationModifier: ViewModifier {
     let elevation: CuratrElevation
 
-    @Environment(\.colorScheme) private var appearance
-    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
+    @Environment(\.curatrDrawing) private var drawing
 
     func body(content: Content) -> some View {
         if let shadow = elevation.shadow(in: drawing) {
@@ -289,8 +285,7 @@ enum CuratrElevation {
 private struct CuratrContentShapeModifier: ViewModifier {
     let role: CuratrShapeRole
 
-    @Environment(\.colorScheme) private var appearance
-    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
+    @Environment(\.curatrDrawing) private var drawing
 
     func body(content: Content) -> some View {
         content.contentShape(CuratrRoleShape(corner: drawing.corner(for: role)))

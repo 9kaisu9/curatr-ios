@@ -57,8 +57,7 @@ private struct CuratrScrollEdgeLine: ViewModifier {
 struct CuratrEdgeLine: View {
     var isVertical = false
 
-    @Environment(\.colorScheme) private var appearance
-    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
+    @Environment(\.curatrDrawing) private var drawing
 
     var body: some View {
         let width = max(1, CuratrBorderWeight.regular.width(in: drawing))

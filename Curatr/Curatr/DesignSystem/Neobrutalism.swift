@@ -90,7 +90,7 @@ extension CuratrTheme {
 }
 
 extension CuratrDrawing {
-    /// Gumroad's corners: 4pt on what's on the page, 8pt on a sheet, and a 2pt black border.
+    /// Light's drawing. Gumroad's corners: 4pt on what's on the page, 8pt on a sheet, and a 2pt border.
     /// Only a context menu casts a shadow, hard and black with no blur (`CuratrElevation`); a
     /// pressed control shrinks a little in place.
     static let neobrutalism = CuratrDrawing(
@@ -122,8 +122,13 @@ extension CuratrDrawing {
         return drawing
     }()
 
-    /// How Curatr draws in `appearance`.
+    /// How Curatr draws in `appearance`: its theme's drawing.
     static func neobrutalism(for appearance: ColorScheme) -> CuratrDrawing {
-        appearance == .dark ? .neobrutalismDark : .neobrutalism
+        CuratrTheme.neobrutalism(for: appearance).drawing
     }
+}
+
+extension EnvironmentValues {
+    /// How Curatr draws where this is read, in the appearance it's drawn in.
+    var curatrDrawing: CuratrDrawing { .neobrutalism(for: colorScheme) }
 }

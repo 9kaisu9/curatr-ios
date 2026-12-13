@@ -41,8 +41,7 @@ extension View {
 private struct CuratrSheetPresentation: ViewModifier {
     let detents: Set<PresentationDetent>
 
-    @Environment(\.colorScheme) private var appearance
-    private var drawing: CuratrDrawing { .neobrutalism(for: appearance) }
+    @Environment(\.curatrDrawing) private var drawing
 
     func body(content: Content) -> some View {
         // Above the content, in room of its own, so it never sits on a header's title or ×.

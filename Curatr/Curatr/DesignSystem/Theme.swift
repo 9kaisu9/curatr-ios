@@ -179,7 +179,7 @@ struct CuratrPillButton: View {
                     border: CuratrColor.buttonBorder,
                     elevation: .pressable
                 )
-                // Disabled reads as disabled in every theme, a borderless, shadowless one included.
+                // Disabled reads as disabled in both appearances, whatever the border.
                 .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(CuratrButtonStyle())

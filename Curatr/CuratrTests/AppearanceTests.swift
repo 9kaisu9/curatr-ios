@@ -4,11 +4,11 @@ import XCTest
 
 /// The Appearance an Account picks on its own Profile (CONTEXT.md): Light, Dark or Follow System.
 final class AppearanceTests: XCTestCase {
-    /// No scheme asked for is what follows the phone.
-    func testFollowSystemAsksForNoSchemeOfItsOwn() {
-        XCTAssertNil(Appearance.system.colorScheme)
-        XCTAssertEqual(Appearance.light.colorScheme, .light)
-        XCTAssertEqual(Appearance.dark.colorScheme, .dark)
+    /// No style of its own is what follows the phone.
+    func testFollowSystemAsksForNoStyleOfItsOwn() {
+        XCTAssertEqual(Appearance.system.userInterfaceStyle, .unspecified)
+        XCTAssertEqual(Appearance.light.userInterfaceStyle, .light)
+        XCTAssertEqual(Appearance.dark.userInterfaceStyle, .dark)
     }
 
     func testTheChoicesReadInTheOrderTheyreOffered() {
@@ -22,13 +22,5 @@ final class AppearanceTests: XCTestCase {
         XCTAssertEqual(Appearance(rawValue: "system"), .system)
         XCTAssertEqual(Appearance(rawValue: "light"), .light)
         XCTAssertEqual(Appearance(rawValue: "dark"), .dark)
-    }
-
-    /// Follow System until chosen otherwise, and for what a device stored under #251 that's no longer
-    /// a choice (a paid theme's ID).
-    func testNothingOrAnUnknownStoredChoiceFollowsTheSystem() {
-        XCTAssertEqual(Appearance(stored: nil), .system)
-        XCTAssertEqual(Appearance(stored: "brutalist"), .system)
-        XCTAssertEqual(Appearance(stored: "dark"), .dark)
     }
 }
