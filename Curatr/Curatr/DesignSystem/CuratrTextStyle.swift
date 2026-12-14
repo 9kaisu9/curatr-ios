@@ -4,20 +4,24 @@ import SwiftUI
 /// weight + default color, set in Curatr's font (`ThemeFont`), that scales with Dynamic Type via the system text style it sits
 /// nearest. Views set text with `.curatrText(_:)` rather than picking a size, so "a section title"
 /// or "a row title" looks like itself on every screen. The Share Link pages
-/// (`worker/src/render.ts`) mirror the same hierarchy.
+/// (`worker/src/render.ts`) mirror the same hierarchy in their own font.
 ///
-/// | Role           | Size         | Used for                                                      |
-/// |----------------|--------------|---------------------------------------------------------------|
-/// | `heroTitle`    | 30 bold      | a screen's name set large under its picture: a List            |
-/// | `screenTitle`  | 22 bold      | a screen's own name: an Entry, a Profile                       |
-/// | `modalTitle`   | 20 bold      | a full-screen sheet's header                                  |
-/// | `sectionTitle` | 18 bold      | a heading over a group of controls or cards                   |
-/// | `rowTitle`     | 16 bold      | the name of a row or card, a Field's name, a form's label     |
-/// | `button`       | 16 bold      | a pill button's title                                         |
-/// | `body`         | 16           | a Field's value, typed input, reading text                     |
-/// | `control`      | 14 bold      | a chip, toggle or inline text button's label                   |
-/// | `secondary`    | 14 grey      | explanations and supporting text under a title                 |
-/// | `caption`      | 12 grey      | counts, timestamps, fine print                                 |
+/// Three voices (#290): the big headings in Futura Bold, set tight; names, buttons and chips in
+/// Nunito ExtraBold; reading text in Varela Round. Every size is set 12% bigger than the scale's
+/// (`ThemeFont.sizeFactor`), so "Size" is the scale and "Set at" what's drawn.
+///
+/// | Role           | Size | Set at | Face            | Used for                                                  |
+/// |----------------|------|--------|-----------------|-----------------------------------------------------------|
+/// | `heroTitle`    | 30   | 33.6   | Futura, tight   | a screen's name set large under its picture: a List        |
+/// | `screenTitle`  | 22   | 24.6   | Futura, tight   | a screen's own name: an Entry, a Profile                   |
+/// | `modalTitle`   | 20   | 22.4   | Futura, tight   | a full-screen sheet's header                              |
+/// | `sectionTitle` | 18   | 20.2   | Futura, tight   | a heading over a group of controls or cards               |
+/// | `rowTitle`     | 16   | 17.9   | Nunito          | the name of a row or card, a Field's name, a form's label |
+/// | `button`       | 16   | 17.9   | Nunito          | a pill button's title                                     |
+/// | `body`         | 16   | 17.9   | Varela Round    | a Field's value, typed input, reading text                 |
+/// | `control`      | 14   | 15.7   | Nunito          | a chip, toggle or inline text button's label               |
+/// | `secondary`    | 14   | 15.7   | Varela Round    | explanations and supporting text under a title, grey       |
+/// | `caption`      | 12   | 13.4   | Varela Round    | counts, timestamps, fine print, grey                       |
 enum CuratrTextStyle: CaseIterable {
     case heroTitle
     case screenTitle
@@ -74,14 +78,28 @@ enum CuratrTextStyle: CaseIterable {
         }
     }
 
-    /// The role's size in Curatr's font, which runs a little smaller where the font itself runs
-    /// large.
+    /// The role's size as set: its size on the scale times the font's `sizeFactor`.
     var fontSize: CGFloat {
         size * ThemeFont.neobrutalism.sizeFactor
     }
 
+    /// A screen's, sheet's or section's title: set in the heading face, tight.
+    var isHeading: Bool {
+        switch self {
+        case .heroTitle, .screenTitle, .modalTitle, .sectionTitle: true
+        case .rowTitle, .button, .body, .control, .secondary, .caption: false
+        }
+    }
+
     var fontName: String {
-        bold ? ThemeFont.neobrutalism.bold : ThemeFont.neobrutalism.regular
+        let font = ThemeFont.neobrutalism
+        if isHeading { return font.heading }
+        return bold ? font.bold : font.regular
+    }
+
+    /// Letter spacing: the headings' tight setting, the font's own spacing for everything else.
+    var tracking: CGFloat {
+        isHeading ? ThemeFont.neobrutalism.headingTracking : 0
     }
 
     /// The role's type, at a fraction of its size for text that has to step down to fit a fixed
@@ -124,6 +142,8 @@ private struct CuratrFontModifier: ViewModifier {
     let scale: CGFloat
 
     func body(content: Content) -> some View {
-        content.font(style.font(scale: scale))
+        content
+            .font(style.font(scale: scale))
+            .tracking(style.tracking)
     }
 }

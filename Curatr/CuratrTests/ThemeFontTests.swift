@@ -7,21 +7,26 @@ import XCTest
 final class ThemeFontTests: XCTestCase {
     private let font = ThemeFont.neobrutalism
 
-    /// Hanken Grotesk is a variable font, whose Regular and Bold are named instances: each must load
-    /// as Hanken Grotesk, at its own weight.
-    func testBothFacesLoad() throws {
+    /// Reading text is Varela Round, the bold roles Nunito's ExtraBold (a named instance of its
+    /// variable font), and the big headings Futura Bold, which ships with iOS (#290).
+    func testEveryFaceLoadsAsItsOwnFamily() throws {
         let regular = try XCTUnwrap(UIFont(name: font.regular, size: 16), font.regular)
         let bold = try XCTUnwrap(UIFont(name: font.bold, size: 16), font.bold)
-        XCTAssertEqual(regular.familyName, "Hanken Grotesk")
-        XCTAssertEqual(bold.familyName, "Hanken Grotesk")
-        XCTAssertGreaterThan(weight(of: bold), weight(of: regular))
+        let heading = try XCTUnwrap(UIFont(name: font.heading, size: 16), font.heading)
+        XCTAssertEqual(regular.familyName, "Varela Round")
+        XCTAssertEqual(bold.familyName, "Nunito")
+        XCTAssertEqual(heading.familyName, "Futura")
+        XCTAssertEqual(weight(of: bold), 800, "Nunito's ExtraBold instance")
     }
 
-    /// The font is under the SIL Open Font License, which has to ship with it.
-    func testTheLicenceShipsWithTheApp() throws {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: font.licence, withExtension: "txt"), font.licence)
-        let text = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertTrue(text.contains("SIL OPEN FONT LICENSE Version 1.1"))
+    /// Both bundled fonts are under the SIL Open Font License, which has to ship with each.
+    func testEveryLicenceShipsWithTheApp() throws {
+        XCTAssertEqual(font.licences.count, 2)
+        for licence in font.licences {
+            let url = try XCTUnwrap(Bundle.main.url(forResource: licence, withExtension: "txt"), licence)
+            let text = try String(contentsOf: url, encoding: .utf8)
+            XCTAssertTrue(text.contains("SIL OPEN FONT LICENSE Version 1.1"), licence)
+        }
     }
 
     private func weight(of font: UIFont) -> Double {

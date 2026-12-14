@@ -35,10 +35,16 @@ struct CuratrIconFace: View {
     var isOn: Bool = false
     var iconRotation: Angle = .zero
 
-    static let size: CGFloat = 40
+    /// The face, and its symbol's point size, which still scales with Dynamic Type as the
+    /// system's default 17 did. Both grew with the 12% bigger text (#290).
+    static let size: CGFloat = 45
+    static let symbolSize: CGFloat = 19
+
+    @ScaledMetric(relativeTo: .body) private var scaledSymbolSize = CuratrIconFace.symbolSize
 
     var body: some View {
         Image(systemName: systemImage)
+            .font(.system(size: scaledSymbolSize))
             .rotationEffect(iconRotation)
             .foregroundStyle(isOn ? CuratrColor.text : CuratrColor.onButton)
             .frame(width: Self.size, height: Self.size)

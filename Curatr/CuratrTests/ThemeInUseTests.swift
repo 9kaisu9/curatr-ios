@@ -22,13 +22,39 @@ final class ThemeInUseTests: XCTestCase {
         UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
     }
 
-    /// Every role is set in Hanken Grotesk, titles and labels in its Bold.
-    func testTypeComesFromTheFont() {
-        for style in [CuratrTextStyle.heroTitle, .screenTitle, .modalTitle, .sectionTitle, .rowTitle, .button] {
-            XCTAssertEqual(style.fontName, "HankenGrotesk-Regular_Bold", "\(style)")
-            XCTAssertEqual(style.fontSize, style.size, accuracy: 0.001, "\(style)")
+    /// Three voices (#290): Futura headings, Nunito names, buttons and chips, Varela Round reading text.
+    func testEachRoleIsSetInItsVoice() {
+        for style in [CuratrTextStyle.heroTitle, .screenTitle, .modalTitle, .sectionTitle] {
+            XCTAssertEqual(style.fontName, "Futura-Bold", "\(style)")
         }
-        XCTAssertEqual(CuratrTextStyle.body.fontName, "HankenGrotesk-Regular")
-        XCTAssertEqual(CuratrTextStyle.body.fontSize, 16)
+        for style in [CuratrTextStyle.rowTitle, .button, .control] {
+            XCTAssertEqual(style.fontName, "Nunito-ExtraBold", "\(style)")
+        }
+        for style in [CuratrTextStyle.body, .secondary, .caption] {
+            XCTAssertEqual(style.fontName, "VarelaRound-Regular", "\(style)")
+        }
+    }
+
+    /// Every role is set 12% bigger than its size on the scale (#290).
+    func testTypeIsSetTwelvePercentBigger() {
+        XCTAssertEqual(CuratrTextStyle.heroTitle.fontSize, 33.6, accuracy: 0.001)
+        XCTAssertEqual(CuratrTextStyle.screenTitle.fontSize, 24.64, accuracy: 0.001)
+        XCTAssertEqual(CuratrTextStyle.body.fontSize, 17.92, accuracy: 0.001)
+        XCTAssertEqual(CuratrTextStyle.caption.fontSize, 13.44, accuracy: 0.001)
+    }
+
+    /// Icon buttons grow with the text: a 45pt face with a 19pt symbol, up from 40 and the default
+    /// 17 (#290).
+    func testIconButtonsGrowWithTheText() {
+        XCTAssertEqual(CuratrIconFace.size, 45)
+        XCTAssertEqual(CuratrIconFace.symbolSize, 19)
+    }
+
+    /// Only the big headings are set tight, like a poster; everything else keeps the font's own spacing.
+    func testOnlyHeadingsAreSetTight() {
+        for style in CuratrTextStyle.allCases {
+            let heading = [.heroTitle, .screenTitle, .modalTitle, .sectionTitle].contains(style)
+            XCTAssertEqual(style.tracking, heading ? -0.8 : 0, "\(style)")
+        }
     }
 }
