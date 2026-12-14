@@ -15,7 +15,8 @@ struct ThemeFont: Sendable {
     /// The big headings' face, set with `headingTracking`.
     let heading: String
     let headingTracking: CGFloat
-    /// Scales every role's size.
+    /// Scales every role's size on the scale to the size it's set at: 1.12 makes Curatr's type louder
+    /// without changing the scale's steps (#290).
     let sizeFactor: CGFloat
     /// The licences' file names in the app bundle, without their `.txt`: one for each bundled font.
     let licences: [String]

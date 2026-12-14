@@ -46,10 +46,12 @@ enum CuratrTextStyle: CaseIterable {
         }
     }
 
-    var bold: Bool {
+    /// Which of Curatr's three voices the role speaks in (#290).
+    var voice: CuratrVoice {
         switch self {
-        case .heroTitle, .screenTitle, .modalTitle, .sectionTitle, .rowTitle, .button, .control: true
-        case .body, .secondary, .caption: false
+        case .heroTitle, .screenTitle, .modalTitle, .sectionTitle: .heading
+        case .rowTitle, .button, .control: .name
+        case .body, .secondary, .caption: .reading
         }
     }
 
@@ -83,23 +85,18 @@ enum CuratrTextStyle: CaseIterable {
         size * ThemeFont.neobrutalism.sizeFactor
     }
 
-    /// A screen's, sheet's or section's title: set in the heading face, tight.
-    var isHeading: Bool {
-        switch self {
-        case .heroTitle, .screenTitle, .modalTitle, .sectionTitle: true
-        case .rowTitle, .button, .body, .control, .secondary, .caption: false
-        }
-    }
-
     var fontName: String {
         let font = ThemeFont.neobrutalism
-        if isHeading { return font.heading }
-        return bold ? font.bold : font.regular
+        switch voice {
+        case .heading: return font.heading
+        case .name: return font.bold
+        case .reading: return font.regular
+        }
     }
 
     /// Letter spacing: the headings' tight setting, the font's own spacing for everything else.
     var tracking: CGFloat {
-        isHeading ? ThemeFont.neobrutalism.headingTracking : 0
+        voice == .heading ? ThemeFont.neobrutalism.headingTracking : 0
     }
 
     /// The role's type, at a fraction of its size for text that has to step down to fit a fixed
@@ -107,6 +104,14 @@ enum CuratrTextStyle: CaseIterable {
     func font(scale: CGFloat = 1) -> Font {
         .custom(fontName, size: fontSize * scale, relativeTo: relativeTo)
     }
+}
+
+/// The three faces Curatr's type speaks in: a screen's, sheet's or section's title in the heading
+/// face, set tight; names, buttons and chips in the bold face; reading text in the regular one.
+enum CuratrVoice {
+    case heading
+    case name
+    case reading
 }
 
 extension View {

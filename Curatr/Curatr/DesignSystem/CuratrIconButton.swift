@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Curatr's icon button: 40pt, in the bordered icon-button shape (a circle, today), holding one SF
+/// Curatr's icon button: `CuratrIconFace.size` square, in the bordered icon-button shape (a circle, today), holding one SF
 /// Symbol — the × that closes a sheet, the chevron that goes back, a nav bar's trailing actions. Every icon-only control in Curatr's own
 /// chrome is this one shape (ADR-0012), never a native toolbar item or glass button.
 ///
