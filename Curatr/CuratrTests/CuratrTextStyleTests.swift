@@ -15,13 +15,13 @@ final class CuratrTextStyleTests: XCTestCase {
         XCTAssertGreaterThan(CuratrTextStyle.secondary.size, CuratrTextStyle.caption.size)
     }
 
-    /// A row title also heads a Field's value, or an input: the value's size, told apart by weight
-    /// and held in the text colour.
+    /// A row title also heads a Field's value, or an input: the value's size, told apart by its
+    /// bold voice and held in the text colour.
     func testARowTitleHeadsAValueByWeightAlone() {
         let rowTitle = CuratrTextStyle.rowTitle
         XCTAssertEqual(rowTitle.size, CuratrTextStyle.body.size)
-        XCTAssertTrue(rowTitle.bold)
-        XCTAssertFalse(CuratrTextStyle.body.bold)
+        XCTAssertEqual(rowTitle.voice, .name)
+        XCTAssertEqual(CuratrTextStyle.body.voice, .reading)
         XCTAssertEqual(rowTitle.color, CuratrColor.text)
     }
 

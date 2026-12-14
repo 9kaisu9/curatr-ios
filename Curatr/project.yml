@@ -73,10 +73,12 @@ targets:
         # SwiftUI's own animations above 60 Hz on ProMotion (#171).
         CADisableMinimumFrameDurationOnPhone: true
         UILaunchScreen: {}
-        # Curatr's font (`ThemeFont`), with its licence beside it in DesignSystem/Fonts.
+        # Curatr's fonts (`ThemeFont`), each with its licence beside it in DesignSystem/Fonts.
+        # Headings are Futura, which ships with iOS.
         UIAppFonts:
-          # Variable: its Regular and Bold are named instances, which `UIFont(name:)` finds.
-          - HankenGrotesk-Variable.ttf
+          - VarelaRound-Regular.ttf
+          # Variable: its ExtraBold is a named instance, which `UIFont(name:)` finds.
+          - Nunito[wght].ttf
         NSCameraUsageDescription: "Curatr uses your camera to take photos of your Entries and for a List's icon."
         NSMicrophoneUsageDescription: "Curatr uses your microphone to record a Voice Entry."
         NSSpeechRecognitionUsageDescription: "Curatr uses speech recognition to transcribe a Voice Entry."

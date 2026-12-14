@@ -4,25 +4,32 @@ import SwiftUI
 // screen reads these through `CuratrTextStyle`, `CuratrColor` and the shape modifiers, never
 // directly.
 
-/// The font every type role is set in (`CuratrTextStyle`); icons keep their own. Bundled as a
-/// variable font, listed in `project.yml`'s `UIAppFonts`, with its licence beside it in
+/// The fonts every type role is set in (`CuratrTextStyle`); icons keep their own. The bundled ones
+/// are listed in `project.yml`'s `UIAppFonts`, each with its licence beside it in
 /// `DesignSystem/Fonts`.
 struct ThemeFont: Sendable {
     /// PostScript names, which can differ from the file's name. A wrong one falls back to the
     /// system font silently, so `ThemeFontTests` loads each.
     let regular: String
     let bold: String
-    /// Scales every role's size, so a font that runs large reads about as big as the scale's sizes mean.
+    /// The big headings' face, set with `headingTracking`.
+    let heading: String
+    let headingTracking: CGFloat
+    /// Scales every role's size on the scale to the size it's set at: 1.12 makes Curatr's type louder
+    /// without changing the scale's steps (#290).
     let sizeFactor: CGFloat
-    /// The licence's file name in the app bundle, without its `.txt`.
-    let licence: String
+    /// The licences' file names in the app bundle, without their `.txt`: one for each bundled font.
+    let licences: [String]
 
-    /// One grotesk for everything, titles in its Bold, after Gumroad's ABC Favorit (paid, so not
-    /// bundled): Hanken Grotesk, under the OFL. A variable font, so iOS names its Bold instance after
-    /// its default, Regular.
+    /// Three rounded, loud voices (#290), all under the OFL but Futura, which ships with iOS:
+    /// - reading text in Varela Round, which has only a Regular;
+    /// - names, buttons and chips in Nunito's ExtraBold, the nearest rounded font with a bold
+    ///   (a named instance of its variable font);
+    /// - the big headings in Futura Bold, set tight like a poster, never in capitals.
     static let neobrutalism = ThemeFont(
-        regular: "HankenGrotesk-Regular", bold: "HankenGrotesk-Regular_Bold",
-        sizeFactor: 1, licence: "HankenGrotesk-OFL"
+        regular: "VarelaRound-Regular", bold: "Nunito-ExtraBold",
+        heading: "Futura-Bold", headingTracking: -0.8,
+        sizeFactor: 1.12, licences: ["VarelaRound-OFL", "Nunito-OFL"]
     )
 }
 

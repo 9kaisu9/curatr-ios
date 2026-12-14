@@ -45,7 +45,8 @@
 	<string>$(CURATR_SUPABASE_URL)</string>
 	<key>UIAppFonts</key>
 	<array>
-		<string>HankenGrotesk-Variable.ttf</string>
+		<string>VarelaRound-Regular.ttf</string>
+		<string>Nunito[wght].ttf</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict/>

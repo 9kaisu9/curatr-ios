@@ -187,7 +187,7 @@ struct CuratrPillButton: View {
 }
 
 /// A full-screen sheet's standard header: a centered title with a circular "×" close button on
-/// the right, balanced by an invisible 40×40 spacer on the left, with no divider below until
+/// the right, balanced by an invisible spacer of the button's size on the left, with no divider below until
 /// content scrolls under it (`curatrScrollEdgeLine`) — Curatr's one modal-header shape, shared by every full-screen sheet rather than each one
 /// reinventing it.
 struct CuratrModalHeader: View {
