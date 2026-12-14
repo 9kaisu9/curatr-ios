@@ -4,9 +4,9 @@ import SwiftUI
 /// Symbol — the × that closes a sheet, the chevron that goes back, a nav bar's trailing actions. Every icon-only control in Curatr's own
 /// chrome is this one shape (ADR-0012), never a native toolbar item or glass button.
 ///
-/// Its colour follows the same rule as `CuratrPillButton` (ADR-0013): white, the + that adds a List
-/// or an Entry included; `isOn` a neutral grey (`switchedOn`) while what it controls is switched on,
-/// since it sits on a List's own colours. There's no
+/// Its colour follows the same rule as `CuratrPillButton` (ADR-0013): `button`, white in both
+/// appearances, the + that adds a List or an Entry included; `isOn` a neutral grey (`switchedOn`)
+/// while what it controls is switched on, since it sits on a List's own colours. There's no
 /// filled variant. `iconRotation` turns the symbol alone, for a map's compass pointing to north.
 /// `accessibilityLabel` is required, since an icon alone says nothing to VoiceOver.
 struct CuratrIconButton: View {
@@ -40,9 +40,15 @@ struct CuratrIconFace: View {
     var body: some View {
         Image(systemName: systemImage)
             .rotationEffect(iconRotation)
-            .foregroundStyle(CuratrColor.text)
+            .foregroundStyle(isOn ? CuratrColor.text : CuratrColor.onButton)
             .frame(width: Self.size, height: Self.size)
-            .curatrShape(.iconButton, fill: isOn ? CuratrColor.switchedOn : CuratrColor.atRest, elevation: .pressable)
+            .curatrShape(
+                .iconButton,
+                fill: isOn ? CuratrColor.switchedOn : CuratrColor.button,
+                // Grey only on the dark grey of `isOn`; a white button's is black (`buttonBorder`).
+                border: isOn ? CuratrColor.border : CuratrColor.buttonBorder,
+                elevation: .pressable
+            )
             .curatrContentShape(.iconButton)
     }
 }

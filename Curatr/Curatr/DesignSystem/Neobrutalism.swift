@@ -26,7 +26,7 @@ struct ThemeFont: Sendable {
     )
 }
 
-/// Neobrutalism's colours, after neobrutalism.com's light palette: a warm cream page, white cards,
+/// Neobrutalism's light colours, after neobrutalism.com's light palette: a warm cream page, white cards,
 /// black ink and borders, its yellow for the one main action, a blue for what's chosen, and a hot
 /// pink for a Rating, cool enough to stand out from the cream where an orange blended in.
 extension CuratrTheme {
@@ -34,6 +34,10 @@ extension CuratrTheme {
         background: Color(hex: 0xFFF7E8),
         surface: .white,
         atRest: .white,
+        button: .white,
+        onButton: .black,
+        buttonBorder: .black,
+        cardButton: .white,
         tintedSurface: Color(hex: 0xFFE7A3),
         text: .black,
         secondaryText: Color(hex: 0x6B6355),
@@ -50,10 +54,43 @@ extension CuratrTheme {
         scrim: .black,
         drawing: .neobrutalism
     )
+
+    /// The same look turned over (#289): a black page with near-black cards, white text, light grey
+    /// borders (white was too loud), and white buttons, so the yellow stays the main action's. The
+    /// brights stay, but what's chosen takes a deeper blue, so white text on it reads.
+    static let neobrutalismDark = CuratrTheme(
+        background: .black,
+        surface: Color(hex: 0x1C1C1C),
+        atRest: Color(hex: 0x1C1C1C),
+        button: .white,
+        onButton: .black,
+        buttonBorder: .black,
+        cardButton: .black,
+        tintedSurface: Color(hex: 0x2E2810),
+        text: .white,
+        secondaryText: Color(hex: 0xA3A3A3),
+        faint: Color(hex: 0x333333),
+        border: Color(hex: 0xA0A0A0),
+        mainAction: Color(hex: 0xFFDC58),
+        onMainAction: .black,
+        selected: Color(hex: 0x2F6FB5),
+        switchedOn: Color(hex: 0x4A4A4A),
+        error: Color(hex: 0xE63946),
+        onError: .white,
+        rating: Color(hex: 0xFF90E8),
+        onRating: .black,
+        scrim: .black,
+        drawing: .neobrutalismDark
+    )
+
+    /// The look's version for `appearance`, its colours fixed rather than resolved where they're drawn.
+    static func neobrutalism(for appearance: ColorScheme) -> CuratrTheme {
+        appearance == .dark ? .neobrutalismDark : .neobrutalism
+    }
 }
 
 extension CuratrDrawing {
-    /// Gumroad's corners: 4pt on what's on the page, 8pt on a sheet, and a 2pt black border.
+    /// Light's drawing. Gumroad's corners: 4pt on what's on the page, 8pt on a sheet, and a 2pt border.
     /// Only a context menu casts a shadow, hard and black with no blur (`CuratrElevation`); a
     /// pressed control shrinks a little in place.
     static let neobrutalism = CuratrDrawing(
@@ -74,4 +111,24 @@ extension CuratrDrawing {
             animation: .spring(response: 0.18, dampingFraction: 0.7)
         )
     )
+
+    /// Light's corners and press, with a thinner border (1.5pt, 3pt chosen), and a context menu's
+    /// shadow white, as black wouldn't show on the dark page.
+    static let neobrutalismDark: CuratrDrawing = {
+        var drawing = CuratrDrawing.neobrutalism
+        drawing.borderWidth = 1.5
+        drawing.selectedBorderWidth = 3
+        drawing.menuShadow = CuratrShadow(color: .white, radius: 0, x: 4, y: 4)
+        return drawing
+    }()
+
+    /// How Curatr draws in `appearance`: its theme's drawing.
+    static func neobrutalism(for appearance: ColorScheme) -> CuratrDrawing {
+        CuratrTheme.neobrutalism(for: appearance).drawing
+    }
+}
+
+extension EnvironmentValues {
+    /// How Curatr draws where this is read, in the appearance it's drawn in.
+    var curatrDrawing: CuratrDrawing { .neobrutalism(for: colorScheme) }
 }

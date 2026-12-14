@@ -3,6 +3,16 @@
     {
       "filename" : "curatr-colour.svg",
       "idiom" : "universal"
+    },
+    {
+      "appearances" : [
+        {
+          "appearance" : "luminosity",
+          "value" : "dark"
+        }
+      ],
+      "filename" : "curatr-colour-dark.svg",
+      "idiom" : "universal"
     }
   ],
   "info" : {

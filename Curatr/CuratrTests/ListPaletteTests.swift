@@ -130,11 +130,70 @@ final class ListPaletteTests: XCTestCase {
     /// A white card keeps Curatr's own page, but its labels and chips take the second colour.
     func testADefaultListsPageTakesTheSecondColourForLabelsAndChips() {
         let page = ListPalette(card: .white, second: .pink).page
-        XCTAssertEqual(page.background, CuratrPage.standard.background)
+        XCTAssertEqual(hex(page.background), 0xFFF7E8)
         XCTAssertEqual(hex(page.tint), 0xFF90E8)
         XCTAssertEqual(hex(page.accent), 0xFF90E8)
         XCTAssertEqual(hex(page.onTint), 0x000000)
-        XCTAssertEqual(ListPalette(card: .white).page, .standard)
+        XCTAssertEqual(hex(ListPalette(card: .white).page.tint), 0xFFE7A3)
+    }
+
+    // MARK: - Dark mode
+
+    /// Left on the default card, a List draws as dark mode's surface with white ink and glyph, keeping
+    /// light's tint and accent, the only ones its Entry's spec sheet uses (#289).
+    func testTheDefaultCardInDarkIsTheDarkSurfaceWithWhiteInk() {
+        let palette = ListPalette(card: .defaultCard, in: .dark)
+        XCTAssertEqual(palette.card.hex, "#1C1C1C")
+        XCTAssertEqual(palette.ink, .white)
+        XCTAssertEqual(palette.glyph, .white)
+        XCTAssertEqual(palette.tint.hex, "#FFE7A3")
+        XCTAssertEqual(palette.accent.hex, "#74B9FF")
+        XCTAssertEqual(ListPalette(card: .defaultCard, in: .light).card.hex, "#FFFFFF")
+    }
+
+    /// Colours an owner chose draw exactly as in light.
+    func testChosenColoursDrawTheSameInDark() {
+        for preset in ListColor.presets where preset.color != .defaultCard {
+            for second in [nil, ListColor.teal, .black] {
+                XCTAssertEqual(
+                    ListPalette(card: preset.color, second: second, in: .dark),
+                    ListPalette(card: preset.color, second: second, in: .light),
+                    preset.name
+                )
+            }
+        }
+    }
+
+    /// The sticker's border and extrusion: white on a card whose ink is white, black on the rest.
+    func testTheStickersRimIsWhiteOnADarkCardAndBlackOnTheRest() {
+        XCTAssertEqual(ListPalette(card: .black).stickerRim, .white)
+        XCTAssertEqual(ListPalette(card: .black, in: .dark).stickerRim, .white)
+        XCTAssertEqual(ListPalette(card: .defaultCard, in: .dark).stickerRim, .white)
+        XCTAssertEqual(ListPalette(card: .defaultCard).stickerRim, .black)
+        XCTAssertEqual(ListPalette(card: .red, in: .dark).stickerRim, .black)
+    }
+
+    /// A glyph that would vanish into its rim drops its border for a halo: dark on black, light on white.
+    func testAGlyphThatWouldVanishIntoItsRimGetsAHalo() {
+        XCTAssertTrue(ListPalette(card: .red, second: .black).gapsGlyph)
+        XCTAssertFalse(ListPalette(card: .red, second: .yellow).gapsGlyph)
+        XCTAssertTrue(ListPalette(card: .black).gapsGlyph, "white ink on the white rim")
+        XCTAssertTrue(ListPalette(card: .black, second: .yellow).gapsGlyph)
+        XCTAssertFalse(ListPalette(card: .red, second: .blue).gapsGlyph)
+        XCTAssertTrue(ListPalette(card: .defaultCard, in: .dark).gapsGlyph)
+        XCTAssertTrue(ListPalette(card: .defaultCard).gapsGlyph, "black ink on the black rim, as before")
+    }
+
+    /// A default List's screen keeps the page of the appearance it was worked out for, fixed, so the
+    /// content drawn light on it doesn't turn its ground light too.
+    func testADefaultListsPageIsFixedToItsAppearance() {
+        let dark = ListPalette(card: .defaultCard, second: .pink, in: .dark).page
+        XCTAssertEqual(resolved(dark.background, in: .light), 0x000000)
+        XCTAssertEqual(resolved(dark.text, in: .light), 0xFFFFFF)
+        XCTAssertEqual(hex(dark.tint), 0xFF90E8)
+        let light = ListPalette(card: .defaultCard, in: .light).page
+        XCTAssertEqual(resolved(light.background, in: .dark), 0xFFF7E8)
+        XCTAssertEqual(light.statusBar, .ground)
     }
 
     // MARK: - Colours Lists already have
@@ -223,7 +282,6 @@ final class ListPaletteTests: XCTestCase {
     /// White is the default: its screen is Curatr's own cream, not the white of a card.
     func testAWhiteListsScreenIsCuratrsOwn() {
         let page = ListPalette(card: .white).page
-        XCTAssertEqual(page, .standard)
         XCTAssertEqual(hex(page.background), 0xFFF7E8)
         XCTAssertEqual(hex(page.tint), 0xFFE7A3)
         XCTAssertEqual(hex(page.accent), 0x74B9FF)
@@ -234,6 +292,10 @@ final class ListPaletteTests: XCTestCase {
     private func assertReads(_ ink: ListColor, on ground: ListColor, _ what: String, line: UInt = #line) {
         let ratio = StatusBarColor.contrast(ink.luminance, ground.luminance)
         XCTAssertGreaterThanOrEqual(ratio, 4.5, what, line: line)
+    }
+
+    private func resolved(_ color: Color, in style: UIUserInterfaceStyle) -> UInt32 {
+        hex(Color(UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))))
     }
 
     private func hex(_ color: Color) -> UInt32 {

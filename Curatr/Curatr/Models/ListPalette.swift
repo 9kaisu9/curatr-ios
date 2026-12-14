@@ -4,7 +4,8 @@ import UIKit
 /// Every colour a List draws in, worked out from its card colour and, if its owner chose one, its
 /// second colour (ADR-0018), so they always go together and their text always reads.
 struct ListPalette: Hashable, Sendable {
-    /// Behind its card, and behind its own screen and its Entries' unless it's the default.
+    /// Behind its card, and behind its own screen and its Entries' unless it's the default. Left on
+    /// the default, it's Curatr's own surface for the appearance: white, or dark mode's near-black.
     let card: ListColor
     /// The second colour its owner chose, or nil for automatic. Never the card's own colour.
     let second: ListColor?
@@ -16,6 +17,16 @@ struct ListPalette: Hashable, Sendable {
     var ink: ListColor { card.ink }
     /// A symbol icon's glyph: the second colour, or else the ink.
     var glyph: ListColor { second ?? ink }
+    /// A symbol sticker's border and extrusion (`ListSymbolSticker`): white on a card whose ink is
+    /// white, where black would vanish, and black on every other card, the same in both appearances.
+    var stickerRim: ListColor { ink }
+    /// Whether the glyph would vanish into its sticker's rim, a dark glyph on black or a light one on
+    /// white, and so drops its border for a halo of card colour.
+    var gapsGlyph: Bool { stickerRim == .black ? glyph.ink == .white : glyph.ink == .black }
+
+    /// The appearance a List left on the default card was worked out for, which its own screen's
+    /// ground keeps (`page`); nil for a List with a card colour of its own, which draws the same in both.
+    private let defaultAppearance: ColorScheme?
 
     /// How far towards white the tint and the accent are mixed.
     private static let tintMix = 0.72
@@ -24,15 +35,19 @@ struct ListPalette: Hashable, Sendable {
     /// into the white beside them. Lighter than every coloured preset.
     private static let lightestMixed = 0.8
 
-    init(card chosen: ListColor, second chosenSecond: ListColor? = nil) {
-        card = chosen.drawn
+    /// `appearance` matters only to a List left on the default card.
+    init(card chosen: ListColor, second chosenSecond: ListColor? = nil, in appearance: ColorScheme = .light) {
+        let isDefault = chosen.drawn == .defaultCard
+        defaultAppearance = isDefault ? appearance : nil
+        card = isDefault ? ListColor(CuratrTheme.neobrutalism(for: appearance).surface) : chosen.drawn
         second = Self.second(chosenSecond, on: chosen)
         if let second {
             // White behind labels and chips would vanish into the white values beside them.
             tint = second == .white ? Self.offWhite : second
             accent = tint
-        } else if card == .defaultCard || card.ink == .white {
-            // The default, and any dark card, whose own light steps come out grey.
+        } else if isDefault || card.ink == .white {
+            // The default, and any dark card, whose own light steps come out grey. Light mode's in
+            // both appearances, as only the Entry's spec sheet, which stays light, uses them.
             tint = Self.defaultTint
             accent = Self.defaultAccent
         } else if card.luminance >= Self.lightestMixed {
@@ -56,8 +71,8 @@ struct ListPalette: Hashable, Sendable {
     }
 
     private static let offWhite = ListColor(hex: "#EFEFEF")!
-    private static let defaultTint = ListColor(CuratrTheme.neobrutalism.tintedSurface)
-    private static let defaultAccent = ListColor(CuratrTheme.neobrutalism.selected)
+    private static let defaultTint = ListColor(CuratrTheme.neobrutalism(for: .light).tintedSurface)
+    private static let defaultAccent = ListColor(CuratrTheme.neobrutalism(for: .light).selected)
 
     /// How strongly the ink shows for supporting text: softened, unless that wouldn't read on this
     /// card, as on a mid grey.
@@ -68,10 +83,10 @@ struct ListPalette: Hashable, Sendable {
 
     private static let supportingMix = 0.75
 
-    /// The ground of the List's own screen and its Entries', and what's drawn on it: Curatr's own for
-    /// a List left on the default.
+    /// The ground of the List's own screen and its Entries', and what's drawn on it: Curatr's own page
+    /// for a List left on the default, in the appearance it was worked out for.
     var page: CuratrPage {
-        card == .defaultCard ? CuratrPage(standardWith: self) : CuratrPage(list: self)
+        defaultAppearance.map { CuratrPage(standardWith: self, in: $0) } ?? CuratrPage(list: self)
     }
 }
 

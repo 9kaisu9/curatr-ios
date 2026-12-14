@@ -73,6 +73,9 @@ struct CuratrApp: App {
                     openedProfile = link
                 }
             }
+            // Light, Dark or Follow System, as chosen on the Account's own Profile, for what Curatr
+            // and the system draw alike (date pickers, the keyboard, alerts).
+            .modifier(AppearanceModifier())
             // So a screen can set the status bar's colour over its own picture (a List's photo).
             .onAppear { StatusBarHost.install() }
             .progressViewStyle(.curatr)

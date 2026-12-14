@@ -31,7 +31,7 @@ final class ListDetailsTests: XCTestCase {
     func testTheSecondColourColoursThePalette() {
         let details = ListDetails(name: "Food", cardColor: .red, secondColor: .teal)
 
-        XCTAssertEqual(details.palette.glyph, .teal)
+        XCTAssertEqual(details.palette(in: .light).glyph, .teal)
     }
 
     /// The card can't be its own second colour: changing it to match goes back to automatic.

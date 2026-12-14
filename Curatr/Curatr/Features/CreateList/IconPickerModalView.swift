@@ -10,6 +10,7 @@ struct IconPickerModalView: View {
     var secondColor: ListColor?
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.curatrAppearance) private var appearance
     @State private var searchQuery = ""
 
     /// The sticker inside each 70-point cell, leaving room round its border and shadow.
@@ -82,7 +83,7 @@ struct IconPickerModalView: View {
     }
 
     private func iconButton(for symbol: ListSymbolCatalog.Symbol) -> some View {
-        let palette = ListPalette(card: cardColor, second: secondColor)
+        let palette = ListPalette(card: cardColor, second: secondColor, in: appearance)
         let isSelected = selectedSymbolName == symbol.name
         return Button {
             selection = .symbol(name: symbol.name)

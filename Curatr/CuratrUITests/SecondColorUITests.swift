@@ -17,7 +17,7 @@ final class SecondColorUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit List"].waitForExistence(timeout: 5))
         app.buttons["Edit List"].tap()
 
-        let field = app.buttons["Second Color, Automatic"]
+        let field = app.buttons["Color, card Red, second Automatic"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         XCTAssertTrue(app.buttons["Second Teal"].waitForExistence(timeout: 5))
@@ -33,7 +33,7 @@ final class SecondColorUITests: XCTestCase {
         app.buttons["Card Red"].tap()
         app.buttons["Second Teal"].tap()
         app.buttons["Close"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Second Color, Teal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Color, card Red, second Teal"].waitForExistence(timeout: 5))
 
         app.tapOnScreen("Next")
         app.tapOnScreen("Next")

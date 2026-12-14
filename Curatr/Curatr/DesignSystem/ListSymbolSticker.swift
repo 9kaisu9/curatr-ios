@@ -4,15 +4,15 @@ import SwiftUI
 import UIKit
 
 /// A List's symbol icon drawn as a sticker (#274), lifted off its card: the glyph solid in the
-/// List's second colour, or else its ink, a solid border in the look's border colour (`CuratrColor.border`, black)
-/// hugging its shape, and under it a solid extrusion in that black reaching down and to the right,
-/// so the sticker looks pulled up off the card. A glyph dark enough to vanish into that black
-/// (`gapsGlyph`) drops the border: a halo of card colour sets it off from its extrusion instead,
-/// which shows past the halo as a thin rim, like a die-cut edge.
+/// List's second colour, or else its ink, a solid border hugging its shape, and under it a solid
+/// extrusion in the same colour reaching down and to the right, so the sticker looks pulled up off
+/// the card. That rim is black, or white on a dark card (`ListPalette.stickerRim`, #289). A glyph
+/// that would vanish into it (`ListPalette.gapsGlyph`) drops the border: a halo of card colour sets
+/// it off from its extrusion instead, which shows past the halo as a thin rim, like a die-cut edge.
 ///
 /// SF Symbols are images, not paths, so the border can't be a stroke: it's the glyph's silhouette
 /// grown outwards by a circle (Core Image's morphology filter), which hugs every part of the glyph,
-/// thin or separate ones too. Drawn once per symbol, size and colours, then kept (`cache`).
+/// thin or separate ones too. Drawn once per symbol, size and colours, rim's included, then kept (`cache`).
 enum ListSymbolSticker {
     /// How a sticker of `side` points shares its square: the border or halo around the glyph, the
     /// extrusion's depth, and what's left for the glyph itself.
@@ -46,10 +46,10 @@ enum ListSymbolSticker {
 
     /// The sticker for `symbol` in a `side`-point square at `scale` pixels a point, or `nil` for a
     /// name with no SF Symbol.
-    static func image(symbol: String, side: CGFloat, scale: CGFloat, glyph: UIColor, card: UIColor, gapsGlyph: Bool) -> UIImage? {
-        let key = "\(symbol)|\(side)|\(scale)|\(rgba(glyph))|\(rgba(card))|\(gapsGlyph)" as NSString
+    static func image(symbol: String, side: CGFloat, scale: CGFloat, glyph: UIColor, card: UIColor, rim: UIColor, gapsGlyph: Bool) -> UIImage? {
+        let key = "\(symbol)|\(side)|\(scale)|\(rgba(glyph))|\(rgba(card))|\(rgba(rim))|\(gapsGlyph)" as NSString
         if let cached = cache.object(forKey: key) { return cached }
-        guard let image = render(symbol: symbol, metrics: Metrics(side: side), scale: scale, glyph: glyph, card: card, gapsGlyph: gapsGlyph) else {
+        guard let image = render(symbol: symbol, metrics: Metrics(side: side), scale: scale, glyph: glyph, card: card, rim: rim, gapsGlyph: gapsGlyph) else {
             return nil
         }
         cache.setObject(image, forKey: key)
@@ -61,10 +61,10 @@ enum ListSymbolSticker {
     /// How far in from its square's left edge the sticker's ink starts, in points: past the glyph's
     /// own fitting, its border or halo. Lets a sticker line up with text beside or below it. `nil`
     /// where `image` is.
-    static func leadingInset(symbol: String, side: CGFloat, scale: CGFloat, glyph: UIColor, card: UIColor, gapsGlyph: Bool) -> CGFloat? {
+    static func leadingInset(symbol: String, side: CGFloat, scale: CGFloat, glyph: UIColor, card: UIColor, rim: UIColor, gapsGlyph: Bool) -> CGFloat? {
         let key = "\(symbol)|\(side)|\(scale)|\(gapsGlyph)" as NSString
         if let cached = insetCache.object(forKey: key) { return CGFloat(cached.doubleValue) }
-        guard let image = image(symbol: symbol, side: side, scale: scale, glyph: glyph, card: card, gapsGlyph: gapsGlyph),
+        guard let image = image(symbol: symbol, side: side, scale: scale, glyph: glyph, card: card, rim: rim, gapsGlyph: gapsGlyph),
               let inset = firstInkedColumn(of: image) else { return nil }
         insetCache.setObject(NSNumber(value: Double(inset)), forKey: key)
         return inset
@@ -96,13 +96,13 @@ enum ListSymbolSticker {
     }
     private static let context = CIContext(options: [.cacheIntermediates: false])
 
-    private static func render(symbol: String, metrics: Metrics, scale: CGFloat, glyph: UIColor, card: UIColor, gapsGlyph: Bool) -> UIImage? {
+    private static func render(symbol: String, metrics: Metrics, scale: CGFloat, glyph: UIColor, card: UIColor, rim: UIColor, gapsGlyph: Bool) -> UIImage? {
         guard let silhouette = silhouette(of: drawnName(symbol), metrics: metrics, scale: scale) else { return nil }
         let pixels = { (points: CGFloat) in points * scale }
         let canvas = CGRect(x: 0, y: 0, width: pixels(metrics.side), height: pixels(metrics.side))
 
         let outline = grown(silhouette, by: pixels(metrics.border))
-        var sticker = filled(extruded(outline, by: pixels(metrics.depth)), with: UIColor(CuratrColor.border))
+        var sticker = filled(extruded(outline, by: pixels(metrics.depth)), with: rim)
         if gapsGlyph {
             sticker = filled(grown(silhouette, by: pixels(metrics.gap)), with: card).composited(over: sticker)
         }
@@ -163,8 +163,8 @@ enum ListSymbolSticker {
 }
 
 /// A List's symbol as a sticker (`ListSymbolSticker`) in a `side`-point square, in the List's
-/// colours: its glyph in the second colour, or else the ink (`ListPalette.glyph`). A dark glyph keeps
-/// a gap from the border, which the black border wouldn't show against.
+/// colours: its glyph in the second colour, or else the ink (`ListPalette.glyph`), on its rim
+/// (`ListPalette.stickerRim`). A glyph that wouldn't show against the rim keeps a gap from it.
 struct ListSymbolStickerView: View {
     let symbol: String
     let palette: ListPalette
@@ -183,7 +183,8 @@ struct ListSymbolStickerView: View {
                 scale: displayScale,
                 glyph: UIColor(palette.glyph.color),
                 card: UIColor(palette.card.color),
-                gapsGlyph: gapsGlyph
+                rim: UIColor(palette.stickerRim.color),
+                gapsGlyph: palette.gapsGlyph
             ) {
                 Image(uiImage: image)
             } else {
@@ -196,13 +197,12 @@ struct ListSymbolStickerView: View {
         .accessibilityLabel(label)
     }
 
-    private var gapsGlyph: Bool { palette.glyph.ink == .white }
-
     /// How far in the ink starts (`ListSymbolSticker.leadingInset`).
     private var inkInset: CGFloat {
         ListSymbolSticker.leadingInset(
             symbol: symbol, side: side, scale: displayScale,
-            glyph: UIColor(palette.glyph.color), card: UIColor(palette.card.color), gapsGlyph: gapsGlyph
+            glyph: UIColor(palette.glyph.color), card: UIColor(palette.card.color),
+            rim: UIColor(palette.stickerRim.color), gapsGlyph: palette.gapsGlyph
         ) ?? 0
     }
 

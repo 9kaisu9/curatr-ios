@@ -11,7 +11,7 @@ final class ListSymbolStickerTests: XCTestCase {
     private let blue = UIColor(red: 0, green: 0, blue: 1, alpha: 1)
 
     func testTheGlyphIsInTheInkWithABlackBorderHuggingIt() throws {
-        let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
+        let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, rim: .black, gapsGlyph: false))
         let pixels = Pixels(sticker)
         let centre = pixels.glyphCentre()
 
@@ -24,7 +24,7 @@ final class ListSymbolStickerTests: XCTestCase {
     }
 
     func testTheExtrusionFallsDownAndToTheRightOnly() throws {
-        let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
+        let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, rim: .black, gapsGlyph: false))
         let pixels = Pixels(sticker)
         let centre = pixels.glyphCentre()
 
@@ -41,7 +41,7 @@ final class ListSymbolStickerTests: XCTestCase {
     /// A black glyph against a black border would be one blob: it drops the border, and a halo of
     /// card colour sets it off from its extrusion, which shows past the halo only as a thin rim.
     func testADarkGlyphHasAHaloOfCardColourInsteadOfABorder() throws {
-        let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: .black, card: blue, gapsGlyph: true))
+        let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: .black, card: blue, rim: .black, gapsGlyph: true))
         let pixels = Pixels(sticker)
         let metrics = ListSymbolSticker.Metrics(side: side)
         let centre = CGPoint(x: (sticker.size.width - metrics.depth) / 2, y: (sticker.size.height - metrics.depth) / 2)
@@ -52,8 +52,29 @@ final class ListSymbolStickerTests: XCTestCase {
         XCTAssertLessThanOrEqual(leftward[2].width, Int(metrics.border - metrics.gap) + 1, "only a thin rim, not a border, up and to the left")
     }
 
+    /// On a dark card the border and extrusion are white (#289), and a light glyph drops its border for
+    /// a halo of card colour, as a dark one does on black.
+    func testOnADarkCardTheRimIsWhiteAndALightGlyphHasAHalo() throws {
+        let bordered = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: .black, rim: .white, gapsGlyph: false))
+        let pixels = Pixels(bordered)
+        XCTAssertEqual(pixels.run(rightFrom: pixels.glyphCentre()), [.red, .white, .clear])
+
+        let haloed = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: .white, card: blue, rim: .white, gapsGlyph: true))
+        let metrics = ListSymbolSticker.Metrics(side: side)
+        let centre = CGPoint(x: (haloed.size.width - metrics.depth) / 2, y: (haloed.size.height - metrics.depth) / 2)
+        XCTAssertEqual(Pixels(haloed).run(rightFrom: centre), [.white, .blue, .white, .clear], "glyph, halo, extrusion, then nothing")
+    }
+
+    /// Stickers are kept once drawn, so one in another rim colour is drawn afresh, not handed back.
+    func testAStickerInAnotherRimIsDrawnAfresh() throws {
+        let black = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, rim: .black, gapsGlyph: false))
+        let white = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, rim: .white, gapsGlyph: false))
+        XCTAssertEqual(Pixels(black).run(rightFrom: Pixels(black).glyphCentre()), [.red, .black, .clear])
+        XCTAssertEqual(Pixels(white).run(rightFrom: Pixels(white).glyphCentre()), [.red, .white, .clear])
+    }
+
     func testAGlyphThatShowsAgainstBlackHasNoGap() throws {
-        let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
+        let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, rim: .black, gapsGlyph: false))
         let pixels = Pixels(sticker)
 
         XCTAssertEqual(pixels.run(rightFrom: pixels.glyphCentre()), [.red, .black, .clear])
@@ -63,14 +84,14 @@ final class ListSymbolStickerTests: XCTestCase {
     /// with the text under it: the column where the border begins, with nothing to its left. A
     /// narrower glyph starts further in.
     func testTheLeadingInsetIsWhereTheStickersInkStarts() throws {
-        let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
+        let sticker = try XCTUnwrap(ListSymbolSticker.image(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, rim: .black, gapsGlyph: false))
         let pixels = Pixels(sticker)
         let centre = pixels.glyphCentre()
-        let circle = try XCTUnwrap(ListSymbolSticker.leadingInset(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
+        let circle = try XCTUnwrap(ListSymbolSticker.leadingInset(symbol: "circle", side: side, scale: 1, glyph: red, card: blue, rim: .black, gapsGlyph: false))
         XCTAssertEqual(pixels[CGPoint(x: circle + 1, y: centre.y)], .black, "the border starts at the inset")
         XCTAssertEqual(pixels[CGPoint(x: circle - 2, y: centre.y)], .clear, "there's ink left of the inset")
 
-        let narrow = try XCTUnwrap(ListSymbolSticker.leadingInset(symbol: "figure.stand", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
+        let narrow = try XCTUnwrap(ListSymbolSticker.leadingInset(symbol: "figure.stand", side: side, scale: 1, glyph: red, card: blue, rim: .black, gapsGlyph: false))
         XCTAssertGreaterThan(narrow, circle + 10)
     }
 
@@ -88,13 +109,13 @@ final class ListSymbolStickerTests: XCTestCase {
     }
 
     func testANameWithNoSymbolDrawsNothing() {
-        XCTAssertNil(ListSymbolSticker.image(symbol: "not.a.symbol", side: side, scale: 1, glyph: red, card: blue, gapsGlyph: false))
+        XCTAssertNil(ListSymbolSticker.image(symbol: "not.a.symbol", side: side, scale: 1, glyph: red, card: blue, rim: .black, gapsGlyph: false))
     }
 }
 
 /// A rendered image's pixels, each rounded to the nearest of the few colours a sticker uses.
 private struct Pixels {
-    enum Ink: Equatable { case red, blue, black, clear, other }
+    enum Ink: Equatable { case red, blue, black, white, clear, other }
 
     private let width, height: Int
     private let bytes: [UInt8]
@@ -123,6 +144,7 @@ private struct Pixels {
         case (200..., ..<55, ..<55): return .red
         case (..<55, ..<55, 200...): return .blue
         case (..<55, ..<55, ..<55): return .black
+        case (200..., 200..., 200...): return .white
         default: return .other
         }
     }

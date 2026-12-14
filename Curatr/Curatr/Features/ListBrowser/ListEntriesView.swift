@@ -114,6 +114,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     @State private var favoriteErrorMessage: String?
     @Environment(\.moderationRepository) private var moderationRepository
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.curatrAppearance) private var appearance
 
     init(
         list: ListSummary,
@@ -255,7 +256,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
     }
 
     /// The List's card colour behind its screen, its ink on it (`ListPalette.page`).
-    private var page: CuratrPage { list.details.palette.page }
+    private var page: CuratrPage { list.details.palette(in: appearance).page }
 
     @ViewBuilder
     private func entryScreen(_ entry: Entry, startsEditing: Bool = false) -> some View {
@@ -334,6 +335,9 @@ struct ListEntriesView<AddEntryContent: View>: View {
                     .padding(.top, CuratrSpacing.small)
                     .padding(.bottom, CuratrSpacing.small)
             }
+            // What sits on a List keeps light mode's colours in dark mode, to go with the List's own;
+            // its ground and the text straight on it keep the screen's page (#289).
+            .curatrLightContent()
         } else if let loadErrorMessage {
             VStack(spacing: CuratrSpacing.medium) {
                 Text("Couldn't load this List")

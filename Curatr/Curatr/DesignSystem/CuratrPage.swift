@@ -50,19 +50,21 @@ extension CuratrPage {
 }
 
 extension CuratrPage {
-    /// Curatr's own page, for a List left on the default card, with its label areas and chips in
-    /// the List's colours: Curatr's own unless it has a second colour.
-    init(standardWith palette: ListPalette) {
-        let standard = CuratrPage.standard
+    /// Curatr's own page in `appearance`, for a List left on the default card, with its label areas
+    /// and chips in the List's colours: light's own unless it has a second colour. Its colours are
+    /// fixed to `appearance`, so the ground stays dark in dark mode under the List's content, which
+    /// draws light (`curatrLightContent()`).
+    init(standardWith palette: ListPalette, in appearance: ColorScheme) {
+        let theme = CuratrTheme.neobrutalism(for: appearance)
         self.init(
-            background: standard.background,
-            text: standard.text,
-            secondaryText: standard.secondaryText,
+            background: theme.background,
+            text: theme.text,
+            secondaryText: theme.secondaryText,
             tint: palette.tint.color,
             onTint: palette.tint.ink.color,
             accent: palette.accent.color,
             onAccent: palette.accent.ink.color,
-            statusBar: standard.statusBar
+            statusBar: .ground
         )
     }
 }

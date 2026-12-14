@@ -6,15 +6,29 @@ import UIKit
 // every screen builds on these tokens rather than inventing its own.
 
 /// Curatr's look: a colour for each job a colour does (ADR-0013), and how its controls are drawn
-/// (`CuratrDrawing`). There's one, `neobrutalism`. A List's own colours aren't part of it
-/// (`ListPalette`), except that one left on its default has Curatr's page.
+/// (`CuratrDrawing`). There's one look, Neobrutalism, in a light and a dark version
+/// (`neobrutalism(for:)`). A List's own colours aren't part of it (`ListPalette`), except that one
+/// left on its default has Curatr's page and, in dark, Curatr's dark card.
 struct CuratrTheme {
     /// Behind everything on a screen.
     let background: Color
     /// A card or a field, sitting on the background.
     let surface: Color
-    /// A control at rest. Its own role, apart from `surface`, though today they're the same white.
+    /// A control you fill in or pick from at rest: a field, a chip, an option. Its own role, apart
+    /// from `surface`, though they're the same colour in both appearances.
     let atRest: Color
+    /// A button on the page that isn't the main action: an icon button, a secondary pill, a small ×.
+    /// White in both appearances, so in dark it stands off the page and apart from the fields.
+    let button: Color
+    /// Text and icons on `button`.
+    let onButton: Color
+    /// The border of a button filled in a colour of its own: `button`'s white, the main action's
+    /// yellow. Black in both appearances: grey only helps a dark fill stand off the dark page, and
+    /// these stand off it already (#289).
+    let buttonBorder: Color
+    /// A plain button on a dialog's or action sheet's card, which sits on the card rather than the
+    /// page: white in light, the page's black in dark. Its text is `text`.
+    let cardButton: Color
     /// A surface that's set apart without being a button: a moderation notice, the current page's dot.
     let tintedSurface: Color
     /// Text and icons, and the cursor and links that go with them.
@@ -42,12 +56,18 @@ struct CuratrTheme {
     let drawing: CuratrDrawing
 }
 
-/// The colours every screen draws with, each Neobrutalism's colour for its role. The fade over a
-/// hero photo, the photo viewer's black and what's on it stay literal `Color`s.
+/// The colours every screen draws with, each Neobrutalism's colour for its role, resolved light or dark
+/// where it's drawn: so a part of a screen that stays light in dark mode (a List's and an Entry's
+/// content, `curatrLightContent()`) draws in light's colours. The fade over a hero photo, the photo
+/// viewer's black and what's on it stay literal `Color`s.
 enum CuratrColor {
     static let background = role(\.background)
     static let surface = role(\.surface)
     static let atRest = role(\.atRest)
+    static let button = role(\.button)
+    static let onButton = role(\.onButton)
+    static let buttonBorder = role(\.buttonBorder)
+    static let cardButton = role(\.cardButton)
     static let tintedSurface = role(\.tintedSurface)
     static let text = role(\.text)
     static let secondaryText = role(\.secondaryText)
@@ -64,7 +84,9 @@ enum CuratrColor {
     static let scrim = role(\.scrim)
 
     private static func role(_ color: KeyPath<CuratrTheme, Color>) -> Color {
-        CuratrTheme.neobrutalism[keyPath: color]
+        let light = UIColor(CuratrTheme.neobrutalism[keyPath: color])
+        let dark = UIColor(CuratrTheme.neobrutalismDark[keyPath: color])
+        return Color(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
     }
 }
 
@@ -127,9 +149,8 @@ extension View {
 }
 
 /// Fully-rounded pill button — Curatr's one button shape, mirroring the shipped RN app's
-/// `Button` component's two variants: `filled` (RN's "primary" — black fill, white text, for the
-/// one emphasized action on a screen) or outline (RN's "secondary" default — white fill, black
-/// text). Every tap gives the shared haptic-and-scale feedback via `CuratrButtonStyle`.
+/// `Button` component's two variants: `filled` (the main action's yellow, for the one emphasized
+/// action on a screen) or outline (`button`: white with black text, in both appearances). Every tap gives the shared haptic-and-scale feedback via `CuratrButtonStyle`.
 struct CuratrPillButton: View {
     let title: String
     var filled: Bool = true
@@ -147,13 +168,18 @@ struct CuratrPillButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .curatrText(.button, color: filled ? CuratrColor.onMainAction : CuratrColor.text)
+                .curatrText(.button, color: filled ? CuratrColor.onMainAction : CuratrColor.onButton)
                 .lineLimit(1)
                 .padding(.horizontal, compact ? CuratrSpacing.medium : CuratrSpacing.large)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
                 .frame(minHeight: compact ? CuratrIconFace.size : 44)
-                .curatrShape(.pill, fill: filled ? CuratrColor.mainAction : CuratrColor.atRest, elevation: .pressable)
-                // Disabled reads as disabled in every theme, a borderless, shadowless one included.
+                .curatrShape(
+                    .pill,
+                    fill: filled ? CuratrColor.mainAction : CuratrColor.button,
+                    border: CuratrColor.buttonBorder,
+                    elevation: .pressable
+                )
+                // Disabled reads as disabled in both appearances, whatever the border.
                 .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(CuratrButtonStyle())

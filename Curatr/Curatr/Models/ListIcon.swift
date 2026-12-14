@@ -2,7 +2,7 @@ import Foundation
 
 /// A List's image, per CONTEXT.md's List entry: either a curated symbol or a photo the owner took
 /// or picked instead. Either way it's purely decorative — identifying the List at a glance — and
-/// carries no other meaning. Its colours are the List's own (`ListDetails.palette`),
+/// carries no other meaning. Its colours are the List's own (`ListDetails.palette(in:)`),
 /// not the icon's.
 enum ListIcon: Hashable, Sendable {
     /// An SF Symbol name, picked from `IconPickerModalView.options`, drawn in the List's ink

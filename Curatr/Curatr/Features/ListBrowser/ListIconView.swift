@@ -16,7 +16,9 @@ struct ListIconView: View {
     /// and shadow round a glyph about as big as before.
     private static let stickerScale: CGFloat = 1.8
 
-    private var palette: ListPalette { ListPalette(card: cardColor, second: secondColor) }
+    @Environment(\.curatrAppearance) private var appearance
+
+    private var palette: ListPalette { ListPalette(card: cardColor, second: secondColor, in: appearance) }
 
     var body: some View {
         switch icon {
