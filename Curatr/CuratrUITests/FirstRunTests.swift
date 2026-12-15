@@ -19,6 +19,18 @@ final class FirstRunTests: XCTestCase {
         if app.homeScreen.waitForExistence(timeout: 10) { app.signOut() }
     }
 
+    /// Describe a List (#245) sits beside the Starters, and opens Create List with it already up.
+    func testDescribeAListIsOfferedBesideTheStarters() {
+        let describe = app.buttons["Describe a List"]
+        XCTAssertTrue(describe.waitForExistence(timeout: 5), "Describe a List isn't beside the Starters")
+        describe.tap()
+
+        let allow = app.buttons["Allow Describe a List"]
+        XCTAssertTrue(allow.waitForExistence(timeout: 5), "Describe a List didn't open over Create List")
+        allow.tap()
+        XCTAssertTrue(app.buttons["Propose a List"].waitForExistence(timeout: 5))
+    }
+
     func testAStarterFillsInCreateListAndTheNewListLeadsWithSpeaking() {
         XCTAssertTrue(app.staticTexts["Start your first List"].waitForExistence(timeout: 5), "home doesn't offer the Starters")
         for name in ["Restaurants", "Daily Journal", "Chocolate Bars", "Public Toilets", "Concerts", "Dogs I've Met"] {

@@ -319,8 +319,8 @@ struct OwnProfileView: View {
                     .curatrText(.control)
                 Text(
                     voiceEntryStatus == .accepted
-                        ? "On. Your recordings go to AssemblyAI, and their transcripts to Anthropic."
-                        : "Off. The mic asks before your first recording is sent anywhere."
+                        ? "On. Your recordings go to AssemblyAI, and their transcripts, and what you type to describe a List, to Anthropic. A List's description is never kept."
+                        : "Off. The mic and Describe a List ask before anything is sent."
                 )
                 .curatrText(.caption)
                 .fixedSize(horizontal: false, vertical: true)

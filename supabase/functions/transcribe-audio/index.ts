@@ -6,6 +6,7 @@ import { handleTranscribeRequest } from "./handler.ts";
 import { makeCallTranscription } from "./assemblyai.ts";
 import {
   makeGetAccountId,
+  makeGetListProposalsLeft,
   makeGetRemainingVoiceEntries,
   makeSaveTranscript,
 } from "./supabase.ts";
@@ -26,6 +27,7 @@ Deno.serve((req) =>
   handleTranscribeRequest(req, {
     getAccountId: makeGetAccountId(supabaseUrl, anonKey),
     getRemainingVoiceEntries: makeGetRemainingVoiceEntries(admin),
+    getListProposalsLeft: makeGetListProposalsLeft(admin),
     callTranscription: makeCallTranscription(assemblyAiApiKey),
     saveTranscript: makeSaveTranscript(admin),
   })

@@ -22,6 +22,11 @@ struct FieldsPageView: View {
                         .curatrText(.modalTitle)
                     Text("Add custom fields to track additional information for each entry.")
                         .curatrText(.secondary)
+                    // Worth saying before saving, above all once Describe a List has picked the
+                    // Types (#245): a Field's Type is fixed once it holds values (CONTEXT.md, Field).
+                    Text("Check each Field's Type before you start adding Entries: once a Field holds values, its Type can't change.")
+                        .curatrText(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
                     SchemaFieldListView(draft: $draft, expandedFieldIDs: $expandedFieldIDs)
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)

@@ -9,7 +9,7 @@ enum AccountDeletion {
         You'll be signed out, and your Account will be deleted in 30 days. Every List you own goes \
         with it, including ones shared with other people. Sign in again before then to keep it.
 
-        Your Voice Entry transcripts are deleted straight away.
+        Your Voice Entry transcripts are deleted straight away. What you said or typed to describe a List was never kept.
 
         \(subscriptionReminder)
         """

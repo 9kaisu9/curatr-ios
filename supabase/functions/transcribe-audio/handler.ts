@@ -12,6 +12,9 @@ export interface TranscribeDeps {
   /** How many Voice Entries this Account has left, from `voice_entry_allowance` -- the Trial
    * Grant's remainder, or this month's if it's subscribed (#92). */
   getRemainingVoiceEntries(accountId: string): Promise<number>;
+  /** How many List Proposals this Account has left today (#245) -- what gates a List's spoken
+   * description instead of the Voice Entry allowance. Read-only: propose-list counts them. */
+  getListProposalsLeft(accountId: string): Promise<{ remaining: number; limit: number }>;
   callTranscription(
     args: { audioBytes: Uint8Array; mimeType: string },
   ): Promise<TranscriptionResult>;
@@ -99,7 +102,15 @@ export async function handleTranscribeRequest(
     });
   }
 
-  if (await deps.getRemainingVoiceEntries(accountId) <= 0) {
+  const forListProposal = parsed.purpose === "list_proposal";
+  if (forListProposal) {
+    // Free, but no more often than propose-list would answer: a List's description that can't be
+    // proposed today isn't worth transcribing.
+    const { remaining, limit } = await deps.getListProposalsLeft(accountId);
+    if (remaining <= 0) {
+      return jsonResponse(429, { error: "daily_limit_reached", limit });
+    }
+  } else if (await deps.getRemainingVoiceEntries(accountId) <= 0) {
     return jsonResponse(402, { error: "quota_exhausted" });
   }
 
@@ -107,7 +118,10 @@ export async function handleTranscribeRequest(
 
   switch (result.outcome) {
     case "success":
-      await persistTranscript(deps.saveTranscript, accountId, result.transcript);
+      // A List's description is never kept (#245), unlike a Voice Entry's transcript.
+      if (!forListProposal) {
+        await persistTranscript(deps.saveTranscript, accountId, result.transcript);
+      }
       return jsonResponse(200, { transcript: result.transcript });
     case "error":
       return jsonResponse(502, {

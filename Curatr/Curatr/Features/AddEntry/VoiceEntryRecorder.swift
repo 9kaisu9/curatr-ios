@@ -123,12 +123,26 @@ final class VoiceEntryRecorder {
         fallbackTranscriber: Transcriber,
         extractor: EntryExtractor
     ) async -> EntryDraft? {
+        guard await stopAndTranscribe(transcriber: transcriber, fallbackTranscriber: fallbackTranscriber) != nil else {
+            return nil
+        }
+        return await runExtraction(schema: schema, alreadyFilled: alreadyFilled, writingStyle: writingStyle, extractor: extractor)
+    }
+
+    /// Stops recording and transcribes it (cloud-first, on-device fallback on a connectivity
+    /// failure), returning the transcript — or `nil` after moving `state` to `.failed`. On its own,
+    /// it's how a List is described aloud (#245), with no Entry to extract. `state` stays
+    /// `.processing` once the transcript is in, for whatever the caller does with it next.
+    func stopAndTranscribe(transcriber: Transcriber, fallbackTranscriber: Transcriber) async -> String? {
         stopCapture()
         guard let recordingURL else {
             state = .failed(message: Self.audioSetupFailureMessage, canRetryExtraction: false)
             return nil
         }
-        defer { try? FileManager.default.removeItem(at: recordingURL) }
+        defer {
+            try? FileManager.default.removeItem(at: recordingURL)
+            self.recordingURL = nil
+        }
 
         state = .processing
         do {
@@ -137,12 +151,11 @@ final class VoiceEntryRecorder {
                 transcriber: transcriber,
                 fallbackTranscriber: fallbackTranscriber
             )
+            return transcript
         } catch {
             state = .failed(message: error.localizedDescription, canRetryExtraction: false)
             return nil
         }
-
-        return await runExtraction(schema: schema, alreadyFilled: alreadyFilled, writingStyle: writingStyle, extractor: extractor)
     }
 
     /// Re-runs extraction against the transcript already captured, without re-recording or

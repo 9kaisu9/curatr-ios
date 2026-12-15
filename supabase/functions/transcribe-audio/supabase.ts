@@ -57,3 +57,18 @@ export function makeGetRemainingVoiceEntries(
     return (data as { remaining: number }).remaining;
   };
 }
+
+export function makeGetListProposalsLeft(
+  admin: SupabaseClient,
+): TranscribeDeps["getListProposalsLeft"] {
+  return async (accountId) => {
+    const { data, error } = await admin
+      .rpc("list_proposals_left", { p_account_id: accountId })
+      .single();
+    if (error || !data) {
+      throw new Error(`failed to read list_proposals_left: ${error?.message ?? "no row"}`);
+    }
+    const row = data as { remaining: number; daily_limit: number };
+    return { remaining: row.remaining, limit: row.daily_limit };
+  };
+}

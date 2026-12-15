@@ -1,13 +1,16 @@
 import SwiftUI
 
-/// What Create List opens with: a Starter's Name, icon and Schema, or — from "+" and Start from
-/// Scratch — nothing at all.
+/// What Create List opens with: a Starter's Name, icon and Schema, Describe a List already up
+/// (#245), or — from "+" and Start from Scratch — nothing at all.
 struct NewListStart: Identifiable {
     let id = UUID()
     let starter: Starter?
+    var describesFirst = false
 
     /// The blank builder, from "+" or Start from Scratch.
     static var scratch: NewListStart { NewListStart(starter: nil) }
+    /// The blank builder with Describe a List over it, from beside the Starters.
+    static var describe: NewListStart { NewListStart(starter: nil, describesFirst: true) }
 }
 
 extension EnvironmentValues {
@@ -49,7 +52,7 @@ private struct CreateListSheet: ViewModifier {
                 openList(created)
             }
         }) { start in
-            CreateListGate(repository: repository, starter: start.starter) { created = $0 }
+            CreateListGate(repository: repository, start: start) { created = $0 }
         }
     }
 }
@@ -60,7 +63,7 @@ private struct CreateListSheet: ViewModifier {
 /// List opens anyway, and the server's own refusal on save brings the paywall then.
 private struct CreateListGate: View {
     let repository: SchemaRepository
-    let starter: Starter?
+    let start: NewListStart
     let onSaved: (ListSummary) -> Void
 
     private enum Phase: Equatable {
@@ -82,7 +85,12 @@ private struct CreateListGate: View {
             case .paywall(let limit):
                 PaywallView(reason: .listLimit(limit)) { phase = .creating }
             case .creating:
-                CreateListFlowView(repository: repository, starter: starter, onSaved: onSaved)
+                CreateListFlowView(
+                    repository: repository,
+                    prefill: start.starter.map(ListPrefill.init(starter:)),
+                    describesFirst: start.describesFirst,
+                    onSaved: onSaved
+                )
             }
         }
         .task {

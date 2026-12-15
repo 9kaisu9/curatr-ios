@@ -28,24 +28,45 @@ actor SupabaseVoiceEntryConsentStore: VoiceEntryConsentStore {
         return row.accepted ? .accepted : .declined
     }
 
+    func coversListProposals(for accountID: AccountID) async throws -> Bool {
+        let rows: [ConsentRow] = try await client
+            .from("voice_entry_consent")
+            .select("accepted, covers_list_proposals")
+            .eq("account_id", value: accountID.rawValue)
+            .execute()
+            .value
+        guard let row = rows.first else { return false }
+        return row.accepted && row.coversListProposals == true
+    }
+
     /// `set_voice_entry_consent` keys the decision to the signed-in Account server-side, so no
     /// client-picked Account id is ever trusted, and replaces any earlier one: "Not now" can become
     /// "Allow", and consent can be withdrawn (#197).
     func recordDecision(_ status: VoiceEntryConsentStatus, for accountID: AccountID) async throws {
         try await client
-            .rpc("set_voice_entry_consent", params: ConsentParams(accepted: status == .accepted))
+            .rpc("set_voice_entry_consent", params: ConsentParams(accepted: status == .accepted, coversListProposals: true))
             .execute()
     }
 }
 
 private struct ConsentRow: Decodable {
     let accepted: Bool
+    /// Only selected by `coversListProposals`.
+    var coversListProposals: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case accepted
+        case coversListProposals = "covers_list_proposals"
+    }
 }
 
+/// The decision, always on the consent as this app words it: Voice Entry and Describe a List (#245).
 private struct ConsentParams: Encodable {
     let accepted: Bool
+    let coversListProposals: Bool
 
     enum CodingKeys: String, CodingKey {
         case accepted = "p_accepted"
+        case coversListProposals = "p_covers_list_proposals"
     }
 }
