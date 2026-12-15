@@ -20,6 +20,11 @@ struct CuratrPage: Equatable {
     let onAccent: Color
     /// The status bar's colour over this ground.
     let statusBar: StatusBarColor
+    /// The appearance what's drawn over this ground in Curatr's own colours is in — its separators,
+    /// and the menus and dialogs presented from it: dark only on dark mode's own black page. A List
+    /// with a card colour of its own takes light's, as dark chrome clashes with its colours. nil
+    /// follows the screen's.
+    var chrome: ColorScheme? = nil
 
     static let standard = CuratrPage(
         background: CuratrColor.background,
@@ -44,7 +49,8 @@ extension CuratrPage {
             onTint: palette.tint.ink.color,
             accent: palette.accent.color,
             onAccent: palette.accent.ink.color,
-            statusBar: .over(luminance: palette.card.luminance)
+            statusBar: .over(luminance: palette.card.luminance),
+            chrome: .light
         )
     }
 }
@@ -64,7 +70,8 @@ extension CuratrPage {
             onTint: palette.tint.ink.color,
             accent: palette.accent.color,
             onAccent: palette.accent.ink.color,
-            statusBar: .ground
+            statusBar: .ground,
+            chrome: appearance
         )
     }
 }
