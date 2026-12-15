@@ -270,10 +270,10 @@ struct EntryDetailView: View {
 
     @ViewBuilder
     private var editingContent: some View {
-        HStack(alignment: .bottom, spacing: CuratrSpacing.medium) {
+        HStack(alignment: .top, spacing: CuratrSpacing.medium) {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 FieldLabel(text: "Name", isRequired: true)
-                CuratrTextField(placeholder: "e.g. Padella", text: nameBinding)
+                CuratrTextField(placeholder: "e.g. Padella", text: nameBinding, wraps: true)
             }
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 FieldLabel(text: "Main Photo")

@@ -273,10 +273,10 @@ struct AddEntryView: View {
 
     /// Name and Main Photo side by side, mirroring `NameDetailsPageView`'s own Name-plus-Image row.
     private var nameAndMainPhotoRow: some View {
-        HStack(alignment: .bottom, spacing: CuratrSpacing.medium) {
+        HStack(alignment: .top, spacing: CuratrSpacing.medium) {
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 FieldLabel(text: "Name", isRequired: true, isVoiceFilled: entry.nameWasProposedByVoice)
-                CuratrTextField(placeholder: "e.g. Padella", text: nameBinding)
+                CuratrTextField(placeholder: "e.g. Padella", text: nameBinding, wraps: true)
             }
             VStack(alignment: .leading, spacing: CuratrSpacing.small) {
                 FieldLabel(text: "Main Photo")

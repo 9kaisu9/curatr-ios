@@ -214,18 +214,56 @@ struct CuratrModalHeader: View {
 }
 
 /// Curatr's text field: 50pt tall, in the field role's shape (`curatrFieldPill`).
+///
+/// `wraps` lets a long value run onto more lines, the field growing to show all of it, rather than
+/// scrolling sideways within one: for what an Entry holds, its Name and a Text Field's value. The
+/// value itself stays one line: Return finishes typing rather than starting a new line, and a line
+/// break pasted in becomes a space (`singleLine`).
 struct CuratrTextField: View {
     let placeholder: String
     @Binding var text: String
+    var wraps = false
+
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        TextField(placeholder, text: $text)
+        field
             // `.curatrText` states the text color rather than inheriting it: this field fixes its
             // own background, so leaving the text it sits on to an ambient default is what let the
             // two disagree.
             .curatrText(.body)
             .tint(CuratrColor.text)
+            // Room above and below a wrapped value's first and last lines.
+            .padding(.vertical, wraps ? CuratrSpacing.medium : 0)
             .curatrFieldPill()
+    }
+
+    @ViewBuilder
+    private var field: some View {
+        if wraps {
+            TextField(placeholder, text: wrappedText, axis: .vertical)
+                .focused($isFocused)
+                .submitLabel(.done)
+        } else {
+            TextField(placeholder, text: $text)
+        }
+    }
+
+    private var wrappedText: Binding<String> {
+        Binding(
+            get: { text },
+            set: { newValue in
+                // A vertical field takes Return as a new line: here it finishes typing instead.
+                if newValue.last?.isNewline == true { isFocused = false }
+                text = Self.singleLine(newValue)
+            }
+        )
+    }
+
+    /// `text` on one line: each run of line breaks a space, or nothing at either end.
+    static func singleLine(_ text: String) -> String {
+        guard text.contains(where: \.isNewline) else { return text }
+        return text.split(whereSeparator: \.isNewline).joined(separator: " ")
     }
 }
 
