@@ -41,13 +41,17 @@ struct FavoriteToggle: View {
 /// isn't one shows nothing.
 struct FavoriteBadge: View {
     var size: CGFloat = 16
-    /// Set for a badge on its own fill, as on a map pin's Rating colour.
-    var color: Color = FavoriteMark.color
+    /// Set for a badge on its own fill, as on a map pin's Rating colour. Otherwise the text's colour
+    /// where it sits: the ground's, like an Entry's Name beside it, so white on a black page whatever
+    /// the appearance, and Curatr's own on a card.
+    var color: Color?
+
+    @Environment(\.curatrPage) private var page
 
     var body: some View {
         Image(systemName: FavoriteMark.glyph)
             .font(.system(size: size))
-            .foregroundStyle(color)
+            .foregroundStyle(color ?? page.text)
             .accessibilityLabel("Favorite")
             .accessibilityIdentifier("FavoriteBadge")
     }
@@ -67,7 +71,9 @@ struct EntryRowMarks: View {
                 FavoriteBadge()
             }
             if showsRating {
+                // In light mode's colours, as on its List; the Favorite mark follows the ground (#289).
                 RatingBadge(rating: rating)
+                    .curatrLightContent()
             }
         }
     }

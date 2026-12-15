@@ -27,13 +27,17 @@ private struct CuratrOverlayModifier<Overlay: View>: ViewModifier {
     /// presented in decides whether it slides up, and the caller's may well animate.
     @State private var isCoverShown = false
 
+    @Environment(\.curatrPage) private var page
+
     func body(content: Content) -> some View {
         content
             .fullScreenCover(isPresented: $isCoverShown, onDismiss: onDismiss) {
                 overlay()
                     .curatrPage(.standard)
-                    // Curatr's own, so dark in dark mode over a List's content too (`curatrLightContent()`).
+                    // Curatr's own, so dark in dark mode over a List's content too
+                    // (`curatrLightContent()`), but light over a List's own colours (`CuratrPage.chrome`).
                     .curatrSurroundings()
+                    .environment(\.colorScheme, chrome)
                     .presentationBackground(.clear)
             }
             .onChange(of: isPresented, initial: true) { _, isPresented in
@@ -45,6 +49,10 @@ private struct CuratrOverlayModifier<Overlay: View>: ViewModifier {
                 if !isCoverShown, isPresented { isPresented = false }
             }
     }
+
+    @Environment(\.curatrAppearance) private var appearance
+
+    private var chrome: ColorScheme { page.chrome ?? appearance }
 
     private func withoutAnimation(_ change: () -> Void) {
         var transaction = Transaction()

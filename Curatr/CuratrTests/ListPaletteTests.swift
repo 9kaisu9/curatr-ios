@@ -196,6 +196,16 @@ final class ListPaletteTests: XCTestCase {
         XCTAssertEqual(light.statusBar, .ground)
     }
 
+    /// Separators, menus and dialogs over a List's screen go dark only on dark mode's own black page:
+    /// over a List's own colours they're light's, whatever the appearance.
+    func testAListsChromeIsDarkOnlyOnDarkModesOwnPage() {
+        XCTAssertEqual(ListPalette(card: .defaultCard, in: .dark).page.chrome, .dark)
+        XCTAssertEqual(ListPalette(card: .defaultCard, in: .light).page.chrome, .light)
+        XCTAssertEqual(ListPalette(card: .teal, in: .dark).page.chrome, .light)
+        XCTAssertEqual(ListPalette(card: .black, in: .dark).page.chrome, .light)
+        XCTAssertNil(CuratrPage.standard.chrome)
+    }
+
     // MARK: - Colours Lists already have
 
     /// The presets before ADR-0018 draw as the new one that looks closest, whichever way they were stored.

@@ -30,8 +30,8 @@ struct RecentEntryRow: View {
     var body: some View {
         NavigationLink(value: OpenedRecentEntry(recent: recent, list: list)) {
             HStack(spacing: CuratrSpacing.medium) {
-                // An Entry's picture and marks keep light mode's colours, as on its List; its name and
-                // List's name stay in the page's (#289).
+                // An Entry's picture and Rating keep light mode's colours, as on its List; its name,
+                // its List's name and its Favorite mark stay in the page's (#289).
                 MainPhotoThumbnail(photoID: recent.entry.mainPhoto)
                     .curatrLightContent()
                 VStack(alignment: .leading, spacing: 2) {
@@ -48,7 +48,6 @@ struct RecentEntryRow: View {
                     showsRating: recent.entry.rating != nil,
                     rating: recent.entry.rating
                 )
-                .curatrLightContent()
             }
             .contentShape(Rectangle())
         }

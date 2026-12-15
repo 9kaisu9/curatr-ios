@@ -58,12 +58,16 @@ struct CuratrEdgeLine: View {
     var isVertical = false
 
     @Environment(\.curatrDrawing) private var drawing
+    @Environment(\.curatrPage) private var page
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let width = max(1, CuratrBorderWeight.regular.width(in: drawing))
         Rectangle()
             .fill(CuratrColor.border)
             .frame(width: isVertical ? width : nil, height: isVertical ? nil : width)
+            // In the ground's chrome: light's black on a List's own colours, even in dark mode.
+            .environment(\.colorScheme, page.chrome ?? colorScheme)
             .accessibilityHidden(true)
     }
 }
