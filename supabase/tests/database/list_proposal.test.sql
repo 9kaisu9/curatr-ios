@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap;
 
-select plan(13);
+select plan(17);
 
 insert into auth.users (instance_id, id, aud, role, email)
 values
@@ -48,9 +48,40 @@ select is(
     'raising the limit in app_config takes effect with no release'
 );
 
+-- A spoken description counts when it's transcribed, and the proposal made from it within 15
+-- minutes takes that count up rather than adding another (#245).
+update app_config set list_proposal_daily_limit = 10;
+select record_list_proposal_usage('24524524-5245-2452-4524-524524524502', true);
+select is(
+    (select remaining from list_proposals_left('24524524-5245-2452-4524-524524524502')),
+    9,
+    'transcribing a description counts one'
+);
+select record_list_proposal_usage('24524524-5245-2452-4524-524524524502', false);
+select is(
+    (select remaining from list_proposals_left('24524524-5245-2452-4524-524524524502')),
+    9,
+    'and proposing from it counts no second'
+);
+select record_list_proposal_usage('24524524-5245-2452-4524-524524524502', false);
+select is(
+    (select remaining from list_proposals_left('24524524-5245-2452-4524-524524524502')),
+    8,
+    'a typed description afterwards counts its own'
+);
+insert into list_proposal_usage (account_id, awaiting_proposal, created_at)
+values ('24524524-5245-2452-4524-524524524502', true, now() - interval '20 minutes');
+select record_list_proposal_usage('24524524-5245-2452-4524-524524524502', false);
+select is(
+    (select remaining from list_proposals_left('24524524-5245-2452-4524-524524524502')),
+    6,
+    'a transcription older than 15 minutes is no longer waiting for its proposal'
+);
+update app_config set list_proposal_daily_limit = 12;
+
 select columns_are(
     'list_proposal_usage',
-    array['id', 'account_id', 'created_at'],
+    array['id', 'account_id', 'created_at', 'awaiting_proposal'],
     'the ledger has no column for a description or transcript'
 );
 

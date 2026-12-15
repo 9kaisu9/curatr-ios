@@ -8,13 +8,18 @@ const VALID_BODY = { audio_base64: btoa("audio-bytes"), mime_type: "audio/mp4" }
 function fakeDeps(overrides: Partial<TranscribeDeps> = {}): TranscribeDeps & {
   transcribeCalls: { audioBytes: Uint8Array; mimeType: string }[];
   savedTranscripts: { accountId: string; transcript: string }[];
+  recordedListProposalsFor: string[];
 } {
+  const recordedListProposalsFor: string[] = [];
   const transcribeCalls: { audioBytes: Uint8Array; mimeType: string }[] = [];
   const savedTranscripts: { accountId: string; transcript: string }[] = [];
   return {
     getAccountId: async () => "account-1",
     getRemainingVoiceEntries: async () => 20,
     getListProposalsLeft: async () => ({ remaining: 10, limit: 10 }),
+    recordListProposalTranscription: async (accountId) => {
+      recordedListProposalsFor.push(accountId);
+    },
     callTranscription: async (args) => {
       transcribeCalls.push(args);
       return { outcome: "success", transcript: "A cozy Italian place." };
@@ -24,6 +29,7 @@ function fakeDeps(overrides: Partial<TranscribeDeps> = {}): TranscribeDeps & {
     },
     transcribeCalls,
     savedTranscripts,
+    recordedListProposalsFor,
     ...overrides,
   };
 }
@@ -178,4 +184,20 @@ Deno.test("an unknown purpose is rejected", async () => {
   const response = await handleTranscribeRequest(postRequest({ ...VALID_BODY, purpose: "other" }), deps);
   assertEquals(response.status, 400);
   assertEquals(deps.transcribeCalls.length, 0);
+});
+
+Deno.test("a transcribed List description counts against the day's List Proposals", async () => {
+  const deps = fakeDeps();
+  await handleTranscribeRequest(postRequest(LIST_PROPOSAL_BODY), deps);
+  assertEquals(deps.recordedListProposalsFor, ["account-1"]);
+});
+
+Deno.test("a failed transcription of a List description doesn't count, nor does a Voice Entry", async () => {
+  const failing = fakeDeps({ callTranscription: async () => ({ outcome: "error", message: "boom" }) });
+  await handleTranscribeRequest(postRequest(LIST_PROPOSAL_BODY), failing);
+  assertEquals(failing.recordedListProposalsFor.length, 0);
+
+  const voiceEntry = fakeDeps();
+  await handleTranscribeRequest(postRequest(VALID_BODY), voiceEntry);
+  assertEquals(voiceEntry.recordedListProposalsFor.length, 0);
 });

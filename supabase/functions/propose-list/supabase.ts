@@ -43,8 +43,10 @@ export function makeRecordUsage(
   admin: SupabaseClient,
 ): ProposeDeps["recordUsage"] {
   return async (accountId) => {
-    const { error } = await admin.from("list_proposal_usage").insert({
-      account_id: accountId,
+    // Takes up the count a transcription of this description already made, if there is one.
+    const { error } = await admin.rpc("record_list_proposal_usage", {
+      p_account_id: accountId,
+      p_from_transcription: false,
     });
     if (error) {
       throw new Error(`failed to record list_proposal_usage: ${error.message}`);

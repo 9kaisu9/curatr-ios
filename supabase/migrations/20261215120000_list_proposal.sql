@@ -3,7 +3,9 @@
 -- changes with no release.
 --
 -- - `list_proposal_usage` counts each proposal the model answered: who and when, never what was
---   described or said. Like `voice_entry_usage`, it's locked to service_role.
+--   described or said. Like `voice_entry_usage`, it's locked to service_role. A spoken description
+--   counts once it's transcribed, since transcribing costs too; the proposal made from it then
+--   takes up that row (`awaiting_proposal`) rather than counting again.
 -- - `list_proposals_left` is what `propose-list` and `transcribe-audio` read before calling out.
 --   The day is UTC's.
 -- - `voice_entry_consent.covers_list_proposals` tells an acceptance of the new, wider consent
@@ -15,7 +17,9 @@ alter table app_config add column list_proposal_daily_limit integer not null def
 create table list_proposal_usage (
     id uuid primary key default gen_random_uuid(),
     account_id uuid not null references auth.users (id) on delete cascade,
-    created_at timestamptz not null default now()
+    created_at timestamptz not null default now(),
+    -- Counted for a transcribed description whose proposal hasn't been asked for yet.
+    awaiting_proposal boolean not null default false
 );
 
 create index list_proposal_usage_account_day_idx on list_proposal_usage (account_id, created_at);
@@ -42,6 +46,45 @@ $$;
 
 revoke execute on function list_proposals_left(uuid) from public, anon, authenticated;
 grant execute on function list_proposals_left(uuid) to service_role;
+
+-- Counts one List Proposal for `p_account_id`. A transcription (`p_from_transcription`) counts
+-- and waits for its proposal; a proposal takes up a transcription from the last 15 minutes that's
+-- still waiting, or else counts on its own. Serialised per Account, so one transcription is only
+-- ever taken up once.
+create or replace function record_list_proposal_usage(p_account_id uuid, p_from_transcription boolean)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = public
+as $$
+declare
+    waiting uuid;
+begin
+    perform pg_advisory_xact_lock(hashtextextended('list_proposal_usage:' || p_account_id::text, 0));
+
+    if p_from_transcription then
+        insert into list_proposal_usage (account_id, awaiting_proposal) values (p_account_id, true);
+        return;
+    end if;
+
+    select id into waiting from list_proposal_usage
+    where account_id = p_account_id
+      and awaiting_proposal
+      and created_at > now() - interval '15 minutes'
+    order by created_at desc
+    limit 1;
+
+    if waiting is null then
+        insert into list_proposal_usage (account_id) values (p_account_id);
+    else
+        update list_proposal_usage set awaiting_proposal = false where id = waiting;
+    end if;
+end;
+$$;
+
+revoke execute on function record_list_proposal_usage(uuid, boolean) from public, anon, authenticated;
+grant execute on function record_list_proposal_usage(uuid, boolean) to service_role;
 
 -- Existing acceptances were of the old wording.
 alter table voice_entry_consent

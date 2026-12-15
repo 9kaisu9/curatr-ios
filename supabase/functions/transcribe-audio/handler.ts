@@ -15,6 +15,9 @@ export interface TranscribeDeps {
   /** How many List Proposals this Account has left today (#245) -- what gates a List's spoken
    * description instead of the Voice Entry allowance. Read-only: propose-list counts them. */
   getListProposalsLeft(accountId: string): Promise<{ remaining: number; limit: number }>;
+  /** Counts a transcribed List description as one of the day's List Proposals: transcribing costs
+   * too. The proposal made from it then counts no second time (`record_list_proposal_usage`). */
+  recordListProposalTranscription(accountId: string): Promise<void>;
   callTranscription(
     args: { audioBytes: Uint8Array; mimeType: string },
   ): Promise<TranscriptionResult>;
@@ -118,8 +121,11 @@ export async function handleTranscribeRequest(
 
   switch (result.outcome) {
     case "success":
-      // A List's description is never kept (#245), unlike a Voice Entry's transcript.
-      if (!forListProposal) {
+      // A List's description is never kept (#245), unlike a Voice Entry's transcript; only that
+      // one was transcribed is counted.
+      if (forListProposal) {
+        await deps.recordListProposalTranscription(accountId);
+      } else {
         await persistTranscript(deps.saveTranscript, accountId, result.transcript);
       }
       return jsonResponse(200, { transcript: result.transcript });

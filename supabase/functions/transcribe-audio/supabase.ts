@@ -72,3 +72,17 @@ export function makeGetListProposalsLeft(
     return { remaining: row.remaining, limit: row.daily_limit };
   };
 }
+
+export function makeRecordListProposalTranscription(
+  admin: SupabaseClient,
+): TranscribeDeps["recordListProposalTranscription"] {
+  return async (accountId) => {
+    const { error } = await admin.rpc("record_list_proposal_usage", {
+      p_account_id: accountId,
+      p_from_transcription: true,
+    });
+    if (error) {
+      throw new Error(`failed to record list_proposal_usage: ${error.message}`);
+    }
+  };
+}
