@@ -7,7 +7,7 @@ struct TextFieldValueControl: View {
     @Binding var value: FieldValue?
 
     var body: some View {
-        CuratrTextField(placeholder: "Type a value", text: textBinding)
+        CuratrTextField(placeholder: "Type a value", text: textBinding, wraps: true)
     }
 
     private var textBinding: Binding<String> {
