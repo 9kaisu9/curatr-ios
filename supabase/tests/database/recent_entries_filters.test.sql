@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap;
 
-select plan(11);
+select plan(12);
 
 insert into auth.users (instance_id, id, aud, role, email)
 values ('00000000-0000-0000-0000-000000000000', '30030030-0300-3003-0030-030030030001', 'authenticated', 'authenticated', 'recent-filters@test.local');
@@ -25,8 +25,6 @@ values
 
 set role authenticated;
 set request.jwt.claims to '{"sub":"30030030-0300-3003-0030-030030030001","role":"authenticated"}';
-
-create temporary view names(call, names) as select 1, null::jsonb;
 
 select is(
     (select jsonb_agg(r -> 'entry' ->> 'name') from jsonb_array_elements(load_recent_entries(10)) as r),
@@ -71,9 +69,9 @@ select is(
 
 select is(
     (select jsonb_agg(r -> 'entry' ->> 'name') from jsonb_array_elements(
-        load_recent_entries(10, p_change => 'edited')) as r),
+        load_recent_entries(10, p_change => 'changed')) as r),
     '["Hike", "Wine B"]'::jsonb,
-    'edited passes only Entries changed since they were added'
+    'changed passes only Entries changed since they were added'
 );
 
 select is(
@@ -100,6 +98,13 @@ select is(
     jsonb_array_length(load_recent_entries(10, p_change => 'sideways')),
     0,
     'an unknown change passes nothing'
+);
+
+select is(
+    (select r -> 'entry' -> 'rating' from jsonb_array_elements(load_recent_entries(10)) as r
+     where r -> 'entry' ->> 'name' = 'Unrated'),
+    'null'::jsonb,
+    'an Entry in a List with Ratings off carries no Rating'
 );
 
 select * from finish();

@@ -139,7 +139,7 @@ enum RecentPeriod: String, Hashable, Codable, Sendable, CaseIterable {
 /// Whether an Entry has been changed since it was added.
 enum EntryChange: String, Hashable, Codable, Sendable, CaseIterable {
     case added
-    case edited
+    case changed
 }
 
 /// What the server narrows Recent Entries by before picking the most recent few; every criterion

@@ -5,7 +5,8 @@
 -- an app predating #300) gets exactly what it always did. Sorting stays on the phone.
 --
 -- Also carries `added_at`, as `load_entries` does for a List's owner: every Entry here is the
--- caller's own, and Recent Entries can sort by it.
+-- caller's own, and Recent Entries can sort by it. And it leaves out the Rating of an Entry in a
+-- List with Ratings off, which Recent Entries would otherwise show and sort by.
 drop function load_recent_entries(integer);
 
 create function load_recent_entries(
@@ -15,7 +16,7 @@ create function load_recent_entries(
     p_favorites_only boolean default false,
     -- Only Entries added or changed at or after this moment.
     p_changed_since timestamptz default null,
-    -- 'added' for Entries never changed since they were added, 'edited' for those that have been.
+    -- 'added' for Entries never changed since they were added, 'changed' for those that have been.
     p_change text default null,
     -- A Rating range, either end optional. Set, it passes only Entries in Lists with Ratings on
     -- that hold a Rating inside it.
@@ -31,13 +32,18 @@ as $$
         jsonb_agg(
             jsonb_build_object(
                 'list_id', e.list_id,
-                'entry', entry_json(e) || jsonb_build_object('added_at', e.created_at)
+                'entry', entry_json(e)
+                    || jsonb_build_object('added_at', e.created_at)
+                    -- A Rating kept from before the List switched Ratings off stays hidden, as the
+                    -- List's own screen hides it, so it neither shows nor sorts.
+                    || case when l.rating_enabled then '{}'::jsonb else jsonb_build_object('rating', null) end
             )
             order by e.updated_at desc, e.id
         ),
         '[]'::jsonb
     )
     from entry e
+    join list l on l.id = e.list_id
     where e.id in (
         select recent.id
         from entry recent
@@ -50,7 +56,7 @@ as $$
             and (
                 p_change is null
                 or (p_change = 'added' and recent.updated_at = recent.created_at)
-                or (p_change = 'edited' and recent.updated_at > recent.created_at)
+                or (p_change = 'changed' and recent.updated_at > recent.created_at)
             )
             and (
                 (p_rating_min is null and p_rating_max is null)

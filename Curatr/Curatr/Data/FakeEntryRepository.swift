@@ -79,7 +79,7 @@ actor FakeEntryRepository: EntryRepository {
         if let listIDs = criteria.listIDs, !listIDs.contains(recent.listID) { return false }
         if criteria.favoritesOnly, !entry.isFavorite { return false }
         if let since = criteria.changedSince, (changedAt[entry.id] ?? entry.addedAt ?? .distantPast) < since { return false }
-        if let change = criteria.change, (change == .edited) != editedEntryIDs.contains(entry.id) { return false }
+        if let change = criteria.change, (change == .changed) != editedEntryIDs.contains(entry.id) { return false }
         if criteria.ratingMin != nil || criteria.ratingMax != nil {
             guard let rating = entry.rating,
                 criteria.ratingMin.map({ rating >= $0 }) ?? true,

@@ -99,7 +99,7 @@ struct RecentEntriesView: View {
                     isOn: isQueryActive
                 ) { isSortingAndFiltering = true }
                 .accessibilityValue(isQueryActive ? "On" : "")
-                .disabled(rows == nil)
+                .disabled(rows == nil && loadErrorMessage == nil)
             }
             .task { await load() }
             .onChange(of: query) { old, new in
@@ -127,7 +127,7 @@ struct RecentEntriesView: View {
     }
 
     private var isQueryActive: Bool {
-        !query.sorts.isEmpty || query.criteria(now: Date(), calendar: .current) != RecentEntryCriteria()
+        !query.sorts.isEmpty || isFiltered
     }
 
     /// Whether a filter narrows what's loaded, so an empty screen says nothing matched rather than

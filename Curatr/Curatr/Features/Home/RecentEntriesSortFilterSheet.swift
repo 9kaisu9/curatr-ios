@@ -242,7 +242,7 @@ private extension EntryChange {
     var label: String {
         switch self {
         case .added: "Added"
-        case .edited: "Edited"
+        case .changed: "Changed"
         }
     }
 }

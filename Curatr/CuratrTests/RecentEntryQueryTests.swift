@@ -86,7 +86,7 @@ final class RecentEntryQueryTests: XCTestCase {
         let query = RecentEntryQuery(filters: [
             .lists([wines.id, books.id]),
             .favoritesOnly,
-            .change(.edited),
+            .change(.changed),
             .ratingRange(min: 7, max: nil),
         ])
 
@@ -95,7 +95,7 @@ final class RecentEntryQueryTests: XCTestCase {
         XCTAssertEqual(criteria, RecentEntryCriteria(
             listIDs: [wines.id, books.id],
             favoritesOnly: true,
-            change: .edited,
+            change: .changed,
             ratingMin: 7,
             ratingMax: nil
         ))

@@ -179,7 +179,7 @@ final class FakeEntryRepositoryTests: XCTestCase {
         XCTAssertEqual(recent.map(\.entry.name), ["Barolo"])
     }
 
-    func testRecentEntriesFilteredToAddedOrEdited() async throws {
+    func testRecentEntriesFilteredToAddedOrChanged() async throws {
         let repository = FakeEntryRepository()
         var barolo = named("Barolo")
         _ = try await repository.save(entry: barolo, to: ListID())
@@ -188,10 +188,10 @@ final class FakeEntryRepositoryTests: XCTestCase {
         try await repository.update(entry: barolo)
 
         let added = try await repository.loadRecent(limit: 10, criteria: RecentEntryCriteria(change: .added))
-        let edited = try await repository.loadRecent(limit: 10, criteria: RecentEntryCriteria(change: .edited))
+        let changed = try await repository.loadRecent(limit: 10, criteria: RecentEntryCriteria(change: .changed))
 
         XCTAssertEqual(added.map(\.entry.name), ["Rioja"])
-        XCTAssertEqual(edited.map(\.entry.name), ["Barolo"])
+        XCTAssertEqual(changed.map(\.entry.name), ["Barolo"])
     }
 
     func testRecentEntriesFilteredToFavoritesAndARatingRange() async throws {

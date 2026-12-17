@@ -288,7 +288,6 @@
 		BA150B7D7069C8EFFDA94993 /* FakePhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47C4DCA061B92D19CAECFDC9 /* FakePhotoStore.swift */; };
 		BA64393AAFD649BF603A5162 /* PhotoSourcePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4C2DEEEBF95324D39F1815 /* PhotoSourcePicker.swift */; };
 		BC321B7EDFEF603A7F26B665 /* ListID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 711AC813C37FF84972BE8FA5 /* ListID.swift */; };
-		BDA113909FD5398BA2948897 /* SortFilterSheetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C40FF44699162B42B5E4FA /* SortFilterSheetParts.swift */; };
 		BDCFDB4D12634080F6D0C2A0 /* ListAllowance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 991F21E311DE85CE22C78AD4 /* ListAllowance.swift */; };
 		BEDEB2466D3EB5819816F7D8 /* ListCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D6B767A8CB076B978F3EB3A /* ListCard.swift */; };
 		BEDF9D176DF540CEB938CBE6 /* CameraCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2B8300DB9410C667A07270F /* CameraCaptureView.swift */; };
@@ -346,6 +345,7 @@
 		DF14E064C661BA7897538895 /* VoiceEntryTranscriptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0176F3E8D20BB6E6C01D0FD7 /* VoiceEntryTranscriptStore.swift */; };
 		E06556685D9AEC47BCCCFF07 /* LocationAccessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D166D5A4F38D8D62442E61 /* LocationAccessTests.swift */; };
 		E0C83FF8357C54CC1260FC78 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8616EDF64728582849B3746 /* ProfileView.swift */; };
+		E184ACE3292C10179267F51A /* SortFilterSheetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D2A6A85A6F848DD9F2C2989 /* SortFilterSheetParts.swift */; };
 		E1A9291BC3010DAB86850F13 /* SupabaseEntryExtractorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80A56997C0F0427338109294 /* SupabaseEntryExtractorTests.swift */; };
 		E1B3705C66939E2CFEE67A44 /* VoiceEntryConsentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C32C1D0FA72E0C08BBF92A9 /* VoiceEntryConsentStore.swift */; };
 		E205699BCE084B6A5B070231 /* VarelaRound-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7CBD66B97A24390E4D5F8081 /* VarelaRound-Regular.ttf */; };
@@ -464,6 +464,7 @@
 		1B20B04FA8ADB40BC09EBE46 /* AppleSignInNonceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignInNonceTests.swift; sourceTree = "<group>"; };
 		1C7872714DB45773372BD22C /* CuratrTextStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrTextStyle.swift; sourceTree = "<group>"; };
 		1CF1150633FB3BF953825F5C /* NumberFieldValueControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumberFieldValueControl.swift; sourceTree = "<group>"; };
+		1D2A6A85A6F848DD9F2C2989 /* SortFilterSheetParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SortFilterSheetParts.swift; sourceTree = "<group>"; };
 		1D3C4D13F5AA09C518194417 /* IntegrationTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrationTestSupport.swift; sourceTree = "<group>"; };
 		1D597118803D883807B8106A /* VoiceEntryRecordingClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceEntryRecordingClock.swift; sourceTree = "<group>"; };
 		1D5E2B373951B59812620200 /* PhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStore.swift; sourceTree = "<group>"; };
@@ -667,7 +668,6 @@
 		A10BA62BDA5F0F4E6FAA7D8D /* StatusBarColorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarColorTests.swift; sourceTree = "<group>"; };
 		A28564D652AEB5EC39BA91B1 /* SupabaseSharingRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseSharingRepository.swift; sourceTree = "<group>"; };
 		A49A0DB7B594CCD5EE54AE49 /* SupabaseVoiceEntryConsentStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseVoiceEntryConsentStore.swift; sourceTree = "<group>"; };
-		A5C40FF44699162B42B5E4FA /* SortFilterSheetParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SortFilterSheetParts.swift; sourceTree = "<group>"; };
 		A7269EA527B354BA52B92B3C /* Supabase.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Supabase.xcconfig; sourceTree = "<group>"; };
 		A76A33E6853D9DA14151873F /* LinkPhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkPhotoStore.swift; sourceTree = "<group>"; };
 		AAEF3D75353EA9EC82B236D6 /* CuratrPro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuratrPro.swift; sourceTree = "<group>"; };
@@ -1030,6 +1030,7 @@
 				91FB426D6953DE18F50D79ED /* ListSymbolSticker.swift */,
 				5EA334030BE676EFCD1B1CA4 /* Neobrutalism.swift */,
 				905FBDC09B1F1139AB501707 /* OpenSettingsButton.swift */,
+				1D2A6A85A6F848DD9F2C2989 /* SortFilterSheetParts.swift */,
 				3209194A5BB36C4C756DD3D0 /* Theme.swift */,
 				7D7B1F7090B4C620D44BFD17 /* Fonts */,
 			);
@@ -1070,7 +1071,6 @@
 				351E7CDF77421ED574BB50AA /* ListEntriesView.swift */,
 				CB013E18798CDFDD7C63E2B9 /* ListHeader.swift */,
 				74B5A5571341EAA64C2573B2 /* ListIconView.swift */,
-				A5C40FF44699162B42B5E4FA /* SortFilterSheetParts.swift */,
 				36BB62E93C308923EBA4E686 /* StartersView.swift */,
 			);
 			path = ListBrowser;
@@ -1748,7 +1748,7 @@
 				24D269291C6AEAD627640B2B /* SignInView.swift in Sources */,
 				2C79412BDA3F1CA0F69A8D6D /* SignInWithAppleFailure.swift in Sources */,
 				22260950F6800D334B331DD6 /* SingleSelectFieldValueControl.swift in Sources */,
-				BDA113909FD5398BA2948897 /* SortFilterSheetParts.swift in Sources */,
+				E184ACE3292C10179267F51A /* SortFilterSheetParts.swift in Sources */,
 				98B1638E7CEEFC017D89EA9B /* SpreadsheetExport.swift in Sources */,
 				29EFCC0F34BB82AD50C3D49F /* SpreadsheetExportView.swift in Sources */,
 				44C705E044719F69F470A4A4 /* SpreadsheetImport.swift in Sources */,

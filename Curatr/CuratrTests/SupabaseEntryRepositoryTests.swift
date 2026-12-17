@@ -267,7 +267,7 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
             listIDs: [listID],
             favoritesOnly: true,
             changedSince: ISO8601DateFormatter().date(from: "2026-12-10T15:30:00Z"),
-            change: .edited,
+            change: .changed,
             ratingMin: 7,
             ratingMax: 9.5
         )
@@ -279,7 +279,7 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         XCTAssertEqual(encoded["p_list_ids"] as? [String], [listID.rawValue.uuidString])
         XCTAssertEqual(encoded["p_favorites_only"] as? Bool, true)
         XCTAssertEqual(encoded["p_changed_since"] as? String, "2026-12-10T15:30:00Z")
-        XCTAssertEqual(encoded["p_change"] as? String, "edited")
+        XCTAssertEqual(encoded["p_change"] as? String, "changed")
         XCTAssertEqual(encoded["p_rating_min"] as? Double, 7)
         XCTAssertEqual(encoded["p_rating_max"] as? Double, 9.5)
     }
