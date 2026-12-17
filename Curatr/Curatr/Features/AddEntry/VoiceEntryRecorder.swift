@@ -57,6 +57,9 @@ final class VoiceEntryRecorder {
     /// alongside the proposed fields afterward) without waiting on the whole pipeline. Empty before
     /// the first recording and while transcription itself is still in progress.
     private(set) var transcript = ""
+    /// Why the last transcription failed, when it did — so a screen other than Voice Entry's
+    /// (Describe a List, #245) can say it in its own words.
+    private(set) var transcriptionError: TranscriberError?
 
     private var audioRecorder: AVAudioRecorder?
     private var recordingURL: URL?
@@ -145,6 +148,7 @@ final class VoiceEntryRecorder {
         }
 
         state = .processing
+        transcriptionError = nil
         do {
             transcript = try await Self.transcribe(
                 audioFileURL: recordingURL,
@@ -153,6 +157,7 @@ final class VoiceEntryRecorder {
             )
             return transcript
         } catch {
+            transcriptionError = error as? TranscriberError
             state = .failed(message: error.localizedDescription, canRetryExtraction: false)
             return nil
         }

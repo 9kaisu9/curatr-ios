@@ -80,8 +80,8 @@ targets:
           # Variable: its ExtraBold is a named instance, which `UIFont(name:)` finds.
           - Nunito[wght].ttf
         NSCameraUsageDescription: "Curatr uses your camera to take photos of your Entries and for a List's icon."
-        NSMicrophoneUsageDescription: "Curatr uses your microphone to record a Voice Entry."
-        NSSpeechRecognitionUsageDescription: "Curatr uses speech recognition to transcribe a Voice Entry."
+        NSMicrophoneUsageDescription: "Curatr uses your microphone to record a Voice Entry, or the idea for a List you describe."
+        NSSpeechRecognitionUsageDescription: "Curatr uses speech recognition to transcribe a Voice Entry, or the idea for a List you describe."
         NSLocationWhenInUseUsageDescription: "Curatr uses your location to suggest places near you and to mark where an Entry happened."
         # `curatr://grant/<token>` and `curatr://share/<token>` (`SharingLink`): a custom scheme,
         # since Universal Links need both a web domain (#35) and the paid Developer Program's

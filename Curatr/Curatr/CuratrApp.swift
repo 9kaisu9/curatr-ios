@@ -322,7 +322,11 @@ private struct SignedInRootView: View {
         _moderationRepository = State(initialValue: FakeModerationRepository())
         entryExtractor = FakeEntryExtractor()
         listProposer = FakeListProposer()
-        listDescriptionTranscriber = FakeTranscriber()
+        // Every recording "hears" the same idea, so speaking runs end to end on the Simulator.
+        listDescriptionTranscriber = FakeTranscriber(results: Array(
+            repeating: .success("Ramen shops I've tried, with the broth and how long the queue was"),
+            count: 100
+        ))
         transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()
         // One fake behind all three, so buying turns the allowance monthly and lifts the List limit.

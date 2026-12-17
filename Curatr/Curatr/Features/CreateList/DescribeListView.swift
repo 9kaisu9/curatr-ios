@@ -55,6 +55,7 @@ struct DescribeListView: View {
     let onResult: (Result<ListProposal, ListProposerError>) -> Void
 
     @Environment(\.listProposals) private var listProposals
+    @Environment(\.scenePhase) private var scenePhase
     @State private var recorder = VoiceEntryRecorder()
     @State private var isProposing = false
     @FocusState private var isTextFocused: Bool
@@ -73,9 +74,11 @@ struct DescribeListView: View {
                         .focused($isTextFocused)
                         .disabled(isBusy)
                         .accessibilityIdentifier("describe-list-text")
-                    speakRow
-                    CuratrPillButton(title: isProposing ? "Proposing…" : "Propose a List", fillWidth: true, action: proposeTyped)
-                        .disabled(isBusy || trimmedText.isEmpty)
+                    if recorder.state != .recording && recorder.state != .processing {
+                        CuratrPillButton(title: isProposing ? "Proposing…" : "Propose a List", fillWidth: true, action: proposeTyped)
+                            .disabled(isBusy || trimmedText.isEmpty)
+                    }
+                    speakSection
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.vertical, CuratrSpacing.large)
@@ -84,41 +87,82 @@ struct DescribeListView: View {
         }
         .background(CuratrColor.background)
         .interactiveDismissDisabled(isBusy)
+        // The same feel as a Voice Entry: a tap as recording starts and as it stops.
+        .sensoryFeedback(trigger: recorder.state) { old, new in
+            if new == .recording { return .start }
+            if old == .recording { return .stop }
+            return nil
+        }
+        // And the same two-minute limit, stopping and proposing what was said.
+        .onChange(of: recorder.elapsed) { _, elapsed in
+            if VoiceEntryRecordingClock.hasReachedLimit(elapsed: elapsed), recorder.state == .recording {
+                stopAndPropose()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { recorder.refreshMicrophonePermission() }
+        }
     }
 
+    /// Speaking, drawn as a Voice Entry is: the round record button, then while recording the live
+    /// waveform, the time, and the round stop button, which proposes what was said.
     @ViewBuilder
-    private var speakRow: some View {
-        switch recorder.state {
-        case .recording:
-            CuratrPillButton(title: "Stop and Propose", filled: false, fillWidth: true, action: stopAndPropose)
-        case .processing:
-            HStack(spacing: CuratrSpacing.small) {
+    private var speakSection: some View {
+        VStack(spacing: CuratrSpacing.medium) {
+            switch recorder.state {
+            case .ready:
+                Text("Or say it")
+                    .curatrText(.secondary)
+                RoundRecordButton(systemName: "mic.fill", accessibilityLabel: "Start recording", action: startRecording)
+                    .disabled(isProposing)
+            case .recording:
+                VoiceLevelBars(levels: recorder.levels)
+                    .frame(height: 48)
+                Group {
+                    if let countdown = VoiceEntryRecordingClock.countdown(elapsed: recorder.elapsed) {
+                        Text("Stopping in \(countdown)")
+                            .curatrText(.control, color: CuratrColor.error)
+                    } else {
+                        Text(VoiceEntryRecordingClock.elapsedText(recorder.elapsed))
+                            .curatrText(.control)
+                    }
+                }
+                .monospacedDigit()
+                RoundRecordButton(systemName: "stop.fill", accessibilityLabel: "Stop recording and propose a List", action: stopAndPropose)
+                Text("Tap stop when you're done, and AI proposes your List.")
+                    .curatrText(.caption)
+                    .multilineTextAlignment(.center)
+            case .processing:
                 ProgressView()
-                Text("Listening back…").curatrText(.secondary)
+                Text(isProposing ? "Proposing a List…" : "Working out what you said…")
+                    .curatrText(.secondary)
+            case .microphoneDenied:
+                Text("Curatr needs microphone access to hear your idea. Allow it in Settings, or type instead.")
+                    .curatrText(.secondary)
+                    .multilineTextAlignment(.center)
+                OpenSettingsButton()
+            case .failed:
+                Text(speakingFailureMessage)
+                    .curatrText(.secondary, color: CuratrColor.error)
+                    .multilineTextAlignment(.center)
+                RoundRecordButton(systemName: "mic.fill", accessibilityLabel: "Record again", action: startRecording)
             }
-        case .microphoneDenied:
-            Text("Curatr can't use the microphone. Allow it in Settings, or type instead.")
-                .curatrText(.caption)
-        case .failed(let message, _):
-            VStack(alignment: .leading, spacing: CuratrSpacing.small) {
-                Text(message).curatrText(.caption, color: CuratrColor.error)
-                speakButton
-            }
-        case .ready:
-            speakButton
         }
+        .frame(maxWidth: .infinity)
+        .padding(.top, CuratrSpacing.medium)
     }
 
-    private var speakButton: some View {
-        Button {
-            isTextFocused = false
-            Task { await recorder.startRecording() }
-        } label: {
-            Label("Speak Instead", systemImage: "mic")
-                .curatrText(.control)
+    /// Voice Entry's own messages name Voice Entry; here only the day's limit keeps its words.
+    private var speakingFailureMessage: String {
+        if case let .dailyLimitReached(limit) = recorder.transcriptionError {
+            return ListProposerError.dailyLimitReached(limit: limit).localizedDescription
         }
-        .buttonStyle(.curatr)
-        .disabled(isBusy)
+        return "Couldn't make out what you said. Try again, or type it instead."
+    }
+
+    private func startRecording() {
+        isTextFocused = false
+        Task { await recorder.startRecording() }
     }
 
     private var isBusy: Bool {
