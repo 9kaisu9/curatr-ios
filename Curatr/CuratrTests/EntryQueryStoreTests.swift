@@ -105,4 +105,32 @@ final class EntryQueryStoreTests: XCTestCase {
 
         XCTAssertEqual(store.query(for: listID), EntryQuery())
     }
+
+    // MARK: Recent Entries (#300)
+
+    func testRecentEntriesOpenWithNothingAppliedUntilTheyreNarrowed() {
+        XCTAssertEqual(EntryQueryStore(defaults: defaults).recentQuery(), RecentEntryQuery())
+    }
+
+    func testRecentEntriesReopenWithTheSortAndFiltersTheyWereLeftWith() {
+        let query = RecentEntryQuery(
+            sorts: [RecentEntrySort(key: .list, ascending: true), RecentEntrySort(key: .rating, ascending: false)],
+            filters: [.lists([ListID()]), .favoritesOnly, .changedWithin(.lastSevenDays), .change(.added), .ratingRange(min: 7, max: nil)]
+        )
+
+        EntryQueryStore(defaults: defaults).saveRecent(query)
+
+        XCTAssertEqual(EntryQueryStore(defaults: defaults).recentQuery(), query)
+    }
+
+    func testRecentEntriesKeepTheirStateApartFromEveryList() {
+        let store = EntryQueryStore(defaults: defaults)
+        let listID = ListID()
+
+        store.saveRecent(RecentEntryQuery(filters: [.favoritesOnly]))
+
+        XCTAssertEqual(store.query(for: listID), EntryQuery())
+        store.saveRecent(RecentEntryQuery())
+        XCTAssertEqual(store.recentQuery(), RecentEntryQuery())
+    }
 }

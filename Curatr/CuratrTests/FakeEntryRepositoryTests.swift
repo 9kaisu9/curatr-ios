@@ -164,6 +164,66 @@ final class FakeEntryRepositoryTests: XCTestCase {
     }
 
 
+    // MARK: Recent Entries' filters (#300)
+
+    func testRecentEntriesFilteredToAListNarrowBeforeTheLimit() async throws {
+        let wines = ListID()
+        let books = ListID()
+        let repository = FakeEntryRepository()
+        _ = try await repository.save(entry: named("Barolo"), to: wines)
+        _ = try await repository.save(entry: named("Emma"), to: books)
+        _ = try await repository.save(entry: named("Middlemarch"), to: books)
+
+        let recent = try await repository.loadRecent(limit: 1, criteria: RecentEntryCriteria(listIDs: [wines]))
+
+        XCTAssertEqual(recent.map(\.entry.name), ["Barolo"])
+    }
+
+    func testRecentEntriesFilteredToAddedOrChanged() async throws {
+        let repository = FakeEntryRepository()
+        var barolo = named("Barolo")
+        _ = try await repository.save(entry: barolo, to: ListID())
+        _ = try await repository.save(entry: named("Rioja"), to: ListID())
+        barolo.setRating(8)
+        try await repository.update(entry: barolo)
+
+        let added = try await repository.loadRecent(limit: 10, criteria: RecentEntryCriteria(change: .added))
+        let changed = try await repository.loadRecent(limit: 10, criteria: RecentEntryCriteria(change: .changed))
+
+        XCTAssertEqual(added.map(\.entry.name), ["Rioja"])
+        XCTAssertEqual(changed.map(\.entry.name), ["Barolo"])
+    }
+
+    func testRecentEntriesFilteredToFavoritesAndARatingRange() async throws {
+        let repository = FakeEntryRepository()
+        var barolo = named("Barolo")
+        barolo.setRating(9)
+        var rioja = named("Rioja")
+        rioja.setRating(6)
+        let baroloID = try await repository.save(entry: barolo, to: ListID())
+        _ = try await repository.save(entry: rioja, to: ListID())
+        _ = try await repository.save(entry: named("Unrated"), to: ListID())
+        try await repository.setFavorite(entryID: baroloID, isFavorite: true)
+
+        let favorites = try await repository.loadRecent(limit: 10, criteria: RecentEntryCriteria(favoritesOnly: true))
+        let rated = try await repository.loadRecent(limit: 10, criteria: RecentEntryCriteria(ratingMin: 5, ratingMax: 7))
+
+        XCTAssertEqual(favorites.map(\.entry.name), ["Barolo"])
+        XCTAssertEqual(rated.map(\.entry.name), ["Rioja"])
+    }
+
+    func testRecentEntriesFilteredToThoseChangedSinceAMoment() async throws {
+        let repository = FakeEntryRepository()
+        _ = try await repository.save(entry: named("Barolo"), to: ListID())
+        let since = Date()
+
+        let recent = try await repository.loadRecent(limit: 10, criteria: RecentEntryCriteria(changedSince: since))
+        let earlier = try await repository.loadRecent(limit: 10, criteria: RecentEntryCriteria(changedSince: since.addingTimeInterval(-60)))
+
+        XCTAssertEqual(recent, [])
+        XCTAssertEqual(earlier.map(\.entry.name), ["Barolo"])
+    }
+
     // MARK: Favorite (#192)
 
     func testSettingTheMarkIsWhatTheNextLoadReturns() async throws {

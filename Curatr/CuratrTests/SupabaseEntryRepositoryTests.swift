@@ -250,6 +250,40 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
         XCTAssertTrue(encoded["p_rating"] is NSNull)
     }
 
+    // MARK: Recent Entries' filters (#300)
+
+    func testRecentEntriesWithNoCriteriaSendOnlyTheLimit() throws {
+        let encoded = try JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(LoadRecentEntriesParams(limit: 50, criteria: RecentEntryCriteria()))
+        ) as! [String: Any]
+
+        // Exactly what a backend from before #300 takes, so home keeps loading during a rollout.
+        XCTAssertEqual(Set(encoded.keys), ["p_limit"])
+    }
+
+    func testRecentEntriesSendEveryCriterionThatNarrows() throws {
+        let listID = ListID(rawValue: uuid("a1"))
+        let criteria = RecentEntryCriteria(
+            listIDs: [listID],
+            favoritesOnly: true,
+            changedSince: ISO8601DateFormatter().date(from: "2026-12-10T15:30:00Z"),
+            change: .changed,
+            ratingMin: 7,
+            ratingMax: 9.5
+        )
+
+        let encoded = try JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(LoadRecentEntriesParams(limit: 50, criteria: criteria))
+        ) as! [String: Any]
+
+        XCTAssertEqual(encoded["p_list_ids"] as? [String], [listID.rawValue.uuidString])
+        XCTAssertEqual(encoded["p_favorites_only"] as? Bool, true)
+        XCTAssertEqual(encoded["p_changed_since"] as? String, "2026-12-10T15:30:00Z")
+        XCTAssertEqual(encoded["p_change"] as? String, "changed")
+        XCTAssertEqual(encoded["p_rating_min"] as? Double, 7)
+        XCTAssertEqual(encoded["p_rating_max"] as? Double, 9.5)
+    }
+
     // MARK: Photos
 
     func testSendsTheMainPhotoAndEachFieldsPhotosInOrder() throws {
