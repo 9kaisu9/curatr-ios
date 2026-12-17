@@ -182,6 +182,10 @@ private struct SignedInRootView: View {
         // and Add Entry all have something to open on a fresh Simulator launch — and, through the
         // second, an Entry's Place, the Place picker and a Date filter.
         let fixtureListID = ListID()
+        // Fresh Lists each launch take a fresh sort and filter with them; Recent Entries' are kept under
+        // one key whatever the Lists, so they're cleared here to start alike, and a UI test's left
+        // over never narrows the next one's (#300).
+        EntryQueryStore().saveRecent(RecentEntryQuery())
         var fixtureSchema = EditListFixtures.editingExistingSchema
         // `-fakeRequiredPhotoField YES` gives it a required Photo Field, which stops Spreadsheet
         // Import (#250), so a UI test can show that screen.

@@ -53,11 +53,11 @@ actor SupabaseEntryRepository: EntryRepository {
         return loaded.map(\.entry)
     }
 
-    func loadRecent(limit: Int) async throws -> [RecentEntry] {
+    func loadRecent(limit: Int, criteria: RecentEntryCriteria) async throws -> [RecentEntry] {
         let loaded: [LoadedRecentEntry]
         do {
             loaded = try await client
-                .rpc("load_recent_entries", params: LoadRecentEntriesParams(limit: limit))
+                .rpc("load_recent_entries", params: LoadRecentEntriesParams(limit: limit, criteria: criteria))
                 .execute()
                 .value
         } catch {
@@ -429,11 +429,36 @@ struct LoadEntriesParams: Encodable, Sendable {
     }
 }
 
+/// `load_recent_entries`' parameters: the limit, and each criterion that narrows. One that doesn't is
+/// left out, so the function's own default — narrowing nothing — applies.
 struct LoadRecentEntriesParams: Encodable, Sendable {
     let limit: Int
+    let listIDs: [UUID]?
+    let favoritesOnly: Bool
+    /// ISO 8601, as Postgres reads a `timestamptz`.
+    let changedSince: String?
+    let change: String?
+    let ratingMin: Double?
+    let ratingMax: Double?
+
+    init(limit: Int, criteria: RecentEntryCriteria) {
+        self.limit = limit
+        listIDs = criteria.listIDs.map { $0.map(\.rawValue).sorted { $0.uuidString < $1.uuidString } }
+        favoritesOnly = criteria.favoritesOnly
+        changedSince = criteria.changedSince.map { ISO8601DateFormatter().string(from: $0) }
+        change = criteria.change?.rawValue
+        ratingMin = criteria.ratingMin
+        ratingMax = criteria.ratingMax
+    }
 
     enum CodingKeys: String, CodingKey {
         case limit = "p_limit"
+        case listIDs = "p_list_ids"
+        case favoritesOnly = "p_favorites_only"
+        case changedSince = "p_changed_since"
+        case change = "p_change"
+        case ratingMin = "p_rating_min"
+        case ratingMax = "p_rating_max"
     }
 }
 

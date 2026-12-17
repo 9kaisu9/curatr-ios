@@ -130,6 +130,12 @@ The mark's glyph is not chosen yet (#191).
 
 _Avoid:_ "star" (reads as a **Rating**), "like" (a reaction from other people), "pick", "bookmark", "save" (each implies a viewer's own list, which a Favorite is not).
 
+## Recent Entries
+
+The **Entries** an **Account** most recently added or changed, across every **List** it owns. Watched Lists are not included. Home shows the latest few, always most recently changed first. Behind them, a screen shows up to 50, each with the List it is in. Marking a **Favorite** is not a change, so it never moves an Entry up.
+
+That screen has its own Sort & Filter (#300). It looks and works like a List's, but it spans many **Schemas**, so it offers nothing that belongs to one: no **Field** and no **Place**. It sorts by last changed, date added, **Name**, List or **Rating**. It filters by which Lists, Favorites only, when (today, the last 7 days or the last 30 days), whether an Entry has been changed since it was added, and a Rating range. A Rating range never passes an Entry in a List with Ratings off. Filters narrow *before* the 50 are picked, so filtering to one List shows that List's 50 most recent Entries, not whichever of them were among the Account's 50. The device remembers the screen's sort and filters between visits, as it does a List's.
+
 ## Voice Entry
 
 Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, *proposing* a value for each Field it can fill. The proposal is always confirmed by the user before it becomes an **Entry** — Voice Entry never writes silently, and any required Field the speech left empty must be filled, by typing or by re-recording, before the Entry can be saved. It only creates Entries; it never updates an existing one. How it words a Text Field follows the List's **Writing Style**. Curatr's core differentiator, and a metered (paid) feature.

@@ -12,8 +12,9 @@ protocol EntryRepository: Sendable {
     func load(listID: ListID) async throws -> [Entry]
 
     /// The Entries the signed-in Account most recently added or changed, across every List it owns,
-    /// most recent first and at most `limit` of them — home's Recent Entries.
-    func loadRecent(limit: Int) async throws -> [RecentEntry]
+    /// most recent first and at most `limit` of them — home's Recent Entries — among those that meet
+    /// `criteria`, which narrows before the limit applies (#300).
+    func loadRecent(limit: Int, criteria: RecentEntryCriteria) async throws -> [RecentEntry]
 
     /// Saves an edit of an existing Entry: its Name, Rating, and the value of every Field the draft
     /// carries. A value for a Field the draft doesn't carry is left as stored. Throws
@@ -44,4 +45,11 @@ protocol EntryRepository: Sendable {
 
     /// Undo Import: removes exactly `entryIDs` from the List, and nothing else. The owner's alone.
     func undoImport(_ entryIDs: [EntryID], from listID: ListID) async throws
+}
+
+extension EntryRepository {
+    /// The Account's most recently added or changed Entries, narrowed by nothing.
+    func loadRecent(limit: Int) async throws -> [RecentEntry] {
+        try await loadRecent(limit: limit, criteria: RecentEntryCriteria())
+    }
 }

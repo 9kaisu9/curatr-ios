@@ -17,8 +17,8 @@ import SwiftUI
 /// by "Search this area" (#158) shows here as "In this area", to be removed but not added; while the
 /// List has Places off it's hidden, and kept.
 ///
-/// The whole sheet is one `List` rather than a `ScrollView`, since that's what gives the sort
-/// factors drag-to-reorder; it's styled to read as Curatr's usual cards on its usual background.
+/// Its frame and cards are `SortFilterSheetFrame`'s and its neighbours', shared with Recent Entries'
+/// sheet so the two look alike.
 struct EntrySortFilterSheet: View {
     let schema: SchemaDraft
     /// The List's fetched Entries, for which retired Options an Option filter still offers.
@@ -30,7 +30,6 @@ struct EntrySortFilterSheet: View {
     let onApply: (_ sorts: [EntrySort], _ filters: [EntryFilter]) -> Void
     /// The draft being edited, starting from what the List shows now.
     @State private var query: EntryQuery
-    @Environment(\.dismiss) private var dismiss
 
     init(
         query: EntryQuery,
@@ -47,57 +46,17 @@ struct EntrySortFilterSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            CuratrModalHeader(title: "Sort & Filter", onClose: { dismiss() })
-            List {
-                Section {
-                    sortSection
-                } header: {
-                    sectionHeader("Sort")
-                }
-                Section {
-                    filterSection
-                } header: {
-                    sectionHeader("Filter")
-                }
-            }
-            .curatrScrollEdgeLine()
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            actionBar
+        SortFilterSheetFrame(onApply: { onApply(query.sorts, query.filters) }) {
+            sortSection
+        } filter: {
+            filterSection
         }
-        .background(CuratrColor.background)
         // A factor or filter left over from a Field since deleted, or from Ratings switched off,
         // isn't applied and can't be edited here, so it's dropped rather than kept as an invisible row.
         .onAppear {
             query.sorts.removeAll { !availableKeys.contains($0.key) }
             query.filters.removeAll { $0.subject != .area && !availableSubjects.contains($0.subject) }
         }
-    }
-
-    private var actionBar: some View {
-        VStack(spacing: 0) {
-            Rectangle()
-                .fill(CuratrColor.border)
-                .frame(height: 1)
-            HStack(spacing: CuratrSpacing.medium) {
-                CuratrPillButton(title: "Cancel", filled: false, fillWidth: true) { dismiss() }
-                CuratrPillButton(title: "Apply", fillWidth: true) {
-                    onApply(query.sorts, query.filters)
-                    dismiss()
-                }
-            }
-            .padding(.horizontal, CuratrSpacing.screenHorizontal)
-            .padding(.vertical, CuratrSpacing.medium)
-        }
-    }
-
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .curatrText(.modalTitle)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, CuratrSpacing.large)
-            .background(CuratrColor.background)
     }
 
     // MARK: Sort
@@ -110,7 +69,7 @@ struct EntrySortFilterSheet: View {
     private var sortSection: some View {
         ForEach(query.sorts, id: \.key) { sort in
             sortRow(sort)
-                .curatrListRow()
+                .sortFilterListRow()
         }
         .onMove { query.sorts.move(fromOffsets: $0, toOffset: $1) }
 
@@ -126,7 +85,7 @@ struct EntrySortFilterSheet: View {
                             }
                         }
                     }) {
-                        addMenuLabel(query.sorts.isEmpty ? "+ Sort By" : "+ Then By")
+                        SortFilterAddMenuLabel(title: query.sorts.isEmpty ? "+ Sort By" : "+ Then By")
                     }
                 }
                 Spacer(minLength: 0)
@@ -148,62 +107,17 @@ struct EntrySortFilterSheet: View {
                     .curatrText(.caption)
             }
         }
-        .curatrListRow()
+        .sortFilterListRow()
     }
 
     private func sortRow(_ sort: EntrySort) -> some View {
-        HStack(spacing: CuratrSpacing.medium) {
-            Image(systemName: "line.3.horizontal")
-                .foregroundStyle(CuratrColor.secondaryText)
-                .accessibilityHidden(true)
-            Text(sort.key.label(in: schema))
-                .curatrText(.rowTitle)
-                .lineLimit(1)
-            Spacer(minLength: CuratrSpacing.small)
-            Button { toggleDirection(of: sort.key) } label: {
-                HStack(spacing: CuratrSpacing.xs) {
-                    Image(systemName: sort.ascending ? "arrow.up" : "arrow.down")
-                    Text(sort.key.directionLabel(ascending: sort.ascending, in: schema))
-                }
-                .lineLimit(1)
-                .fixedSize()
-                .curatrText(.control)
-                .padding(.horizontal, CuratrSpacing.medium)
-                .padding(.vertical, CuratrSpacing.small)
-                .background(CuratrColor.atRest)
-                .curatrPillShape()
-            }
-            .buttonStyle(.curatr)
-            .accessibilityHint("Switches between ascending and descending")
-            removeButton(accessibilityLabel: "Remove \(sort.key.label(in: schema)) from sort") {
-                query.sorts.removeAll { $0.key == sort.key }
-            }
-        }
-        .padding(.horizontal, CuratrSpacing.cardPadding)
-        .padding(.vertical, CuratrSpacing.small)
-        // Only holds its controls, so flat (`CuratrElevation`).
-        .curatrShape(.card, fill: CuratrColor.surface)
-    }
-
-    /// The pill a "+ Sort By" or "+ Add Filter" menu opens from, matching an outline `CuratrPillButton`.
-    private func addMenuLabel(_ title: String) -> some View {
-        Text(title)
-            .curatrText(.button, color: CuratrColor.onButton)
-            .padding(.horizontal, CuratrSpacing.large)
-            .frame(minHeight: 44)
-            .curatrShape(.pill, fill: CuratrColor.button, border: CuratrColor.buttonBorder, elevation: .pressable)
-    }
-
-    private func removeButton(accessibilityLabel: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "xmark")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(CuratrColor.onButton)
-                .frame(width: 32, height: 32)
-                .curatrShape(.iconButton, fill: CuratrColor.button, border: CuratrColor.buttonBorder, elevation: .pressable)
-        }
-        .buttonStyle(.curatr)
-        .accessibilityLabel(accessibilityLabel)
+        SortFactorRow(
+            label: sort.key.label(in: schema),
+            ascending: sort.ascending,
+            directionLabel: sort.key.directionLabel(ascending: sort.ascending, in: schema),
+            onToggleDirection: { toggleDirection(of: sort.key) },
+            onRemove: { query.sorts.removeAll { $0.key == sort.key } }
+        )
     }
 
     private func toggleDirection(of key: EntrySortKey) {
@@ -235,7 +149,7 @@ struct EntrySortFilterSheet: View {
     private var filterSection: some View {
         ForEach(filters.filter { isShown($0.subject) }, id: \.subject) { filter in
             filterCard(filter.subject)
-                .curatrListRow()
+                .sortFilterListRow()
         }
 
         let unusedSubjects = availableSubjects.filter { subject in !filters.contains { $0.subject == subject } }
@@ -244,7 +158,7 @@ struct EntrySortFilterSheet: View {
                 CuratrMenu(items: unusedSubjects.map { subject in
                     CuratrMenuItem(label(for: subject)) { addFilter(on: subject) }
                 }) {
-                    addMenuLabel("+ Add Filter")
+                    SortFilterAddMenuLabel(title: "+ Add Filter")
                 }
             }
             Spacer(minLength: 0)
@@ -253,23 +167,12 @@ struct EntrySortFilterSheet: View {
                 CuratrPillButton(title: "Clear All", filled: false) { filters.removeAll { isShown($0.subject) } }
             }
         }
-        .curatrListRow()
+        .sortFilterListRow()
     }
 
     private func filterCard(_ subject: EntryFilterSubject) -> some View {
-        CuratrCard {
-            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-                HStack {
-                    Text(label(for: subject))
-                        .curatrText(.rowTitle)
-                    Spacer(minLength: CuratrSpacing.small)
-                    removeButton(accessibilityLabel: "Remove \(label(for: subject)) filter") {
-                        setFilter(nil, for: subject)
-                    }
-                }
-                control(for: subject)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        FilterCard(title: label(for: subject), onRemove: { setFilter(nil, for: subject) }) {
+            control(for: subject)
         }
     }
 
@@ -457,15 +360,7 @@ struct EntrySortFilterSheet: View {
     }
 
     private func pill(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .curatrText(.control)
-                .padding(.horizontal, CuratrSpacing.medium)
-                .padding(.vertical, CuratrSpacing.small)
-                .background(isSelected ? CuratrColor.selected : CuratrColor.atRest)
-                .curatrPillShape()
-        }
-        .buttonStyle(.curatr)
+        SortFilterPill(title: title, isSelected: isSelected, action: action)
     }
 
     // MARK: Filters by subject
@@ -484,23 +379,6 @@ struct EntrySortFilterSheet: View {
         } else if let filter {
             filters.append(filter)
         }
-    }
-}
-
-private extension View {
-    /// A `List` row that reads as a plain stack of cards: no row background or separator, and
-    /// Curatr's screen gutters rather than the List's own insets.
-    func curatrListRow() -> some View {
-        listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(
-                EdgeInsets(
-                    top: CuratrSpacing.small / 2,
-                    leading: CuratrSpacing.screenHorizontal,
-                    bottom: CuratrSpacing.small / 2,
-                    trailing: CuratrSpacing.screenHorizontal
-                )
-            )
     }
 }
 

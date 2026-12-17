@@ -17,6 +17,11 @@ actor FakeEntryRepository: EntryRepository {
     private var entriesByListID: [ListID: [Entry]]
     /// Every live Entry, most recently added or changed first — what `updated_at` orders by for real.
     private var recentEntryIDs: [EntryID]
+    /// When each Entry was last added or changed here, for a When filter on Recent Entries. A seeded
+    /// Entry counts as changed when it was added, or never.
+    private var changedAt: [EntryID: Date] = [:]
+    /// Entries changed since they were added here.
+    private var editedEntryIDs: Set<EntryID> = []
 
     init(
         entriesByListID: [ListID: [Entry]] = [:],
@@ -44,6 +49,7 @@ actor FakeEntryRepository: EntryRepository {
             saved.addedAt = Date()
             entriesByListID[listID, default: []].insert(saved, at: 0)
             recentEntryIDs.insert(EntryID(rawValue: entry.id), at: 0)
+            changedAt[saved.id] = saved.addedAt
         }
         return EntryID(rawValue: entry.id)
     }
@@ -55,14 +61,32 @@ actor FakeEntryRepository: EntryRepository {
         return entriesByListID[listID] ?? []
     }
 
-    func loadRecent(limit: Int) async throws -> [RecentEntry] {
+    /// As `load_recent_entries` narrows, save that a Rating range can't tell a List with Ratings off
+    /// from one with them on, so it reads every Entry's Rating.
+    func loadRecent(limit: Int, criteria: RecentEntryCriteria) async throws -> [RecentEntry] {
         if let loadError {
             throw loadError
         }
-        return recentEntryIDs.prefix(limit).compactMap { entryID in
+        let recent = recentEntryIDs.compactMap { entryID -> RecentEntry? in
             guard let (listID, index) = try? locate(entryID) else { return nil }
             return RecentEntry(listID: listID, entry: entriesByListID[listID]![index])
         }
+        return Array(recent.filter { meets(criteria, $0) }.prefix(limit))
+    }
+
+    private func meets(_ criteria: RecentEntryCriteria, _ recent: RecentEntry) -> Bool {
+        let entry = recent.entry
+        if let listIDs = criteria.listIDs, !listIDs.contains(recent.listID) { return false }
+        if criteria.favoritesOnly, !entry.isFavorite { return false }
+        if let since = criteria.changedSince, (changedAt[entry.id] ?? entry.addedAt ?? .distantPast) < since { return false }
+        if let change = criteria.change, (change == .edited) != editedEntryIDs.contains(entry.id) { return false }
+        if criteria.ratingMin != nil || criteria.ratingMax != nil {
+            guard let rating = entry.rating,
+                criteria.ratingMin.map({ rating >= $0 }) ?? true,
+                criteria.ratingMax.map({ rating <= $0 }) ?? true
+            else { return false }
+        }
+        return true
     }
 
     func update(entry draft: EntryDraft) async throws {
@@ -70,6 +94,8 @@ actor FakeEntryRepository: EntryRepository {
         entriesByListID[listID]![index] = entriesByListID[listID]![index].updated(with: draft)
         recentEntryIDs.removeAll { $0.rawValue == draft.id }
         recentEntryIDs.insert(EntryID(rawValue: draft.id), at: 0)
+        changedAt[EntryID(rawValue: draft.id)] = Date()
+        editedEntryIDs.insert(EntryID(rawValue: draft.id))
     }
 
     func setFavorite(entryID: EntryID, isFavorite: Bool) async throws {

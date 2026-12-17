@@ -68,27 +68,35 @@ struct EntryQuery: Equatable, Codable, Sendable {
         let factors = sorts.compactMap { sort in
             sort.key.sortValue(in: schema, phoneAt: phone).map { (read: $0, ascending: sort.ascending) }
         }
-        guard !factors.isEmpty else { return kept }
-        return kept
-            .enumerated()
-            .map { offset, entry in (offset: offset, entry: entry, values: factors.map { $0.read(entry, offset) }) }
-            .sorted { lhs, rhs in
-                for (index, factor) in factors.enumerated() {
-                    switch (lhs.values[index], rhs.values[index]) {
-                    case let (lhsValue?, rhsValue?):
-                        let order = lhsValue.compare(rhsValue)
-                        if order != .orderedSame {
-                            return order == (factor.ascending ? .orderedAscending : .orderedDescending)
-                        }
-                    case (.some, nil): return true
-                    case (nil, .some): return false
-                    case (nil, nil): break
-                    }
-                }
-                return lhs.offset < rhs.offset
-            }
-            .map(\.entry)
+        return prioritySorted(kept, by: factors)
     }
+}
+
+/// `items` ordered by `factors` in priority order: each one only orders items tied on every factor
+/// above it, those without a value for a factor come last whichever way it runs, and whatever ties
+/// on all of them keeps its order in `items`. A factor reads its value off an item and the item's
+/// place in `items`. Shared by a List's `EntryQuery` and Recent Entries' `RecentEntryQuery`.
+func prioritySorted<Item>(_ items: [Item], by factors: [(read: (Item, Int) -> SortValue?, ascending: Bool)]) -> [Item] {
+    guard !factors.isEmpty else { return items }
+    return items
+        .enumerated()
+        .map { offset, item in (offset: offset, item: item, values: factors.map { $0.read(item, offset) }) }
+        .sorted { lhs, rhs in
+            for (index, factor) in factors.enumerated() {
+                switch (lhs.values[index], rhs.values[index]) {
+                case let (lhsValue?, rhsValue?):
+                    let order = lhsValue.compare(rhsValue)
+                    if order != .orderedSame {
+                        return order == (factor.ascending ? .orderedAscending : .orderedDescending)
+                    }
+                case (.some, nil): return true
+                case (nil, .some): return false
+                case (nil, nil): break
+                }
+            }
+            return lhs.offset < rhs.offset
+        }
+        .map(\.item)
 }
 
 /// What an Entry list can be sorted by: when each Entry was added, its Name, its Rating, how far its
@@ -266,7 +274,8 @@ struct EntrySort: Hashable, Codable, Sendable {
     var ascending: Bool
 }
 
-private enum SortValue {
+/// One factor's value for an item, compared within its own kind.
+enum SortValue {
     case text(String)
     case number(Double)
 
