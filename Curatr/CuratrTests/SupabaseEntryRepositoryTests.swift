@@ -257,8 +257,8 @@ final class SupabaseEntryRepositoryTests: XCTestCase {
             with: JSONEncoder().encode(LoadRecentEntriesParams(limit: 50, criteria: RecentEntryCriteria()))
         ) as! [String: Any]
 
-        XCTAssertEqual(Set(encoded.keys), ["p_limit", "p_favorites_only"])
-        XCTAssertEqual(encoded["p_favorites_only"] as? Bool, false)
+        // Exactly what a backend from before #300 takes, so home keeps loading during a rollout.
+        XCTAssertEqual(Set(encoded.keys), ["p_limit"])
     }
 
     func testRecentEntriesSendEveryCriterionThatNarrows() throws {

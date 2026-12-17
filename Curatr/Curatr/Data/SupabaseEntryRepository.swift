@@ -430,11 +430,13 @@ struct LoadEntriesParams: Encodable, Sendable {
 }
 
 /// `load_recent_entries`' parameters: the limit, and each criterion that narrows. One that doesn't is
-/// left out, so the function's own default — narrowing nothing — applies.
+/// left out, so the function's own default — narrowing nothing — applies, and a call that narrows
+/// nothing sends only the limit, which a backend from before #300 still answers.
 struct LoadRecentEntriesParams: Encodable, Sendable {
     let limit: Int
     let listIDs: [UUID]?
-    let favoritesOnly: Bool
+    /// `true`, or left out.
+    let favoritesOnly: Bool?
     /// ISO 8601, as Postgres reads a `timestamptz`.
     let changedSince: String?
     let change: String?
@@ -444,7 +446,7 @@ struct LoadRecentEntriesParams: Encodable, Sendable {
     init(limit: Int, criteria: RecentEntryCriteria) {
         self.limit = limit
         listIDs = criteria.listIDs.map { $0.map(\.rawValue).sorted { $0.uuidString < $1.uuidString } }
-        favoritesOnly = criteria.favoritesOnly
+        favoritesOnly = criteria.favoritesOnly ? true : nil
         changedSince = criteria.changedSince.map { ISO8601DateFormatter().string(from: $0) }
         change = criteria.change?.rawValue
         ratingMin = criteria.ratingMin
