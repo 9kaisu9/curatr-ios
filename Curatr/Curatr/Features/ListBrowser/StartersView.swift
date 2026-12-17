@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// What an Account that owns no Lists sees wherever its Lists would be (#179): the Starters, each a
-/// List card that fills in Create List, and Start from Scratch for the blank builder.
+/// List card that fills in Create List, Start from Scratch for the blank builder, and Describe a List
+/// (#245) for one AI proposes from the idea.
 struct StartersView: View {
     let onStart: (NewListStart) -> Void
 
@@ -10,15 +11,29 @@ struct StartersView: View {
             VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
                 Text("Start your first List")
                     .curatrText(.screenTitle)
-                Text("Rate anything. Pick a Starter to change as you like, or build your own.")
+                Text("Rate anything. Pick a Starter to change as you like, describe your idea, or build your own.")
                     .curatrText(.secondary)
             }
             // Above the Starters, not after them: with this many, the end of the grid is a long
             // scroll away.
-            CuratrPillButton(title: "Start from Scratch", filled: false, fillWidth: true) {
-                onStart(.scratch)
+            // Side by side, or one above the other when the text is too big for that.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: CuratrSpacing.small) { startButtons }
+                VStack(spacing: CuratrSpacing.small) { startButtons }
             }
             StarterGrid { onStart(NewListStart(starter: $0)) }
+        }
+    }
+}
+
+extension StartersView {
+    @ViewBuilder
+    private var startButtons: some View {
+        CuratrPillButton(title: "Start from Scratch", filled: false, fillWidth: true) {
+            onStart(.scratch)
+        }
+        CuratrPillButton(title: "Describe a List", filled: false, fillWidth: true) {
+            onStart(.describe)
         }
     }
 }

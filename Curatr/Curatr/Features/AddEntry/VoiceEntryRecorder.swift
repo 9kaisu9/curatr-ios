@@ -57,6 +57,9 @@ final class VoiceEntryRecorder {
     /// alongside the proposed fields afterward) without waiting on the whole pipeline. Empty before
     /// the first recording and while transcription itself is still in progress.
     private(set) var transcript = ""
+    /// Why the last transcription failed, when it did — so a screen other than Voice Entry's
+    /// (Describe a List, #245) can say it in its own words.
+    private(set) var transcriptionError: TranscriberError?
 
     private var audioRecorder: AVAudioRecorder?
     private var recordingURL: URL?
@@ -123,26 +126,41 @@ final class VoiceEntryRecorder {
         fallbackTranscriber: Transcriber,
         extractor: EntryExtractor
     ) async -> EntryDraft? {
+        guard await stopAndTranscribe(transcriber: transcriber, fallbackTranscriber: fallbackTranscriber) != nil else {
+            return nil
+        }
+        return await runExtraction(schema: schema, alreadyFilled: alreadyFilled, writingStyle: writingStyle, extractor: extractor)
+    }
+
+    /// Stops recording and transcribes it (cloud-first, on-device fallback on a connectivity
+    /// failure), returning the transcript — or `nil` after moving `state` to `.failed`. On its own,
+    /// it's how a List is described aloud (#245), with no Entry to extract. `state` stays
+    /// `.processing` once the transcript is in, for whatever the caller does with it next.
+    func stopAndTranscribe(transcriber: Transcriber, fallbackTranscriber: Transcriber) async -> String? {
         stopCapture()
         guard let recordingURL else {
             state = .failed(message: Self.audioSetupFailureMessage, canRetryExtraction: false)
             return nil
         }
-        defer { try? FileManager.default.removeItem(at: recordingURL) }
+        defer {
+            try? FileManager.default.removeItem(at: recordingURL)
+            self.recordingURL = nil
+        }
 
         state = .processing
+        transcriptionError = nil
         do {
             transcript = try await Self.transcribe(
                 audioFileURL: recordingURL,
                 transcriber: transcriber,
                 fallbackTranscriber: fallbackTranscriber
             )
+            return transcript
         } catch {
+            transcriptionError = error as? TranscriberError
             state = .failed(message: error.localizedDescription, canRetryExtraction: false)
             return nil
         }
-
-        return await runExtraction(schema: schema, alreadyFilled: alreadyFilled, writingStyle: writingStyle, extractor: extractor)
     }
 
     /// Re-runs extraction against the transcript already captured, without re-recording or

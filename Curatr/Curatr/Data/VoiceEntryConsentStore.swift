@@ -8,7 +8,12 @@ protocol VoiceEntryConsentStore: Sendable {
     /// `nil` when `accountID` has never decided.
     func status(for accountID: AccountID) async throws -> VoiceEntryConsentStatus?
 
-    /// Records `accountID`'s decision, replacing any earlier one: "Not now" can later become a yes,
-    /// and a yes can be withdrawn from the Account's own Profile (#197).
+    /// Whether `accountID` accepted the consent as worded now, covering Describe a List as well as
+    /// Voice Entry (#245). An acceptance of the older, Voice Entry-only wording still allows Voice
+    /// Entry, but not this: that Account is asked again the first time it describes a List.
+    func coversListProposals(for accountID: AccountID) async throws -> Bool
+
+    /// Records `accountID`'s decision on the consent as worded now, replacing any earlier one: "Not
+    /// now" can later become a yes, and a yes can be withdrawn from the Account's own Profile (#197).
     func recordDecision(_ status: VoiceEntryConsentStatus, for accountID: AccountID) async throws
 }

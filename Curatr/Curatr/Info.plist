@@ -36,9 +36,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Curatr uses your location to suggest places near you and to mark where an Entry happened.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Curatr uses your microphone to record a Voice Entry.</string>
+	<string>Curatr uses your microphone to record a Voice Entry, or the idea for a List you describe.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Curatr uses speech recognition to transcribe a Voice Entry.</string>
+	<string>Curatr uses speech recognition to transcribe a Voice Entry, or the idea for a List you describe.</string>
 	<key>SupabaseAnonKey</key>
 	<string>$(CURATR_SUPABASE_ANON_KEY)</string>
 	<key>SupabaseURL</key>

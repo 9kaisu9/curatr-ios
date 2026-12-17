@@ -114,6 +114,11 @@ private struct SignedInRootView: View {
     /// App-wide rather than per screen: a Photo's upload outlives the screen that started it.
     @State private var photoUploads: PhotoUploads
     private let entryExtractor: EntryExtractor
+    /// Describe a List (#245): its proposer, and the transcriber for a spoken description — free,
+    /// limited by the day's List Proposals, never kept, so never the Voice Entry one, nor queued by
+    /// the on-device fallback's outbox.
+    private let listProposer: ListProposer
+    private let listDescriptionTranscriber: Transcriber
     private let transcriber: Transcriber
     /// Always the real on-device implementation, in every build configuration — unlike
     /// `transcriber`, this doesn't depend on a backend at all, so there's no fake counterpart.
@@ -156,6 +161,8 @@ private struct SignedInRootView: View {
             reuseFor: SupabasePhotoStore.signedURLReuse
         )
         entryExtractor = SupabaseEntryExtractor(accountSession: accountSession)
+        listProposer = SupabaseListProposer(accountSession: accountSession)
+        listDescriptionTranscriber = SupabaseTranscriber(accountSession: accountSession, purpose: .listProposal)
         transcriber = SupabaseTranscriber(accountSession: accountSession)
         consentStore = SupabaseVoiceEntryConsentStore(accountSession: accountSession)
         subscriptionStore = StoreKitSubscriptionStore(accountSession: accountSession)
@@ -314,6 +321,12 @@ private struct SignedInRootView: View {
             : FakeProfileRepository())
         _moderationRepository = State(initialValue: FakeModerationRepository())
         entryExtractor = FakeEntryExtractor()
+        listProposer = FakeListProposer()
+        // Every recording "hears" the same idea, so speaking runs end to end on the Simulator.
+        listDescriptionTranscriber = FakeTranscriber(results: Array(
+            repeating: .success("Ramen shops I've tried, with the broth and how long the queue was"),
+            count: 100
+        ))
         transcriber = FakeTranscriber()
         consentStore = FakeVoiceEntryConsentStore()
         // One fake behind all three, so buying turns the allowance monthly and lifts the List limit.
@@ -397,6 +410,14 @@ private struct SignedInRootView: View {
         .environment(\.profileRepository, profileRepository)
         .environment(\.moderationRepository, moderationRepository)
         .environment(\.voiceEntryConsent, VoiceEntryConsentAccess(store: consentStore, accountID: accountSession.accountID))
+        .environment(\.listProposals, ListProposalAccess(
+            proposer: listProposer,
+            transcriber: listDescriptionTranscriber,
+            // The on-device fallback itself, never `fallbackTranscriber`, whose outbox would keep it.
+            fallbackTranscriber: AppleOnDeviceTranscriber(),
+            consentStore: consentStore,
+            accountID: accountSession.accountID
+        ))
         .environment(\.curatrPro, CuratrProAccess(
             accountID: accountSession.accountID,
             subscriptionStore: subscriptionStore,

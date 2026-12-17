@@ -13,6 +13,16 @@ struct NameDetailsPageView: View {
     let onNext: () -> Void
     /// Opens the Starters to fill this List in from (#179) — Create List only, so `nil` hides it.
     var onUseStarter: (() -> Void)?
+    /// Describe a List (#245), beside "Use a Starter" — Create List only, so `nil` hides it.
+    var describe: DescribeAction?
+
+    struct DescribeAction {
+        /// "Describe a List", then "Describe Again" once a proposal is in.
+        let title: String
+        /// Why the last description brought no proposal, if it didn't.
+        let message: String?
+        let action: () -> Void
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -29,6 +39,19 @@ struct NameDetailsPageView: View {
                                 .curatrText(.control)
                         }
                         .buttonStyle(.curatr)
+                    }
+                    if let describe {
+                        Button(action: describe.action) {
+                            Label(describe.title, systemImage: "text.bubble")
+                                .curatrText(.control)
+                        }
+                        .buttonStyle(.curatr)
+                        if let message = describe.message {
+                            Text(message)
+                                .curatrText(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("describe-list-message")
+                        }
                     }
                     descriptionField
                     RatingSectionView(draft: $draft)

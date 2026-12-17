@@ -61,4 +61,42 @@ final class FakeVoiceEntryConsentStoreTests: XCTestCase {
         let status = try await store.status(for: accountID)
         XCTAssertNil(status)
     }
+
+    // MARK: One consent for Voice Entry and Describe a List (#245)
+
+    func testAnAcceptanceOfTheOldWordingDoesntCoverListProposals() async throws {
+        let accountID = AccountID(rawValue: UUID())
+        let store = FakeVoiceEntryConsentStore(
+            statusesByAccountID: [accountID: .accepted],
+            acceptedEarlierWording: [accountID]
+        )
+
+        let covers = try await store.coversListProposals(for: accountID)
+        let status = try await store.status(for: accountID)
+        XCTAssertFalse(covers)
+        XCTAssertEqual(status, .accepted, "it still allows Voice Entry")
+    }
+
+    func testAcceptingTheNewWordingCoversListProposals() async throws {
+        let accountID = AccountID(rawValue: UUID())
+        let store = FakeVoiceEntryConsentStore(
+            statusesByAccountID: [accountID: .accepted],
+            acceptedEarlierWording: [accountID]
+        )
+
+        try await store.recordDecision(.accepted, for: accountID)
+
+        let covers = try await store.coversListProposals(for: accountID)
+        XCTAssertTrue(covers)
+    }
+
+    func testDecliningOrNeverDecidingCoversNothing() async throws {
+        let declined = AccountID(rawValue: UUID())
+        let store = FakeVoiceEntryConsentStore(statusesByAccountID: [declined: .declined])
+
+        let coversDeclined = try await store.coversListProposals(for: declined)
+        let coversUndecided = try await store.coversListProposals(for: AccountID(rawValue: UUID()))
+        XCTAssertFalse(coversDeclined)
+        XCTAssertFalse(coversUndecided)
+    }
 }

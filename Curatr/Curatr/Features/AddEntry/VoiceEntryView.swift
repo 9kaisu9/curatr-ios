@@ -472,8 +472,8 @@ private struct SpeakableOptions: View {
     }
 }
 
-/// The big round record/stop control.
-private struct RoundRecordButton: View {
+/// The big round record/stop control — Voice Entry's, and Describe a List's (#245).
+struct RoundRecordButton: View {
     let systemName: String
     let accessibilityLabel: String
     let action: () -> Void
@@ -492,8 +492,8 @@ private struct RoundRecordButton: View {
 }
 
 /// The live waveform: one bar per level sample, newest on the right, so speech scrolls in from the
-/// right and silence draws flat.
-private struct VoiceLevelBars: View {
+/// right and silence draws flat. Voice Entry's, and Describe a List's (#245).
+struct VoiceLevelBars: View {
     let levels: [Double]
 
     var body: some View {

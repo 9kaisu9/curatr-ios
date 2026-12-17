@@ -5,6 +5,8 @@ import Foundation
 /// exists.
 actor FakeVoiceEntryConsentStore: VoiceEntryConsentStore {
     private var statusesByAccountID: [AccountID: VoiceEntryConsentStatus]
+    /// Accounts whose decision was on the older, Voice Entry-only wording (#245).
+    private var acceptedEarlierWording: Set<AccountID>
     private(set) var recordedDecisions: [(accountID: AccountID, status: VoiceEntryConsentStatus)] = []
     /// When set, `status` throws this instead of returning.
     private let statusError: Error?
@@ -13,10 +15,12 @@ actor FakeVoiceEntryConsentStore: VoiceEntryConsentStore {
 
     init(
         statusesByAccountID: [AccountID: VoiceEntryConsentStatus] = [:],
+        acceptedEarlierWording: Set<AccountID> = [],
         statusError: Error? = nil,
         recordError: Error? = nil
     ) {
         self.statusesByAccountID = statusesByAccountID
+        self.acceptedEarlierWording = acceptedEarlierWording
         self.statusError = statusError
         self.recordError = recordError
     }
@@ -28,11 +32,19 @@ actor FakeVoiceEntryConsentStore: VoiceEntryConsentStore {
         return statusesByAccountID[accountID]
     }
 
+    func coversListProposals(for accountID: AccountID) async throws -> Bool {
+        if let statusError {
+            throw statusError
+        }
+        return statusesByAccountID[accountID] == .accepted && !acceptedEarlierWording.contains(accountID)
+    }
+
     func recordDecision(_ status: VoiceEntryConsentStatus, for accountID: AccountID) async throws {
         if let recordError {
             throw recordError
         }
         recordedDecisions.append((accountID, status))
+        acceptedEarlierWording.remove(accountID)
         statusesByAccountID[accountID] = status
     }
 }

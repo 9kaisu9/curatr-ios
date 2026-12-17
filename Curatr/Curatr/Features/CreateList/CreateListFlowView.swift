@@ -14,6 +14,12 @@ import SwiftUI
 /// a Starter" on the first page fills it in from one later, asking first if that would replace
 /// anything already filled in.
 ///
+/// "Describe a List" (#245) fills it in the same way from a List Proposal: the user says or types
+/// the idea, AI proposes a Name, symbol, description, Rating, Place and Fields, and describing again
+/// replaces it. Visibility, card colour and Writing Style stay at the builder's defaults. Nothing it
+/// proposes is required, and the List keeps no link back to it. When no proposal comes back, the
+/// builder says so and is left as it was; the description stays for another try.
+///
 /// If the server refuses the List for the List limit (#249) — the Account met it after the flow
 /// opened, or the check before couldn't be read — the paywall opens over the flow, which keeps
 /// everything typed, and subscribing there saves the List.
@@ -24,6 +30,7 @@ struct CreateListFlowView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(PhotoUploads.self) private var photoUploads
     @Environment(\.profileRepository) private var profileRepository
+    @Environment(\.listProposals) private var listProposals
 
     @State private var name = ""
     @State private var icon: ListIcon?
@@ -43,17 +50,37 @@ struct CreateListFlowView: View {
     /// A Starter picked over something already filled in, waiting on "Replace?".
     @State private var starterToConfirm: Starter?
     @State private var isPresentingListLimitPaywall = false
+    /// Describe a List (#245): kept here, not on its sheet, so a description that didn't work is
+    /// still there the next time.
+    @State private var listDescription = ""
+    @State private var isDescribing = false
+    @State private var isAskingDescribeConsent = false
+    /// Set as the consent sheet closes having said yes, so Describe a List opens once it's gone.
+    @State private var opensDescribeAfterConsent = false
+    @State private var proposalResult: Result<ListProposal, ListProposerError>?
+    @State private var hasProposal = false
+    @State private var proposalMessage: String?
+    @State private var consentErrorMessage: String?
+    /// Opened from "Describe a List" beside the Starters: Describe a List comes straight up.
+    private let describesFirst: Bool
 
     private let pageCount = 3
 
-    init(repository: SchemaRepository, starter: Starter? = nil, onSaved: @escaping (ListSummary) -> Void = { _ in }) {
+    init(
+        repository: SchemaRepository,
+        prefill: ListPrefill? = nil,
+        describesFirst: Bool = false,
+        onSaved: @escaping (ListSummary) -> Void = { _ in }
+    ) {
         self.repository = repository
         self.onSaved = onSaved
-        if let starter {
-            _name = State(initialValue: starter.name)
-            _icon = State(initialValue: starter.icon)
-            _cardColor = State(initialValue: starter.cardColor)
-            _draft = State(initialValue: starter.schema)
+        self.describesFirst = describesFirst
+        if let prefill {
+            _name = State(initialValue: prefill.name)
+            _icon = State(initialValue: prefill.icon)
+            _cardColor = State(initialValue: prefill.cardColor)
+            _description = State(initialValue: prefill.description ?? "")
+            _draft = State(initialValue: prefill.schema)
         }
     }
 
@@ -70,7 +97,12 @@ struct CreateListFlowView: View {
                         description: $description,
                         draft: $draft,
                         onNext: goNext,
-                        onUseStarter: { isBrowsingStarters = true }
+                        onUseStarter: { isBrowsingStarters = true },
+                        describe: .init(
+                            title: hasProposal ? "Describe Again" : "Describe a List",
+                            message: proposalMessage,
+                            action: beginDescribing
+                        )
                     )
                     .tag(0)
                     FieldsPageView(draft: $draft, onBack: goBack, onNext: goNext)
@@ -105,8 +137,26 @@ struct CreateListFlowView: View {
             if hasAnythingFilledIn {
                 starterToConfirm = starter
             } else {
-                fill(from: starter)
+                fill(from: ListPrefill(starter: starter))
             }
+        }
+        .curatrSheet(isPresented: $isAskingDescribeConsent, onDismiss: {
+            if opensDescribeAfterConsent {
+                opensDescribeAfterConsent = false
+                isDescribing = true
+            }
+        }) {
+            VoiceEntryConsentView(title: "Describe a List", onDecision: recordDescribeConsent)
+        }
+        .curatrSheet(isPresented: $isDescribing, onDismiss: applyProposalResult) {
+            DescribeListView(text: $listDescription, onClose: { isDescribing = false }) { result in
+                proposalResult = result
+                isDescribing = false
+            }
+        }
+        .curatrErrorDialog("Couldn't save your answer", message: $consentErrorMessage)
+        .task {
+            if describesFirst { beginDescribing() }
         }
         .curatrDialog(
             "Replace with \(starterToConfirm?.name ?? "this Starter")?",
@@ -136,21 +186,69 @@ struct CreateListFlowView: View {
     private func replaceActions(for starter: Starter?) -> [CuratrDialogAction] {
         [
             CuratrDialogAction("Replace", role: .primary) {
-                if let starter { fill(from: starter) }
+                if let starter { fill(from: ListPrefill(starter: starter)) }
             },
             .cancel(),
         ]
     }
 
-    private func fill(from starter: Starter) {
+    /// A Starter's or a List Proposal's Name, icon, colour and Schema in place of what's here.
+    private func fill(from prefill: ListPrefill) {
         if let photoID = icon?.photoID {
             photoUploads.discard([photoID])
         }
-        name = starter.name
-        icon = starter.icon
-        cardColor = starter.cardColor
+        name = prefill.name
+        icon = prefill.icon
+        cardColor = prefill.cardColor
         secondColor = nil
-        draft = starter.schema
+        if let description = prefill.description {
+            self.description = description
+        }
+        draft = prefill.schema
+    }
+
+    // MARK: Describe a List
+
+    /// Asks for consent first unless the Account accepted it as worded now — an acceptance of the
+    /// old, Voice Entry-only wording is asked again. If the answer can't be read, it asks.
+    private func beginDescribing() {
+        Task {
+            if (try? await listProposals.isConsented()) == true {
+                isDescribing = true
+            } else {
+                isAskingDescribeConsent = true
+            }
+        }
+    }
+
+    /// "Not Now" returns to Create List as it was; Describe a List asks again next time it's tapped.
+    private func recordDescribeConsent(_ accepted: Bool) {
+        Task {
+            do {
+                try await listProposals.recordConsent(accepted)
+                opensDescribeAfterConsent = accepted
+                isAskingDescribeConsent = false
+            } catch {
+                consentErrorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// Runs once Describe a List has gone. A proposal replaces whatever is filled in — describing is
+    /// asking for that — and the first page shows it. Without one, the builder says why and is left
+    /// as it was.
+    private func applyProposalResult() {
+        guard let result = proposalResult else { return }
+        proposalResult = nil
+        switch result {
+        case .success(let proposal):
+            fill(from: ListPrefill(proposal: proposal))
+            hasProposal = true
+            proposalMessage = nil
+            withAnimation { currentPage = 0 }
+        case .failure(let error):
+            proposalMessage = error.localizedDescription
+        }
     }
 
     private var canCreate: Bool {

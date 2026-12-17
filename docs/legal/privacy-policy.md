@@ -42,14 +42,14 @@ Because we're established in Germany, the GDPR applies to how we handle your dat
 
 ### What we deliberately do **not** collect
 
-**We never collect your voice recording.** Speech-to-text runs entirely on your device. The audio is transcribed locally and thrown away immediately — it never reaches our servers, and only the resulting text is sent anywhere. There is no advertising SDK in Curatr and no ad-tracking identifier is collected.
+**We never collect your voice recording.** Speech-to-text runs entirely on your device. The audio is transcribed locally and thrown away immediately — it never reaches our servers, and only the resulting text is sent anywhere. **We never keep what you describe to Describe a List.** When you say or type the idea for a List so AI can propose one, that description (and the transcript of it, if you spoke) is used for that one proposal and then dropped — it isn't stored anywhere. We only count how many Lists you've described today, to apply the daily limit. There is no advertising SDK in Curatr and no ad-tracking identifier is collected.
 
 ## Third parties we share data with
 
 We don't sell your data. We use a small number of processors to run the service:
 
 - **Supabase** — our database, authentication, and file storage provider. Everything in the table above lives there.
-- **Anthropic** — when you use Voice Entry, the *text transcript* of your recording (never the audio) is sent to Anthropic's Claude API to extract structured values for your Entry. Anthropic does not use API data to train its models by default. Before your first Voice Entry, Curatr shows you a separate screen asking you to agree to this before anything is sent — this policy doesn't grant that consent on your behalf.
+- **Anthropic** — when you use Voice Entry, the *text transcript* of your recording (never the audio) is sent to Anthropic's Claude API to extract structured values for your Entry. When you use Describe a List, what you typed, or the transcript of what you said, is sent to Anthropic's Claude API to propose a List, and isn't kept afterwards. Anthropic does not use API data to train its models by default. Before your first Voice Entry or Describe a List, Curatr shows you a separate screen asking you to agree to this before anything is sent — this policy doesn't grant that consent on your behalf.
 - **Apple** — handles your subscription payment. We never see or store your card details; Apple tells us only whether your subscription is active.
 
 If you make a List **Public** or share a **Share Link**, anyone who has that link or finds your Profile can view the List's Entries, Ratings, and photos, without needing an Account. Treat Sharing as public once you turn it on.
@@ -57,6 +57,7 @@ If you make a List **Public** or share a **Share Link**, anyone who has that lin
 ## How long we keep things
 
 - **Voice Entry transcripts** live on the Entry they belong to for as long as that Entry exists.
+- **Describe a List descriptions** aren't kept at all: they're dropped as soon as the proposal comes back.
 - **Reports**: we keep the report itself; we delete the reporter's IP address after 30 days, and we delete a resolved report entirely after 12 months.
 - **Deleted photos** are removed immediately and completely — unlike most of your data, we don't keep a recoverable copy, because a Photo can be seen by other people and a promise to revoke access has to actually revoke it. Note that our storage provider's edge cache can keep serving an already-fetched image for up to about an hour after deletion — this is a technical caching delay, not us retaining the file.
 - **Deleting your Account**: see below.

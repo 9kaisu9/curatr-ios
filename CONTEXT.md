@@ -32,6 +32,14 @@ A Starter is never stored. A List made from one is an ordinary List with no link
 
 _Avoid:_ "template" (it promises an ongoing link a Schema doesn't have), "example".
 
+## List Proposal
+
+What AI suggests for a **List** from the user's description of the idea, spoken or typed, through Describe a List: a Name, a symbol icon, a description, whether Ratings and Places are on, and at most eight **Fields** with their **Field Types**, Options and bounds. It fills in Create List exactly as a **Starter** does, in the language the idea was described in. Nothing in it is required, and it never chooses Visibility, colours, **Writing Style** or a photo icon.
+
+Like a Starter, a List Proposal is never stored: everything it fills in can be changed before saving, and the List saved from it has no link back. Describing again replaces it; there is no back-and-forth. The description and any transcript of it are dropped once the proposal is returned, unlike a **Voice Entry**'s transcript. It is free — no **Curatr Pro**, no Voice Entry, no **Trial Grant** — but limited to a number per **Account** per day. It shares one consent with Voice Entry: what the user says or types is sent to AI to fill in an Entry or a List.
+
+_Avoid:_ "template", "AI Starter".
+
 ## Field
 
 One typed slot in a **Schema** — a name, a **Field Type**, and whether it is required. Field Types: Text, Number, Date, Boolean, Single-Select, Multi-Select, Photo.

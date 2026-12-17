@@ -11,6 +11,8 @@ enum TranscriberError: Equatable, Sendable {
     case quotaExhausted
     case networkUnavailable
     case transcriptionFailed
+    /// Describing a List aloud past the day's List Proposals (#245): a 429, never charged.
+    case dailyLimitReached(limit: Int?)
 
     /// The transcription Edge Function returns its quota-exhausted rejection as a plain 402,
     /// exactly like `extract-entry` does — `FunctionsClient.invoke` surfaces it as
@@ -20,6 +22,9 @@ enum TranscriberError: Equatable, Sendable {
     static func classify(_ error: Error) -> TranscriberError {
         if case let FunctionsError.httpError(code, _) = error, code == 402 {
             return .quotaExhausted
+        }
+        if case let FunctionsError.httpError(code, data) = error, code == 429 {
+            return .dailyLimitReached(limit: ListProposerError.limit(in: data))
         }
         if let urlError = error as? URLError, connectivityCodes.contains(urlError.code) {
             return .networkUnavailable
@@ -46,6 +51,8 @@ extension TranscriberError: LocalizedError {
             return "Couldn't reach Curatr to transcribe. Check your connection and try again."
         case .transcriptionFailed:
             return "Couldn't transcribe your Voice Entry. Check your connection and try again."
+        case .dailyLimitReached(let limit):
+            return ListProposerError.dailyLimitReached(limit: limit).errorDescription
         }
     }
 }

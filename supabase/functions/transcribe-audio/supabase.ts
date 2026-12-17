@@ -57,3 +57,32 @@ export function makeGetRemainingVoiceEntries(
     return (data as { remaining: number }).remaining;
   };
 }
+
+export function makeGetListProposalsLeft(
+  admin: SupabaseClient,
+): TranscribeDeps["getListProposalsLeft"] {
+  return async (accountId) => {
+    const { data, error } = await admin
+      .rpc("list_proposals_left", { p_account_id: accountId })
+      .single();
+    if (error || !data) {
+      throw new Error(`failed to read list_proposals_left: ${error?.message ?? "no row"}`);
+    }
+    const row = data as { remaining: number; daily_limit: number };
+    return { remaining: row.remaining, limit: row.daily_limit };
+  };
+}
+
+export function makeRecordListProposalTranscription(
+  admin: SupabaseClient,
+): TranscribeDeps["recordListProposalTranscription"] {
+  return async (accountId) => {
+    const { error } = await admin.rpc("record_list_proposal_usage", {
+      p_account_id: accountId,
+      p_from_transcription: true,
+    });
+    if (error) {
+      throw new Error(`failed to record list_proposal_usage: ${error.message}`);
+    }
+  };
+}

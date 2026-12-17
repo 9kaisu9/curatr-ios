@@ -90,4 +90,25 @@ final class SupabaseVoiceEntryConsentStoreIntegrationTests: XCTestCase {
         XCTAssertEqual(accepted, .accepted)
         XCTAssertEqual(withdrawn, .declined)
     }
+
+    /// #245: one consent covers Voice Entry and Describe a List; an acceptance of the older,
+    /// Voice Entry-only wording doesn't cover List Proposals until accepted again.
+    func testOnlyAnAcceptanceOfTheNewWordingCoversListProposals() async throws {
+        let accountID = IntegrationTestSupport.ownerAccountID
+        consentedAccountIDs.append(accountID)
+        try await IntegrationTestSupport.serviceRoleClient
+            .from("voice_entry_consent")
+            .insert(["account_id": accountID.uuidString, "accepted": "true"])
+            .execute()
+        let store = SupabaseVoiceEntryConsentStore(
+            accountSession: IntegrationTestSupport.accountSession(for: accountID)
+        )
+
+        let coversBefore = try await store.coversListProposals(for: AccountID(rawValue: accountID))
+        XCTAssertFalse(coversBefore)
+
+        try await store.recordDecision(.accepted, for: AccountID(rawValue: accountID))
+        let coversAfter = try await store.coversListProposals(for: AccountID(rawValue: accountID))
+        XCTAssertTrue(coversAfter)
+    }
 }
