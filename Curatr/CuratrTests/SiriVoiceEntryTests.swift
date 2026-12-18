@@ -94,7 +94,7 @@ final class SiriVoiceEntryTests: XCTestCase {
         try await entry.hear("Padella")
 
         XCTAssertEqual(entry.choices, [.finishInCuratr, .cancel])
-        XCTAssertEqual(entry.notice, "You're out of Voice Entries for now. Try typing this one instead.")
+        XCTAssertEqual(entry.notice.map { String(localized: $0) }, "You're out of Voice Entries for now. Try typing this one instead.")
     }
 
     func testTheLastVoiceEntrySaysNothingOfItWhenTheEntryIsComplete() async throws {
@@ -140,7 +140,7 @@ final class SiriVoiceEntryTests: XCTestCase {
         try await entry.hear("Italian")
 
         XCTAssertEqual(entry.entry.name, "Padella")
-        XCTAssertEqual(entry.notice, "Couldn't process your Voice Entry. Check your connection and try again.")
+        XCTAssertEqual(entry.notice.map { String(localized: $0) }, "Couldn't process your Voice Entry. Check your connection and try again.")
         XCTAssertEqual(entry.choices, [.sayMore, .finishInCuratr, .cancel])
     }
 
@@ -210,7 +210,7 @@ final class SiriVoiceEntryTests: XCTestCase {
         let didSave = await entry.save()
 
         XCTAssertFalse(didSave)
-        XCTAssertEqual(entry.notice, "This List is full.")
+        XCTAssertEqual(entry.notice.map { String(localized: $0) }, "This List is full.")
         XCTAssertEqual(entry.choices, [.save, .finishInCuratr, .cancel])
     }
 

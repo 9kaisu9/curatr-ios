@@ -85,21 +85,24 @@ enum SiriVoiceEntryBlock: Equatable, Sendable {
         }
     }
 
-    func reason(locale: Locale = .current) -> String {
+    /// `locale` only words the reset's date.
+    func reason(locale: Locale = .current) -> LocalizedStringResource {
         switch self {
         case .unreachable:
-            return "Curatr can't be reached right now, so check your connection and try again."
+            return SiriText.text("Curatr can't be reached right now, so check your connection and try again.")
         case .notSignedIn:
-            return "You need to sign in to Curatr first."
+            return SiriText.text("You need to sign in to Curatr first.")
         case .noConsent:
-            return "You need to allow Voice Entry in Curatr first."
+            return SiriText.text("You need to allow Voice Entry in Curatr first.")
         case .trialGrantSpent:
-            return "You've used all your free Voice Entries, and \(CuratrPro.name) includes more each month."
-        case let .monthSpent(resetsAt):
-            let more = resetsAt.map { ", and more arrive on \(VoiceEntryAllowance.resetDay($0, locale: locale))" } ?? ""
-            return "You've used all of this month's Voice Entries\(more)."
+            return SiriText.text("You've used all your free Voice Entries, and \(CuratrPro.name) includes more each month.")
+        case .monthSpent(nil):
+            return SiriText.text("You've used all of this month's Voice Entries.")
+        case let .monthSpent(resetsAt?):
+            let day = VoiceEntryAllowance.resetDay(resetsAt, locale: locale)
+            return SiriText.text("You've used all of this month's Voice Entries, and more arrive on \(day).")
         case .noEditableLists:
-            return "You don't have a List you can add to yet."
+            return SiriText.text("You don't have a List you can add to yet.")
         }
     }
 }

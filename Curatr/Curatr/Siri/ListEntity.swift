@@ -2,7 +2,7 @@ import AppIntents
 
 /// A List as Siri and Shortcuts know it: by name, and by whose it is when it isn't the Account's own.
 struct ListEntity: AppEntity {
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "List"
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: LocalizedStringResource("List", table: "Siri"))
     static let defaultQuery = ListEntityQuery()
 
     let id: UUID
@@ -18,7 +18,7 @@ struct ListEntity: AppEntity {
     /// One whose name can't be read for now.
     init(unread id: UUID) {
         self.id = id
-        name = "List"
+        name = String(localized: SiriText.text("List"))
         ownerName = nil
     }
 

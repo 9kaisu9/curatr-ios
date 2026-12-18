@@ -31,6 +31,17 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Curator</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Kurator</string>
+		</dict>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Curatr uses your camera to take photos of your Entries and for a List's icon.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

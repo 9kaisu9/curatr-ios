@@ -17,7 +17,7 @@ struct SiriVoiceEntry: Sendable {
     let schema: SchemaDraft
     private(set) var entry: EntryDraft
     /// What went wrong with the last thing asked for, to say alongside the next question.
-    private(set) var notice: String?
+    private(set) var notice: LocalizedStringResource?
 
     private var hasResult = false
     private var isOutOfVoiceEntries = false
@@ -57,7 +57,7 @@ struct SiriVoiceEntry: Sendable {
         } catch {
             guard hasResult else { throw error }
             isOutOfVoiceEntries = (error as? EntryExtractorError) == .quotaExhausted
-            notice = error.localizedDescription
+            notice = SiriText.text(for: error)
             return
         }
         entry = entry.merging(voiceProposal: proposal)
@@ -67,7 +67,7 @@ struct SiriVoiceEntry: Sendable {
         // Known before asking for more, not after taking an answer that would only be refused.
         if !missing.isEmpty, let allowance = try? await allowanceStore.allowance(), allowance.gate != .record {
             isOutOfVoiceEntries = true
-            notice = EntryExtractorError.quotaExhausted.localizedDescription
+            notice = SiriText.text(for: EntryExtractorError.quotaExhausted)
         }
     }
 
@@ -80,7 +80,7 @@ struct SiriVoiceEntry: Sendable {
             _ = try await entryRepository.save(entry: entry, to: list.id)
             return true
         } catch {
-            notice = error.localizedDescription
+            notice = SiriText.text(for: error)
             return false
         }
     }

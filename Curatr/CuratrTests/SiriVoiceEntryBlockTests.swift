@@ -84,7 +84,7 @@ final class SiriVoiceEntryBlockTests: XCTestCase {
 
         XCTAssertNil(block?.opening)
         XCTAssertEqual(
-            block?.reason(locale: Locale(identifier: "en_GB")),
+            block.map { String(localized: $0.reason(locale: Locale(identifier: "en_GB"))) },
             "You've used all of this month's Voice Entries, and more arrive on 1 January."
         )
     }
@@ -102,7 +102,7 @@ final class SiriVoiceEntryBlockTests: XCTestCase {
             .unreachable, .notSignedIn, .noConsent, .trialGrantSpent, .monthSpent(nil), .monthSpent(.now), .noEditableLists,
         ]
         for block in blocks {
-            let reason = block.reason(locale: Locale(identifier: "en_US"))
+            let reason = String(localized: block.reason(locale: Locale(identifier: "en_US")))
             XCTAssertEqual(reason.filter { $0 == "." }.count, 1, reason)
             XCTAssertTrue(reason.hasSuffix("."), reason)
         }

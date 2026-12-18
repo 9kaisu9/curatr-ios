@@ -7,23 +7,26 @@ import SwiftUI
 /// This only asks, shows and opens. What's filled, missing and offered next is `SiriVoiceEntry`'s, and
 /// whether it can start at all `SiriVoiceEntryStart`'s. Verified by running it, never by unit test.
 struct AddEntryIntent: AppIntent {
-    static let title: LocalizedStringResource = "Add Entry"
-    static let description = IntentDescription("Say an Entry and add it to one of your Lists.")
+    static let title = LocalizedStringResource("Add Entry", table: "Siri")
+    static let description = IntentDescription(LocalizedStringResource("Say an Entry and add it to one of your Lists.", table: "Siri"))
     static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
     /// A List's Fields and its Entries are as private as the app, so the phone is unlocked first.
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
 
     /// Optional, so the reason Siri can't go on is said before it asks which List.
-    @Parameter(title: "List", requestValueDialog: "Which List?")
+    @Parameter(title: LocalizedStringResource("List", table: "Siri"), requestValueDialog: IntentDialog(LocalizedStringResource("Which List?", table: "Siri")))
     var list: ListEntity?
 
     /// What's said, asked for while running. It has to be in the summary: Shortcuts never asks for a
     /// parameter it hides. A shortcut that fills it in is taken at its word, and still confirmed.
-    @Parameter(title: "Entry", description: "What you'd say. Leave it empty to be asked.")
+    @Parameter(
+        title: LocalizedStringResource("Entry", table: "Siri"),
+        description: LocalizedStringResource("What you'd say. Leave it empty to be asked.", table: "Siri")
+    )
     var spoken: String?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Add an Entry to \(\.$list)") {
+        Summary("Add an Entry to \(\.$list)", table: "Siri") {
             \.$spoken
         }
     }
@@ -44,7 +47,7 @@ struct AddEntryIntent: AppIntent {
         do {
             entry = try await backend.startEntry(on: list)
         } catch {
-            return .result(dialog: "\(error.localizedDescription)")
+            return .result(dialog: IntentDialog(SiriText.text(for: error)))
         }
         let said = try await firstSaid(for: entry)
         do {
@@ -55,7 +58,7 @@ struct AddEntryIntent: AppIntent {
             if case let .blocked(block) = await SiriVoiceEntryStart.check(isOnline: isOnline, backend: backend) {
                 return try await explain(block)
             }
-            return .result(dialog: "\(error.localizedDescription)")
+            return .result(dialog: IntentDialog(SiriText.text(for: error)))
         }
         return try await finish(&entry)
     }
@@ -67,14 +70,15 @@ struct AddEntryIntent: AppIntent {
         // Siri can't show a card while it listens, so the Fields come first, on a step of their own.
         try await requestConfirmation(
             actionName: .custom(
-                acceptLabel: "Speak", acceptAlternatives: ["Ready", "Yes", "OK"],
-                denyLabel: "Cancel", denyAlternatives: ["No"]
+                acceptLabel: SiriText.text("Speak"),
+                acceptAlternatives: [SiriText.text("Ready"), SiriText.text("Yes"), SiriText.text("OK")],
+                denyLabel: SiriText.text("Cancel"), denyAlternatives: [SiriText.text("No")]
             ),
-            dialog: "Here's what \(entry.list.details.name) asks for. Ready?"
+            dialog: IntentDialog(SiriText.text("Here's what \(entry.list.details.name) asks for. Ready?"))
         ) {
             SiriEntryCard(entry: entry, hasResult: false)
         }
-        return try await say("What's the Entry?")
+        return try await say(SiriText.text("What's the Entry?"))
     }
 
     /// Shows the Entry as filled and lets the user save, add what's missing, finish in Curatr or
@@ -88,29 +92,30 @@ struct AddEntryIntent: AppIntent {
             switch choices.first(where: { $0.option == picked }) ?? .cancel {
             case .save:
                 if await entry.save() {
-                    return .result(dialog: "Added \(entry.entry.trimmedName) to \(entry.list.details.name).")
+                    return .result(dialog: IntentDialog(SiriText.text("Added \(entry.entry.trimmedName) to \(entry.list.details.name).")))
                 }
             case .sayMore:
-                try await entry.hear(say("What should I add for \(entry.missingSayable.formatted(.list(type: .and)))?"))
+                try await entry.hear(say(SiriText.text("What should I add for \(entry.missingSayable.formatted(.list(type: .and)))?")))
             case .finishInCuratr:
                 throw opening(.addEntry(entry.list, entry.entry))
             case .cancel:
-                return .result(dialog: "Nothing was saved.")
+                return .result(dialog: IntentDialog(SiriText.text("Nothing was saved.")))
             }
         }
     }
 
     private func question(for entry: SiriVoiceEntry) -> IntentDialog {
         let question = entry.missing.isEmpty
-            ? "Save it?"
-            : "It still needs \(entry.missing.formatted(.list(type: .and)))."
-        return "\([entry.notice, question].compactMap { $0 }.joined(separator: " "))"
+            ? SiriText.text("Save it?")
+            : SiriText.text("It still needs \(entry.missing.formatted(.list(type: .and))).")
+        guard let notice = entry.notice else { return IntentDialog(question) }
+        return "\(notice) \(question)"
     }
 
-    private func say(_ dialog: IntentDialog) async throws -> String {
+    private func say(_ question: LocalizedStringResource) async throws -> String {
         // Or the last answer would be waiting in the field when Shortcuts asks the next question.
         spoken = nil
-        return try await $spoken.requestValue(dialog)
+        return try await $spoken.requestValue(IntentDialog(question))
     }
 
     /// The List named, as long as it's still one the Account can add to; otherwise whichever the user
@@ -119,21 +124,22 @@ struct AddEntryIntent: AppIntent {
     private func chosenList(from lists: EditableLists) async throws -> ListSummary? {
         if let list, let named = lists.all.first(where: { $0.id.rawValue == list.id }) { return named }
         if lists.all.count == 1, list == nil { return lists.all[0] }
-        let picked = try await $list.requestDisambiguation(among: lists.all.map(ListEntity.init), dialog: "Which List?")
+        let picked = try await $list.requestDisambiguation(among: lists.all.map(ListEntity.init), dialog: IntentDialog(SiriText.text("Which List?")))
         return lists.all.first { $0.id.rawValue == picked.id }
     }
 
     /// Says why this can't go on and, where Curatr can put it right, offers to open it there.
     @MainActor
     private func explain(_ block: SiriVoiceEntryBlock) async throws -> IntentResultContainer<Never, Never, Never, IntentDialog> {
-        let reason = block.reason()
-        guard let opening = block.opening else { return .result(dialog: "\(reason)") }
+        let reason = IntentDialog(block.reason())
+        guard let opening = block.opening else { return .result(dialog: reason) }
         try await requestConfirmation(
             actionName: .custom(
-                acceptLabel: "Open Curatr", acceptAlternatives: ["Open", "Yes", "OK"],
-                denyLabel: "Not Now", denyAlternatives: ["No", "Cancel"]
+                acceptLabel: SiriText.text("Open Curatr"),
+                acceptAlternatives: [SiriText.text("Open"), SiriText.text("Yes"), SiriText.text("OK")],
+                denyLabel: SiriText.text("Not Now"), denyAlternatives: [SiriText.text("No"), SiriText.text("Cancel")]
             ),
-            dialog: "\(reason)"
+            dialog: reason
         )
         throw self.opening(opening)
     }
@@ -150,9 +156,9 @@ struct AddEntryIntent: AppIntent {
 private extension SiriVoiceEntry.Choice {
     var option: IntentChoiceOption {
         switch self {
-        case .save: IntentChoiceOption(title: "Save")
-        case .sayMore: IntentChoiceOption(title: "Add more")
-        case .finishInCuratr: IntentChoiceOption(title: "Finish in Curatr")
+        case .save: IntentChoiceOption(title: SiriText.text("Save"))
+        case .sayMore: IntentChoiceOption(title: SiriText.text("Add more"))
+        case .finishInCuratr: IntentChoiceOption(title: SiriText.text("Finish in Curatr"))
         case .cancel: .cancel
         }
     }
