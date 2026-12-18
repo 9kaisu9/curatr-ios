@@ -13,6 +13,7 @@ final class AuthSessionStore {
     /// Whether the Keychain's session has been restored yet, or found missing: until then,
     /// `accountSession` being `nil` says nothing about who's signed in.
     private(set) var hasRestored = false
+    @ObservationIgnored private var restoreWaiters: [CheckedContinuation<Void, Never>] = []
     private(set) var signInFailure: SignInWithAppleFailure?
     /// When the Account that just asked for Account Deletion will be deleted, for the sign-in
     /// screen to say so. Cleared by the next sign-in, which is what cancels it (#95).
@@ -43,6 +44,8 @@ final class AuthSessionStore {
                 }
                 self.accountSession = session.map(self.makeAccountSession(for:))
                 self.hasRestored = true
+                self.restoreWaiters.forEach { $0.resume() }
+                self.restoreWaiters = []
                 if session != nil {
                     self.scheduledAccountDeletion = nil
                 }
@@ -54,6 +57,12 @@ final class AuthSessionStore {
                 }
             }
         }
+    }
+
+    /// Returns once `accountSession` can be trusted to say who's signed in.
+    func waitUntilRestored() async {
+        guard !hasRestored else { return }
+        await withCheckedContinuation { restoreWaiters.append($0) }
     }
 
     /// Exchanges an Apple identity token for a Supabase session. Throws nothing back to the

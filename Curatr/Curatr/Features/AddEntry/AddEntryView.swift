@@ -1,10 +1,11 @@
 import SwiftUI
 
 /// How Add Entry opens: on the form, or straight down the mic's path to Voice Entry — an empty
-/// List's "Speak an Entry" (#179).
-enum AddEntryStart: Identifiable {
+/// List's "Speak an Entry" (#179) — or on the form filled in with what Siri heard, to finish (#234).
+enum AddEntryStart: Hashable, Identifiable {
     case typing
     case speaking
+    case finishing(EntryDraft)
 
     var id: Self { self }
 }
@@ -84,7 +85,11 @@ struct AddEntryView: View {
         self.allowanceStore = allowanceStore
         self.start = start
         self.onSaved = onSaved
-        self._entry = State(initialValue: EntryDraft(schema: schema))
+        if case let .finishing(entry) = start {
+            self._entry = State(initialValue: entry)
+        } else {
+            self._entry = State(initialValue: EntryDraft(schema: schema))
+        }
     }
 
     var body: some View {

@@ -28,6 +28,8 @@ struct HomeView<EntriesDestination: View>: View {
     /// Bumped by whoever learns the Account's Lists changed out from under this screen — a Watch
     /// landing from a link — to refetch without a reappearance.
     var refreshID = 0
+    /// A List for Siri to open (#234), taken as soon as nothing here is presented over it.
+    @Binding var routeFromSiri: ListRoute?
     @ViewBuilder let entriesDestination: (ListSummary, ListOpening) -> EntriesDestination
 
     /// How many Lists home shows before "Lists ›" takes over: two rows of the grid. Newest first
@@ -142,6 +144,14 @@ struct HomeView<EntriesDestination: View>: View {
             message: loadErrorMessage,
             actions: [.cancel("OK")]
         )
+        .onChange(of: routeToOpen, initial: true) { _, route in
+            guard let route else { return }
+            routeFromSiri = nil
+            // Afresh, closing whatever was open on the screens it replaces.
+            path = NavigationPath()
+            path.append(route)
+        }
+        .onChange(of: editableLists) { CuratrShortcuts.updateAppShortcutParameters() }
         // Outermost, so both the stack's screens and the sheets above reach it.
         .environment(\.openList) { path.append($0) }
         .environment(\.addEntryToList) { path.append(ListRoute(list: $0, opening: .addingEntry)) }
@@ -230,6 +240,17 @@ struct HomeView<EntriesDestination: View>: View {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    /// `routeFromSiri`, once no sheet of home's own is up, which would keep Add Entry from showing and
+    /// may hold a half-made List.
+    private var routeToOpen: ListRoute? {
+        newList == nil && editingList == nil && sharingList == nil ? routeFromSiri : nil
+    }
+
+    /// The Lists Siri can add to, so it learns their names again when one changes.
+    private var editableLists: [String] {
+        EditableLists(owned: lists ?? [], watched: watchedLists).all.map { "\($0.id.rawValue) \($0.details.name)" }
     }
 
     private func reload() {

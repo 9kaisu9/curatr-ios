@@ -5,6 +5,12 @@ import Network
 /// `VoiceEntryTranscriptOutbox`'s drain (#98). Verified by toggling the network in the Simulator or
 /// on a device, never by unit test: it is `NWPathMonitor` and nothing else.
 enum NetworkAvailability {
+    /// Whether there's a usable path right now, for Siri to say so before asking anything (#234).
+    static func isAvailable() async -> Bool {
+        for await path in NWPathMonitor() { return path.status == .satisfied }
+        return false
+    }
+
     /// Yields once as soon as a path is available — including straight away, if one already is —
     /// and again each time one returns after being lost. Monitoring stops when the consuming task is
     /// cancelled.
