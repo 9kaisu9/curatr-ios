@@ -7,6 +7,8 @@ actor FakeEntryExtractor: EntryExtractor {
     private(set) var receivedTranscripts: [(transcript: String, schema: SchemaDraft)] = []
     /// What each `extract` call was told was already filled, in call order.
     private(set) var receivedAlreadyFilled: [EntryDraft?] = []
+    /// The Writing Style each `extract` call was asked to word things in, in call order.
+    private(set) var receivedWritingStyles: [WritingStyle] = []
     private var results: [Result<EntryDraft, Error>]
     private let answer: Answer?
 
@@ -28,6 +30,7 @@ actor FakeEntryExtractor: EntryExtractor {
     ) async throws -> EntryDraft {
         receivedTranscripts.append((transcript, schema))
         receivedAlreadyFilled.append(alreadyFilled)
+        receivedWritingStyles.append(writingStyle)
         guard !results.isEmpty else {
             if let answer { return answer(transcript, schema, alreadyFilled) }
             throw FakeEntryExtractorError.noScriptedResult

@@ -7,17 +7,10 @@ import Foundation
 struct SiriVoiceEntry: Sendable {
     enum Choice: Equatable, Sendable {
         case save
-        /// Answer again for what's still missing.
+        /// Answer again, for what's still missing.
         case sayMore
         case finishInCuratr
         case cancel
-    }
-
-    enum Step: Equatable, Sendable {
-        /// Ask for these required values, by name, before anything else.
-        case askFor([String])
-        /// Show the Entry as it stands and let the user pick.
-        case choose([Choice])
     }
 
     let list: ListSummary
@@ -26,13 +19,11 @@ struct SiriVoiceEntry: Sendable {
     /// What went wrong with the last thing asked for, to say alongside the next question.
     private(set) var notice: String?
 
-    /// What was missing when Siri last asked for it: an answer that leaves the same gap isn't met
-    /// with the same question, since each answer costs a Voice Entry.
-    private var askedFor: [String] = []
     private var hasResult = false
     private var isOutOfVoiceEntries = false
     private let extractor: EntryExtractor
     private let entryRepository: EntryRepository
+    private let allowanceStore: VoiceEntryAllowanceStore
     private let keepTranscript: @Sendable (String) async -> Void
 
     init(
@@ -40,12 +31,14 @@ struct SiriVoiceEntry: Sendable {
         schema: SchemaDraft,
         extractor: EntryExtractor,
         entryRepository: EntryRepository,
+        allowanceStore: VoiceEntryAllowanceStore,
         keepTranscript: @escaping @Sendable (String) async -> Void = { _ in }
     ) {
         self.list = list
         self.schema = schema
         self.extractor = extractor
         self.entryRepository = entryRepository
+        self.allowanceStore = allowanceStore
         self.keepTranscript = keepTranscript
         entry = EntryDraft(schema: schema)
     }
@@ -55,7 +48,6 @@ struct SiriVoiceEntry: Sendable {
     /// only for the first thing said: once something is filled, a failure keeps it and leaves a `notice`.
     mutating func hear(_ transcript: String) async throws {
         notice = nil
-        if hasResult { askedFor = missing }
         await keepTranscript(transcript)
         let proposal: EntryDraft
         do {
@@ -72,6 +64,11 @@ struct SiriVoiceEntry: Sendable {
         // `merging` leaves the mark out, as Add Entry has nowhere to show it. Siri's card does.
         if proposal.isFavorite { entry.setProposedFavorite(true) }
         hasResult = true
+        // Known before asking for more, not after taking an answer that would only be refused.
+        if !missing.isEmpty, let allowance = try? await allowanceStore.allowance(), allowance.gate != .record {
+            isOutOfVoiceEntries = true
+            notice = EntryExtractorError.quotaExhausted.localizedDescription
+        }
     }
 
     /// Writes the Entry, through the same save as Add Entry's. `false` when it didn't, with the
@@ -90,30 +87,21 @@ struct SiriVoiceEntry: Sendable {
 
     /// The names of the required values the Entry still lacks.
     var missing: [String] {
-        entry.validate(against: schema).map(name(of:))
+        entry.validate(against: schema).map { $0.name(in: schema) }
     }
 
-    var nextStep: Step {
-        guard !missing.isEmpty else { return .choose([.save, .finishInCuratr, .cancel]) }
-        let sayable = missingSayable
-        if sayable.isEmpty || isOutOfVoiceEntries { return .choose([.finishInCuratr, .cancel]) }
-        return missing == askedFor ? .choose([.sayMore, .finishInCuratr, .cancel]) : .askFor(sayable)
-    }
-
-    /// What's missing that speech can fill: anything but a Photo.
+    /// Those of `missing` that speech can fill: anything but a Photo.
     var missingSayable: [String] {
         entry.validate(against: schema).filter { issue in
             guard case let .missingRequiredField(id) = issue else { return true }
             return schema.field(id)?.type != .photo
-        }.map(name(of:))
+        }.map { $0.name(in: schema) }
     }
 
-    private func name(of issue: EntryDraftIssue) -> String {
-        switch issue {
-        case .blankName: "Name"
-        case .missingRating: "Rating"
-        case .missingPlace: "Place"
-        case let .missingRequiredField(id): schema.field(id)?.displayName ?? ""
-        }
+    /// What the user can do with the Entry as it stands. Save is there only once nothing is missing.
+    var choices: [Choice] {
+        if missing.isEmpty { return [.save, .finishInCuratr, .cancel] }
+        if missingSayable.isEmpty || isOutOfVoiceEntries { return [.finishInCuratr, .cancel] }
+        return [.sayMore, .finishInCuratr, .cancel]
     }
 }

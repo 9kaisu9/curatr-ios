@@ -13,3 +13,15 @@ enum EntryDraftIssue: Equatable, Hashable, Sendable {
     /// A Field the Schema marks Required has no value.
     case missingRequiredField(fieldID: FieldDraft.ID)
 }
+
+extension EntryDraftIssue {
+    /// What's missing, as the form labels it.
+    func name(in schema: SchemaDraft) -> String {
+        switch self {
+        case .blankName: "Name"
+        case .missingRating: "Rating"
+        case .missingPlace: "Place"
+        case let .missingRequiredField(fieldID): schema.field(fieldID)?.displayName ?? "Field"
+        }
+    }
+}

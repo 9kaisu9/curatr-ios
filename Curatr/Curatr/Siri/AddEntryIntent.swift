@@ -40,23 +40,21 @@ struct AddEntryIntent: AppIntent {
         }
         guard let backend, let list = try await chosenList(from: lists) else { return try await explain(.unreachable) }
 
-        let schema: SchemaDraft
+        var entry: SiriVoiceEntry
         do {
-            schema = try await backend.schemaRepository.load(listID: list.id)
+            entry = try await backend.startEntry(on: list)
         } catch {
             return .result(dialog: "\(error.localizedDescription)")
         }
-        var entry = SiriVoiceEntry(
-            list: list,
-            schema: schema,
-            extractor: backend.extractor,
-            entryRepository: backend.entryRepository,
-            keepTranscript: backend.keepTranscript
-        )
-
+        let said = try await firstSaid(for: entry)
         do {
-            try await entry.hear(firstSaid(for: entry))
-        } catch let error as EntryExtractorError {
+            try await entry.hear(said)
+        } catch {
+            // Nothing is filled, so there's nothing to go on with. Out of Voice Entries after all
+            // says so as it would have at the start, with the way to more.
+            if case let .blocked(block) = await SiriVoiceEntryStart.check(isOnline: isOnline, backend: backend) {
+                return try await explain(block)
+            }
             return .result(dialog: "\(error.localizedDescription)")
         }
         return try await finish(&entry)
@@ -79,31 +77,25 @@ struct AddEntryIntent: AppIntent {
         return try await say("What's the Entry?")
     }
 
-    /// Asks for what's missing, then lets the user save, finish in Curatr or cancel — until one of
-    /// those ends it.
+    /// Shows the Entry as filled and lets the user save, add what's missing, finish in Curatr or
+    /// cancel — until one of those ends it.
     @MainActor
     private func finish(_ entry: inout SiriVoiceEntry) async throws -> IntentResultContainer<Never, Never, Never, IntentDialog> {
         while true {
-            switch entry.nextStep {
-            case let .askFor(missing):
-                try await entry.hear(say("It still needs \(missing.formatted(.list(type: .and))). What should I add?"))
-            case let .choose(choices):
-                let options = choices.map(\.option)
-                let card = SiriEntryCard(entry: entry, hasResult: true)
-                let picked = try await requestChoice(between: options, dialog: question(for: entry), view: card)
-                switch choices.first(where: { $0.option == picked }) ?? .cancel {
-                case .save:
-                    if await entry.save() {
-                        return .result(dialog: "Added \(entry.entry.trimmedName) to \(entry.list.details.name).")
-                    }
-                case .sayMore:
-                    try await entry.hear(say("What should I add for \(entry.missingSayable.formatted(.list(type: .and)))?"))
-                case .finishInCuratr:
-                    try await open(.addEntry(entry.list, entry.entry))
-                    return .result(dialog: "Finish it in Curatr.")
-                case .cancel:
-                    return .result(dialog: "Nothing was saved.")
+            let choices = entry.choices
+            let card = SiriEntryCard(entry: entry, hasResult: true)
+            let picked = try await requestChoice(between: choices.map(\.option), dialog: question(for: entry), view: card)
+            switch choices.first(where: { $0.option == picked }) ?? .cancel {
+            case .save:
+                if await entry.save() {
+                    return .result(dialog: "Added \(entry.entry.trimmedName) to \(entry.list.details.name).")
                 }
+            case .sayMore:
+                try await entry.hear(say("What should I add for \(entry.missingSayable.formatted(.list(type: .and)))?"))
+            case .finishInCuratr:
+                throw opening(.addEntry(entry.list, entry.entry))
+            case .cancel:
+                return .result(dialog: "Nothing was saved.")
             }
         }
     }
@@ -143,14 +135,15 @@ struct AddEntryIntent: AppIntent {
             ),
             dialog: "\(reason)"
         )
-        try await open(opening)
-        return .result(dialog: "Opening Curatr.")
+        throw self.opening(opening)
     }
 
+    /// Ends this by opening Curatr on `opening`. Thrown rather than returned, as a result would put
+    /// Siri's banner over the top of the screen it opened.
     @MainActor
-    private func open(_ opening: SiriOpening) async throws {
-        try await continueInForeground(alwaysConfirm: false)
+    private func opening(_ opening: SiriOpening) -> Error {
         AppSession.shared.siriOpening = opening
+        return needsToContinueInForegroundError(alwaysConfirm: false)
     }
 }
 
@@ -158,7 +151,7 @@ private extension SiriVoiceEntry.Choice {
     var option: IntentChoiceOption {
         switch self {
         case .save: IntentChoiceOption(title: "Save")
-        case .sayMore: IntentChoiceOption(title: "Add More")
+        case .sayMore: IntentChoiceOption(title: "Add more")
         case .finishInCuratr: IntentChoiceOption(title: "Finish in Curatr")
         case .cancel: .cancel
         }
@@ -179,7 +172,7 @@ private struct SiriEntryCard: View {
             toCover: toCover,
             addAfter: hasResult ? prompt.addAfter(after: entry.entry) : prompt.addAfter,
             tickedCount: hasResult ? toCover.count : nil,
-            isFinalCheck: true
+            showsAddressAndFavorite: true
         )
         .padding()
     }

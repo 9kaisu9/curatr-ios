@@ -187,8 +187,14 @@ private struct SignedInRootView: View {
         .curatrSheet(isPresented: $isPresentingPaywall) {
             PaywallView(reason: .voiceEntriesUsed) { isPresentingPaywall = false }
         }
-        .onChange(of: session.siriOpening, initial: true) { _, opening in
-            guard let opening else { return }
+        // Once nothing is presented: a sheet can't open over another, and the one that's up may hold
+        // something unsaved.
+        .task(id: session.siriOpening) {
+            guard let opening = session.siriOpening else { return }
+            while UIApplication.shared.isPresentingModally {
+                try? await Task.sleep(for: .milliseconds(300))
+                if Task.isCancelled { return }
+            }
             session.siriOpening = nil
             open(opening)
         }
@@ -259,5 +265,13 @@ private struct SignedInRootView: View {
                 consentErrorMessage = error.localizedDescription
             }
         }
+    }
+}
+
+private extension UIApplication {
+    /// Whether any sheet, cover or dialog is up, or still on its way out.
+    var isPresentingModally: Bool {
+        connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            .contains { $0.rootViewController?.presentedViewController != nil }
     }
 }

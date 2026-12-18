@@ -17,6 +17,23 @@ struct SiriBackend: Sendable {
         async let watched = sharingRepository.loadWatchedLists()
         return try await EditableLists(owned: owned, watched: watched)
     }
+
+    /// A blank Entry on `list`, with the List read afresh: one shared for editing arrives in
+    /// `editableLists` without its Writing Style.
+    func startEntry(on list: ListSummary) async throws -> SiriVoiceEntry {
+        async let schema = schemaRepository.load(listID: list.id)
+        async let details = schemaRepository.loadListDetails(listID: list.id)
+        var list = list
+        list.details = try await details
+        return SiriVoiceEntry(
+            list: list,
+            schema: try await schema,
+            extractor: extractor,
+            entryRepository: entryRepository,
+            allowanceStore: allowanceStore,
+            keepTranscript: keepTranscript
+        )
+    }
 }
 
 /// Whether Siri can start a Voice Entry now (#234): the Lists to offer, or the one thing in the way.

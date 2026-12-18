@@ -15,6 +15,13 @@ struct ListEntity: AppEntity {
         ownerName = list.owner?.name
     }
 
+    /// One whose name can't be read for now.
+    init(unread id: UUID) {
+        self.id = id
+        name = "List"
+        ownerName = nil
+    }
+
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(name)", subtitle: ownerName.map { "\($0)" })
     }
@@ -23,8 +30,15 @@ struct ListEntity: AppEntity {
 /// Finds Lists for Siri, only ever among those the Account can add to (`EditableLists`). Signed out,
 /// there are none.
 struct ListEntityQuery: EntityStringQuery {
+    /// With no way to look them up — offline, or signed out — these stand in for the Lists named, or
+    /// Siri would stop here without a reason. `AddEntryIntent` gives one, and checks the List again
+    /// itself before using it.
     func entities(for identifiers: [UUID]) async throws -> [ListEntity] {
-        try await lists().all.filter { identifiers.contains($0.id.rawValue) }.map(ListEntity.init)
+        guard await NetworkAvailability.isAvailable(),
+            let backend = await AppSession.shared.siriBackend(),
+            let lists = try? await backend.editableLists()
+        else { return identifiers.map(ListEntity.init(unread:)) }
+        return lists.all.filter { identifiers.contains($0.id.rawValue) }.map(ListEntity.init)
     }
 
     func entities(matching string: String) async throws -> [ListEntity] {

@@ -19,10 +19,11 @@ final class SiriVoiceEntryTests: XCTestCase {
     }
 
     private func conversation(
-        _ results: [Result<EntryDraft, Error>], schema: SchemaDraft? = nil, repository: FakeEntryRepository = FakeEntryRepository()
+        _ results: [Result<EntryDraft, Error>], schema: SchemaDraft? = nil, repository: FakeEntryRepository = FakeEntryRepository(),
+        allowance: VoiceEntryAllowanceStore = FakeEntitlement()
     ) -> (SiriVoiceEntry, FakeEntryExtractor) {
         let extractor = FakeEntryExtractor(results: results)
-        return (SiriVoiceEntry(list: list, schema: schema ?? self.schema, extractor: extractor, entryRepository: repository), extractor)
+        return (SiriVoiceEntry(list: list, schema: schema ?? self.schema, extractor: extractor, entryRepository: repository, allowanceStore: allowance), extractor)
     }
 
     // MARK: Filling it in
@@ -33,7 +34,7 @@ final class SiriVoiceEntryTests: XCTestCase {
         try await entry.hear("Padella, Italian, nine")
 
         XCTAssertEqual(entry.entry.name, "Padella")
-        XCTAssertEqual(entry.nextStep, .choose([.save, .finishInCuratr, .cancel]))
+        XCTAssertEqual(entry.choices, [.save, .finishInCuratr, .cancel])
     }
 
     func testMissingRequiredFieldsAreAskedForByName() async throws {
@@ -41,7 +42,8 @@ final class SiriVoiceEntryTests: XCTestCase {
 
         try await entry.hear("Padella")
 
-        XCTAssertEqual(entry.nextStep, .askFor(["Rating", "Cuisine"]))
+        XCTAssertEqual(entry.missing, ["Rating", "Cuisine"])
+        XCTAssertEqual(entry.choices, [.sayMore, .finishInCuratr, .cancel])
     }
 
     func testAFollowUpAnswerAddsToWhatIsAlreadyFilled() async throws {
@@ -57,7 +59,7 @@ final class SiriVoiceEntryTests: XCTestCase {
         XCTAssertEqual(entry.entry.rating, 9)
         XCTAssertEqual(entry.entry.fieldValue(for: cuisine.id)?.value, .text("Italian"))
         XCTAssertTrue(entry.entry.isFavorite)
-        XCTAssertEqual(entry.nextStep, .choose([.save, .finishInCuratr, .cancel]))
+        XCTAssertEqual(entry.choices, [.save, .finishInCuratr, .cancel])
         let filled = await extractor.receivedAlreadyFilled
         XCTAssertEqual(filled.map { $0?.name }, ["", "Padella"])
     }
@@ -72,6 +74,7 @@ final class SiriVoiceEntryTests: XCTestCase {
             list: list, schema: schema,
             extractor: FakeEntryExtractor(results: [.success(proposal(name: "Padella")), .failure(EntryExtractorError.extractionFailed)]),
             entryRepository: FakeEntryRepository(),
+            allowanceStore: FakeEntitlement(),
             keepTranscript: { try? await outbox.enqueue($0, for: accountID) }
         )
 
@@ -84,17 +87,25 @@ final class SiriVoiceEntryTests: XCTestCase {
 
     // MARK: When Siri can't get it all
 
-    func testAnAnswerThatLeavesTheSameGapIsNotAskedForTwice() async throws {
-        var (entry, _) = conversation([
-            .success(proposal(name: "Padella", rating: 9)), .success(proposal()),
-        ])
+    /// The app doesn't offer "Add more" with none left; asking here would take an answer only to refuse it.
+    func testTheLastVoiceEntryIsNotFollowedByAnotherQuestion() async throws {
+        var (entry, _) = conversation([.success(proposal(name: "Padella"))], allowance: FakeEntitlement(trialGrantRemaining: 0))
 
-        try await entry.hear("Padella, nine")
-        XCTAssertEqual(entry.nextStep, .askFor(["Cuisine"]))
-        try await entry.hear("er")
+        try await entry.hear("Padella")
 
-        XCTAssertEqual(entry.nextStep, .choose([.sayMore, .finishInCuratr, .cancel]))
-        XCTAssertEqual(entry.missing, ["Cuisine"])
+        XCTAssertEqual(entry.choices, [.finishInCuratr, .cancel])
+        XCTAssertEqual(entry.notice, "You're out of Voice Entries for now. Try typing this one instead.")
+    }
+
+    func testTheLastVoiceEntrySaysNothingOfItWhenTheEntryIsComplete() async throws {
+        var (entry, _) = conversation(
+            [.success(proposal(name: "Padella", rating: 9, cuisine: "Italian"))], allowance: FakeEntitlement(trialGrantRemaining: 0)
+        )
+
+        try await entry.hear("Padella")
+
+        XCTAssertNil(entry.notice)
+        XCTAssertEqual(entry.choices, [.save, .finishInCuratr, .cancel])
     }
 
     func testARequiredPhotoCanOnlyBeAddedInCuratr() async throws {
@@ -105,7 +116,7 @@ final class SiriVoiceEntryTests: XCTestCase {
 
         try await entry.hear("Barolo")
 
-        XCTAssertEqual(entry.nextStep, .choose([.finishInCuratr, .cancel]))
+        XCTAssertEqual(entry.choices, [.finishInCuratr, .cancel])
         XCTAssertEqual(entry.missing, ["Label"])
     }
 
@@ -130,7 +141,7 @@ final class SiriVoiceEntryTests: XCTestCase {
 
         XCTAssertEqual(entry.entry.name, "Padella")
         XCTAssertEqual(entry.notice, "Couldn't process your Voice Entry. Check your connection and try again.")
-        XCTAssertEqual(entry.nextStep, .choose([.sayMore, .finishInCuratr, .cancel]))
+        XCTAssertEqual(entry.choices, [.sayMore, .finishInCuratr, .cancel])
     }
 
     func testRunningOutOfVoiceEntriesMidwayLeavesFinishingInCuratr() async throws {
@@ -141,7 +152,34 @@ final class SiriVoiceEntryTests: XCTestCase {
         try await entry.hear("Padella, nine")
         try await entry.hear("Italian")
 
-        XCTAssertEqual(entry.nextStep, .choose([.finishInCuratr, .cancel]))
+        XCTAssertEqual(entry.choices, [.finishInCuratr, .cancel])
+    }
+
+    // MARK: The List's Writing Style
+
+    /// A Watched List arrives without its Writing Style, so it has to be asked for.
+    func testAListSharedForEditingIsHeardInItsOwnWritingStyle() async throws {
+        let shared = ListSummary(id: ListID(), details: ListDetails(name: "Restaurants"), access: .watching(.edit, invited: true))
+        let extractor = FakeEntryExtractor(results: [.success(proposal(name: "Padella"))])
+        let backend = SiriBackend(
+            accountID: AccountID(rawValue: UUID()),
+            schemaRepository: FakeSchemaRepository(
+                schemasByListID: [shared.id: schema],
+                listDetailsByListID: [shared.id: ListDetails(name: "Restaurants", writingStyle: .writtenUp)]
+            ),
+            sharingRepository: FakeSharingRepository(),
+            entryRepository: FakeEntryRepository(),
+            extractor: extractor,
+            consentStore: FakeVoiceEntryConsentStore(),
+            allowanceStore: FakeEntitlement()
+        )
+
+        var entry = try await backend.startEntry(on: shared)
+        try await entry.hear("Padella")
+
+        let styles = await extractor.receivedWritingStyles
+        XCTAssertEqual(styles, [.writtenUp])
+        XCTAssertEqual(entry.list.access, shared.access)
     }
 
     // MARK: Saving
@@ -173,7 +211,7 @@ final class SiriVoiceEntryTests: XCTestCase {
 
         XCTAssertFalse(didSave)
         XCTAssertEqual(entry.notice, "This List is full.")
-        XCTAssertEqual(entry.nextStep, .choose([.save, .finishInCuratr, .cancel]))
+        XCTAssertEqual(entry.choices, [.save, .finishInCuratr, .cancel])
     }
 
     func testAnEntryMissingARequiredValueIsNeverSaved() async throws {

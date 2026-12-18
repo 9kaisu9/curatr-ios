@@ -13,7 +13,7 @@ struct EditableLists: Equatable, Sendable {
     }
 
     /// The Lists `spoken` may mean, whatever its case or accents: those named exactly that, or
-    /// failing any, those whose Name has it in it. More than one leaves Siri to ask which.
+    /// failing any, those whose name has it in it. More than one leaves Siri to ask which.
     func matching(_ spoken: String) -> [ListSummary] {
         let spoken = Self.comparable(spoken)
         guard !spoken.isEmpty else { return [] }
