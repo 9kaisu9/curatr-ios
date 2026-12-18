@@ -252,6 +252,7 @@ private struct SignedInRootView: View {
         case .signIn: break
         case .voiceEntryConsent: isPresentingConsent = true
         case .curatrPro: isPresentingPaywall = true
+        case let .speakEntry(list): routeFromSiri = ListRoute(list: list, opening: .speakingEntry)
         case let .addEntry(list, entry): routeFromSiri = ListRoute(list: list, opening: .finishingEntry(entry))
         }
     }

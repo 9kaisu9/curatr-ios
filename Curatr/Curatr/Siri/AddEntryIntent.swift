@@ -49,7 +49,9 @@ struct AddEntryIntent: AppIntent {
         } catch {
             return .result(dialog: IntentDialog(SiriText.text(for: error)))
         }
-        let said = try await firstSaid(for: entry)
+        guard let said = try await firstSaid(for: entry) else {
+            return .result(dialog: IntentDialog(SiriText.text("Nothing was saved.")))
+        }
         do {
             try await entry.hear(said)
         } catch {
@@ -63,21 +65,22 @@ struct AddEntryIntent: AppIntent {
         return try await finish(&entry)
     }
 
-    /// What the Entry is, after showing what the List asks for.
+    /// What the Entry is, after showing what the List asks for; nil when the user cancels there.
+    ///
+    /// Siri can't show a card while it listens, so the Fields come first, on a step of their own — and
+    /// with them the way to Voice Entry in the app, which keeps them in view the whole time.
     @MainActor
-    private func firstSaid(for entry: SiriVoiceEntry) async throws -> String {
+    private func firstSaid(for entry: SiriVoiceEntry) async throws -> String? {
         if let spoken, !spoken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return spoken }
-        // Siri can't show a card while it listens, so the Fields come first, on a step of their own.
-        try await requestConfirmation(
-            actionName: .custom(
-                acceptLabel: SiriText.text("Speak"),
-                acceptAlternatives: [SiriText.text("Ready"), SiriText.text("Yes"), SiriText.text("OK")],
-                denyLabel: SiriText.text("Cancel"), denyAlternatives: [SiriText.text("No")]
-            ),
-            dialog: IntentDialog(SiriText.text("Here's what \(entry.list.details.name) asks for. Ready?"))
-        ) {
-            SiriEntryCard(entry: entry, hasResult: false)
-        }
+        let here = IntentChoiceOption(title: SiriText.text("Speak"))
+        let inCuratr = IntentChoiceOption(title: SiriText.text("Speak in Curatr"))
+        let picked = try await requestChoice(
+            between: [here, inCuratr, .cancel],
+            dialog: IntentDialog(SiriText.text("Here's what \(entry.list.details.name) asks for. Do you want to speak here or in Curatr?")),
+            view: SiriEntryCard(entry: entry, hasResult: false)
+        )
+        if picked == inCuratr { throw opening(.speakEntry(entry.list)) }
+        guard picked == here else { return nil }
         return try await say(SiriText.text("What's the Entry?"))
     }
 

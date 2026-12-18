@@ -188,19 +188,19 @@
         }
       }
     },
-    "Here's what %@ asks for. Ready?": {
+    "Here's what %@ asks for. Do you want to speak here or in Curatr?": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Here's what %@ asks for. Ready?"
+            "value": "Here's what %@ asks for. Do you want to speak here or in Curatr?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das gehört in „%@“. Bereit?"
+            "value": "Das gehört in „%@“. Möchtest du hier oder in Curatr sprechen?"
           }
         }
       }
@@ -341,23 +341,6 @@
         }
       }
     },
-    "Ready": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bereit"
-          }
-        }
-      }
-    },
     "Save": {
       "extractionState": "manual",
       "localizations": {
@@ -422,6 +405,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sprechen"
+          }
+        }
+      }
+    },
+    "Speak in Curatr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speak in Curatr"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Curatr sprechen"
           }
         }
       }

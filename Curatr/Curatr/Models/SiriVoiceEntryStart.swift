@@ -112,6 +112,8 @@ enum SiriOpening: Equatable, Sendable {
     case signIn
     case voiceEntryConsent
     case curatrPro
+    /// Voice Entry for this List, waiting on its record button.
+    case speakEntry(ListSummary)
     /// Add Entry for this List, filled in with what Siri heard.
     case addEntry(ListSummary, EntryDraft)
 }

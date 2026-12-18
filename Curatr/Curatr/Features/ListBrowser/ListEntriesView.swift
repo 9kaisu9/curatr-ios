@@ -530,6 +530,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             case let .onMap(entry): mapFocus = EntryMap.Focus(entry: entry, schema: fresh.schema)
             // Checked again here, not only on the card: a Permission can change before the List opens.
             case .addingEntry: if list.access.canEditEntries { presentAddEntry(.typing) }
+            case .speakingEntry: if list.access.canEditEntries { presentAddEntry(.speaking) }
             case let .finishingEntry(entry): if list.access.canEditEntries { presentAddEntry(.finishing(entry)) }
             }
             pendingOpening = .asLeft
@@ -554,6 +555,8 @@ enum ListOpening: Hashable {
     case asLeft
     case onMap(Entry)
     case addingEntry
+    /// With Add Entry over them, going straight on to Voice Entry (#234).
+    case speakingEntry
     /// With Add Entry over them, filled in with what Siri heard (#234).
     case finishingEntry(EntryDraft)
 }
