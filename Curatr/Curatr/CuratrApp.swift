@@ -108,11 +108,8 @@ private struct SignedInRootView: View {
     /// State rather than a constant: it's a cache, and this view's init runs again whenever its
     /// parent redraws, which would otherwise start it empty.
     @State private var photoImageCache = PhotoImageCache()
-    /// Add Entry on a List, filled in with what Siri heard, for home to open (#234).
+    /// Add Entry or Voice Entry on a List, as chosen in Siri or a shortcut, for home to open (#234).
     @State private var routeFromSiri: ListRoute?
-    @State private var isPresentingConsent = false
-    @State private var consentErrorMessage: String?
-    @State private var isPresentingPaywall = false
     @Environment(\.scenePhase) private var scenePhase
 
     private var accountSession: AccountSession { services.accountSession }
@@ -180,23 +177,16 @@ private struct SignedInRootView: View {
                 onWatched: { listsRefreshID += 1 }
             )
         }
-        .curatrSheet(isPresented: $isPresentingConsent) {
-            VoiceEntryConsentView(onDecision: recordConsent)
-                .curatrErrorDialog("Couldn't save your choice", message: $consentErrorMessage)
-        }
-        .curatrSheet(isPresented: $isPresentingPaywall) {
-            PaywallView(reason: .voiceEntriesUsed) { isPresentingPaywall = false }
-        }
         // Once nothing is presented: a sheet can't open over another, and the one that's up may hold
         // something unsaved.
-        .task(id: session.siriOpening) {
-            guard let opening = session.siriOpening else { return }
+        .task(id: session.routeFromSiri) {
+            guard let route = session.routeFromSiri else { return }
             while UIApplication.shared.isPresentingModally {
                 try? await Task.sleep(for: .milliseconds(300))
                 if Task.isCancelled { return }
             }
-            session.siriOpening = nil
-            open(opening)
+            session.routeFromSiri = nil
+            routeFromSiri = route
         }
         .environment(services.photoUploads)
         .environment(\.photoStore, services.photoStore)
@@ -241,29 +231,6 @@ private struct SignedInRootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task { await services.drainQueuedTranscripts() }
-            }
-        }
-    }
-
-    /// The screen Siri sent the user here for (#234).
-    private func open(_ opening: SiriOpening) {
-        switch opening {
-        // Signed in already, by the time this view is showing.
-        case .signIn: break
-        case .voiceEntryConsent: isPresentingConsent = true
-        case .curatrPro: isPresentingPaywall = true
-        case let .speakEntry(list): routeFromSiri = ListRoute(list: list, opening: .speakingEntry)
-        case let .addEntry(list, entry): routeFromSiri = ListRoute(list: list, opening: .finishingEntry(entry))
-        }
-    }
-
-    private func recordConsent(_ accepted: Bool) {
-        Task {
-            do {
-                try await services.consentStore.recordDecision(accepted ? .accepted : .declined, for: accountSession.accountID)
-                isPresentingConsent = false
-            } catch {
-                consentErrorMessage = error.localizedDescription
             }
         }
     }

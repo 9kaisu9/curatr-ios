@@ -9,26 +9,14 @@ final class SiriTextTests: XCTestCase {
         return String(localized: resource)
     }
 
-    func testAReasonIsSaidInGerman() {
-        XCTAssertEqual(german(SiriVoiceEntryBlock.notSignedIn.reason()), "Du musst dich zuerst bei Curatr anmelden.")
-    }
-
-    func testEveryReasonAndErrorSiriCanMeetIsTranslated() {
-        let blocks: [SiriVoiceEntryBlock] = [
-            .unreachable, .notSignedIn, .noConsent, .trialGrantSpent, .monthSpent(nil), .monthSpent(.now), .noEditableLists,
-        ]
-        let errors: [Error] = [
-            EntryExtractorError.quotaExhausted, EntryExtractorError.extractionFailed,
-            EntryRepositoryError.entryCapReached, EntryRepositoryError.saveFailed,
-            SchemaRepositoryError.listNotFound, SchemaRepositoryError.loadFailed,
-        ]
-        for text in blocks.map({ $0.reason() }) + errors.map(SiriText.text(for:)) {
-            XCTAssertNotEqual(german(text), String(localized: text))
-        }
-    }
-
-    func testTheEntryAndItsListKeepTheirPlacesInGerman() {
-        XCTAssertEqual(german(SiriText.text("Added \("Padella") to \("Restaurants").")), "Padella wurde zu „Restaurants“ hinzugefügt.")
+    func testWhatSiriSaysIsTranslated() {
+        XCTAssertEqual(german(SiriText.whichList), "Welche Liste?")
+        XCTAssertEqual(german(SiriText.noLists), "Du hast noch keine Liste, zu der du etwas hinzufügen kannst.")
+        XCTAssertEqual(german(SiriText.typeEntry), "Eintrag tippen")
+        XCTAssertEqual(
+            german(SiriText.howToAdd(to: "Restaurants")), "Das gehört in „Restaurants“. Wie möchtest du den Eintrag hinzufügen?"
+        )
+        XCTAssertNotEqual(german(SiriText.unreachable), String(localized: SiriText.unreachable))
     }
 
     /// A List's Name, or "Save", in the app's own table would turn English screens half German.

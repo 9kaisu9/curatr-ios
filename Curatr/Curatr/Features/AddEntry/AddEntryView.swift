@@ -1,11 +1,10 @@
 import SwiftUI
 
 /// How Add Entry opens: on the form, or straight down the mic's path to Voice Entry — an empty
-/// List's "Speak an Entry" (#179) — or on the form filled in with what Siri heard, to finish (#234).
-enum AddEntryStart: Hashable, Identifiable {
+/// List's "Speak an Entry" (#179).
+enum AddEntryStart: Identifiable {
     case typing
     case speaking
-    case finishing(EntryDraft)
 
     var id: Self { self }
 }
@@ -85,11 +84,7 @@ struct AddEntryView: View {
         self.allowanceStore = allowanceStore
         self.start = start
         self.onSaved = onSaved
-        if case let .finishing(entry) = start {
-            self._entry = State(initialValue: entry)
-        } else {
-            self._entry = State(initialValue: EntryDraft(schema: schema))
-        }
+        self._entry = State(initialValue: EntryDraft(schema: schema))
     }
 
     var body: some View {
@@ -106,9 +101,6 @@ struct AddEntryView: View {
                             isRatingVoiceFilled: entry.ratingWasProposedByVoice,
                             isPlaceVoiceFilled: entry.placeWasProposedByVoice
                         )
-                        if arrivedAsFavorite {
-                            favoriteRow
-                        }
                         ForEach(schema.fields) { field in
                             FieldValueRowView(
                                 field: field,
@@ -303,20 +295,6 @@ struct AddEntryView: View {
 
     private var ratingBinding: Binding<Double?> {
         Binding(get: { entry.rating }, set: { entry.setRating($0) })
-    }
-
-    /// Whether what Siri heard made this a Favorite (#234): the one way Add Entry holds the mark, so
-    /// the one time it shows it, to be seen and cleared before saving.
-    private var arrivedAsFavorite: Bool {
-        if case let .finishing(entry) = start { entry.isFavorite } else { false }
-    }
-
-    private var favoriteRow: some View {
-        HStack {
-            FieldLabel(text: "Favorite", isVoiceFilled: entry.favoriteWasProposedByVoice)
-            Spacer()
-            FavoriteToggle(isFavorite: Binding(get: { entry.isFavorite }, set: { entry.setFavorite($0) }))
-        }
     }
 
     // MARK: Fields

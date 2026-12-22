@@ -1,7 +1,7 @@
 import Foundation
 
 /// One Field's value on an `EntryDraft`, keyed by the `FieldDraft` it belongs to.
-struct FieldValueDraft: Identifiable, Hashable, Sendable {
+struct FieldValueDraft: Identifiable, Equatable, Sendable {
     let fieldID: FieldDraft.ID
     private(set) var value: FieldValue?
     /// Whether Voice Entry extraction proposed this value and the user hasn't touched it since —

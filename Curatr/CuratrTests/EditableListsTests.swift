@@ -54,4 +54,27 @@ final class EditableListsTests: XCTestCase {
 
         XCTAssertEqual(EditableLists(owned: [], watched: [.available(viewed)]).matching("Books"), [])
     }
+
+    // MARK: Which List opens without asking
+
+    func testTheListNamedOpens() {
+        let coffee = list("Coffee")
+
+        XCTAssertEqual(EditableLists(owned: [list("Ramen"), coffee], watched: []).toOpen(named: coffee.id.rawValue), coffee)
+    }
+
+    func testTheOnlyListOpensWithNoneNamed() {
+        let coffee = list("Coffee")
+
+        XCTAssertEqual(EditableLists(owned: [coffee], watched: []).toOpen(named: nil), coffee)
+    }
+
+    func testSeveralListsWithNoneNamedAreAskedAbout() {
+        XCTAssertNil(EditableLists(owned: [list("Ramen"), list("Coffee")], watched: []).toOpen(named: nil))
+    }
+
+    /// Even when only one is left: it isn't the one that was asked for.
+    func testAListNoLongerEditableIsNotSwappedForAnother() {
+        XCTAssertNil(EditableLists(owned: [list("Coffee")], watched: []).toOpen(named: UUID()))
+    }
 }

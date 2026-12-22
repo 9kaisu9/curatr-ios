@@ -4,9 +4,9 @@ import Foundation
 /// under `REAL_BACKEND` (see the `Curatr (Real Backend)` scheme), fake everywhere else, per #65's
 /// acceptance criteria that Simulator/UI work defaults to the fake.
 ///
-/// Built once per sign-in and kept by `AppSession`, so the app's screens and a Voice Entry from Siri
-/// (#234) share one set: the fakes hold their data in memory, and an Entry saved to another set
-/// would never show.
+/// Built once per sign-in and kept by `AppSession`, so the app's screens and Siri, which
+/// looks up Lists by name (#234), share one set: the fakes hold their data in memory, so another set
+/// would have Lists of its own.
 @MainActor
 final class AccountServices {
     let accountSession: AccountSession
@@ -29,8 +29,8 @@ final class AccountServices {
     /// `transcriber`, this doesn't depend on a backend at all, so there's no fake counterpart.
     /// Under `REAL_BACKEND` it also queues what it transcribes for `transcriptStore` (#98).
     let fallbackTranscriber: Transcriber
-    /// Where queued transcripts drain to: the on-device fallback's, and Siri's. `nil` on the fakes,
-    /// which keep no transcripts at all, so there nothing is queued either.
+    /// Where the on-device fallback's queued transcripts drain to. `nil` on the fakes, which keep no
+    /// transcripts at all, so there the fallback queues nothing either.
     private let transcriptStore: VoiceEntryTranscriptStore?
     private let transcriptOutbox = VoiceEntryTranscriptOutbox.shared
     /// Real under `REAL_BACKEND`, so a consent decision actually follows the Account across
@@ -219,11 +219,11 @@ final class AccountServices {
             ? FakeProfileRepository.publicProfile()
             : FakeProfileRepository()
         moderationRepository = FakeModerationRepository()
-        // `-fakeVoiceEntries YES` lets Voice Entry run on the fakes, from Siri too (#234): consent
-        // given, Voice Entries left, and whatever is said filling the Entry in. Written with
-        // `defaults write` instead, it holds when Siri launches the app itself.
+        // `-fakeVoiceEntries YES` starts with consent given and Voice Entries left, so the Simulator
+        // reaches the recording screen. Written with `defaults write` instead, it holds when Siri or a
+        // shortcut launches the app.
         let fakesVoiceEntries = UserDefaults.standard.bool(forKey: "fakeVoiceEntries")
-        entryExtractor = fakesVoiceEntries ? FakeEntryExtractor(answer: FakeEntryExtractor.fillingRequiredOnFollowUp) : FakeEntryExtractor()
+        entryExtractor = FakeEntryExtractor()
         listProposer = FakeListProposer()
         // Every recording "hears" the same idea, so speaking runs end to end on the Simulator.
         listDescriptionTranscriber = FakeTranscriber(results: Array(
@@ -262,24 +262,5 @@ final class AccountServices {
     func drainQueuedTranscripts() async {
         guard let transcriptStore else { return }
         await transcriptOutbox.drain(for: accountSession.accountID, to: transcriptStore)
-    }
-
-    /// What Siri needs of these (#234). Siri makes its own transcript, so nothing has kept it yet:
-    /// it's queued as the on-device fallback's is, and sent without holding the Voice Entry up.
-    var siri: SiriBackend {
-        SiriBackend(
-            accountID: accountSession.accountID,
-            schemaRepository: schemaRepository,
-            sharingRepository: sharingRepository,
-            entryRepository: entryRepository,
-            extractor: entryExtractor,
-            consentStore: consentStore,
-            allowanceStore: allowanceStore,
-            keepTranscript: { [self] transcript in
-                guard transcriptStore != nil else { return }
-                try? await transcriptOutbox.enqueue(transcript, for: accountSession.accountID)
-                Task { await drainQueuedTranscripts() }
-            }
-        )
     }
 }

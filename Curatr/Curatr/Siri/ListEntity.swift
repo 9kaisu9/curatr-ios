@@ -35,8 +35,7 @@ struct ListEntityQuery: EntityStringQuery {
     /// itself before using it.
     func entities(for identifiers: [UUID]) async throws -> [ListEntity] {
         guard await NetworkAvailability.isAvailable(),
-            let backend = await AppSession.shared.siriBackend(),
-            let lists = try? await backend.editableLists()
+            let lists = try? await AppSession.shared.editableLists()
         else { return identifiers.map(ListEntity.init(unread:)) }
         return lists.all.filter { identifiers.contains($0.id.rawValue) }.map(ListEntity.init)
     }
@@ -50,7 +49,6 @@ struct ListEntityQuery: EntityStringQuery {
     }
 
     private func lists() async throws -> EditableLists {
-        guard let backend = await AppSession.shared.siriBackend() else { return EditableLists(owned: [], watched: []) }
-        return try await backend.editableLists()
+        try await AppSession.shared.editableLists() ?? EditableLists(owned: [], watched: [])
     }
 }

@@ -10,19 +10,11 @@ struct VoiceEntryChecklist: View {
     let addAfter: [VoiceEntryPrompt.Item]
     /// How many rows show their tick yet, or nil before there's any result to tick.
     let tickedCount: Int?
-    /// Siri's card is all the user sees before saving, so it also says a Place's address and the
-    /// Favorite mark, which the Voice Entry screen leaves to the screens after it.
-    var showsAddressAndFavorite = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
-            // First, as Siri shows only the top of a long card until it's scrolled.
-            if showsAddressAndFavorite, entry.isFavorite {
-                Label("Favorite", systemImage: FavoriteMark.glyph)
-                    .curatrText(.rowTitle)
-            }
             card(toCover) { index, item in
                 row(item, isRevealed: tickedCount.map { index < $0 } ?? false)
             }
@@ -71,10 +63,6 @@ struct VoiceEntryChecklist: View {
                 if let value {
                     Text(value)
                         .curatrText(.body)
-                    if showsAddressAndFavorite, item.id == .place, let address = entry.place?.subtitle {
-                        Text(address)
-                            .curatrText(.secondary)
-                    }
                 } else if let hint = item.hint {
                     Text(hint)
                         .curatrText(.secondary)

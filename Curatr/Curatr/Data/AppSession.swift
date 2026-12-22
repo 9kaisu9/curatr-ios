@@ -8,8 +8,8 @@ final class AppSession {
     static let shared = AppSession()
 
     let auth = AuthSessionStore(client: SupabaseConfig.client)
-    /// The screen Siri opened Curatr on, until the signed-in app has shown it.
-    var siriOpening: SiriOpening?
+    /// Where Siri or a shortcut opened Curatr to go, until the signed-in app has gone there.
+    var routeFromSiri: ListRoute?
 
     @ObservationIgnored private var current: AccountServices?
 
@@ -27,13 +27,22 @@ final class AppSession {
     /// Siri left for one Account never opens on another.
     func forgetServices() {
         current = nil
-        siriOpening = nil
+        routeFromSiri = nil
     }
 
-    /// The signed-in Account's, for Siri; nil when nobody is. Waits for the Keychain's session first,
-    /// since Siri may only just have started the app.
-    func siriBackend() async -> SiriBackend? {
+    /// The Lists the signed-in Account can add to, for Siri; nil when nobody is signed in. Waits for the
+    /// Keychain's session first, since Siri may only just have started the app.
+    func editableLists() async throws -> EditableLists? {
         await auth.waitUntilRestored()
-        return auth.accountSession.map { services(for: $0).siri }
+        guard let services = auth.accountSession.map(services(for:)) else { return nil }
+        async let owned = services.schemaRepository.loadOwnedLists()
+        async let watched = services.sharingRepository.loadWatchedLists()
+        return try await EditableLists(owned: owned, watched: watched)
+    }
+
+    /// The Fields of one of those Lists, for Siri's card.
+    func schema(of list: ListSummary) async throws -> SchemaDraft {
+        guard let services = auth.accountSession.map(services(for:)) else { throw SchemaRepositoryError.listNotFound }
+        return try await services.schemaRepository.load(listID: list.id)
     }
 }

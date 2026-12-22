@@ -295,7 +295,14 @@ struct EntryDetailView: View {
     /// disabling Save.
     private var missingNote: String? {
         guard let draft else { return nil }
-        let missing = draft.validate(against: schema).filter { $0 != .blankName }.map { $0.name(in: schema) }
+        let missing = draft.validate(against: schema).compactMap { issue -> String? in
+            switch issue {
+            case .blankName: nil
+            case .missingRating: "Rating"
+            case .missingPlace: "Place"
+            case let .missingRequiredField(fieldID): schema.fields.first { $0.id == fieldID }?.displayName
+            }
+        }
         guard !missing.isEmpty else { return nil }
         return "Fill in \(missing.joined(separator: ", ")) to save."
     }

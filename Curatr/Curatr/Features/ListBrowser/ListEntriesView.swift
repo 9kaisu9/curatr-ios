@@ -531,7 +531,6 @@ struct ListEntriesView<AddEntryContent: View>: View {
             // Checked again here, not only on the card: a Permission can change before the List opens.
             case .addingEntry: if list.access.canEditEntries { presentAddEntry(.typing) }
             case .speakingEntry: if list.access.canEditEntries { presentAddEntry(.speaking) }
-            case let .finishingEntry(entry): if list.access.canEditEntries { presentAddEntry(.finishing(entry)) }
             }
             pendingOpening = .asLeft
             loaded = fresh
@@ -555,10 +554,8 @@ enum ListOpening: Hashable {
     case asLeft
     case onMap(Entry)
     case addingEntry
-    /// With Add Entry over them, going straight on to Voice Entry (#234).
+    /// With Voice Entry over them, waiting on its record button: from Siri or a shortcut (#234).
     case speakingEntry
-    /// With Add Entry over them, filled in with what Siri heard (#234).
-    case finishingEntry(EntryDraft)
 }
 
 /// What's pushed to open a List some way other than as it was left — which a plain `ListSummary`

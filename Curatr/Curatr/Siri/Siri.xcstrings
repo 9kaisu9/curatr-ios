@@ -35,108 +35,6 @@
         }
       }
     },
-    "Add more": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add more"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mehr sagen"
-          }
-        }
-      }
-    },
-    "Added %@ to %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Added %1$@ to %2$@."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ wurde zu „%2$@“ hinzugefügt."
-          }
-        }
-      }
-    },
-    "Cancel": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abbrechen"
-          }
-        }
-      }
-    },
-    "Couldn't load this List. Check your connection and try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't load this List. Check your connection and try again."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Liste konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch mal."
-          }
-        }
-      }
-    },
-    "Couldn't process your Voice Entry. Check your connection and try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't process your Voice Entry. Check your connection and try again."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das konnte nicht verarbeitet werden. Prüfe deine Verbindung und versuch es noch mal."
-          }
-        }
-      }
-    },
-    "Couldn't save this Entry. Check your connection and try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't save this Entry. Check your connection and try again."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Eintrag konnte nicht gesichert werden. Prüfe deine Verbindung und versuch es noch mal."
-          }
-        }
-      }
-    },
     "Curatr can't be reached right now, so check your connection and try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -154,70 +52,19 @@
         }
       }
     },
-    "Entry": {
+    "Here's what %@ asks for. How do you want to add it?": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entry"
+            "value": "Here's what %@ asks for. How do you want to add it?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eintrag"
-          }
-        }
-      }
-    },
-    "Finish in Curatr": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finish in Curatr"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In Curatr fertigstellen"
-          }
-        }
-      }
-    },
-    "Here's what %@ asks for. Do you want to speak here or in Curatr?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Here's what %@ asks for. Do you want to speak here or in Curatr?"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das gehört in „%@“. Möchtest du hier oder in Curatr sprechen?"
-          }
-        }
-      }
-    },
-    "It still needs %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It still needs %@."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Es fehlt noch: %@."
+            "value": "Das gehört in „%@“. Wie möchtest du den Eintrag hinzufügen?"
           }
         }
       }
@@ -239,274 +86,70 @@
         }
       }
     },
-    "No": {
+    "Nothing was added.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No"
+            "value": "Nothing was added."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nein"
+            "value": "Es wurde nichts hinzugefügt."
           }
         }
       }
     },
-    "Not Now": {
+    "Speak or type an Entry for one of your Lists in Curatr.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not Now"
+            "value": "Speak or type an Entry for one of your Lists in Curatr."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jetzt nicht"
+            "value": "Sprich oder tippe in Curatr einen Eintrag für eine deiner Listen."
           }
         }
       }
     },
-    "Nothing was saved.": {
+    "Type an Entry": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing was saved."
+            "value": "Type an Entry"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es wurde nichts gesichert."
+            "value": "Eintrag tippen"
           }
         }
       }
     },
-    "OK": {
+    "Voice Entry": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "OK"
+            "value": "Voice Entry"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "OK"
-          }
-        }
-      }
-    },
-    "Open": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffnen"
-          }
-        }
-      }
-    },
-    "Open Curatr": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Curatr"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Curatr öffnen"
-          }
-        }
-      }
-    },
-    "Save": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sichern"
-          }
-        }
-      }
-    },
-    "Save it?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save it?"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sichern?"
-          }
-        }
-      }
-    },
-    "Say an Entry and add it to one of your Lists.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Say an Entry and add it to one of your Lists."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sag einen Eintrag und füge ihn einer deiner Listen hinzu."
-          }
-        }
-      }
-    },
-    "Speak": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speak"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sprechen"
-          }
-        }
-      }
-    },
-    "Speak in Curatr": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speak in Curatr"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In Curatr sprechen"
-          }
-        }
-      }
-    },
-    "That List no longer exists.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "That List no longer exists."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Liste gibt es nicht mehr."
-          }
-        }
-      }
-    },
-    "This List is full.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This List is full."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Liste ist voll."
-          }
-        }
-      }
-    },
-    "What should I add for %@?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What should I add for %@?"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was soll ich bei %@ eintragen?"
-          }
-        }
-      }
-    },
-    "What you'd say. Leave it empty to be asked.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What you'd say. Leave it empty to be asked."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was du sagen würdest. Leer lassen, um gefragt zu werden."
-          }
-        }
-      }
-    },
-    "What's the Entry?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What's the Entry?"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was möchtest du eintragen?"
+            "value": "Voice Entry"
           }
         }
       }
@@ -528,23 +171,6 @@
         }
       }
     },
-    "Yes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yes"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ja"
-          }
-        }
-      }
-    },
     "You don't have a List you can add to yet.": {
       "extractionState": "manual",
       "localizations": {
@@ -558,108 +184,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du hast noch keine Liste, zu der du etwas hinzufügen kannst."
-          }
-        }
-      }
-    },
-    "You need to allow Voice Entry in Curatr first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You need to allow Voice Entry in Curatr first."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du musst zuerst Voice Entry in Curatr erlauben."
-          }
-        }
-      }
-    },
-    "You need to sign in to Curatr first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You need to sign in to Curatr first."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du musst dich zuerst bei Curatr anmelden."
-          }
-        }
-      }
-    },
-    "You're out of Voice Entries for now. Try typing this one instead.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're out of Voice Entries for now. Try typing this one instead."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du hast gerade keine Voice Entries mehr. Tipp diesen Eintrag stattdessen ein."
-          }
-        }
-      }
-    },
-    "You've used all of this month's Voice Entries, and more arrive on %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You've used all of this month's Voice Entries, and more arrive on %@."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du hast alle Voice Entries für diesen Monat verbraucht, und neue gibt es am %@."
-          }
-        }
-      }
-    },
-    "You've used all of this month's Voice Entries.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You've used all of this month's Voice Entries."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du hast alle Voice Entries für diesen Monat verbraucht."
-          }
-        }
-      }
-    },
-    "You've used all your free Voice Entries, and %@ includes more each month.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You've used all your free Voice Entries, and %@ includes more each month."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du hast alle kostenlosen Voice Entries verbraucht, und mit %@ bekommst du jeden Monat neue."
           }
         }
       }
