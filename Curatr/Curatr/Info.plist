@@ -41,6 +41,12 @@
 			<key>INAlternativeAppName</key>
 			<string>Kurator</string>
 		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Kjureiter</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>Kjureiter</string>
+		</dict>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Curatr uses your camera to take photos of your Entries and for a List's icon.</string>
