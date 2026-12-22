@@ -92,6 +92,14 @@ targets:
           - CFBundleURLName: io.curatr.Curatr
             CFBundleURLSchemes:
               - curatr
+        # What else Siri takes for "Curatr", which is no word in any language it listens in (#234):
+        # iOS allows three. The last is how the name is said, "curator" in English, spelled the way
+        # a German Siri would write that down.
+        INAlternativeAppNames:
+          - INAlternativeAppName: Curator
+          - INAlternativeAppName: Kurator
+          - INAlternativeAppName: Kjureiter
+            INAlternativeAppNamePronunciationHint: Kjureiter
         # Empty unless overridden on the build command line, in which case `SupabaseConfig` falls
         # back to its local `supabase start` defaults. This is how a build points at a deployed
         # project without editing committed source or committing that project's key.

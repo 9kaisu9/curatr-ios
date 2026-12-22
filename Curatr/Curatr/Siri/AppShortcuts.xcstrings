@@ -1,0 +1,37 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Add to ${list} in ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Add to ${list} in ${applicationName}",
+              "Add an Entry to ${list} in ${applicationName}",
+              "Add an Entry in ${applicationName}",
+              "Add to ${applicationName}"
+            ]
+          }
+        },
+        "de": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Füge etwas zu ${list} in ${applicationName} hinzu",
+              "Neuer Eintrag für ${list} in ${applicationName}",
+              "Neuer Eintrag in ${list} in ${applicationName}",
+              "Eintrag zu ${list} in ${applicationName} hinzufügen",
+              "Zu ${list} in ${applicationName} hinzufügen",
+              "Neuer Eintrag in ${applicationName}",
+              "Füge einen Eintrag in ${applicationName} hinzu",
+              "Eintrag in ${applicationName} hinzufügen"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

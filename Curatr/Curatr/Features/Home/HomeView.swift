@@ -28,6 +28,8 @@ struct HomeView<EntriesDestination: View>: View {
     /// Bumped by whoever learns the Account's Lists changed out from under this screen — a Watch
     /// landing from a link — to refetch without a reappearance.
     var refreshID = 0
+    /// A List for Siri to open (#234).
+    @Binding var routeFromSiri: ListRoute?
     @ViewBuilder let entriesDestination: (ListSummary, ListOpening) -> EntriesDestination
 
     /// How many Lists home shows before "Lists ›" takes over: two rows of the grid. Newest first
@@ -142,6 +144,13 @@ struct HomeView<EntriesDestination: View>: View {
             message: loadErrorMessage,
             actions: [.cancel("OK")]
         )
+        .onChange(of: routeFromSiri, initial: true) { _, route in
+            guard let route else { return }
+            routeFromSiri = nil
+            // On top of whatever is open, which may be an Entry half edited.
+            path.append(route)
+        }
+        .onChange(of: listsForSiri) { CuratrShortcuts.updateAppShortcutParameters() }
         // Outermost, so both the stack's screens and the sheets above reach it.
         .environment(\.openList) { path.append($0) }
         .environment(\.addEntryToList) { path.append(ListRoute(list: $0, opening: .addingEntry)) }
@@ -230,6 +239,11 @@ struct HomeView<EntriesDestination: View>: View {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    /// The Lists Siri can add to, so it learns their names again when one changes.
+    private var listsForSiri: EditableLists {
+        EditableLists(owned: lists ?? [], watched: watchedLists)
     }
 
     private func reload() {
