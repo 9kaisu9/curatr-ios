@@ -8,7 +8,7 @@ import Foundation
 ///
 /// Photos are held by id only — `mainPhoto` and each Photo Field's `FieldValue.photo`. Their bytes
 /// wait on-device in `PhotoUploads` until the Entry is saved, and are uploaded after it.
-struct EntryDraft: Identifiable, Hashable, Sendable {
+struct EntryDraft: Identifiable, Equatable, Sendable {
     let id: UUID
     private(set) var name: String
     /// Whether Voice Entry proposed the current `name` and the user hasn't edited it since —

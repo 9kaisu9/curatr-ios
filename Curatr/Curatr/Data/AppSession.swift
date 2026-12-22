@@ -1,15 +1,16 @@
 import Foundation
 
 /// Who is signed in and the services that go with it, shared by the app's screens and by Siri (#234),
-/// which can start the app with no screen at all. Also where Siri leaves the screen it wants opened.
+/// which can start the app with no screen at all. Also where Siri leaves the List it wants opened.
 @MainActor
 @Observable
 final class AppSession {
     static let shared = AppSession()
 
     let auth = AuthSessionStore(client: SupabaseConfig.client)
-    /// The screen Siri opened Curatr on, until the signed-in app has shown it.
-    var siriOpening: SiriOpening?
+    /// The List Siri or a shortcut opened Curatr to record an Entry for, until the signed-in app has
+    /// gone there.
+    var listToRecordFor: ListSummary?
 
     @ObservationIgnored private var current: AccountServices?
 
@@ -27,13 +28,16 @@ final class AppSession {
     /// Siri left for one Account never opens on another.
     func forgetServices() {
         current = nil
-        siriOpening = nil
+        listToRecordFor = nil
     }
 
-    /// The signed-in Account's, for Siri; nil when nobody is. Waits for the Keychain's session first,
-    /// since Siri may only just have started the app.
-    func siriBackend() async -> SiriBackend? {
+    /// The Lists the signed-in Account can add to, for Siri; nil when nobody is signed in. Waits for the
+    /// Keychain's session first, since Siri may only just have started the app.
+    func editableLists() async throws -> EditableLists? {
         await auth.waitUntilRestored()
-        return auth.accountSession.map { services(for: $0).siri }
+        guard let services = auth.accountSession.map(services(for:)) else { return nil }
+        async let owned = services.schemaRepository.loadOwnedLists()
+        async let watched = services.sharingRepository.loadWatchedLists()
+        return try await EditableLists(owned: owned, watched: watched)
     }
 }

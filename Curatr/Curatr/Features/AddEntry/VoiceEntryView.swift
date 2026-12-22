@@ -12,11 +12,14 @@ struct VoiceEntryView: View {
     let transcriber: Transcriber
     let fallbackTranscriber: Transcriber
     let extractor: EntryExtractor
+    /// Records as soon as this opens, for someone who asked Siri or a shortcut to (#234).
+    let recordsOnOpen: Bool
     let loadAllowance: () async -> VoiceEntryAllowance?
     let onContinue: (EntryDraft) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var recorder = VoiceEntryRecorder()
     /// The form's Entry with every proposal so far merged over it.
@@ -43,6 +46,7 @@ struct VoiceEntryView: View {
         writingStyle: WritingStyle,
         entry: EntryDraft,
         allowance: VoiceEntryAllowance?,
+        recordsOnOpen: Bool = false,
         transcriber: Transcriber,
         fallbackTranscriber: Transcriber,
         extractor: EntryExtractor,
@@ -54,6 +58,7 @@ struct VoiceEntryView: View {
         self.transcriber = transcriber
         self.fallbackTranscriber = fallbackTranscriber
         self.extractor = extractor
+        self.recordsOnOpen = recordsOnOpen
         self.loadAllowance = loadAllowance
         self.onContinue = onContinue
         self.prompt = VoiceEntryPrompt(schema: schema)
@@ -87,6 +92,7 @@ struct VoiceEntryView: View {
         }
         .background(CuratrColor.background)
         .interactiveDismissDisabled(blocksDismissal)
+        .task { if recordsOnOpen { await recordOnOpen() } }
         .sensoryFeedback(trigger: recorder.state) { old, new in
             if new == .recording { return .start }
             if old == .recording { return .stop }
@@ -125,15 +131,80 @@ struct VoiceEntryView: View {
     // MARK: Checklist
 
     private var checklist: some View {
-        VoiceEntryChecklist(
-            prompt: prompt,
-            entry: entry,
-            toCover: toCover,
-            addAfter: addAfter,
-            tickedCount: showsTicks ? revealedCount : nil
-        )
+        VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+            checklistCard(toCover) { index, item in
+                checklistRow(item, isRevealed: showsTicks && index < revealedCount)
+            }
+            if !addAfter.isEmpty {
+                Text("Add after")
+                    .curatrText(.caption)
+                    .padding(.top, CuratrSpacing.small)
+                checklistCard(addAfter) { _, item in
+                    rowHeading(item)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .opacity(recorder.state == .processing ? 0.4 : 1)
         .animation(.easeInOut, value: recorder.state == .processing)
+    }
+
+    /// One card with a line between its rows, so a long Schema reads as one list.
+    private func checklistCard<Row: View>(
+        _ items: [VoiceEntryPrompt.Item],
+        @ViewBuilder row: @escaping (Int, VoiceEntryPrompt.Item) -> Row
+    ) -> some View {
+        CuratrCard {
+            VStack(alignment: .leading, spacing: CuratrSpacing.medium) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 {
+                        Rectangle().fill(CuratrColor.faint).frame(height: 1)
+                    }
+                    row(index, item)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Before any result, a row is the Field to talk about and what can be said for it; once one is
+    /// back, it carries ✓ and the value filled, or ○ when nothing was.
+    private func checklistRow(_ item: VoiceEntryPrompt.Item, isRevealed: Bool) -> some View {
+        let value = isRevealed ? prompt.value(of: item, in: entry) : nil
+        return HStack(alignment: .firstTextBaseline, spacing: CuratrSpacing.small) {
+            if showsTicks {
+                Image(systemName: value == nil ? "circle" : "checkmark.circle.fill")
+                    .foregroundStyle(value == nil ? CuratrColor.secondaryText : CuratrColor.text)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
+                rowHeading(item)
+                if let value {
+                    Text(value)
+                        .curatrText(.body)
+                } else if let hint = item.hint {
+                    Text(hint)
+                        .curatrText(.secondary)
+                } else if !item.options.isEmpty {
+                    SpeakableOptions(names: item.options)
+                }
+            }
+        }
+    }
+
+    /// The name with its Field Type across from it, or under it at the accessibility text sizes,
+    /// where the two wouldn't fit side by side.
+    private func rowHeading(_ item: VoiceEntryPrompt.Item) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: CuratrSpacing.xs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: CuratrSpacing.small))
+        return layout {
+            FieldLabel(text: item.name, isRequired: item.isRequired)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let type = item.type {
+                FieldTypeTag(type: type)
+            }
+        }
     }
 
     /// Below the ticked checklist: the warning about names, then what was actually heard — the
@@ -314,6 +385,23 @@ struct VoiceEntryView: View {
         dismiss()
     }
 
+    /// Starts recording by itself. Siri can still be holding the microphone as Curatr comes forward, so
+    /// this waits until it's in front, and a start that fails gets another go before the failure shows
+    /// for long. A tap meanwhile takes over.
+    private func recordOnOpen() async {
+        while UIApplication.shared.applicationState != .active {
+            try? await Task.sleep(for: .milliseconds(100))
+            if Task.isCancelled { return }
+        }
+        guard recorder.state == .ready, !hasResult else { return }
+        for _ in 0..<4 {
+            await recorder.startRecording()
+            guard case .failed = recorder.state else { return }
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, case .failed = recorder.state else { return }
+        }
+    }
+
     private func record() {
         revealTask?.cancel()
         revealedCount = prompt.toCover.count
@@ -367,6 +455,42 @@ struct VoiceEntryView: View {
                 withAnimation(.snappy) { revealedCount = index + 1 }
             }
         }
+    }
+}
+
+/// A Field's Type on a checklist row: its icon and its word from the Schema builder.
+private struct FieldTypeTag: View {
+    let type: FieldType
+
+    var body: some View {
+        HStack(spacing: CuratrSpacing.xs) {
+            Image(systemName: type.systemImage)
+                .font(.caption2)
+                .accessibilityHidden(true)
+            Text(type.pillLabel)
+                .curatrFont(.caption)
+        }
+        .foregroundStyle(CuratrColor.secondaryText)
+        .fixedSize()
+    }
+}
+
+/// A select Field's Options, all of them, since hiding any would leave someone unsure what they can
+/// say. They can't be tapped, so unlike the builder's chips they have a fill and no border.
+private struct SpeakableOptions: View {
+    let names: [String]
+
+    var body: some View {
+        ChipFlowLayout(spacing: CuratrSpacing.xs) {
+            ForEach(Array(names.enumerated()), id: \.offset) { _, name in
+                Text(name)
+                    .curatrText(.secondary, color: CuratrColor.text)
+                    .padding(.horizontal, CuratrSpacing.small)
+                    .padding(.vertical, CuratrSpacing.xs)
+                    .curatrShape(.pill, fill: CuratrColor.tintedSurface, border: nil)
+            }
+        }
+        .padding(.top, CuratrSpacing.xs)
     }
 }
 

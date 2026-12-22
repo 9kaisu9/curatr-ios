@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// How Add Entry opens: on the form, or straight down the mic's path to Voice Entry — an empty
-/// List's "Speak an Entry" (#179) — or on the form filled in with what Siri heard, to finish (#234).
-enum AddEntryStart: Hashable, Identifiable {
+/// List's "Speak an Entry" (#179) — or further still, already recording, from Siri or a shortcut (#234).
+enum AddEntryStart: Identifiable {
     case typing
     case speaking
-    case finishing(EntryDraft)
+    case recording
 
     var id: Self { self }
 }
@@ -32,7 +32,8 @@ struct AddEntryView: View {
     let accountSession: AccountSession
     let consentStore: VoiceEntryConsentStore
     let allowanceStore: VoiceEntryAllowanceStore
-    /// `.speaking` starts down the mic's path as soon as this appears, as if the mic were tapped.
+    /// `.speaking` starts down the mic's path as soon as this appears, as if the mic were tapped, and
+    /// `.recording` taps the record button there too.
     var start: AddEntryStart = .typing
     var onSaved: () -> Void = {}
 
@@ -45,6 +46,8 @@ struct AddEntryView: View {
     @State private var didSave = false
     @State private var saveErrorMessage: String?
     @State private var isPresentingVoiceEntry = false
+    /// Only for the first Voice Entry this opens: one the mic opens later waits for its button.
+    @State private var recordsOnOpen: Bool
     /// `false` until `loadVoiceEntryConsent()` resolves, and for good if it fails outright — the mic
     /// stays hidden (fail closed) rather than risk recording on an unknown consent status.
     @State private var hasLoadedVoiceEntryConsent = false
@@ -85,11 +88,8 @@ struct AddEntryView: View {
         self.allowanceStore = allowanceStore
         self.start = start
         self.onSaved = onSaved
-        if case let .finishing(entry) = start {
-            self._entry = State(initialValue: entry)
-        } else {
-            self._entry = State(initialValue: EntryDraft(schema: schema))
-        }
+        self._entry = State(initialValue: EntryDraft(schema: schema))
+        self._recordsOnOpen = State(initialValue: start == .recording)
     }
 
     var body: some View {
@@ -106,9 +106,6 @@ struct AddEntryView: View {
                             isRatingVoiceFilled: entry.ratingWasProposedByVoice,
                             isPlaceVoiceFilled: entry.placeWasProposedByVoice
                         )
-                        if arrivedAsFavorite {
-                            favoriteRow
-                        }
                         ForEach(schema.fields) { field in
                             FieldValueRowView(
                                 field: field,
@@ -145,7 +142,7 @@ struct AddEntryView: View {
             async let arrived: Void = Self.waitForPresentation(start)
             await loadVoiceEntryConsent()
             // Consent unknown means the mic stays hidden, so "Speak an Entry" lands on the form.
-            if start == .speaking, hasLoadedVoiceEntryConsent {
+            if start != .typing, hasLoadedVoiceEntryConsent {
                 await loadVoiceEntryAllowance()
                 await arrived
                 askForVoiceEntry()
@@ -165,12 +162,16 @@ struct AddEntryView: View {
                 photoUploads.discard(entry.photoIDs)
             }
         }
-        .curatrSheet(isPresented: $isPresentingVoiceEntry, onDismiss: { Task { await loadVoiceEntryAllowance() } }) {
+        .curatrSheet(isPresented: $isPresentingVoiceEntry, onDismiss: {
+            recordsOnOpen = false
+            Task { await loadVoiceEntryAllowance() }
+        }) {
             VoiceEntryView(
                 schema: schema,
                 writingStyle: writingStyle,
                 entry: entry,
                 allowance: voiceEntryAllowance,
+                recordsOnOpen: recordsOnOpen,
                 transcriber: transcriber,
                 fallbackTranscriber: fallbackTranscriber,
                 extractor: entryExtractor,
@@ -203,7 +204,7 @@ struct AddEntryView: View {
     /// Long enough for a sheet's slide-up to finish, and only waited out when about to present
     /// another sheet straight away.
     private static func waitForPresentation(_ start: AddEntryStart) async {
-        guard start == .speaking else { return }
+        guard start != .typing else { return }
         try? await Task.sleep(for: .milliseconds(600))
     }
 
@@ -303,20 +304,6 @@ struct AddEntryView: View {
 
     private var ratingBinding: Binding<Double?> {
         Binding(get: { entry.rating }, set: { entry.setRating($0) })
-    }
-
-    /// Whether what Siri heard made this a Favorite (#234): the one way Add Entry holds the mark, so
-    /// the one time it shows it, to be seen and cleared before saving.
-    private var arrivedAsFavorite: Bool {
-        if case let .finishing(entry) = start { entry.isFavorite } else { false }
-    }
-
-    private var favoriteRow: some View {
-        HStack {
-            FieldLabel(text: "Favorite", isVoiceFilled: entry.favoriteWasProposedByVoice)
-            Spacer()
-            FavoriteToggle(isFavorite: Binding(get: { entry.isFavorite }, set: { entry.setFavorite($0) }))
-        }
     }
 
     // MARK: Fields

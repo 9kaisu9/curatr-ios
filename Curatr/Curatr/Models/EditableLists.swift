@@ -21,6 +21,13 @@ struct EditableLists: Equatable, Sendable {
         return exact.isEmpty ? all.filter { Self.comparable($0.details.name).contains(spoken) } : exact
     }
 
+    /// The List to open without asking: the one named, as long as it can still be added to, or with
+    /// none named, the only one there is. Nil leaves Siri to ask.
+    func toOpen(named id: UUID?) -> ListSummary? {
+        guard let id else { return all.count == 1 ? all[0] : nil }
+        return all.first { $0.id.rawValue == id }
+    }
+
     private static func comparable(_ name: String) -> String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .current)
