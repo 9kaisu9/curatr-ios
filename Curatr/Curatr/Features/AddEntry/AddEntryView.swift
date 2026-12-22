@@ -1,11 +1,10 @@
 import SwiftUI
 
 /// How Add Entry opens: on the form, or straight down the mic's path to Voice Entry — an empty
-/// List's "Speak an Entry" (#179) — or further still, already recording, from Siri or a shortcut (#234).
+/// List's "Speak an Entry" (#179).
 enum AddEntryStart: Identifiable {
     case typing
     case speaking
-    case recording
 
     var id: Self { self }
 }
@@ -32,8 +31,7 @@ struct AddEntryView: View {
     let accountSession: AccountSession
     let consentStore: VoiceEntryConsentStore
     let allowanceStore: VoiceEntryAllowanceStore
-    /// `.speaking` starts down the mic's path as soon as this appears, as if the mic were tapped, and
-    /// `.recording` taps the record button there too.
+    /// `.speaking` starts down the mic's path as soon as this appears, as if the mic were tapped.
     var start: AddEntryStart = .typing
     var onSaved: () -> Void = {}
 
@@ -46,8 +44,6 @@ struct AddEntryView: View {
     @State private var didSave = false
     @State private var saveErrorMessage: String?
     @State private var isPresentingVoiceEntry = false
-    /// Only for the first Voice Entry this opens: one the mic opens later waits for its button.
-    @State private var recordsOnOpen: Bool
     /// `false` until `loadVoiceEntryConsent()` resolves, and for good if it fails outright — the mic
     /// stays hidden (fail closed) rather than risk recording on an unknown consent status.
     @State private var hasLoadedVoiceEntryConsent = false
@@ -89,7 +85,6 @@ struct AddEntryView: View {
         self.start = start
         self.onSaved = onSaved
         self._entry = State(initialValue: EntryDraft(schema: schema))
-        self._recordsOnOpen = State(initialValue: start == .recording)
     }
 
     var body: some View {
@@ -142,7 +137,7 @@ struct AddEntryView: View {
             async let arrived: Void = Self.waitForPresentation(start)
             await loadVoiceEntryConsent()
             // Consent unknown means the mic stays hidden, so "Speak an Entry" lands on the form.
-            if start != .typing, hasLoadedVoiceEntryConsent {
+            if start == .speaking, hasLoadedVoiceEntryConsent {
                 await loadVoiceEntryAllowance()
                 await arrived
                 askForVoiceEntry()
@@ -162,16 +157,12 @@ struct AddEntryView: View {
                 photoUploads.discard(entry.photoIDs)
             }
         }
-        .curatrSheet(isPresented: $isPresentingVoiceEntry, onDismiss: {
-            recordsOnOpen = false
-            Task { await loadVoiceEntryAllowance() }
-        }) {
+        .curatrSheet(isPresented: $isPresentingVoiceEntry, onDismiss: { Task { await loadVoiceEntryAllowance() } }) {
             VoiceEntryView(
                 schema: schema,
                 writingStyle: writingStyle,
                 entry: entry,
                 allowance: voiceEntryAllowance,
-                recordsOnOpen: recordsOnOpen,
                 transcriber: transcriber,
                 fallbackTranscriber: fallbackTranscriber,
                 extractor: entryExtractor,
@@ -204,7 +195,7 @@ struct AddEntryView: View {
     /// Long enough for a sheet's slide-up to finish, and only waited out when about to present
     /// another sheet straight away.
     private static func waitForPresentation(_ start: AddEntryStart) async {
-        guard start != .typing else { return }
+        guard start == .speaking else { return }
         try? await Task.sleep(for: .milliseconds(600))
     }
 

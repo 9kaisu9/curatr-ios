@@ -530,7 +530,7 @@ struct ListEntriesView<AddEntryContent: View>: View {
             case let .onMap(entry): mapFocus = EntryMap.Focus(entry: entry, schema: fresh.schema)
             // Checked again here, not only on the card: a Permission can change before the List opens.
             case .addingEntry: if list.access.canEditEntries { presentAddEntry(.typing) }
-            case .recordingEntry: if list.access.canEditEntries { presentAddEntry(.recording) }
+            case .speakingEntry: if list.access.canEditEntries { presentAddEntry(.speaking) }
             }
             pendingOpening = .asLeft
             loaded = fresh
@@ -554,8 +554,8 @@ enum ListOpening: Hashable {
     case asLeft
     case onMap(Entry)
     case addingEntry
-    /// With Voice Entry over them, already recording: from Siri or a shortcut (#234).
-    case recordingEntry
+    /// With Voice Entry over them, waiting on its record button: from Siri or a shortcut (#234).
+    case speakingEntry
 }
 
 /// What's pushed to open a List some way other than as it was left — which a plain `ListSummary`

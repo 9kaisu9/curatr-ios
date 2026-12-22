@@ -12,6 +12,10 @@ final class SiriTextTests: XCTestCase {
     func testWhatSiriSaysIsTranslated() {
         XCTAssertEqual(german(SiriText.whichList), "Welche Liste?")
         XCTAssertEqual(german(SiriText.noLists), "Du hast noch keine Liste, zu der du etwas hinzufügen kannst.")
+        XCTAssertEqual(german(SiriText.typeEntry), "Eintrag tippen")
+        XCTAssertEqual(
+            german(SiriText.howToAdd(to: "Restaurants")), "Das gehört in „Restaurants“. Wie möchtest du den Eintrag hinzufügen?"
+        )
         XCTAssertNotEqual(german(SiriText.unreachable), String(localized: SiriText.unreachable))
     }
 

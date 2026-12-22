@@ -17,7 +17,7 @@ Native UI stays only where Apple requires it or it can't be restyled:
 - StoreKit's purchase sheet and the keyboard;
 - the map's tiles, though buttons drawn over a map are Curatr circles;
 - spinners and pull-to-refresh, which aren't glass (tinted in the Theme's text colour);
-- what Siri and Shortcuts ask before opening Curatr (#234);
+- what Siri and Shortcuts draw around Curatr's card: their questions and buttons (#234);
 - the DEBUG-only test-Account `Menu` on sign-in, which never ships.
 
 ## Why

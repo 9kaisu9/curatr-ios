@@ -8,6 +8,13 @@ enum SiriText {
     static let unreachable = text("Curatr can't be reached right now, so check your connection and try again.")
     static let noLists = text("You don't have a List you can add to yet.")
     static let whichList = text("Which List?")
+    static let nothingAdded = text("Nothing was added.")
+    static let voiceEntry = text("Voice Entry")
+    static let typeEntry = text("Type an Entry")
+
+    static func howToAdd(to list: String) -> LocalizedStringResource {
+        text("Here's what \(list) asks for. How do you want to add it?")
+    }
 
     static func text(_ key: String.LocalizationValue) -> LocalizedStringResource {
         LocalizedStringResource(key, table: "Siri")

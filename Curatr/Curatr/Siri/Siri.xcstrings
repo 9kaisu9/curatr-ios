@@ -52,6 +52,23 @@
         }
       }
     },
+    "Here's what %@ asks for. How do you want to add it?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Here's what %@ asks for. How do you want to add it?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das gehört in „%@“. Wie möchtest du den Eintrag hinzufügen?"
+          }
+        }
+      }
+    },
     "List": {
       "extractionState": "manual",
       "localizations": {
@@ -69,19 +86,70 @@
         }
       }
     },
-    "Opens Curatr on the microphone, ready for an Entry in one of your Lists.": {
+    "Nothing was added.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens Curatr on the microphone, ready for an Entry in one of your Lists."
+            "value": "Nothing was added."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnet Curatr am Mikrofon, bereit für einen Eintrag in einer deiner Listen."
+            "value": "Es wurde nichts hinzugefügt."
+          }
+        }
+      }
+    },
+    "Speak or type an Entry for one of your Lists in Curatr.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speak or type an Entry for one of your Lists in Curatr."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprich oder tippe in Curatr einen Eintrag für eine deiner Listen."
+          }
+        }
+      }
+    },
+    "Type an Entry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type an Entry"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eintrag tippen"
+          }
+        }
+      }
+    },
+    "Voice Entry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Entry"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Entry"
           }
         }
       }

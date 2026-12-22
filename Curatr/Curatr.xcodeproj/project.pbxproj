@@ -272,6 +272,7 @@
 		A4F95EC081B53FA2367EDCA5 /* SupabaseVoiceEntryAllowanceStoreIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F526F1D1EB6B4F134E4D2512 /* SupabaseVoiceEntryAllowanceStoreIntegrationTests.swift */; };
 		A52B21E9B61F9F5A657D9D38 /* EntryExtractorErrorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75E71C18BECF0595B98F3A1F /* EntryExtractorErrorTests.swift */; };
 		A61200E567DFC5585E8CA9E2 /* PhotoID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D92145C284164B7F07DB510 /* PhotoID.swift */; };
+		A61F16FF5E579FB7E12F8E83 /* VoiceEntryChecklist.swift in Sources */ = {isa = PBXBuildFile; fileRef = E39D7296E8D5C4981C8B1CCF /* VoiceEntryChecklist.swift */; };
 		A7CBC6F0D05C4BD219DACBEA /* ChipFlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80991889EB6B596814BAF05B /* ChipFlowLayout.swift */; };
 		A837D0F4767C27574B3DE7E2 /* CuratrUITour.swift in Sources */ = {isa = PBXBuildFile; fileRef = B628BA0BB0C1FC205BFB18DC /* CuratrUITour.swift */; };
 		A87A0568BF1DC8C558E0F3F1 /* CuratrApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BFF0AF0046AD2D7FB608FB7 /* CuratrApp.swift */; };
@@ -775,6 +776,7 @@
 		DE024E6BE1646F27DFAC88A6 /* FakeEntryExtractorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeEntryExtractorTests.swift; sourceTree = "<group>"; };
 		DE9FFFF4E91CC0A5483DA9FE /* SupabaseListProposerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseListProposerTests.swift; sourceTree = "<group>"; };
 		E1BB466C0ECAF634291CCB46 /* PhotoRendition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoRendition.swift; sourceTree = "<group>"; };
+		E39D7296E8D5C4981C8B1CCF /* VoiceEntryChecklist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceEntryChecklist.swift; sourceTree = "<group>"; };
 		E4DB295CB9EE0DD491769D55 /* StoreKitSubscriptionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreKitSubscriptionStore.swift; sourceTree = "<group>"; };
 		E56E0EB165DCC0C81A0E013F /* Profile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profile.swift; sourceTree = "<group>"; };
 		E58751CD438A359B784A9EBD /* XLSXWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XLSXWriter.swift; sourceTree = "<group>"; };
@@ -1292,6 +1294,7 @@
 				19495EB60C7F63D401267E35 /* RatingFieldControl.swift */,
 				5D5A5BA844E152A1CFEC4FEF /* SingleSelectFieldValueControl.swift */,
 				92149CB0AAC26C4EF20E1625 /* TextFieldValueControl.swift */,
+				E39D7296E8D5C4981C8B1CCF /* VoiceEntryChecklist.swift */,
 				EAAB8F82A00007F073AC8BE6 /* VoiceEntryConsentView.swift */,
 				AFB259944DD8909C740EEB54 /* VoiceEntryRecorder.swift */,
 				B06CA127527D7C45404B2283 /* VoiceEntryView.swift */,
@@ -1831,6 +1834,7 @@
 				685B16911AE9EFDF0EEC6992 /* VisibilityPageView.swift in Sources */,
 				668C06C9367B64C703FA2373 /* VoiceEntryAllowance.swift in Sources */,
 				4BA3687FA53746C3E5C2043A /* VoiceEntryAllowanceStore.swift in Sources */,
+				A61F16FF5E579FB7E12F8E83 /* VoiceEntryChecklist.swift in Sources */,
 				B500D8E947852800348A871C /* VoiceEntryConsentStatus.swift in Sources */,
 				E1B3705C66939E2CFEE67A44 /* VoiceEntryConsentStore.swift in Sources */,
 				162E00437CD8D6FF99AD7544 /* VoiceEntryConsentView.swift in Sources */,

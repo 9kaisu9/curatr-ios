@@ -108,7 +108,7 @@ private struct SignedInRootView: View {
     /// State rather than a constant: it's a cache, and this view's init runs again whenever its
     /// parent redraws, which would otherwise start it empty.
     @State private var photoImageCache = PhotoImageCache()
-    /// The List Siri or a shortcut asked to record an Entry for, for home to open (#234).
+    /// Add Entry or Voice Entry on a List, as chosen in Siri or a shortcut, for home to open (#234).
     @State private var routeFromSiri: ListRoute?
     @Environment(\.scenePhase) private var scenePhase
 
@@ -179,14 +179,14 @@ private struct SignedInRootView: View {
         }
         // Once nothing is presented: a sheet can't open over another, and the one that's up may hold
         // something unsaved.
-        .task(id: session.listToRecordFor) {
-            guard let list = session.listToRecordFor else { return }
+        .task(id: session.routeFromSiri) {
+            guard let route = session.routeFromSiri else { return }
             while UIApplication.shared.isPresentingModally {
                 try? await Task.sleep(for: .milliseconds(300))
                 if Task.isCancelled { return }
             }
-            session.listToRecordFor = nil
-            routeFromSiri = ListRoute(list: list, opening: .recordingEntry)
+            session.routeFromSiri = nil
+            routeFromSiri = route
         }
         .environment(services.photoUploads)
         .environment(\.photoStore, services.photoStore)

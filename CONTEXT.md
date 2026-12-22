@@ -138,7 +138,7 @@ That screen has its own Sort & Filter (#300). It looks and works like a List's, 
 
 ## Voice Entry
 
-Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, *proposing* a value for each Field it can fill. The proposal is always confirmed by the user before it becomes an **Entry** — Voice Entry never writes silently, and any required Field the speech left empty must be filled, by typing or by re-recording, before the Entry can be saved. It only creates Entries; it never updates an existing one. How it words a Text Field follows the List's **Writing Style**. Siri and Shortcuts can start one: they only find the List, then open Curatr already recording. Curatr's core differentiator, and a metered (paid) feature.
+Creating an **Entry** from a spoken recording: the recording is transcribed and its content mapped onto the active List's **Schema**, *proposing* a value for each Field it can fill. The proposal is always confirmed by the user before it becomes an **Entry** — Voice Entry never writes silently, and any required Field the speech left empty must be filled, by typing or by re-recording, before the Entry can be saved. It only creates Entries; it never updates an existing one. How it words a Text Field follows the List's **Writing Style**. Siri and Shortcuts can lead to one: they find the List, show its Fields and open Curatr on Voice Entry or on typing, but never take the Entry themselves. Curatr's core differentiator, and a metered (paid) feature.
 
 The recording itself is never retained — only its transcript, kept server-side until the Account is removed by **Account Deletion**.
 
