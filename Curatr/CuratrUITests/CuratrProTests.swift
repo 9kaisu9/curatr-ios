@@ -64,6 +64,8 @@ final class CuratrProTests: XCTestCase {
 
         app.buttons["Subscribe"].tap()
         assertPaywall(reason: "Get more from Curatr")
+        XCTAssertTrue(app.links["Terms of Use"].exists || app.buttons["Terms of Use"].exists)
+        XCTAssertTrue(app.links["Privacy Policy"].exists || app.buttons["Privacy Policy"].exists)
         CuratrUITour.screenshot("paywall-profile")
         app.buttons["$4.99 a month"].tap()
 

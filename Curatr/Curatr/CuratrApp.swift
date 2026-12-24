@@ -47,6 +47,9 @@ struct CuratrApp: App {
                     )
                     .environment(\.signOut) { await authSessionStore.signOut() }
                     .environment(\.requestAccountDeletion) { try await authSessionStore.requestAccountDeletion() }
+                } else if !authSessionStore.hasRestored {
+                    // Until the Keychain has answered: someone signed in never sees sign-in flash past.
+                    CuratrColor.background.ignoresSafeArea()
                 } else {
                     SignInView(store: authSessionStore)
                         .curatrSheet(item: $openedLink) { opened in

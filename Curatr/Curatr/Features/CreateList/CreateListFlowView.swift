@@ -229,7 +229,7 @@ struct CreateListFlowView: View {
                 opensDescribeAfterConsent = accepted
                 isAskingDescribeConsent = false
             } catch {
-                consentErrorMessage = error.localizedDescription
+                consentErrorMessage = VoiceEntryConsentError.notSaved.localizedDescription
             }
         }
     }

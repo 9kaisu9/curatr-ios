@@ -95,4 +95,23 @@ final class VoiceEntryRecorderTranscribeFallbackTests: XCTestCase {
             XCTFail("Expected unsupportedLocale, got \(error)")
         }
     }
+
+    /// Offline with no speech model downloaded yet, the system's own error comes back — text no one
+    /// using the app could act on. What's actually wrong is the connection.
+    func testASystemFailureOnDeviceIsReportedAsTheConnection() async {
+        let primary = FakeTranscriber(results: [.failure(TranscriberError.networkUnavailable)])
+        let systemError = NSError(domain: "SFSpeechErrorDomain", code: 15)
+        let fallback = FakeTranscriber(results: [.failure(systemError)])
+
+        do {
+            _ = try await VoiceEntryRecorder.transcribe(
+                audioFileURL: audioFileURL,
+                transcriber: primary,
+                fallbackTranscriber: fallback
+            )
+            XCTFail("Expected transcribe to throw")
+        } catch {
+            XCTAssertEqual(error as? TranscriberError, .networkUnavailable)
+        }
+    }
 }

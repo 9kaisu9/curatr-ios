@@ -27,6 +27,8 @@ struct SharedListPreviewView: View {
 
     @State private var preview: SharedListPreview?
     @State private var loadErrorMessage: String?
+    /// False once the link is known to open nothing, which trying again can't change.
+    @State private var canRetryLoad = false
     @State private var isWatching = false
     @State private var didWatch = false
     @State private var watchErrorMessage: String?
@@ -105,6 +107,9 @@ struct SharedListPreviewView: View {
                 Text(loadErrorMessage)
                     .curatrText(.secondary)
                     .multilineTextAlignment(.center)
+                if canRetryLoad {
+                    CuratrPillButton(title: "Try Again") { Task { await load() } }
+                }
             }
             .padding(.horizontal, CuratrSpacing.section)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -198,7 +203,10 @@ struct SharedListPreviewView: View {
                 watch()
             }
         } catch {
-            if let message = error.loadFailureMessage { loadErrorMessage = message }
+            if let message = error.loadFailureMessage {
+                loadErrorMessage = message
+                canRetryLoad = (error as? SharingRepositoryError) != .linkNotFound
+            }
         }
     }
 

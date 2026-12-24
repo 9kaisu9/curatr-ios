@@ -45,4 +45,6 @@ enum PurchaseOutcome: Equatable, Sendable {
 enum RestoreOutcome: Equatable, Sendable {
     case restored
     case nothingToRestore
+    /// Apple's sign-in was closed without answering.
+    case cancelled
 }
