@@ -108,6 +108,16 @@ final class AuthSessionStore {
         self.accountSession = nil
     }
 
+    /// Signs out on this device, from the Account's own Profile (#199). Clears the stored session even
+    /// if the server can't be reached, and the Account's staged Photos with it.
+    func signOut() async {
+        if let accountSession {
+            StagedPhotoFiles.forget(accountSession.accountID, under: stagedPhotosRoot)
+        }
+        try? await client.auth.signOut(scope: .local)
+        accountSession = nil
+    }
+
     /// Called directly by `SignInView` when Apple's own sheet fails or is cancelled, before this
     /// store ever gets a token to exchange.
     func recordSignInFailure(_ error: Error) {
@@ -147,18 +157,6 @@ final class AuthSessionStore {
             return
         }
         await ensureProfile(displayName: nil)
-    }
-
-    /// Provisional, until a real Account screen owns signing out: lets a developer get back to
-    /// `SignInView` and sign in again, since a restored Keychain session otherwise skips
-    /// it on every launch. Clears the stored session even if the server can't be reached, and the
-    /// Account's staged Photos with it.
-    func signOut() async {
-        if let accountSession {
-            StagedPhotoFiles.forget(accountSession.accountID, under: stagedPhotosRoot)
-        }
-        try? await client.auth.signOut(scope: .local)
-        accountSession = nil
     }
     #endif
 }

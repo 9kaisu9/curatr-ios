@@ -64,7 +64,7 @@ extension SchemaRepositoryError: LocalizedError {
         case .saveFailed:
             return "Couldn't save this List. Check your connection and try again."
         case .loadFailed:
-            return "Couldn't load this List. Check your connection and try again."
+            return "Check your connection and try again."
         case .deleteFailed:
             return "Couldn't delete this List. Check your connection and try again."
         case .accountQuarantined:

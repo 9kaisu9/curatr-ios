@@ -90,7 +90,26 @@ enum SupabaseConfig {
 
     static var anonKey: String { endpoint.anonKey }
 
-    static let client = SupabaseClient(supabaseURL: url, supabaseKey: anonKey)
+    static let client = makeClient(url: url, anonKey: anonKey)
+
+    /// The client that owns the app's one auth session. It hands over the stored session as it is and
+    /// renews it afterwards, rather than renewing first: an access token lasts an hour, so renewing
+    /// first signed out everyone who opened the app offline after that.
+    static func makeClient(
+        url: URL,
+        anonKey: String,
+        storage: any AuthLocalStorage = AuthClient.Configuration.defaultLocalStorage,
+        session: URLSession = .shared
+    ) -> SupabaseClient {
+        SupabaseClient(
+            supabaseURL: url,
+            supabaseKey: anonKey,
+            options: SupabaseClientOptions(
+                auth: .init(storage: storage, emitLocalSessionAsInitialSession: true),
+                global: .init(session: session)
+            )
+        )
+    }
 
     /// Settles which project a build talks to. Takes the raw overrides and the fallback as
     /// arguments so both sides of the Release/DEBUG split are reachable from a test.

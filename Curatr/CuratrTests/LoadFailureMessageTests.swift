@@ -8,7 +8,7 @@ final class LoadFailureMessageTests: XCTestCase {
     func testALoadThatFailsOnItsOwnShowsWhyItFailed() async {
         let message = await Task { SchemaRepositoryError.loadFailed.loadFailureMessage }.value
 
-        XCTAssertEqual(message, "Couldn't load this List. Check your connection and try again.")
+        XCTAssertEqual(message, "Check your connection and try again.")
     }
 
     func testALoadCancelledBecauseItsScreenWentAwayShowsNothing() async {

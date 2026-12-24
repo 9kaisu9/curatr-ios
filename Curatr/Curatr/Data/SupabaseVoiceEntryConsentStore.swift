@@ -43,9 +43,13 @@ actor SupabaseVoiceEntryConsentStore: VoiceEntryConsentStore {
     /// client-picked Account id is ever trusted, and replaces any earlier one: "Not now" can become
     /// "Allow", and consent can be withdrawn (#197).
     func recordDecision(_ status: VoiceEntryConsentStatus, for accountID: AccountID) async throws {
-        try await client
-            .rpc("set_voice_entry_consent", params: ConsentParams(accepted: status == .accepted, coversListProposals: true))
-            .execute()
+        do {
+            try await client
+                .rpc("set_voice_entry_consent", params: ConsentParams(accepted: status == .accepted, coversListProposals: true))
+                .execute()
+        } catch {
+            throw VoiceEntryConsentError.notSaved
+        }
     }
 }
 

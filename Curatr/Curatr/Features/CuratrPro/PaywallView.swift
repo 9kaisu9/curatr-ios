@@ -26,6 +26,7 @@ struct PaywallView: View {
     @State private var isWorking = false
     @State private var notice: String?
     @State private var errorMessage: String?
+    @State private var errorTitle = "Couldn't subscribe"
 
     var body: some View {
         VStack(spacing: 0) {
@@ -55,6 +56,7 @@ struct PaywallView: View {
                     Text(finePrint)
                         .curatrText(.caption)
                         .multilineTextAlignment(.center)
+                    legalLinks
                 }
                 .padding(.horizontal, CuratrSpacing.screenHorizontal)
                 .padding(.vertical, CuratrSpacing.section)
@@ -64,7 +66,7 @@ struct PaywallView: View {
         .background(CuratrColor.background)
         .task { await loadOffers() }
         .task { monthlyVoiceEntries = try? await curatrPro.voiceEntryAllowance().monthlyAllowance }
-        .curatrErrorDialog("Couldn't subscribe", message: $errorMessage)
+        .curatrErrorDialog(errorTitle, message: $errorMessage)
     }
 
     private var includes: some View {
@@ -83,6 +85,17 @@ struct PaywallView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// Required beside an auto-renewing subscription (App Review Guideline 3.1.2).
+    private var legalLinks: some View {
+        HStack(spacing: CuratrSpacing.large) {
+            Link("Terms of Use", destination: SignInView.termsURL)
+            Link("Privacy Policy", destination: YourData.privacyPolicyURL)
+        }
+        .curatrText(.caption)
+        .underline()
+        .buttonStyle(.curatr)
     }
 
     private var finePrint: String {
@@ -135,7 +148,7 @@ struct PaywallView: View {
     }
 
     private func purchase(_ offer: SubscriptionOffer) {
-        run {
+        run(failureTitle: "Couldn't subscribe") {
             switch try await curatrPro.purchase(offer.id) {
             case .subscribed:
                 onSubscribed()
@@ -148,17 +161,19 @@ struct PaywallView: View {
     }
 
     private func restore() {
-        run {
+        run(failureTitle: "Couldn't restore") {
             switch try await curatrPro.restorePurchases() {
             case .restored:
                 onSubscribed()
             case .nothingToRestore:
                 notice = "There's no \(CuratrPro.name) subscription on this Apple Account to restore."
+            case .cancelled:
+                break
             }
         }
     }
 
-    private func run(_ work: @escaping () async throws -> Void) {
+    private func run(failureTitle: String, _ work: @escaping () async throws -> Void) {
         isWorking = true
         notice = nil
         Task {
@@ -166,6 +181,7 @@ struct PaywallView: View {
             do {
                 try await work()
             } catch {
+                errorTitle = failureTitle
                 errorMessage = error.localizedDescription
             }
         }

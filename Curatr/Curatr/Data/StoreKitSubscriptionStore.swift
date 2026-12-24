@@ -51,11 +51,18 @@ actor StoreKitSubscriptionStore: SubscriptionStore {
     func purchase(_ offerID: SubscriptionOffer.ID, for accountID: AccountID) async throws -> PurchaseOutcome {
         var product = productsByID[offerID]
         if product == nil {
-            product = try await Product.products(for: [offerID]).first
+            product = try? await Product.products(for: [offerID]).first
         }
         guard let product else { throw SubscriptionStoreError.unavailable }
 
-        switch try await product.purchase(options: [.appAccountToken(accountID.rawValue)]) {
+        let result: Product.PurchaseResult
+        do {
+            result = try await product.purchase(options: [.appAccountToken(accountID.rawValue)])
+        } catch {
+            guard let failure = SubscriptionStoreError.classify(appStore: error) else { return .cancelled }
+            throw failure
+        }
+        switch result {
         case .success(let verification):
             try await record(verification)
             return .subscribed
@@ -69,7 +76,12 @@ actor StoreKitSubscriptionStore: SubscriptionStore {
     }
 
     func restorePurchases(for accountID: AccountID) async throws -> RestoreOutcome {
-        try await AppStore.sync()
+        do {
+            try await AppStore.sync()
+        } catch {
+            guard let failure = SubscriptionStoreError.classify(appStore: error) else { return .cancelled }
+            throw failure
+        }
         var restored = false
         // Includes a subscription in Apple's billing grace period, which still buys Voice Entries.
         // One the device can't verify is skipped rather than failing the rest.
@@ -138,11 +150,21 @@ struct RecordSubscriptionBody: Encodable, Equatable {
 enum SubscriptionStoreError: Equatable, Sendable {
     /// The App Store has no subscription to offer, or couldn't be reached to ask.
     case unavailable
+    /// This device doesn't allow purchases, as Screen Time can set.
+    case notAllowed
     /// The subscription was bought while signed in to a different Curatr Account: its
     /// `appAccountToken` names that one.
     case belongsToAnotherAccount
     /// Bought, but the server hasn't recorded it — so it doesn't count yet.
     case notRecorded
+
+    /// What the App Store itself threw, in Curatr's words — or nil when it was only the person
+    /// closing Apple's own sign-in or payment sheet, which is no error.
+    static func classify(appStore error: Error) -> SubscriptionStoreError? {
+        if case StoreKitError.userCancelled = error { return nil }
+        if case Product.PurchaseError.purchaseNotAllowed = error { return .notAllowed }
+        return .unavailable
+    }
 
     /// `record-subscription` answers a token for another Account with a 403; anything else it or
     /// the network does is `.notRecorded`.
@@ -159,10 +181,12 @@ extension SubscriptionStoreError: LocalizedError {
         switch self {
         case .unavailable:
             return "Subscriptions aren't available right now. Check your connection and try again later."
+        case .notAllowed:
+            return "Purchases are turned off on this device. Allow them in Settings, under Screen Time."
         case .belongsToAnotherAccount:
             return "This Apple ID's subscription belongs to a different Curatr account. Sign in to that account to use it."
         case .notRecorded:
-            return "Your purchase went through, but Curatr couldn't confirm it yet. Try Restore Purchases in a moment."
+            return "The App Store has your subscription, but Curatr couldn't confirm it yet. Try Restore Purchases in a moment."
         }
     }
 }

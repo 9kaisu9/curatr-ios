@@ -111,7 +111,7 @@ final class VoiceEntryRecorder {
             state = .recording
             startMetering(recorder)
         } catch {
-            state = .failed(message: error.localizedDescription, canRetryExtraction: false)
+            state = .failed(message: Self.audioSetupFailureMessage, canRetryExtraction: false)
         }
     }
 
@@ -205,7 +205,9 @@ final class VoiceEntryRecorder {
     }
 
     /// Tries `transcriber` first; falls back to `fallbackTranscriber` only on
-    /// `TranscriberError.networkUnavailable`. Not private, and taking both dependencies as the
+    /// `TranscriberError.networkUnavailable`. A system error from the fallback — its speech model
+    /// can't be downloaded offline, usually — is reported as the connection failure that led to it,
+    /// rather than in the system's own words. Not private, and taking both dependencies as the
     /// `Transcriber` protocol rather than concrete types, specifically so this decision is testable
     /// with `FakeTranscriber` — everything else in this file needs real hardware.
     static func transcribe(
@@ -216,7 +218,13 @@ final class VoiceEntryRecorder {
         do {
             return try await transcriber.transcribe(audioFileURL: audioFileURL)
         } catch TranscriberError.networkUnavailable {
-            return try await fallbackTranscriber.transcribe(audioFileURL: audioFileURL)
+            do {
+                return try await fallbackTranscriber.transcribe(audioFileURL: audioFileURL)
+            } catch let error as AppleOnDeviceTranscriberError {
+                throw error
+            } catch {
+                throw TranscriberError.networkUnavailable
+            }
         }
     }
 

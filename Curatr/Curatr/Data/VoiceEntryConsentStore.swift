@@ -15,5 +15,15 @@ protocol VoiceEntryConsentStore: Sendable {
 
     /// Records `accountID`'s decision on the consent as worded now, replacing any earlier one: "Not
     /// now" can later become a yes, and a yes can be withdrawn from the Account's own Profile (#197).
+    /// Throws `VoiceEntryConsentError.notSaved` when it couldn't be saved.
     func recordDecision(_ status: VoiceEntryConsentStatus, for accountID: AccountID) async throws
+}
+
+enum VoiceEntryConsentError: Error, Equatable, LocalizedError {
+    case notSaved
+
+    /// Shown under a title that says what didn't save.
+    var errorDescription: String? {
+        "Check your connection and try again."
+    }
 }

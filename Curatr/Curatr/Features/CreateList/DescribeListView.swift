@@ -26,7 +26,11 @@ struct ListProposalAccess: Sendable {
         recordConsent = { accepted in
             // "Not Now" here leaves an earlier yes to the old, Voice Entry-only wording standing:
             // declining Describe a List must not turn Voice Entry off. Only Profile withdraws it.
-            if !accepted, try await consentStore.status(for: accountID) == .accepted { return }
+            do {
+                if !accepted, try await consentStore.status(for: accountID) == .accepted { return }
+            } catch {
+                throw VoiceEntryConsentError.notSaved
+            }
             try await consentStore.recordDecision(accepted ? .accepted : .declined, for: accountID)
         }
     }
@@ -152,10 +156,16 @@ struct DescribeListView: View {
         .padding(.top, CuratrSpacing.medium)
     }
 
-    /// Voice Entry's own messages name Voice Entry; here only the day's limit keeps its words.
+    /// Voice Entry's own messages name Voice Entry; here only the day's limit and a lost connection
+    /// keep their words.
     private var speakingFailureMessage: String {
-        if case let .dailyLimitReached(limit) = recorder.transcriptionError {
+        switch recorder.transcriptionError {
+        case let .dailyLimitReached(limit):
             return ListProposerError.dailyLimitReached(limit: limit).localizedDescription
+        case .networkUnavailable:
+            return TranscriberError.networkUnavailable.localizedDescription
+        default:
+            break
         }
         return "Couldn't make out what you said. Try again, or type it instead."
     }
