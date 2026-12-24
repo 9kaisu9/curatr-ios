@@ -122,17 +122,21 @@ struct OwnProfileView: View {
             }
             .curatrScrollEdgeLine()
         } else if let loadErrorMessage {
-            VStack(spacing: CuratrSpacing.medium) {
-                Text("Couldn't load your Profile")
-                    .curatrText(.sectionTitle)
-                Text(loadErrorMessage)
-                    .curatrText(.secondary)
-                    .multilineTextAlignment(.center)
-                CuratrPillButton(title: "Try Again") { Task { await load() } }
-                accountSection
-                    .padding(.top, CuratrSpacing.section)
+            ScrollView {
+                VStack(spacing: CuratrSpacing.medium) {
+                    Text("Couldn't load your Profile")
+                        .curatrText(.sectionTitle)
+                    Text(loadErrorMessage)
+                        .curatrText(.secondary)
+                        .multilineTextAlignment(.center)
+                    CuratrPillButton(title: "Try Again") { Task { await load() } }
+                    accountSection
+                        .padding(.top, CuratrSpacing.section)
+                }
+                .padding(.horizontal, CuratrSpacing.screenHorizontal)
+                .padding(.vertical, CuratrSpacing.large)
             }
-            .padding(.horizontal, CuratrSpacing.section)
+            .curatrScrollEdgeLine()
         } else {
             ProgressView()
         }
