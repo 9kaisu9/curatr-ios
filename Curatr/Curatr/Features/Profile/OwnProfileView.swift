@@ -45,6 +45,9 @@ struct OwnProfileView: View {
     @State private var accountDeletionErrorMessage: String?
     @Environment(\.voiceEntryConsent) private var voiceEntryConsent
     @State private var voiceEntryStatus: VoiceEntryConsentStatus?
+    /// Whether the server has said what `voiceEntryStatus` is; `nil` until it answers or can't be
+    /// asked. The row says "Off" only once it knows.
+    @State private var isVoiceEntryStatusKnown: Bool?
     @State private var isWithdrawingVoiceEntry = false
     @State private var voiceEntryErrorMessage: String?
     @Environment(\.curatrPro) private var curatrPro
@@ -317,11 +320,7 @@ struct OwnProfileView: View {
             VStack(alignment: .leading, spacing: CuratrSpacing.xs) {
                 Text("Voice Entry")
                     .curatrText(.control)
-                Text(
-                    voiceEntryStatus == .accepted
-                        ? "On. Your recordings go to AssemblyAI, and their transcripts, and what you type to describe a List, to Anthropic. A List's description is never kept."
-                        : "Off. The mic and Describe a List ask before anything is sent."
-                )
+                Text(voiceEntryStatusLine)
                 .curatrText(.caption)
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -330,6 +329,19 @@ struct OwnProfileView: View {
                 CuratrPillButton(title: isWithdrawingVoiceEntry ? "Turning Off…" : "Turn Off", filled: false, compact: true, action: withdrawVoiceEntry)
                     .disabled(isWithdrawingVoiceEntry)
             }
+        }
+    }
+
+    private var voiceEntryStatusLine: String {
+        switch isVoiceEntryStatusKnown {
+        case nil:
+            "Checking…"
+        case false?:
+            "Couldn't check whether this is on. Check your connection and open your Profile again."
+        case true?:
+            voiceEntryStatus == .accepted
+                ? "On. Your recordings go to AssemblyAI, and their transcripts, and what you type to describe a List, to Anthropic. A List's description is never kept."
+                : "Off. The mic and Describe a List ask before anything is sent."
         }
     }
 
@@ -394,7 +406,12 @@ struct OwnProfileView: View {
         } catch {
             if let message = error.loadFailureMessage { loadErrorMessage = message }
         }
-        voiceEntryStatus = try? await voiceEntryConsent.status()
+        do {
+            voiceEntryStatus = try await voiceEntryConsent.status()
+            isVoiceEntryStatusKnown = true
+        } catch {
+            isVoiceEntryStatusKnown = false
+        }
         await loadCuratrPro()
         // Best effort, as on a List: with no answer, a save is refused with the reason anyway.
         if let notices = try? await moderationRepository.loadNotices() {

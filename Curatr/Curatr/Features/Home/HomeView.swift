@@ -44,6 +44,7 @@ struct HomeView<EntriesDestination: View>: View {
     @State private var watchedLists: [WatchedList] = []
     @State private var recentEntries: [RecentEntry] = []
     @State private var loadErrorMessage: String?
+    @State private var dismissErrorMessage: String?
     @State private var newList: NewListStart?
     /// The stack's path, so a List just created can be pushed from code, not only by a tap.
     @State private var path = NavigationPath()
@@ -133,6 +134,7 @@ struct HomeView<EntriesDestination: View>: View {
         }
         .deleteListConfirmation($deletingList, repository: repository, onDeleted: reload)
         .leaveListConfirmation($leavingList, repository: sharingRepository, onLeft: reload)
+        .curatrErrorDialog("Couldn't remove this List", message: $dismissErrorMessage)
         .curatrDialog(
             "Couldn't load your Lists",
             isPresented: Binding(
@@ -274,7 +276,7 @@ struct HomeView<EntriesDestination: View>: View {
                 try await sharingRepository.dismissWatch(of: listID)
                 await load()
             } catch {
-                loadErrorMessage = error.localizedDescription
+                dismissErrorMessage = error.localizedDescription
             }
         }
     }

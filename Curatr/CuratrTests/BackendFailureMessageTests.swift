@@ -19,12 +19,9 @@ final class BackendFailureMessageTests: XCTestCase {
         XCTAssertEqual(SubscriptionStoreError.classify(appStore: Product.PurchaseError.productUnavailable), .unavailable)
     }
 
-    func testWhatCuratrAlreadyKnowsWentWrongIsKept() {
-        XCTAssertEqual(SubscriptionStoreError.classify(appStore: SubscriptionStoreError.notRecorded), .notRecorded)
-        XCTAssertEqual(
-            SubscriptionStoreError.classify(appStore: SubscriptionStoreError.belongsToAnotherAccount),
-            .belongsToAnotherAccount
-        )
+    /// Screen Time can forbid purchases, which no connection or later try will change.
+    func testPurchasesTurnedOffOnTheDeviceSaySo() {
+        XCTAssertEqual(SubscriptionStoreError.classify(appStore: Product.PurchaseError.purchaseNotAllowed), .notAllowed)
     }
 
     func testAConsentDecisionThatDoesntSaveSaysSoInCuratrsWords() async {

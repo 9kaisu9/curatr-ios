@@ -150,6 +150,8 @@ struct RecordSubscriptionBody: Encodable, Equatable {
 enum SubscriptionStoreError: Equatable, Sendable {
     /// The App Store has no subscription to offer, or couldn't be reached to ask.
     case unavailable
+    /// This device doesn't allow purchases, as Screen Time can set.
+    case notAllowed
     /// The subscription was bought while signed in to a different Curatr Account: its
     /// `appAccountToken` names that one.
     case belongsToAnotherAccount
@@ -159,8 +161,8 @@ enum SubscriptionStoreError: Equatable, Sendable {
     /// What the App Store itself threw, in Curatr's words — or nil when it was only the person
     /// closing Apple's own sign-in or payment sheet, which is no error.
     static func classify(appStore error: Error) -> SubscriptionStoreError? {
-        if let known = error as? SubscriptionStoreError { return known }
         if case StoreKitError.userCancelled = error { return nil }
+        if case Product.PurchaseError.purchaseNotAllowed = error { return .notAllowed }
         return .unavailable
     }
 
@@ -179,10 +181,12 @@ extension SubscriptionStoreError: LocalizedError {
         switch self {
         case .unavailable:
             return "Subscriptions aren't available right now. Check your connection and try again later."
+        case .notAllowed:
+            return "Purchases are turned off on this device. Allow them in Settings, under Screen Time."
         case .belongsToAnotherAccount:
             return "This Apple ID's subscription belongs to a different Curatr account. Sign in to that account to use it."
         case .notRecorded:
-            return "Your purchase went through, but Curatr couldn't confirm it yet. Try Restore Purchases in a moment."
+            return "The App Store has your subscription, but Curatr couldn't confirm it yet. Try Restore Purchases in a moment."
         }
     }
 }

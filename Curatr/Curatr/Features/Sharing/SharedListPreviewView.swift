@@ -101,18 +101,11 @@ struct SharedListPreviewView: View {
                     .padding(.bottom, CuratrSpacing.large)
             }
         } else if let loadErrorMessage {
-            VStack(spacing: CuratrSpacing.medium) {
-                Text("Can't open this link")
-                    .curatrText(.sectionTitle)
-                Text(loadErrorMessage)
-                    .curatrText(.secondary)
-                    .multilineTextAlignment(.center)
-                if canRetryLoad {
-                    CuratrPillButton(title: "Try Again") { Task { await load() } }
-                }
-            }
-            .padding(.horizontal, CuratrSpacing.section)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ListsLoadErrorView(
+                title: "Can't open this link",
+                message: loadErrorMessage,
+                onRetry: canRetryLoad ? { Task { await load() } } : nil
+            )
         } else {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

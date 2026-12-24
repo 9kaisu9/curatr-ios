@@ -16,6 +16,7 @@ struct ListBrowserView: View {
     @State private var lists: [ListSummary]?
     @State private var watchedLists: [WatchedList] = []
     @State private var loadErrorMessage: String?
+    @State private var dismissErrorMessage: String?
     @State private var newList: NewListStart?
     @State private var editingList: ListSummary?
     @State private var sharingList: ListSummary?
@@ -39,6 +40,7 @@ struct ListBrowserView: View {
             }
             .deleteListConfirmation($deletingList, repository: repository, onDeleted: reload)
             .leaveListConfirmation($leavingList, repository: sharingRepository, onLeft: reload)
+            .curatrErrorDialog("Couldn't remove this List", message: $dismissErrorMessage)
             .curatrDialog(
                 "Couldn't load your Lists",
                 isPresented: Binding(
@@ -100,7 +102,7 @@ struct ListBrowserView: View {
                 try await sharingRepository.dismissWatch(of: listID)
                 await load()
             } catch {
-                loadErrorMessage = error.localizedDescription
+                dismissErrorMessage = error.localizedDescription
             }
         }
     }
@@ -130,11 +132,12 @@ struct NewListButton: View {
     }
 }
 
-/// A first load that failed, with nothing yet on screen to fall back to — Lists by default.
+/// A first load that failed, with nothing yet on screen to fall back to — Lists by default. With no
+/// `onRetry` it offers none, for a failure trying again can't change.
 struct ListsLoadErrorView: View {
     var title = "Couldn't load your Lists"
     let message: String
-    let onRetry: () -> Void
+    let onRetry: (() -> Void)?
 
     var body: some View {
         VStack(spacing: CuratrSpacing.medium) {
@@ -143,7 +146,9 @@ struct ListsLoadErrorView: View {
             Text(message)
                 .curatrText(.secondary)
                 .multilineTextAlignment(.center)
-            CuratrPillButton(title: "Try Again", action: onRetry)
+            if let onRetry {
+                CuratrPillButton(title: "Try Again", action: onRetry)
+            }
         }
         .padding(.horizontal, CuratrSpacing.section)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

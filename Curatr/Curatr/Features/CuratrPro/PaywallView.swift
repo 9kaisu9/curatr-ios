@@ -148,7 +148,7 @@ struct PaywallView: View {
     }
 
     private func purchase(_ offer: SubscriptionOffer) {
-        run(orSay: "Couldn't subscribe") {
+        run(failureTitle: "Couldn't subscribe") {
             switch try await curatrPro.purchase(offer.id) {
             case .subscribed:
                 onSubscribed()
@@ -161,7 +161,7 @@ struct PaywallView: View {
     }
 
     private func restore() {
-        run(orSay: "Couldn't restore") {
+        run(failureTitle: "Couldn't restore") {
             switch try await curatrPro.restorePurchases() {
             case .restored:
                 onSubscribed()
@@ -173,7 +173,7 @@ struct PaywallView: View {
         }
     }
 
-    private func run(orSay failureTitle: String, _ work: @escaping () async throws -> Void) {
+    private func run(failureTitle: String, _ work: @escaping () async throws -> Void) {
         isWorking = true
         notice = nil
         Task {

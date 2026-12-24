@@ -26,7 +26,11 @@ struct ListProposalAccess: Sendable {
         recordConsent = { accepted in
             // "Not Now" here leaves an earlier yes to the old, Voice Entry-only wording standing:
             // declining Describe a List must not turn Voice Entry off. Only Profile withdraws it.
-            if !accepted, try await consentStore.status(for: accountID) == .accepted { return }
+            do {
+                if !accepted, try await consentStore.status(for: accountID) == .accepted { return }
+            } catch {
+                throw VoiceEntryConsentError.notSaved
+            }
             try await consentStore.recordDecision(accepted ? .accepted : .declined, for: accountID)
         }
     }
